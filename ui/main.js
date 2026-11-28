@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/main.ts
- * Quell-Hash: sha256:4545287807d1439b1405fc6fa06c7f8532bbde620e8fabd8c1563c9f5d763773
+ * Quell-Hash: sha256:9434a9ee79412abe3e84208e76d147a076b874eeb67441bda73d991852e21630
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -46,6 +46,8 @@ const { registerSmartHomeDeviceApi, createDeviceSnapshotReader, buildDeviceContr
 const { cleanControls, extendSuggestion, collectKeywordDetectionCandidates, keywordReviewSuggestion, DetectionError, DetectionScan, DETECTION_LIMITS, detectionNow, detectionSnapshot } = require('./lib/smarthome-device-detection');
 const { smartHomeEnabled, registerSmartHomeActivationApi } = require('./lib/smarthome-activation');
 const { readPreservedUiStates, parseInstallerConfigState } = require('./lib/preserved-ui-config');
+const { installerSettingDefinitions, validInstallerSetting } = require('./lib/installer-scalar-settings');
+const { chargingFallbackKw } = require('./ems/charging-budget-helpers');
 const { createRuntimeFileSender, runtimeProxyPrefix, rewriteRuntimeProxyHtml, isHttpsRuntimeProxy } = require('./lib/runtime-proxy-html');
 const { APPLE_TOUCH_ICON_PATHS, parseUiCookies, isPublicUiRequest, isIndependentMachineRequest, uiRequestPath, constantTimeToken } = require('./lib/ui-access-policy');
 const { resolveUiTlsOptions, UiTlsConfigurationError } = require('./lib/ui-server-transport');
@@ -864,31 +866,11 @@ class NexoWattVis extends HostedAdapter {
 
   /** Code-Teil: ensureInstallerStates – bestehender Helfer; Aufrufer und State-/API-Verträge bei Änderungen mitprüfen. */
   async ensureInstallerStates() {
-    const defs = {
-      adminUrl:     { type: 'string', role: 'state', def: '' },
-      // Persisted App‑Center configuration (JSON patch).
-      // IMPORTANT: We intentionally persist this in states instead of system.adapter.<instance>.native
-      // to avoid triggering ioBroker instance restarts (which broke the App‑Center “save”).
-      configJson:   { type: 'string', role: 'json', def: '{}' },
-      gridConnectionPower: { type: 'number', role: 'value.power', def: 0 },
-      para14a:      { type: 'boolean', role: 'state', def: false },
-      chargepoints: { type: 'number', role: 'state', def: 0 },
-      storageCount: { type: 'number', role: 'state', def: 0 },
-      storagePower: { type: 'number', role: 'value.power', def: 0 },
-      emsMode:      { type: 'number', role: 'state', def: 1 },
-      socMin:       { type: 'number', role: 'value', def: 10 },
-      socPeakRange: { type: 'number', role: 'value', def: 20 },
-      chargePowerMax: { type: 'number', role: 'value.power', def: 0 },
-      dischargePowerMax: { type: 'number', role: 'value.power', def: 0 },
-      chargeLimitMax: { type: 'number', role: 'value.power', def: 0 },
-      dischargeLimitMax: { type: 'number', role: 'value.power', def: 0 },};
-    for (const [key, c] of Object.entries(defs)) {
-      const id = `installer.${key}`;
-      if (key === 'configJson') {
-        await this._nwProtectCredentialState(id);
-      } else {
-        await this.setObjectNotExistsAsync(id, { type:'state', common:{ name:id, type:c.type, role:c.role, read:true, write:true, def:c.def }, native:{} });
-      }
+    await this._nwProtectCredentialState('installer.configJson');
+    for (const [key, c] of Object.entries(installerSettingDefinitions)) {
+      await this.setObjectNotExistsAsync('installer.' + key, { type: 'state', common: {
+        name: 'installer.' + key, type: c.type, role: c.role, read: true, write: true, def: c.def,
+      }, native: {} });
     }
   }
 
@@ -4787,6 +4769,29 @@ class NexoWattVis extends HostedAdapter {
       // Geräte-/DP-Listen. Ein größeres/älteres Backup darf ihn nie ersetzen.
       if (st !== null && st !== undefined) {
         patch = parseInstallerConfigState(st);
+        // Older /api/set versions acknowledged the HTTP request after writing only
+        // a local state. Recover a newer adapter-authored preference once.
+        const pending = {};
+        for (const key of Object.keys(installerSettingDefinitions)) {
+          const mapping = patch.installer?.[key] ?? baseNative.installer?.[key];
+          if (typeof mapping === 'string' && mapping.trim()) continue;
+          const local = await this.getStateAsync('installer.' + key);
+          if (local?.ack === false && validInstallerSetting(key, local.val)
+            && Number.isFinite(local.ts) && local.ts <= Date.now()
+            && [`system.adapter.${this.namespace}`, `system.adapter.${this.hostNamespace}`].includes(local.from)) pending[key] = local;
+        }
+        if (Object.keys(pending).length) {
+          const committed = preserved ? await this.getStateAsync('installer.configJson') : st;
+          if (preserved && (!committed || JSON.stringify(parseInstallerConfigState(committed)) !== JSON.stringify(patch))) {
+            throw new Error('EOS_UI_CONFIG_LOAD_FAILED');
+          }
+          for (const [key, local] of Object.entries(pending)) {
+            if (Number.isFinite(committed.ts) && local.ts > committed.ts && local.val !== patch.installerConfig?.[key]) {
+              patch.installerConfig = { ...(patch.installerConfig ?? baseNative.installerConfig), [key]: local.val };
+              needPersist = true;
+            }
+          }
+        }
       } else {
         // Nur ein bestätigter fehlender State erlaubt Erstinitialisierung/Recovery.
         // Lesefehler und beschädigte vorhandene Daten verlassen diesen Pfad vor Writes.
@@ -6443,10 +6448,34 @@ class NexoWattVis extends HostedAdapter {
    * Zusammenhang: Teil von Adapterkern: Lifecycle, Webserver, API, States, EMS-Engine; Aufrufstellen und abhängige States/APIs beim Ändern mitprüfen.
    * TypeScript: Parameter, Rückgabewert und verwendete Config-/State-Objekte später explizit typisieren.
    */
+  async _nwLegacyFarmGroupSettings(farm) {
+    const recovered = {};
+    try {
+      if (!Object.hasOwn(farm, 'mode')) {
+        const state = await this.getStateAsync('storageFarm.mode');
+        if (state?.val != null) {
+          if (!['groups', 'pool'].includes(state.val)) throw new Error('invalid mode');
+          recovered.mode = state.val;
+        }
+      }
+      if (!Object.hasOwn(farm, 'groups')) {
+        const state = await this.getStateAsync('storageFarm.groupsJson');
+        if (state?.val != null) {
+          if (typeof state.val !== 'string' || state.val.length > 5 * 1024 * 1024) throw new Error('invalid groups');
+          const groups = JSON.parse(state.val);
+          if (!Array.isArray(groups) || groups.some(g => !this._nwIsPlainObject(g))) throw new Error('invalid groups');
+          recovered.groups = groups;
+        }
+      }
+      return recovered;
+    } catch { throw new Error('EOS_STORAGE_FARM_STATE_INIT_FAILED'); }
+  }
+
   async syncStorageFarmConfigFromAdmin() {
     try {
       const cfg = this.config || {};
       const adminSf = (cfg.storageFarm && typeof cfg.storageFarm === 'object') ? cfg.storageFarm : {};
+      this._nwRecoveredFarmSettings = await this._nwLegacyFarmGroupSettings(adminSf);
       const rowsRaw = Array.isArray(adminSf.storages) ? adminSf.storages : [];
       // AppCenter ist die autoritative Aktivierungsquelle. Das alte enableStorageFarm-
       // Flag bleibt nur für Anlagen ohne expliziten AppCenter-Eintrag kompatibel.
@@ -6493,12 +6522,14 @@ class NexoWattVis extends HostedAdapter {
         try { this.updateValue('storageFarm.configJson', json, Date.now()); } catch (_e3) {}
       }
 
-      await this.setStateAsync('storageFarm.mode', { val: mode, ack: true });
-      try { this.updateValue('storageFarm.mode', mode, Date.now()); } catch (_e4) {}
-
-      const groups = Array.isArray(adminSf.groups) ? adminSf.groups : [];
+      if (Object.hasOwn(adminSf, 'mode')) {
+        await this.setStateAsync('storageFarm.mode', { val: mode, ack: true });
+        this.updateValue('storageFarm.mode', mode, Date.now());
+      }
+      if (!Array.isArray(adminSf.groups)) return;
+      const groups = adminSf.groups;
       const groupsNorm = groups
-        .filter(g => g && typeof g === 'object' && g.enabled !== false)
+        .filter(g => g && typeof g === 'object')
         .map(g => ({
           enabled: !(g.enabled === false),
           name: String(g.name || '').trim(),
@@ -6511,6 +6542,7 @@ class NexoWattVis extends HostedAdapter {
       await this.setStateAsync('storageFarm.groupsJson', { val: gjson, ack: true });
       try { this.updateValue('storageFarm.groupsJson', gjson, Date.now()); } catch (_e5) {}
     } catch (e) {
+      if (e?.message === 'EOS_STORAGE_FARM_STATE_INIT_FAILED') throw e;
       this.log.debug('storageFarm admin sync failed: ' + (e && e.message ? e.message : e));
     }
   }
@@ -7768,12 +7800,12 @@ class NexoWattVis extends HostedAdapter {
     const enabled = !!(runtimeInfo && runtimeInfo.active);
     const dispatchEnabled = !!(runtimeInfo && runtimeInfo.dispatchActive);
     const sf = (cfg.storageFarm && typeof cfg.storageFarm === 'object') ? cfg.storageFarm : {};
-    const modeRaw = String(sf.mode || 'pool').toLowerCase().trim();
+    const modeRaw = String(sf.mode ?? this._nwRecoveredFarmSettings?.mode ?? 'pool').toLowerCase().trim();
     const mode = (modeRaw === 'groups') ? 'groups' : 'pool';
     // Aggregation und Dispatcher verwenden exakt dieselbe, zentral aufgelöste
     // AppCenter-/Migrationsquelle. Keine zweite Auswahl anhand von Array-Längen.
     const storagesIn = Array.isArray(runtimeInfo && runtimeInfo.rows) ? runtimeInfo.rows : [];
-    const groupsIn = Array.isArray(sf.groups) ? sf.groups : [];
+    const groupsIn = Array.isArray(sf.groups) ? sf.groups : (this._nwRecoveredFarmSettings?.groups || []);
 
     const maxLicensedStorages = this._nwLicenseMaxStorages();
     const storages = this._nwNormalizeStorageFarmRows(storagesIn)
@@ -9406,23 +9438,18 @@ class NexoWattVis extends HostedAdapter {
    * TypeScript: Parameter, Rückgabewert und verwendete Config-/State-Objekte später explizit typisieren.
    */
   async syncInstallerConfigToStates() {
-    const cfg = (this.config && this.config.installerConfig) || {};
-    const toSet = {
-      adminUrl: cfg.adminUrl || '',
-      gridConnectionPower: Number(cfg.gridConnectionPower || 0),
-      para14a: !!cfg.para14a,
-      chargepoints: Number(cfg.chargepoints || 0),
-      storageCount: Number(cfg.storageCount || 0),
-      storagePower: Number(cfg.storagePower || 0),
-      emsMode: Number(cfg.emsMode || 1),
-      socMin: Number(cfg.socMin || 0),
-      socPeakRange: Number(cfg.socPeakRange || 0),
-      chargePowerMax: Number(cfg.chargePowerMax || 0),
-      dischargePowerMax: Number(cfg.dischargePowerMax || 0),
-      chargeLimitMax: Number(cfg.chargeLimitMax || 0),
-      dischargeLimitMax: Number(cfg.dischargeLimitMax || 0),};
-    for (const [k, v] of Object.entries(toSet)) {
-      await this.setStateAsync(`installer.${k}`, { val: v, ack: true });
+    const cfg = this.config?.installerConfig || {};
+    for (const [key, definition] of Object.entries(installerSettingDefinitions)) {
+      const id = 'installer.' + key;
+      if (!Object.hasOwn(cfg, key)) {
+        // Legacy installations can have only a local mirror. A startup sync
+        // has no authority to replay it as a command or replace it with a default.
+        if (await this.getStateAsync(id)) continue;
+      }
+      let value = cfg[key] ?? (['socMin', 'socPeakRange'].includes(key) ? 0 : definition.def);
+      if (definition.type === 'number' && typeof value === 'string' && value.trim()) value = Number(value);
+      if (!validInstallerSetting(key, value)) continue;
+      await this.setStateAsync(id, { val: value, ack: true });
     }
   }
   /**
@@ -9470,7 +9497,7 @@ class NexoWattVis extends HostedAdapter {
    */
   async syncSettingsConfigToStates() {
     const cfg = (this.config && this.config.settingsConfig) || {};
-    const ratedKw = Number(cfg.evcsMaxPowerKw || 11); // default 11 kW
+    const ratedKw = chargingFallbackKw(cfg.evcsMaxPowerKw);
     const ratedW  = Math.round(ratedKw * 1000);
 
     // Ladepunkte sind optional. Alte Builds hatten implizit 1 Ladepunkt als Default;
@@ -12421,6 +12448,7 @@ async onReady() {
         this._hostedStartupPhase = 'configuration';
         await startupStep(() => this.loadInstallerConfigFromState());
         await startupStep(() => this._meshCoordinator.migrateAppLifecycle());
+        await startupStep(() => this.syncInstallerConfigToStates());
       } finally { this._nwEndInstallerConfigMutation(startupMutationToken); }
       this._hostedStartupPhase = 'services';
       await startupStep(() => this._nwStartPartnerRuntime());
@@ -12437,7 +12465,6 @@ async onReady() {
       await startupStep(() => this.ensureStorageFarmStates());
       await startupStep(() => this.syncStorageFarmDefaultsToStates());
       await startupStep(() => this.syncStorageFarmConfigFromAdmin());
-      await startupStep(() => this.syncInstallerConfigToStates());
       await startupStep(() => this.syncSettingsToStates(true));
 
       // write settings-config defaults
@@ -16071,6 +16098,7 @@ app.get('/api/smarthome/type-detect', requireDpDiscovery, async (req, res) => {
         out.storageFarm = (out.storageFarm && typeof out.storageFarm === 'object') ? out.storageFarm : {};
         const sf = out.storageFarm;
         const hasInstallerStorages = Array.isArray(sf.storages) && sf.storages.some(r => r && typeof r === 'object');
+        Object.assign(sf, await this._nwLegacyFarmGroupSettings(sf));
         if (hasInstallerStorages) return out;
 
         const parseJson = (raw, fallback) => {
@@ -16127,28 +16155,13 @@ app.get('/api/smarthome/type-detect', requireDpDiscovery, async (req, res) => {
         sf.__runtimeStateFallback = true;
         sf.__runtimeStateFallbackSource = fallbackSource;
 
-        const stMode = await this.getStateAsync('storageFarm.mode').catch(() => null);
-        const mode = String(stMode && stMode.val || sf.mode || 'pool').trim().toLowerCase();
-        sf.mode = mode === 'groups' ? 'groups' : 'pool';
-
-        const stGroups = await this.getStateAsync('storageFarm.groupsJson').catch(() => null);
-        const parsedGroups = parseJson(stGroups && stGroups.val, []);
-        if ((!Array.isArray(sf.groups) || !sf.groups.length) && Array.isArray(parsedGroups) && parsedGroups.length) {
-          sf.groups = parsedGroups.filter(g => g && typeof g === 'object').map((g, i) => ({
-            enabled: g.enabled === false ? false : true,
-            name: String(g.name || '').trim() || `Gruppe ${String.fromCharCode(65 + i)}`,
-            socMin: (g.socMin !== undefined && g.socMin !== null && g.socMin !== '') ? Number(g.socMin) : '',
-            socMax: (g.socMax !== undefined && g.socMax !== null && g.socMax !== '') ? Number(g.socMax) : '',
-            priority: (g.priority !== undefined && g.priority !== null && g.priority !== '') ? Number(g.priority) : (100 + i),
-          }));
-        }
-
         // App-Center bleibt die einzige Quelle dafür, ob die Speicherfarm im Kundenmenü erscheint.
         // Der Runtime-Fallback darf nur vorhandene Farm-Zeilen für die Bearbeitung retten, aber niemals
         // eine deaktivierte oder deinstallierte Speicherfarm-App wieder automatisch aktivieren.
         // So bleibt ein Einzel-Speicher mit alter Farm-Runtime sauber aus dem Burger-Menü ausgeblendet.
         return out;
       } catch (e) {
+        if (e?.message === 'EOS_STORAGE_FARM_STATE_INIT_FAILED') throw e;
         try { this.log && this.log.warn && this.log.warn('storageFarm runtime fallback failed: ' + (e && e.message ? e.message : e)); } catch (_e) {}
         return cfgOut;
       }
@@ -16185,7 +16198,7 @@ app.get('/api/smarthome/type-detect', requireDpDiscovery, async (req, res) => {
         }
         const sentGroups = Array.isArray(sf.groups) ? sf.groups : null;
         const groupsEmpty = sentGroups && sentGroups.length === 0;
-        if (groupsEmpty && !allowEmpty) {
+        if (groupsEmpty && !allowEmpty && sf.__allowEmptyGroups !== true) {
           const shadow = { storageFarm: {} };
           await _nwHydrateStorageFarmConfigFromRuntimeStates(shadow);
           const groups = shadow.storageFarm && Array.isArray(shadow.storageFarm.groups) ? shadow.storageFarm.groups : [];
@@ -16240,7 +16253,7 @@ app.get('/api/smarthome/type-detect', requireDpDiscovery, async (req, res) => {
       const base = baseObj && typeof baseObj === 'object' ? baseObj : {};
       const rules = [
         { id: 'storagefarm_storages', path: 'storageFarm.storages', allowFlags: ['storageFarm.__allowEmptyStorages', 'storageFarm.__explicitDeleteAll'], reason: 'Speicherfarm-Speicher dürfen nicht durch leeren App-Center-Payload verschwinden.' },
-        { id: 'storagefarm_groups', path: 'storageFarm.groups', allowFlags: ['storageFarm.__allowEmptyStorages', 'storageFarm.__explicitDeleteAll'], reason: 'Speicherfarm-Gruppen dürfen nicht versehentlich geleert werden.' },
+        { id: 'storagefarm_groups', path: 'storageFarm.groups', allowFlags: ['storageFarm.__allowEmptyGroups', 'storageFarm.__allowEmptyStorages', 'storageFarm.__explicitDeleteAll'], reason: 'Speicherfarm-Gruppen dürfen nicht versehentlich geleert werden.' },
         { id: 'chargekiosk_stations', path: 'chargeKiosk.stations', allowFlags: ['chargeKiosk.__allowEmptyStations', 'chargeKiosk.__explicitDeleteAll'], reason: 'DC-Station-Display-Stationen dürfen nicht durch andere App-Center-Reiter verschwinden.' },
         { id: 'mesh_nodes', path: 'meshMicrogrid.nodes', allowFlags: ['meshMicrogrid.__allowEmptyNodes', 'meshMicrogrid.__explicitDeleteAll'], reason: 'Mesh/Microgrid-Knoten dürfen nicht ohne explizite Löschfreigabe geleert werden.' },
         { id: 'mesh_bridge_mappings', path: 'meshMicrogrid.localBridge.mappings', allowFlags: ['meshMicrogrid.localBridge.__allowEmptyMappings', 'meshMicrogrid.__explicitDeleteAll'], reason: 'Mesh Local-Bridge-Mappings dürfen nicht ohne explizite Löschfreigabe geleert werden.' },
@@ -16571,6 +16584,7 @@ app.get('/api/smarthome/type-detect', requireDpDiscovery, async (req, res) => {
         const gateResult = await _nwApplyInstallerRegressionSafetyGate(safePatch, basePatch);
         const guardedPatch = gateResult && gateResult.patch ? gateResult.patch : safePatch;
         let mergedPatch = this.nwDeepMerge(this.nwDeepMerge({}, basePatch), guardedPatch);
+        if (mergedPatch.storageFarm) delete mergedPatch.storageFarm.__allowEmptyGroups;
         // The explicit empty-list permission belongs to this accepted edit,
         // never to subsequent forms or background configuration changes.
         if (mergedPatch.settingsConfig && typeof mergedPatch.settingsConfig === 'object') {
@@ -24001,7 +24015,7 @@ settingsConfig: {
           evcsCount: evcsCountForConfigEffective,
           evcsConfiguredCount: evcsConfiguredCount,
           evcsAvailable: evcsAvailableEffective,
-          evcsMaxPowerKw: (cfg && cfg.settingsConfig && Number(cfg.settingsConfig.evcsMaxPowerKw)) || 11,
+          evcsMaxPowerKw: chargingFallbackKw(cfg?.settingsConfig?.evcsMaxPowerKw),
           evcsGlobalStorageAssistCustomerAllowed: !!(cfg && cfg.settingsConfig && cfg.settingsConfig.evcsGlobalStorageAssistCustomerAllowed === true && evcsActiveCountForConfigEffective >= 2),
           evcsList: evcsAvailableEffective ? evcsListForConfig : [],
           stationGroups: (cfg && cfg.settingsConfig && Array.isArray(cfg.settingsConfig.stationGroups)) ? cfg.settingsConfig.stationGroups : []
@@ -24911,28 +24925,8 @@ settingsConfig: {
           return res.status(403).json({ ok: false, error: 'forbidden' });
         }
 
-        // Tarif: PV Saisonprofil – KI ist immer aktiv (Endkundenfreundlich).
-        // Manuelle Quartalsfaktoren bleiben optional als Basiswerte (Feintuning).
-        if (scope === 'settings' && String(key) === 'tariffPvSeasonAiEnabled') {
-          try {
-            const forced = true;
-            const map2 = (this.config && this.config.settings) || {};
-            const mapped2 = map2[key];
-            const id2 = (typeof mapped2 === 'string' && mapped2.trim()) ? mapped2.trim() : '';
-            if (id2) {
-              const forcedWriteResult = await this.setForeignStateAsync(id2, forced);
-              if (isActuatorAuthorityBlockedResult(forcedWriteResult)) {
-                return res.status(409).json({ ok: false, error: 'blocked_by_actuator_authority', blockedBy: forcedWriteResult.blockedByOwner || '' });
-              }
-            } else {
-              const localId2 = `settings.${key}`;
-              await this.setStateAsync(localId2, { val: forced, ack: false });
-            }
-            return res.json({ ok: true });
-          } catch (e) {
-            this.log.warn('set error (tariffPvSeasonAiEnabled): ' + (e && e.message ? e.message : e));
-            return res.status(500).json({ ok: false, error: 'internal error' });
-          }
+        if (scope === 'settings' && key === 'tariffPvSeasonAiEnabled' && typeof value !== 'boolean') {
+          return res.status(400).json({ ok: false, error: 'invalid_setting' });
         }
 
         // TS-Migration 0.7.100: einfache lokale Kundeneinstellungen produktiv über TS schreiben.
@@ -26224,9 +26218,25 @@ settingsConfig: {
           if (isActuatorAuthorityBlockedResult(mappedWriteResult)) {
             return res.status(409).json({ ok: false, error: 'blocked_by_actuator_authority', blockedBy: mappedWriteResult.blockedByOwner || '' });
           }
+        } else if (scope === 'installer') {
+          if (!validInstallerSetting(key, value)) return res.status(400).json({ ok: false, error: 'invalid_setting' });
+          if (!this._nwInstallerConfigHydrated) return res.status(503).json({ ok: false, error: 'EOS_UI_CONFIG_NOT_READY' });
+          const token = this._nwBeginInstallerConfigMutation();
+          if (!token) return res.status(409).json({ ok: false, error: 'INSTALLER_CONFIG_BUSY' });
+          try {
+            const patch = this._nwDeepClone(this._nwInstallerConfigPatch || {});
+            patch.installerConfig = { ...this.config?.installerConfig, ...patch.installerConfig, [key]: value };
+            if (await this.persistInstallerConfigToState(patch) === false) {
+              return res.status(503).json({ ok: false, error: 'EOS_UI_CONFIG_WRITE_FAILED' });
+            }
+            this._nwInstallerConfigPatch = patch;
+            this._nwInstallerConfigRawPatch = this._nwDeepClone(patch);
+            // Only this scalar changed. Preserve live module configuration and identities.
+            this.config.installerConfig = { ...patch.installerConfig };
+            await this.setStateAsync('installer.' + key, { val: value, ack: true });
+          } finally { this._nwEndInstallerConfigMutation(token); }
         } else {
-          const localId = (scope === 'installer' ? 'installer.'+key : 'settings.'+key);
-          await this.setStateAsync(localId, { val: value, ack: false });
+          await this.setStateAsync('settings.' + key, { val: value, ack: false });
         }
         res.json({ ok: true });
       } catch (e) {

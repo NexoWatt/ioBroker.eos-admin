@@ -20,13 +20,13 @@ function fixture() {
     const reader = { namespace,
         async getForeignObjectAsync(id) { reads.push(id); return structuredClone(objects.get(id) || null); },
         async getForeignStateAsync(id) { reads.push(id); return structuredClone(states.get(id) || null); },
-        async getForeignStatesAsync(pattern) { reads.push(pattern); const prefix = pattern.slice(0, -1); return Object.fromEntries([...states].filter(([id]) => id.startsWith(prefix)).map(([id, state]) => [id, structuredClone(state)])); },
+        async getForeignStatesAsync(pattern) { reads.push(pattern); const [prefix, suffix] = pattern.split('*'); return Object.fromEntries([...states].filter(([id]) => id.startsWith(prefix) && id.endsWith(suffix)).map(([id, state]) => [id, structuredClone(state)])); },
         decrypt(value) { if (!value.startsWith('cipher:')) throw new Error('private-fixture-decryption-details'); return Buffer.from(value.slice(7), 'base64').toString(); },
         isBusy: () => busy,
     };
-    const setModule = (id, config, migration) => {
+    const setModule = (id, config, migration, metadata = {}) => {
         const objectId = `${namespace}.modules.${id}.configuration`;
-        const envelope = { v: 1, encrypted: encoded(config), ...(migration ? { migration } : {}) };
+        const envelope = { v: 1, encrypted: encoded(config), ...(migration ? { migration } : {}), ...metadata };
         objects.set(objectId, { _id: objectId, type: 'config', acl: { ...acl }, native: { v: 2, revision: '00000000-0000-4000-8000-000000000001', encrypted: encoded(envelope) } });
     };
     return { reader, objects, states, reads, setModule, busy(value) { busy = value; } };
@@ -221,6 +221,84 @@ test('settings scope and count are bounded without an all-state database scan', 
     await assert.rejects(readEosUpdateConfiguration(f.reader), /(?:EOS_)?UPDATE_CONFIGURATION_INVALID/);
     f.reader.getForeignStatesAsync = async () => Object.fromEntries(Array.from({ length: 513 }, (_, n) => [`${namespace}.settings.${n}`, { val: 0 }]));
     await assert.rejects(readEosUpdateConfiguration(f.reader), /(?:EOS_)?UPDATE_CONFIGURATION_INVALID/);
+});
+
+test('runtime opt-outs and standby are captured from the authoritative object including the old combined pause', async () => {
+    const f = fixture();
+    const enabled = { ui: false, devices: true, eebus: true, backup: false, ocpp: true };
+    const native = f.objects.get('system.adapter.' + namespace).native;
+    native.eosModules = { runtime: { v: 1, encrypted: encoded({ v: 1, enabled }), standbyModules: ['eebus', 'devices'] } };
+    const read = async () => view(await readEosUpdateConfiguration(f.reader));
+    const original = await read();
+    assert.deepEqual(original.modules.runtime, { enabled: { ...enabled, ems: false }, standbyModules: ['devices', 'eebus'] });
+    f.setModule('runtime', { v: 2, enabled: { ...enabled, ems: true } }, null, { standbyModules: ['devices'] });
+    assert.deepEqual((await read()).modules.runtime, { enabled: { ...enabled, ems: true }, standbyModules: ['devices'] });
+    f.setModule('runtime', { v: 2, enabled }, null, {});
+    await assert.rejects(read(), /EOS_UPDATE_CONFIGURATION_INVALID/);
+    f.setModule('runtime', { v: 1, enabled }, null, { standbyModules: ['backup'] });
+    await assert.rejects(read(), /EOS_UPDATE_CONFIGURATION_INVALID/);
+});
+
+test('capture retains genuine individual operator choices under the migrated UI namespace and never reads external targets', async () => {
+    const f = fixture(); const migrated = 'nexowatt-ui.4';
+    f.setModule('ui', { installer: { gridConnectionPower: 'foreign.0.setpoint' } }, { preserveNamespace: true, source: migrated });
+    const preferences = {
+        'chargingManagement.wallboxes.alt_12.userStationEnabled': false,
+        'chargingManagement.wallboxes.lp1.userMode': 'auto',
+        'chargingManagement.wallboxes.lp1.userPhaseMode': '',
+        'chargingManagement.wallboxes.lp1.goalEnabled': true,
+        'chargingManagement.wallboxes.lp1.goalTargetSocPct': 0,
+        'chargingManagement.wallboxes.lp1.goalFinishTs': 0,
+        'evcs.50.mode': 0,
+        'installer.socMin': 32, 'installer.adminUrl': '',
+        'storageFarm.mode': 'groups', 'storageFarm.enabled': false, 'evcs.rfid.enabled': false,
+        'threshold.user.r4.mode': 0, 'threshold.user.r4.minOnSec': 0, 'threshold.user.r4.threshold': -5,
+        'thermal.user.c1.mode': 'manual', 'heatingRod.user.c3.regEnabled': false,
+        'bhkw.user.b4.mode': 'manual', 'generator.user.g10.mode': 'off',
+    };
+    for (const [key, val] of Object.entries(preferences)) f.states.set(migrated + '.' + key, { val, ack: false });
+    f.states.set(migrated + '.evcs.rfid.whitelistJson', { val: '[]' });
+    for (const key of ['installer.gridConnectionPower', 'generator.user.g10.command', 'evcs.rfid.learning.active', 'chargingManagement.wallboxes.lp1.boostUntil', 'chargingManagement.wallboxes.lp1.actualPowerW']) f.states.set(migrated + '.' + key, { val: 159 });
+    assert.deepEqual(view(await readEosUpdateConfiguration(f.reader)).values, { ...preferences, 'evcs.rfid.whitelistJson': [] });
+    assert.ok(!f.reads.includes(migrated + '.installer.gridConnectionPower'));
+    assert.ok(!f.reads.some(id => id.startsWith('foreign.') || id.includes('actualPowerW') || id.endsWith('.command')));
+});
+
+test('mixed, invalid, overbroad and failed preference reads cannot produce a successful snapshot', async () => {
+    const key = namespace + '.chargingManagement.wallboxes.lp1.userMode';
+    const f = fixture(); const read = f.reader.getForeignStatesAsync;
+    let count = 0;
+    f.states.set(key, { val: 'auto' });
+    f.reader.getForeignStatesAsync = async pattern => {
+        if (pattern.endsWith('*.userMode') && ++count === 2) f.states.set(key, { val: 'pv' });
+        return read(pattern);
+    };
+    await assert.rejects(readEosUpdateConfiguration(f.reader), /EOS_UPDATE_CONFIGURATION_CHANGED/);
+    f.reader.getForeignStatesAsync = read; f.states.set(key, { val: false });
+    await assert.rejects(readEosUpdateConfiguration(f.reader), /EOS_UPDATE_CONFIGURATION_INVALID/);
+    for (const result of [null, { 'eos-admin.1.chargingManagement.wallboxes.lp1.userMode': { val: 'auto' } },
+        { [namespace + '.evcs.1.mode']: { val: 'auto' } }, { [key]: {} }]) {
+        f.reader.getForeignStatesAsync = async pattern => pattern.endsWith('*.userMode') ? result : {};
+        await assert.rejects(readEosUpdateConfiguration(f.reader), /EOS_UPDATE_CONFIGURATION_INVALID/);
+    }
+    f.reader.getForeignStatesAsync = async pattern => { if (pattern.endsWith('*.userMode')) throw Error('database unavailable'); return {}; };
+    await assert.rejects(readEosUpdateConfiguration(f.reader), /database unavailable/);
+});
+
+test('active charging identity transfer fences capture; completed ownership is part of comparison', async () => {
+    const f = fixture(); const id = namespace + '.chargingManagement.controlIdentityRegistry';
+    const revision = '00000000-0000-4000-8000-000000000001';
+    const registry = { schema: 1, revision, layout: [], protectedSlots: [], layoutChanged: false };
+    f.states.set(id, { val: JSON.stringify(registry) });
+    assert.deepEqual(view(await readEosUpdateConfiguration(f.reader)).values['chargingManagement.controlIdentityRegistry'], registry);
+    f.states.set(id, { val: JSON.stringify({ ...registry, schema: 19 }) });
+    await assert.rejects(readEosUpdateConfiguration(f.reader), /CONFIGURATION_INVALID/);
+    const entry = { slot: 1, identity: 'a'.repeat(64), commands: 'b'.repeat(64), token: revision };
+    const values = { userMode: 'auto', userAutoSource: 'standard', userPhaseMode: '', userEnabled: true, userStationEnabled: true, userStorageAssistEnabled: false, goalEnabled: true,
+        goalTargetSocPct: 80, goalFinishTs: 0, goalBatteryKwh: 0, chargingSince: 0, boostSince: 0, boostUntil: 0, boostRemainingMin: 0, boostActive: false, legacyMode: 0 };
+    const journal = { sourceRevision: revision, targetRevision: revision.replace(/1$/, '2'), target: [entry], writes: [{ slot: 1, values }] };
+    f.states.set(id, { val: JSON.stringify({ ...registry, journal }) });
+    await assert.rejects(readEosUpdateConfiguration(f.reader), /EOS_UPDATE_CONFIGURATION_BUSY/);
 });
 
 test('cumulative encoded JSON bytes are bounded before serialization or configuration JSON parsing', async () => {

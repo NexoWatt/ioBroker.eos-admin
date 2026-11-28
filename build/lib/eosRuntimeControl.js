@@ -20,6 +20,32 @@ const fail = code => Object.assign(new Error(code), { code });
 function code(error) { const value = record(error).code; return typeof value === 'string' && /^(?:EOS|EEBUS)_[A-Z0-9_]{1,72}$/.test(value) ? value : 'EOS_RUNTIME_CONTROL_FAILED'; }
 /** @returns {Activation} */
 const defaults = () => ({ ui: true, ems: true, devices: true, eebus: true, backup: true, ocpp: true });
+/** Decode the durable process intent identically during startup and update verification.
+ * @param {unknown} value @param {unknown} standbyValue
+ * @returns {{enabled:Activation,standbyModules:ProcessId[]}}
+ */
+function readRuntimeIntent(value, standbyValue) {
+    const data = record(value);
+    const enabled = record(data.enabled);
+    const ids = data.v === 1 ? LEGACY_IDS : IDS;
+    if ((data.v !== 1 && data.v !== 2) || Object.keys(data).some(key => !['v', 'enabled'].includes(key)) ||
+        Object.keys(enabled).length !== ids.length ||
+        ids.some(id => !Object.hasOwn(enabled, id) || typeof enabled[id] !== 'boolean')) {
+        throw fail('EOS_RUNTIME_CONFIG_INVALID');
+    }
+    const result = defaults();
+    for (const id of ids)
+        result[id] = enabled[id] === true;
+    // Prior to separate switches the UI pause also governed EMS regulation.
+    if (data.v === 1)
+        result.ems = result.ui;
+    const standby = standbyValue ?? [];
+    if (!Array.isArray(standby) || standby.length > 4 || new Set(standby).size !== standby.length ||
+        standby.some(id => !['devices', 'eebus', 'backup', 'ocpp'].includes(id) || enabled[id] !== true)) {
+        throw fail('EOS_RUNTIME_CONFIG_INVALID');
+    }
+    return { enabled: result, standbyModules: [...standby].sort() };
+}
 /** @template T @param {Promise<T>} operation @param {number} timeout @returns {Promise<T>} */
 async function readWithin(operation, timeout) {
     /** @type {ReturnType<typeof setTimeout>|undefined} */ let timer;
@@ -56,8 +82,10 @@ class EosRuntimeControl {
         /** @type {Set<ProcessId>} */ this.stopFailures = new Set();
         /** @type {Partial<Record<ProcessId,string>>} */ this.errors = {};
     }
-    /** Read once before either hosted runtime is allowed to start. @returns {Promise<void>} */
-    initialize() {
+    /** Read once before either hosted runtime is allowed to start.
+     * @param {{enabled:Activation,standbyModules:readonly string[]}|null} [beforeUpdate]
+     * @returns {Promise<void>} */
+    initialize(beforeUpdate = null) {
         if (this.loading)
             return this.loading;
         this.loading = (async () => {
@@ -66,26 +94,22 @@ class EosRuntimeControl {
                 if (this.closed)
                     return;
                 if (envelope) {
-                    const data = record(JSON.parse(this.owner.decrypt(envelope.encrypted)));
-                    const enabled = record(data.enabled);
-                    const ids = data.v === 1 ? LEGACY_IDS : IDS;
-                    if ((data.v !== 1 && data.v !== 2) || Object.keys(data).some(key => !['v', 'enabled'].includes(key)) ||
-                        Object.keys(enabled).length !== ids.length ||
-                        ids.some(id => !Object.hasOwn(enabled, id) || typeof enabled[id] !== 'boolean')) {
-                        throw fail('EOS_RUNTIME_CONFIG_INVALID');
+                    const intent = readRuntimeIntent(JSON.parse(this.owner.decrypt(envelope.encrypted)), envelope.standbyModules);
+                    this.enabled = intent.enabled;
+                    this.standbyModules = new Set(intent.standbyModules);
+                }
+                if (beforeUpdate) {
+                    // A known pause must not turn into a start on this boot just
+                    // because the database lost an object during installation.
+                    // Always honor stronger current restrictions, too.
+                    for (const id of IDS) {
+                        if (!beforeUpdate.enabled[id])
+                            this.enabled[id] = false;
+                        if (!this.enabled[id])
+                            this.standbyModules.delete(id);
+                        else if (beforeUpdate.standbyModules.includes(id))
+                            this.standbyModules.add(id);
                     }
-                    for (const id of ids)
-                        this.enabled[id] = enabled[id] === true;
-                    const standby = envelope.standbyModules ?? [];
-                    if (!Array.isArray(standby) || standby.length > 4 || new Set(standby).size !== standby.length ||
-                        standby.some(id => !['devices', 'eebus', 'backup', 'ocpp'].includes(id) || enabled[id] !== true)) {
-                        throw fail('EOS_RUNTIME_CONFIG_INVALID');
-                    }
-                    this.standbyModules = new Set(standby);
-                    // The old UI pause governed both processes. A stored opt-out
-                    // must still prevent regulation when first upgrading.
-                    if (data.v === 1)
-                        this.enabled.ems = this.enabled.ui;
                 }
                 this.revision = this.store.revisions.get('runtime') || this.revision;
                 this.ready = true;
@@ -284,5 +308,5 @@ class EosRuntimeControl {
     /** Revoke immediately, then drain an accepted mutation before owner shutdown. @returns {Promise<void>} */
     close() { this.closed = true; return this.whenIdle(); }
 }
-module.exports = { EosRuntimeControl };
+module.exports = { EosRuntimeControl, readRuntimeIntent };
 //# sourceMappingURL=eosRuntimeControl.js.map

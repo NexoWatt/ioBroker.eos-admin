@@ -30,6 +30,13 @@
 
 'use strict';
 
+/** @param {unknown} raw Stored fallback nameplate rating per connector in kW. */
+function chargingFallbackKw(raw) {
+  if (typeof raw !== 'number' && (typeof raw !== 'string' || !raw.trim())) return 11;
+  const kw = Number(raw);
+  return Number.isFinite(kw) && kw >= 0 ? kw : 11;
+}
+
 /** Liefert nur endliche positive Zahlen; 0/leere Werte bedeuten „nicht gesetzt“. */
 function positiveNumber() {
   const value = Number(arguments[0]);
@@ -146,7 +153,8 @@ function deriveChargingConnectorCapacityW() {
   const phases = Number(wb.phases) === 1 ? 1 : 3;
   const voltageV = Function.prototype.apply.call(positiveNumber, null, [wb.voltageV]) || 230;
   const factorWPerA = Math.max(1, phases * voltageV);
-  const fallbackMaxA = safeFallbackW > 0 ? safeFallbackW / factorWPerA : 16;
+  if (safeFallbackW === 0 && !(Number(wb.maxA ?? wb.maxCurrentA) > 0) && !(Number(wb.maxPowerW) > 0)) return 0;
+  const fallbackMaxA = safeFallbackW / factorWPerA;
   const limits = Function.prototype.apply.call(resolveAcChargingLimits, null, [{
     phases,
     voltageV,
@@ -409,6 +417,7 @@ function computeChargingMinimumServicePlan() {
 
 // Statischer CommonJS-Export: benötigt keine Auswertung von Quelltext zur Laufzeit.
 module.exports = {
+  chargingFallbackKw,
   resolveAcChargingLimits,
   deriveChargingConnectorCapacityW,
   computeChargingInfrastructureCapacity,

@@ -28,6 +28,12 @@ Das Modul lädt seinen Katalog einmal bei Bedarf und erzeugt Laufzeitinstanzen n
 
 Die Integration behebt außerdem ein Warteschlangenproblem: Nach einer unterbrochenen seriellen Verbindung durfte ein bereits laufender Auftrag nicht erneut einen Verbindungsauftrag hinter sich selbst einreihen. Verbindungsaufbau erfolgt jetzt vor dem Auftragsblock; unmittelbar vor der Ausgabe werden Verbindung und Freigabe erneut geprüft.
 
+### Alfen ACE nach Neustart oder Verbindungsabbruch
+
+Bei den integrierten Socket- und SCN-Profilen liest EOS die bestätigten Bedienwerte für Strom und Ladefreigabe unter den bisherigen und den v1-Alias-IDs. Der Zeitstempel bestimmt die Reihenfolge. Bei gleichzeitigen widersprüchlichen Werten, ausstehender Bestätigung oder ungültiger Qualität wartet der Watchdog auf einen bestätigten Auftrag. Der frühere Registerspeicher kann eine Ladepause nicht eigenständig aufheben.
+
+Eine frische abweichende Gerätegrenze sperrt die automatische Wiederholung auch direkt nach einem Neustart. Waren 16 A gespeichert und meldet die Station jetzt 8 A als angewandte Grenze, bleibt ihr Stromprofil bis zum nächsten regulären Auftrag unberührt. Ist der bestätigte Bedienwert älter als 60 Sekunden, übernimmt der Watchdog ihn erst bei passender Rückmeldung aus der aktuellen Verbindung. Am Socket prüft EOS den vom Gerät angewandten Maximalstrom und die Bestätigung der Sollwertübernahme. Bei SCN müssen die Steuerfreigabe und die Ist-Grenzen aller drei Phasen dazu passen. Die gespeicherte Einstellung bleibt auch während dieser Prüfung erhalten.
+
 Automatisierte Prüfungen:
 
 ```sh

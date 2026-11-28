@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/www/eos-updates.ts
- * Quell-Hash: sha256:16ab556c7e39a93cc782f2d78a7d8fd74f30d864ef0e7aa375bccc710516db84
+ * Quell-Hash: sha256:8798ee8c678ae1a9ea6777e0334f4cbba9d0fbc9e451a7aa5223cbf0f5b8793d
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -118,6 +118,7 @@
         const reasons = {
             EOS_UPDATE_PLAN_EXPIRED: 'Die Vorbereitung ist abgelaufen. Bitte erneut vorbereiten.',
             EOS_UPDATE_CONFIGURATION_CHANGED: 'Die Einstellungen wurden seit der Vorbereitung geändert. Bitte erneut vorbereiten.',
+            EOS_UPDATE_PREVIOUS_SNAPSHOT: 'Die Sicherung der Vorversion erfasst nur einen Teil der Einstellungen. Bitte Prozessfreigaben, Ladeziele und lokale Bedienwerte auf der Anlage kontrollieren.',
             EOS_UPDATE_VERSION_CHANGED: 'Die angebotene Version hat sich geändert. Bitte erneut prüfen.',
             EOS_UPDATE_BUSY: 'Ein Updateauftrag wird bereits bearbeitet.',
             EOS_UPDATE_PLATFORM_UNSUPPORTED: 'Die automatische Installation ist auf diesem System nicht freigegeben.',

@@ -526,8 +526,10 @@
             </label>
 
             <div id="tariffPvSeasonBlock" style="display:none;margin-top:8px">
-              <!-- KI ist immer aktiv. Manuelle Basiswerte sind optional. -->
-              <input type="checkbox" class="nw-toggle-hidden" id="s_tariffPvSeasonAiEnabled" data-scope="settings" data-key="tariffPvSeasonAiEnabled">
+              <label class="row"><span>Quartalsfaktor an die PV-Prognose anpassen</span>
+                <div class="nw-evcs-mode-buttons nw-evcs-mode-buttons-2 nw-toggle" data-toggle-for="s_tariffPvSeasonAiEnabled"><button type="button" data-value="false">Aus</button><button type="button" data-value="true">An</button></div>
+                <input type="checkbox" class="nw-toggle-hidden" id="s_tariffPvSeasonAiEnabled" data-scope="settings" data-key="tariffPvSeasonAiEnabled">
+              </label>
 
               <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-top:6px">
                 <small id="tariffPvSeasonAiHint" style="opacity:.75; display:block; margin:0">

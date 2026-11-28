@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "nexowatt-ui",
-    "version": "9.0.39",
+    "version": "9.0.40",
     "news": {
+      "9.0.40": {
+        "en": "Preserve saved settings and reconcile confirmed device state on restart. Check charging preferences and process permissions during updates. Correct kiosk sign-in for settings and reduce repeated work in the live display and charging control.",
+        "de": "Gespeicherte Einstellungen und bestätigten Gerätezustand beim Wiederanlauf berücksichtigen. Ladeziele und Prozessfreigaben beim Update vergleichen. Kioskanmeldung für Einstellungen korrigiert und wiederholte Arbeit in Liveanzeige und Laderegelung reduziert."
+      },
       "9.0.39": {
         "de": "EOS erhält Modus und Ladeziel derselben Wallbox und berücksichtigt feste Leistungsgrenzen beim Ladestart. Im Energiefluss zählen gemessene OCPP-Leistung und gemeinsame Stationszähler mit ihrer Messzeit. Im Ladeprotokoll sind Anforderung und Istleistung unterscheidbar. Die EMS-Diagnose steht nach der Bestandsübernahme auch im Admin bereit.",
         "en": "EOS preserves the charging mode and departure target for the same connector and accounts for fixed power limits when scheduling. The energy flow uses timestamped OCPP measurements and counts shared meters once. The charging log distinguishes requested and measured power. Admin shows EMS diagnostics after migration."

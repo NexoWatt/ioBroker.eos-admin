@@ -1,0 +1,126 @@
+{
+  "version": "9.0.40",
+  "results": {
+    "node22-tests-final": {
+      "tests": 3041,
+      "pass": 3039,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 2
+    },
+    "node24-tests-final": {
+      "tests": 3041,
+      "pass": 3039,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 2
+    }
+  },
+  "files": [
+    {
+      "file": "build-comparison.json",
+      "deliveredSha256": "04beddc887e1d1e384a30d417c21bab5f68a61fc3888dc46766f6a1fce3a0fd5",
+      "bytes": 2551
+    },
+    {
+      "file": "dashboard-status-browser.json",
+      "deliveredSha256": "f3c7dc54583138e93c14af33ae9c270979637dcdb3297fc373893d60b91cbf73",
+      "bytes": 30077
+    },
+    {
+      "file": "ems-engine-warmstart.json",
+      "deliveredSha256": "18ee97ee70f8552091873830be4463e1189a7708bd1e8c1fe36f25ed93e03d78",
+      "bytes": 5425
+    },
+    {
+      "file": "ems-pv-season-chrome.json",
+      "deliveredSha256": "d114d5869a507237dcf59f15fede73b2f99609ddf8bc938929cfeffa95e06664",
+      "bytes": 342
+    },
+    {
+      "file": "ems-warmstart.json",
+      "deliveredSha256": "9004295f80a12e16b57ec2616f4788c1369c1ba76deef7df83fe5a871f6400f5",
+      "bytes": 6060
+    },
+    {
+      "file": "energyflow-browser.json",
+      "deliveredSha256": "fd403317829449b10e6d85d579234d24554436b7ef763153840cdaf72735fcfe",
+      "bytes": 14977
+    },
+    {
+      "file": "energyflow-cadence-browser.json",
+      "deliveredSha256": "d0ac9d8d7314b15497b122c24c1410c5d880cb6dc1a8b0be33b38f21a57b3475",
+      "bytes": 2501
+    },
+    {
+      "file": "kiosk-browser.json",
+      "deliveredSha256": "a16b93d628253f38542aee28eee8a9537c12a245b2020e540e13399c8abc2999",
+      "bytes": 3199
+    },
+    {
+      "file": "linux-matrix-summary.json",
+      "deliveredSha256": "2559ce2af099e86a851f8ef488ff21c58cc49fcdb873e97bdbd2c36c15c23604",
+      "bytes": 7148
+    },
+    {
+      "file": "node22-build.log",
+      "deliveredSha256": "242680d00fdf6e51002bd7f94267ae97b03f6150e52cc9cc9da098eb19667dc1",
+      "bytes": 21000
+    },
+    {
+      "file": "node22-lint.log",
+      "deliveredSha256": "407d576fa53d68ccf21df23ca67607fa80b46267ba16fb9b7e97740463cf6cdc",
+      "bytes": 9387
+    },
+    {
+      "file": "node22-tests-final.log",
+      "deliveredSha256": "26792753f1328a0cb771dbbf16e4ff71b93e7cf1925075297093819d6b5d09b9",
+      "bytes": 761848
+    },
+    {
+      "file": "node22-typecheck.log",
+      "deliveredSha256": "079bb3754d0405dad3682e4d36fedbf03bafedaa2fd7479dddbf0642837727d0",
+      "bytes": 2933
+    },
+    {
+      "file": "node22-version.log",
+      "deliveredSha256": "2266957ed9a639bd7264d714bfa798a961510bf2e50695c668ab8fc0c3f4e906",
+      "bytes": 9
+    },
+    {
+      "file": "node24-build.log",
+      "deliveredSha256": "8a197efd0e3bfaf995b546c688193dc8b0c0d18b6f4e60aaca62ecd98c5fc570",
+      "bytes": 21000
+    },
+    {
+      "file": "node24-lint.log",
+      "deliveredSha256": "fd5a4ea5dcfcaa22678863daea01270fe891e6bdd4d64ea249245790947d9378",
+      "bytes": 9387
+    },
+    {
+      "file": "node24-tests-final.log",
+      "deliveredSha256": "a5495227c3c420a51a34b0ad06883f60108f36f3229dcad1f425eeb3db7cb18b",
+      "bytes": 328864
+    },
+    {
+      "file": "node24-typecheck.log",
+      "deliveredSha256": "6e504d5506417311cabc006c50c33e287ac2c01eb3d2f83ec33129bd11e44f28",
+      "bytes": 2933
+    },
+    {
+      "file": "node24-version.log",
+      "deliveredSha256": "249baf635bb43877fcb9422efa1a4904b702d0ddf14d3949b7cd0950d5229c81",
+      "bytes": 9
+    },
+    {
+      "file": "npm-runtime-audit.json",
+      "deliveredSha256": "9a38535e223aa382d0eca300ff5e8f53897b15bf06adc1c92ea32fddcfa551b6",
+      "bytes": 1620
+    },
+    {
+      "file": "performance.json",
+      "deliveredSha256": "8bd98f008188737b3a3b5351564fe0959a095ee52b0c340dcfb128d95f53f600",
+      "bytes": 764
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # NexoWatt EOS
 
-**Version 9.0.39 · ioBroker-Paket `iobroker.eos-admin` · Testkanal `next`**
+**Version 9.0.40 · ioBroker-Paket `iobroker.eos-admin` · Testkanal `next`**
 
 NexoWatt EOS bündelt lokales Energiemanagement, Dashboard und Systemverwaltung in einem ioBroker-Adapter. Oberfläche, EMS, Geräteanbindung, EEBUS, OCPP und Sicherung werden in eigenen Prozessen ausgeführt.
 
@@ -11,6 +11,10 @@ NexoWatt EOS bündelt lokales Energiemanagement, Dashboard und Systemverwaltung 
 3. Nach dem Start prüfen, ob `eos-admin.0`, Oberfläche, EMS und die eingerichteten Module betriebsbereit sind.
 
 Voraussetzungen sind ioBroker JS-Controller ab 7.2.5 und Node.js `>=22.23.4 <23` oder `>=24.22.1 <25`. Die Schritte für das Update von einer Altinstallation stehen in der [Anleitung zu 9.0.38](docs/start/START_HIER_9.0.38.md).
+
+## Änderungen in 9.0.40
+
+Der Wiederanlauf der Alfen-ACE-Anbindung berücksichtigt den bestätigten Anlagenzustand. EOS übernimmt gespeicherte Installerwerte und ältere Speicherfarmgruppen. Der Updatevergleich erfasst zusätzlich Ladeziele und Prozessfreigaben. Im Kiosk führt das Zahnrad zur Kontoanmeldung und anschließend zurück zu den Einstellungen. [Anleitung für die Hausanlage](docs/start/START_HIER_9.0.40.md)
 
 ## Änderungen in 9.0.39
 
@@ -58,4 +62,4 @@ Mit `npm pack --dry-run` prüfst du den Paketinhalt lokal. Die [Anleitung](docs/
 
 [Dokumentation](docs/README.md) · [Architektur](docs/unified/ARCHITECTURE.md) · [Lizenz](LICENSE) · [Drittanbieterhinweise](THIRD-PARTY-NOTICES.md)
 
-**English** · NexoWatt EOS is a local energy management, dashboard and system administration adapter for ioBroker. Install or update `iobroker.eos-admin` from your configured repository. Check departure charging and the saved settings after updating to 9.0.39. [Release guide](docs/start/START_HIER_9.0.39.md)
+**English** · NexoWatt EOS is a local energy management, dashboard and system administration adapter for ioBroker. Check the active charging session, settings and kiosk sign-in after updating to 9.0.40. [Release guide](docs/start/START_HIER_9.0.40.md)

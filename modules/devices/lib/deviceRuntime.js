@@ -20,6 +20,7 @@ const { extendedRegistersForProfile, buildVartaExtendedAliases } = require('./va
 const { MqttCallbackQueue, assertMqttMessageSession } = require('./drivers/mqttPendingOperations');
 const { isEnergyFreshnessClass, isEnergyFreshnessAlias, captureAliasSources, hasNewAliasSample } = require('./deviceAliasFreshness');
 const { hasSameReadResponse } = require('./modbusReadEvidence');
+const { confirmedAlfenCurrent } = require('./alfenRestart');
 
 const ABL_EMH1_LIVE_ALIAS_PATHS = new Set([
   'r.currentL1',
@@ -133,6 +134,8 @@ class DeviceRuntime {
     // it expires, the device falls back to its safe/default value.
     // Enabled per template via: driverHints.modbus.setpointKeepalive
     this._setpointKeepaliveTimer = null;
+    this._setpointKeepaliveStartTimer = null;
+    this._alfenCommandSession = 0;
     this._setpointKeepaliveBusy = false;
     this._setpointKeepaliveLastWriteByDpId = new Map();
 
@@ -6965,12 +6968,14 @@ class DeviceRuntime {
     }
 
 
+    const alfen = this._isAlfenTemplate();
     const doPoll = async (dps) => {
       if (!current()) return;
       const pollDps = Array.isArray(dps) ? dps : allDps;
       try {
         const wasOk = this._connOk;
         const values = await startupDriver.readDatapoints(pollDps);
+        const readAt = alfen && !wasOk ? Date.now() : 0;
         if (!current()) return;
         const hasData = values && typeof values === 'object' && Object.entries(values).some(([id, value]) =>
           this.dpById.has(id) && value !== null && value !== undefined &&
@@ -7033,6 +7038,11 @@ class DeviceRuntime {
         }
 
         if (current()) await this._updateAliases(values, { connected: true, lastError: '' });
+        if (readAt && current()) {
+          await this._seedSetpointKeepaliveFromCommandAliases({values, at:readAt}).catch(() => {
+            this.adapter.log.warn(`[${this.cfg.id}] Alfen: confirmed charging command unavailable after reconnect.`);
+          });
+        }
       } catch (e) {
         if (current()) await this._setError(e);
       }
@@ -7165,7 +7175,7 @@ class DeviceRuntime {
       await this._startAutoWatchdogs();
       if (!current()) return;
       // Seed watchdog/keepalive command memory from persistent command aliases after restarts.
-      await this._seedSetpointKeepaliveFromCommandAliases().catch(e => {
+      if (!alfen) await this._seedSetpointKeepaliveFromCommandAliases().catch(e => {
         this.adapter.log.debug(`[${this.cfg.id}] SetpointKeepalive seed failed: ${e && e.message ? e.message : e}`);
       });
       if (!current()) return;
@@ -7250,7 +7260,10 @@ class DeviceRuntime {
     // Likewise, a single non-transport read rejection shortly after a successful heartbeat
     // should not make a busy wallbox flap online/offline. Transport errors still mark the
     // device offline immediately, and repeated read failures go offline once the grace expires.
-    if (!keepConnectionState) this._connOk = false;
+    if (!keepConnectionState) {
+      if (this._connOk && isAlfenForError) this._forgetAlfenSessionCurrent();
+      this._connOk = false;
+    }
     if (isTransport && !keepConnectionState) this._dashboardTransportFailed = true;
 
     const host = this.cfg?.connection?.host;
@@ -7412,6 +7425,7 @@ class DeviceRuntime {
   }
 
   async stop() {
+    if (this._isAlfenTemplate()) this._forgetAlfenSessionCurrent();
     ++this._lifecycleGeneration;
     this.started = false;
     const initialPoll = this._initialPollPromise;
@@ -7430,6 +7444,10 @@ class DeviceRuntime {
     }
 
     // Stop optional setpoint keepalive
+    if (this._setpointKeepaliveStartTimer) {
+      clearTimeout(this._setpointKeepaliveStartTimer);
+      this._setpointKeepaliveStartTimer = null;
+    }
     if (this._setpointKeepaliveTimer) {
       try { clearInterval(this._setpointKeepaliveTimer); } catch (_) {}
       this._setpointKeepaliveTimer = null;
@@ -7539,6 +7557,16 @@ class DeviceRuntime {
     const tplId = String(this.template?.id || '').toLowerCase();
     const mfr = String(this.template?.manufacturer || this.cfg?.manufacturer || '').toLowerCase();
     return mfr === 'alfen' || tplId.includes('alfen');
+  }
+
+  _forgetAlfenSessionCurrent() {
+    this._alfenCommandSession++;
+    for (const dpId of ['sET_CHARGING_CURRENT', 'sCN_MAX_CURRENT']) {
+      this._lastCommandedValueByDpId.delete(dpId);
+      this._lastWriteByDpId.delete(dpId);
+      this._setpointKeepaliveLastWriteByDpId.delete(dpId);
+      this._writeQueue.delete(dpId);
+    }
   }
 
   _isFeneconHomeEssTemplate() {
@@ -7831,6 +7859,7 @@ class DeviceRuntime {
       }
 
       const result = await this.driver.writeDatapoint(entry.dp, entry.deviceValue);
+      if (this._isAlfenTemplate() && this._writeQueue.get(key) !== entry) return;
       this._recordWrite(entry.dp.id, { skipPostWriteRepeat: entry.meta?.skipPostWriteRepeat === true });
       const effectiveValue = result && Object.prototype.hasOwnProperty.call(result, 'effectiveValue')
         ? result.effectiveValue : entry.deviceValue;
@@ -8705,6 +8734,10 @@ class DeviceRuntime {
         if (!dp) continue;
         if (!(dp.rw === 'rw' || dp.rw === 'wo')) continue;
 
+        // Alfen current belongs to its keepalive. The generic delayed restore reads
+        // old register memory and must never run a second, independent command.
+        if (this._isAlfenTemplate() && (dpId === 'sET_CHARGING_CURRENT' || dpId === 'sCN_MAX_CURRENT')) continue;
+
         // Prefer persisted memory (info.setpoints.*). Fallback to pre-poll captured dp state if configured.
         let val = undefined;
         let ts = 0;
@@ -8988,7 +9021,7 @@ class DeviceRuntime {
   }
 
 
-  async _seedSetpointKeepaliveFromCommandAliases() {
+  async _seedSetpointKeepaliveFromCommandAliases(alfenReadback) {
     const cfg = this._getSetpointKeepaliveConfig();
     if (!cfg || !Array.isArray(cfg.targets) || !cfg.targets.length) return;
 
@@ -9009,37 +9042,7 @@ class DeviceRuntime {
       if (!st || st.val === null || st.val === undefined) return undefined;
       return st.val;
     };
-    const readAlias = async (aliasPath) => readState(this._aliasRelId(aliasPath));
-    const readDp = async (dpId) => {
-      const dp = this._getDpById(dpId);
-      return dp ? readState(this.relStateId(dp)) : undefined;
-    };
-    const toNum = (v) => {
-      if (typeof this._parseNumberWithUnits === 'function') return this._parseNumberWithUnits(v);
-      if (typeof v === 'number' && Number.isFinite(v)) return v;
-      if (typeof v === 'string') {
-        const s = v.trim().replace(',', '.');
-        const direct = Number(s);
-        if (Number.isFinite(direct)) return direct;
-        const m = s.match(/[-+]?\d+(?:\.\d+)?/);
-        if (!m) return undefined;
-        const n = Number(m[0]);
-        return Number.isFinite(n) ? n : undefined;
-      }
-      if (typeof v === 'boolean') return v ? 1 : 0;
-      return undefined;
-    };
-    const toBool = (v) => {
-      if (typeof v === 'boolean') return v;
-      if (typeof v === 'number' && Number.isFinite(v)) return v !== 0;
-      if (typeof v === 'string') {
-        const s = v.trim().toLowerCase();
-        if (['true', '1', 'yes', 'on', 'an', 'ein'].includes(s)) return true;
-        if (['false', '0', 'no', 'off', 'aus', 'nein'].includes(s)) return false;
-      }
-      return undefined;
-    };
-    const seedDp = async (dpId, value, sourceLabel) => {
+    const seedDp = async (dpId, value, sourceLabel, persist = true) => {
       const dp = this._getDpById(dpId);
       if (!dp || !(dp.rw === 'rw' || dp.rw === 'wo')) return false;
       if (value === null || value === undefined) return false;
@@ -9061,7 +9064,7 @@ class DeviceRuntime {
       this._lastWriteByDpId.set(String(dp.id), now - 60000);
       this._setpointKeepaliveLastWriteByDpId.set(String(dp.id), 0);
       this._rememberAlfenMirrorCommandValues(String(dp.id), val, { markEverWritten: true });
-      await this._persistSetpointValueIfNeeded(dp, val).catch(() => {});
+      if (persist) await this._persistSetpointValueIfNeeded(dp, val).catch(() => {});
       if (!this._seededKeepaliveLogTsByDpId) this._seededKeepaliveLogTsByDpId = new Map();
       const lastLog = Number(this._seededKeepaliveLogTsByDpId.get(String(dp.id)) || 0);
       if (!lastLog || (now - lastLog) > 60000) {
@@ -9071,88 +9074,43 @@ class DeviceRuntime {
       return true;
     };
 
-    // Alfen ACE: after adapter restart ioBroker keeps the command aliases as ack=true states,
-    // but the runtime maps (_lastCommandedValueByDpId/_lastWriteByDpId) are empty.  Without
-    // seeding, requireEverWritten=true prevents the watchdog from refreshing the EMS registers.
     if (this._isAlfenTemplate()) {
-      const runCurrentRaw = Number(alfenHints.runCurrentA ?? alfenHints.defaultEnableCurrentA ?? 6);
-      const runCurrentA = Number.isFinite(runCurrentRaw) && runCurrentRaw > 0 ? Math.round(runCurrentRaw) : 6;
-      const stopCurrentRaw = Number(alfenHints.stopCurrentA ?? 0);
-      const stopCurrentA = Number.isFinite(stopCurrentRaw) && stopCurrentRaw >= 0 ? Math.round(stopCurrentRaw) : 0;
-      const minRunCurrentRaw = Number(alfenHints.minRunCurrentA ?? alfenHints.positiveCurrentMinA ?? alfenHints.minimumRunCurrentA ?? 6);
-      const minRunCurrentA = Number.isFinite(minRunCurrentRaw) && minRunCurrentRaw > 0 ? Math.round(minRunCurrentRaw) : 6;
-      const normalizeCurrentSeed = (amp) => {
-        const n = Number(amp);
-        if (!Number.isFinite(n)) return undefined;
-        let v = Math.round(n);
-        if (v <= 0) return stopCurrentA;
-        if (v < minRunCurrentA) v = minRunCurrentA;
-        if (v > 80) v = 80;
-        return v;
-      };
-
-      let currentSeed;
-      let currentSource = '';
-      if (targets.has('sET_CHARGING_CURRENT')) {
-        const memoryCurrent = toNum(await readState(this._setpointMemoryRelId('sET_CHARGING_CURRENT')));
-        const aliasCurrent = toNum(await readAlias('ctrl.currentLimitA'));
-        const runAlias = toBool(await readAlias('ctrl.run'));
-        const enableAlias = toBool(await readAlias('ctrl.chargeEnable'));
-        const applied = toNum(await readAlias('r.appliedCurrentLimitA'));
-        const released = toBool(await readAlias('r.chargingReleased'));
-        const nativeSetpoint = toNum(await readDp('sET_CHARGING_CURRENT'));
-
-        if (Number.isFinite(aliasCurrent) && aliasCurrent > 0.1) {
-          currentSeed = Math.round(aliasCurrent);
-          currentSource = 'aliases.ctrl.currentLimitA';
-        } else if (runAlias === true || enableAlias === true) {
-          currentSeed = runCurrentA;
-          currentSource = runAlias === true ? 'aliases.ctrl.run' : 'aliases.ctrl.chargeEnable';
-        } else if (Number.isFinite(memoryCurrent) && memoryCurrent > 0.1) {
-          currentSeed = Math.round(memoryCurrent);
-          currentSource = 'info.setpoints.sET_CHARGING_CURRENT';
-        } else if (Number.isFinite(nativeSetpoint) && nativeSetpoint > 0.1) {
-          currentSeed = Math.round(nativeSetpoint);
-          currentSource = 'sET_CHARGING_CURRENT state';
-        } else if (Number.isFinite(applied) && applied > 0.1 && released !== false) {
-          currentSeed = Math.round(applied);
-          currentSource = 'aliases.r.appliedCurrentLimitA';
-        } else if ((Number.isFinite(aliasCurrent) && aliasCurrent <= 0.1) || runAlias === false || enableAlias === false) {
-          currentSeed = stopCurrentA;
-          currentSource = 'disabled command alias';
-        }
-
-        if (Number.isFinite(currentSeed)) {
-          currentSeed = normalizeCurrentSeed(currentSeed);
-          await seedDp('sET_CHARGING_CURRENT', currentSeed, currentSource);
-          // Keep the user-facing command aliases coherent.  This also fixes the visible
-          // "run=true but currentLimitA=0" state after restarts/upgrades.
-          await this._setStateCached(this._aliasRelId('ctrl.currentLimitA'), currentSeed, true);
-          await this._setStateCached(this._aliasRelId('ctrl.run'), currentSeed > 0.1, true);
-          await this._setStateCached(this._aliasRelId('ctrl.chargeEnable'), currentSeed > 0.1, true);
+      const generation = this._lifecycleGeneration;
+      const session = this._alfenCommandSession;
+      // Socket/SCN profiles expose the current request under the same aliases.
+      const dpId = alfenHints.controlMode === 'scn' ? 'sCN_MAX_CURRENT' : 'sET_CHARGING_CURRENT';
+      if (!targets.has(dpId) || this._lastCommandedValueByDpId.has(dpId)) return;
+      const paths = ['ctrl.currentLimitA', 'ctrl.run', 'ctrl.chargeEnable', 'v1.ctrl.currentLimitA', 'v1.ctrl.run'];
+      const commands = await Promise.all(paths.map(async path => ({
+        current:path.endsWith('.currentLimitA'), state:await this.adapter.getStateAsync(this._aliasRelId(path)),
+      })));
+      if (generation !== this._lifecycleGeneration || session !== this._alfenCommandSession ||
+        this._lastCommandedValueByDpId.has(dpId) || this._writeQueue.has(dpId)) return;
+      const now = Date.now();
+      const choice = confirmedAlfenCurrent(commands, now, {
+        minimum:alfenHints.minRunCurrentA ?? 6, run:alfenHints.runCurrentA ?? 6, stop:alfenHints.stopCurrentA ?? 0,
+      });
+      if (!choice) return;
+      // The device's fresh applied limit may include a newer station constraint.
+      // A conflicting register never authorizes replay of the earlier command.
+      let confirmedByDevice = false;
+      if (alfenReadback && alfenReadback.at <= now && now - alfenReadback.at <= MAX_EV_CHARGER_FRESHNESS_REFRESH_MS) {
+        const values = alfenReadback.values;
+        const active = dpId === 'sCN_MAX_CURRENT' ? values.sCN_MAX_CURRENT_ENABLE : values.sETPOINT_ACCOUNTED_FOR;
+        if (active !== undefined && active !== true && active !== 1) return;
+        if (active === true || active === 1) {
+          const actual = dpId === 'sCN_MAX_CURRENT'
+            ? [values.sCN_ACTUAL_MAX_CURRENT_L1, values.sCN_ACTUAL_MAX_CURRENT_L2, values.sCN_ACTUAL_MAX_CURRENT_L3]
+            : [values.aCTUAL_APPLIED_MAX_CURRENT];
+          if (actual.some(value => value !== undefined && value !== choice.amps)) return;
+          confirmedByDevice = actual.every(value => value === choice.amps);
         }
       }
-
-      if (targets.has('cHARGE_USING_PHASES')) {
-        // Alfen ACE phase mode is a write command. Do not seed it from the native readback or
-        // from old info.setpoints memory, because earlier builds persisted stale value 1 and
-        // forced the charger back to single-phase after every restart/keepalive tick.
-        const allowSeedOne = alfenHints.allowSeedOnePhaseFromAlias === true;
-        let phaseSeed = toNum(await readAlias('ctrl.phaseMode'));
-        let phaseSource = 'aliases.ctrl.phaseMode';
-        if (phaseSeed === 1 && !allowSeedOne) {
-          phaseSeed = undefined;
-        }
-        if (!(phaseSeed === 1 || phaseSeed === 3)) {
-          const defPhase = Math.trunc(Number(alfenHints.defaultPhaseMode ?? 3));
-          phaseSeed = defPhase === 1 ? 1 : 3;
-          phaseSource = 'alfen defaultPhaseMode';
-        }
-        if (phaseSeed === 1 || phaseSeed === 3) {
-          await seedDp('cHARGE_USING_PHASES', phaseSeed, phaseSource);
-          await this._setStateCached(this._aliasRelId('ctrl.phaseMode'), phaseSeed, true);
-        }
-      }
+      // Older stored commands require matching live feedback even when no new
+      // constraint is visible. 60 s is the default ACE validity window.
+      if (now - choice.confirmedAt > 60000 && !confirmedByDevice) return;
+      // Do not acknowledge a register write or renew a state's timestamp here.
+      await seedDp(dpId, choice.amps, 'confirmed Alfen command', false);
       return;
     }
 
@@ -9295,9 +9253,13 @@ class DeviceRuntime {
     if (this._setpointKeepaliveTimer) return;
 
     const periodMs = Math.max(1000, Number(cfg.checkPeriodMs || 5000));
+    const generation = this._lifecycleGeneration;
+    const driver = this.driver;
+    const current = () => this._lifecycleGeneration === generation && this.driver === driver;
 
     const tick = async () => {
-      if (this._setpointKeepaliveBusy) return;
+      if (this._setpointKeepaliveBusy || !current()) return;
+      const session = this._alfenCommandSession;
       this._setpointKeepaliveBusy = true;
       try {
         if (!this.driver || typeof this.driver.writeDatapoint !== 'function') return;
@@ -9369,7 +9331,7 @@ class DeviceRuntime {
             const setState = await this.adapter.getStateAsync(this.relStateId(setDp)).catch(() => null);
             setVal = setState && setState.val !== undefined ? Number(setState.val) : NaN;
           }
-          if (!Number.isFinite(setVal)) continue;
+          if (!Number.isFinite(setVal) || !current() || !this._connOk || session !== this._alfenCommandSession) continue;
 
           // Send refresh write (best-effort). Respect write throttling if enabled.
           // Handle errors per target so one unsupported Alfen/EVCS setpoint does not stop
@@ -9378,7 +9340,8 @@ class DeviceRuntime {
             if (this._isWriteQueueEnabled()) {
               this._enqueueWrite(null, setDp, setVal, setVal, { skipPostWriteRepeat: true, isSetpointKeepalive: true });
             } else {
-              await this.driver.writeDatapoint(setDp, setVal);
+              await driver.writeDatapoint(setDp, setVal);
+              if (!current() || !this._connOk || session !== this._alfenCommandSession) return;
               this._recordWrite(setDp.id, { skipPostWriteRepeat: true });
               await this._ackWrittenValue(setDp, setVal);
             }
@@ -9429,7 +9392,10 @@ class DeviceRuntime {
     };
 
     // Slightly delayed first check, then periodically
-    setTimeout(() => { tick().catch(() => {}); }, 2000);
+    this._setpointKeepaliveStartTimer = setTimeout(() => {
+      this._setpointKeepaliveStartTimer = null;
+      tick().catch(() => {});
+    }, 2000);
     this._setpointKeepaliveTimer = setInterval(() => { tick().catch(() => {}); }, periodMs);
     const enabledMsg = `[${this.cfg.id}] SetpointKeepalive enabled: targets=[${cfg.targets.map(t => t.setpointDpId).join(', ')}], periodMs=${periodMs}`;
     const keepaliveLogLevel = String(cfg.logLevel || 'info').toLowerCase();

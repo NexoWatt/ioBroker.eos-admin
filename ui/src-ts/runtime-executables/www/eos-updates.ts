@@ -98,6 +98,7 @@
         const reasons: Record<string, string> = {
             EOS_UPDATE_PLAN_EXPIRED: 'Die Vorbereitung ist abgelaufen. Bitte erneut vorbereiten.',
             EOS_UPDATE_CONFIGURATION_CHANGED: 'Die Einstellungen wurden seit der Vorbereitung geändert. Bitte erneut vorbereiten.',
+            EOS_UPDATE_PREVIOUS_SNAPSHOT: 'Die Sicherung der Vorversion erfasst nur einen Teil der Einstellungen. Bitte Prozessfreigaben, Ladeziele und lokale Bedienwerte auf der Anlage kontrollieren.',
             EOS_UPDATE_VERSION_CHANGED: 'Die angebotene Version hat sich geändert. Bitte erneut prüfen.',
             EOS_UPDATE_BUSY: 'Ein Updateauftrag wird bereits bearbeitet.',
             EOS_UPDATE_PLATFORM_UNSUPPORTED: 'Die automatische Installation ist auf diesem System nicht freigegeben.',

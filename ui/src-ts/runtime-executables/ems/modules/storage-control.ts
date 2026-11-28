@@ -3624,64 +3624,8 @@ if (typeof soc === 'number') {
 						
 						      // Erwartbar speicherbare PV‑kWh (konservativ)
 						      // Saisonfaktor (Quartale) – optional über VIS-Settings
-						      let pvSeasonEnabled = false;
-						      let pvSeasonQuarter = null;
-						      let pvSeasonFactor = 1;
-
-						      // KI-Automatik: passt den Faktor anhand PV-Forecast (Stärke) an,
-						      // damit Kunden keine Quartalswerte manuell pflegen müssen.
-						      let pvSeasonAiEnabled = false;
-						      let pvSeasonAiUsed = false;
-						      let pvSeasonBaseFactor = 1;
-						      let pvSeasonAiReason = '';
-						      try {
-						        if (this.dp) {
-						          const kEn = 'vis.settings.tariffPvSeasonEnabled';
-						          const en = this.dp.getBoolean(kEn, false);
-						          const ageEn = this.dp.getAgeMs(kEn);
-						          if (en && (ageEn === null || ageEn <= staleMs)) {
-						            pvSeasonEnabled = true;
-						            const month = new Date(now).getMonth(); // 0..11
-						            const q = Math.floor(month / 3) + 1; // 1..4
-						            pvSeasonQuarter = q;
-
-						            // Basisfaktor (manuell) je Quartal
-						            const kF = `vis.settings.tariffPvSeasonQ${q}Factor`;
-						            const ageF = this.dp.getAgeMs(kF);
-						            const fRaw = this.dp.getNumber(kF, 1);
-						            if ((ageF === null || ageF <= staleMs) && Number.isFinite(fRaw) && fRaw >= 0) {
-						              pvSeasonBaseFactor = clamp(fRaw, 0, 2);
-						            } else {
-						              pvSeasonBaseFactor = 1;
-						            }
-
-						            // KI-Automatik ist immer aktiv (Standard).
-						            // Manuelle Quartalsfaktoren bleiben optional als Basiswert (Feintuning).
-						            pvSeasonAiEnabled = true;
-
-						            // PV-Stärke aus Forecast ableiten:
-						            // - Wenn Kapazität bekannt: Verhältnis PV-kWh / Cap-kWh
-						            // - Sonst: heuristische Normierung (12 kWh ≈ "voll" in vielen Haushalten)
-						            const pvKwh = Math.max(0, Number(pvChargePotentialKWh) || 0);
-						            const capRef = (typeof capKWh === 'number' && Number.isFinite(capKWh) && capKWh > 0) ? capKWh : 12;
-						            const pvScore = clamp(pvKwh / capRef, 0, 1); // 0..1
-						            const adj = clamp(0.85 + 0.30 * pvScore, 0.75, 1.20); // 0.75..1.20
-						            const fAuto = clamp(pvSeasonBaseFactor * adj, 0, 2);
-
-						            pvSeasonFactor = fAuto;
-						            pvSeasonAiUsed = true;
-						            pvSeasonAiReason = `KI: Q${q} Basis ${pvSeasonBaseFactor.toFixed(2)} * Adj ${adj.toFixed(2)} (PV ${pvKwh.toFixed(1)} kWh, Ref ${capRef.toFixed(1)} kWh)`;
-						          }
-						        }
-						      } catch (_e) {
-						        pvSeasonEnabled = false;
-						        pvSeasonQuarter = null;
-						        pvSeasonFactor = 1;
-						        pvSeasonAiEnabled = false;
-						        pvSeasonAiUsed = false;
-						        pvSeasonBaseFactor = 1;
-						        pvSeasonAiReason = '';
-						      }
+						      const { pvSeasonEnabled, pvSeasonQuarter, pvSeasonFactor, pvSeasonAiEnabled,
+						        pvSeasonAiUsed, pvSeasonBaseFactor, pvSeasonAiReason } = resolveStoragePvSeason(this.dp, now, pvChargePotentialKWh, capKWh);
 
 						      const pvStorableKWh = pvChargePotentialKWh * captureFactor * confidence * pvSeasonFactor;
 						      // Kapazität: wenn unbekannt, grob aus Tarif‑Ladeleistung schätzen (Fallback)
@@ -11050,6 +10994,36 @@ function num(v, dflt = 0) {
  * Zusammenhang: Teil von EMS-Modul: Regelung, Diagnose oder Beratung; Aufrufstellen und abhängige States/APIs beim Ändern mitprüfen.
  * TypeScript: Parameter, Rückgabewert und verwendete Config-/State-Objekte später explizit typisieren.
  */
+/** Resolve saved operator settings independently of the age of measured PV forecasts. */
+function resolveStoragePvSeason(dp, now, potentialKwh, capacityKwh) {
+    const neutral = {
+        pvSeasonEnabled: false, pvSeasonQuarter: null, pvSeasonFactor: 1, pvSeasonAiEnabled: false,
+        pvSeasonAiUsed: false, pvSeasonBaseFactor: 1, pvSeasonAiReason: '',
+    };
+    const quarter = Math.floor(new Date(now).getMonth() / 3) + 1;
+    let raw, automatic;
+    try {
+        if (!dp || !dp.getBoolean('vis.settings.tariffPvSeasonEnabled', false)) return neutral;
+        raw = dp.getNumber(`vis.settings.tariffPvSeasonQ${quarter}Factor`, 1);
+        automatic = dp.getBoolean('vis.settings.tariffPvSeasonAiEnabled', true);
+    } catch {
+        return { ...neutral, pvSeasonAiReason: 'PV-Saisoneinstellungen nicht verfügbar' };
+    }
+    const base = Number.isFinite(raw) && raw >= 0 ? clamp(raw, 0, 2) : 1;
+    const result = {
+        pvSeasonEnabled: true, pvSeasonQuarter: quarter, pvSeasonBaseFactor: base, pvSeasonFactor: base,
+        pvSeasonAiEnabled: automatic, pvSeasonAiUsed: automatic, pvSeasonAiReason: `Q${quarter}: manueller Basisfaktor ${base.toFixed(2)}`,
+    };
+    if (automatic) {
+        const pv = Math.max(0, Number(potentialKwh) || 0);
+        const capacity = Number.isFinite(capacityKwh) && capacityKwh > 0 ? capacityKwh : 12;
+        const adjustment = clamp(0.85 + 0.30 * clamp(pv / capacity, 0, 1), 0.75, 1.2);
+        result.pvSeasonFactor = clamp(base * adjustment, 0, 2);
+        result.pvSeasonAiReason = `KI: Q${quarter} Basis ${base.toFixed(2)} * Adj ${adjustment.toFixed(2)} (PV ${pv.toFixed(1)} kWh, Ref ${capacity.toFixed(1)} kWh)`;
+    }
+    return result;
+}
+
 function clamp(n, min, max) {
     if (!Number.isFinite(n)) return n;
     if (Number.isFinite(min)) n = Math.max(min, n);
@@ -11059,6 +11033,7 @@ function clamp(n, min, max) {
 
 module.exports = {
     SpeicherRegelungModule,
+    resolveStoragePvSeason,
     resolveEvcsProtectedStorageTarget,
     resolveEvcsStorageProtectionSnapshot,
     resolveStorageAntiExportTarget,

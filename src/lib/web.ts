@@ -2208,6 +2208,7 @@ export default class Web {
                                 this.closed ||
                                 !this.moduleHost ||
                                 this.moduleHost.mutation ||
+                                this.runtimeControl?.view('ems')?.busy === true ||
                                 !!this.moduleHost.configurationSavePromise ||
                                 (!!phase &&
                                     ![
@@ -2382,7 +2383,11 @@ export default class Web {
         const runtimeControl = new EosRuntimeControl({ owner: this.adapter, host: moduleHost, runtime });
         this.runtimeControl = runtimeControl;
         this.adapter.eosRuntimeControl = runtimeControl;
-        await runtimeControl.initialize();
+        const beforeUpdate = await this.eosCustomerUpdates?.priorRuntimeIntent().catch(() => {
+            this.adapter.log.warn('EOS_UPDATE_SNAPSHOT_UNAVAILABLE: Using the locally persisted process switches.');
+            return null;
+        });
+        await runtimeControl.initialize(beforeUpdate);
         this.supervisorNotifications?.close();
         this.supervisorNotifications = startSupervisorNotifications(
             this.adapter,
@@ -2424,6 +2429,20 @@ export default class Web {
             void this.unified.status(req).then(
                 status => {
                     const path = req.path || req.url.split('?')[0];
+                    // Settings require an account. A generic login recognizes the kiosk
+                    // session and redirects the browser straight back to the locked page.
+                    if (
+                        status.kioskEnabled &&
+                        !status.authenticated &&
+                        req.method === 'GET' &&
+                        ['/settings', '/settings/', '/settings.html', '/settings.html/'].includes(path) &&
+                        req.accepts(['json', 'html']) === 'html' &&
+                        this.unified.requestAllowed(req)
+                    ) {
+                        res.setHeader('Cache-Control', 'no-store');
+                        res.redirect(303, '/login.html?admin=1&returnTo=%2Fsettings.html');
+                        return;
+                    }
                     if (status.kiosk === true) {
                         if (!kioskRouteAllowed(req) || !this.unified.requestAllowed(req)) {
                             res.status(403).json({ error: 'KIOSK_ROUTE_FORBIDDEN' });

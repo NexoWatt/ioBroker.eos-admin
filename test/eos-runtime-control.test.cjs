@@ -95,6 +95,21 @@ test('legacy combined pause stays in force on upgrade and new selections persist
   assert.equal(persisted.control.isEnabled('ems'), false);
 });
 
+test('a verified pre-update pause fences only that process on first boot even if its object vanished', async () => {
+  const previous = { enabled: { ui: true, ems: false, devices: true, eebus: true, backup: true, ocpp: true }, standbyModules: ['ocpp'] };
+  const f = fixture(); await f.control.initialize(previous);
+  assert.equal(f.control.isEnabled('ems'), false);
+  assert.equal(f.control.isEnabled('ui'), true);
+  assert.equal(f.control.isEnabled('devices'), true);
+  assert.equal(f.control.standbyRequested('ocpp'), true);
+  assert.deepEqual(f.writes, []); assert.deepEqual(f.calls, []);
+  const savedPause = fixture(); await savedPause.control.initialize(); request(savedPause, 'devices', 'disable'); await settled(savedPause.control);
+  const next = fixture(savedPause.objects); await next.control.initialize(previous);
+  assert.equal(next.control.isEnabled('devices'), false, 'old enabled never revives a presently paused process');
+  assert.equal(next.control.isEnabled('ems'), false);
+  assert.deepEqual(next.calls, []); assert.deepEqual(next.writes, []);
+});
+
 test('an unconfirmed EMS stop leaves the UI and other process permissions intact', async () => {
   const f = fixture(new Map(), { runtime: {
     pauseEms: async () => { throw Object.assign(new Error('fixture'), { code: 'EOS_RUNTIME_STOP_UNCONFIRMED' }); },

@@ -36,6 +36,8 @@ Bei einer OCPP-Nachricht mit unterschiedlich datierten Messwerten übernimmt EOS
 
 Die vorhandene Stationsregelung ist stationsweit: ein Regelobjekt pro physischer Station. Mehrere Stecker sind keine unabhängigen Regler. Wattvorgaben bleiben Watt; ein echtes Nullprofil wird nicht auf einen Mindeststrom angehoben. Eine Eingangsbestätigung des ioBroker-States bestätigt allein noch keine physische Umsetzung.
 
+Der gespeicherte Mindestladestrom je Phase darf 0 sein. Bei der Ausgabe in Ampere bedeutet 0 die AC-Standardschwelle von 6 A. Ergibt die Umrechnung der Leistungsobergrenze weniger als 6 A, pausiert EOS mit dem Diagnosegrund `below-automatic-ac-minimum-paused`. Ein positiver Eintrag setzt die ausdrücklich konfigurierte Geräteuntergrenze. Er muss zur angeschlossenen Station passen. Eine Leistungsvorgabe von 0 W bleibt eine Pause.
+
 `control.chargeLimitStatus` ist die atomare Rückmeldung mit Schema 1, aktuellem `sessionId`, `requestedW`, `appliedW`, `appliedAtMs`, `updatedAtMs`, `valid`, `reason` und `error`. Nur eine passend zur aktuellen Verbindung erhaltene `Accepted`-Antwort bestätigt das Profil. Andere Konfigurationsantworten erzeugen keine Leistungsbestätigung. Zurückgewiesene, abgelaufene oder veraltete Antworten dürfen keine alte gültige Leistungsrückmeldung wiederherstellen.
 
 Der opt-in EOS-Steuerlease bleibt unabhängig vom EMS-Prozess erhalten:

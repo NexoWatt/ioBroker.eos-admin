@@ -93,7 +93,7 @@ test('unreadable StorageFarm assignments never get replaced by empty defaults', 
   h.states.set('eos-admin.0.storageFarm.configJson', { val: rows, ack: true });
   h.adapter.getStateAsync = async id => {
     if (id === 'storageFarm.configJson') throw new Error('unavailable');
-    return { val: false, ack: true };
+    return h.states.get(h.adapter.namespace + '.' + id) ?? null;
   };
   await assert.rejects(h.adapter.syncStorageFarmDefaultsToStates(), /EOS_STORAGE_FARM_STATE_INIT_FAILED/);
   assert.equal(h.states.get('eos-admin.0.storageFarm.configJson').val, rows);

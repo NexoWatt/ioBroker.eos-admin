@@ -1,0 +1,26 @@
+{
+  "node": "v24.22.1",
+  "kind": "Local repeatable software benchmark, synthetic plants",
+  "rounds": 9,
+  "runsPerRound": 40,
+  "profiles": {
+    "9.0.39": {
+      "poolPoints": 50,
+      "visibleConnectors": 24,
+      "configurationKeyReadsPerPoolCheck": 1275,
+      "auditParsesPer40DisplayReads": 40,
+      "numberFormatterConstructionsPer40DisplayReads": 960,
+      "medianMsFor40PoolChecks": 65.49,
+      "medianMsFor40DisplayReads": 763.84
+    },
+    "9.0.40": {
+      "poolPoints": 50,
+      "visibleConnectors": 24,
+      "configurationKeyReadsPerPoolCheck": 50,
+      "auditParsesPer40DisplayReads": 1,
+      "numberFormatterConstructionsPer40DisplayReads": 1,
+      "medianMsFor40PoolChecks": 7.48,
+      "medianMsFor40DisplayReads": 144.6
+    }
+  }
+}

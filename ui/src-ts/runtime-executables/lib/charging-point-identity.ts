@@ -246,7 +246,7 @@ function validValue(field: Field, value: unknown): value is Value {
 function validValues(value: unknown): value is Values {
     return record(value) && Object.keys(value).length === fields.length && fields.every(field => Object.hasOwn(value, field) && validValue(field, value[field]));
 }
-function parseRegistry(state: unknown): Registry | null {
+export function parseRegistry(state: unknown): Registry | null {
     if (state === null || state === undefined || (record(state) && (state.val === null || state.val === undefined || state.val === ''))) return null;
     if (!record(state) || typeof state.val !== 'string' || Buffer.byteLength(state.val) > MAX_BYTES) throw fail('EOS_EVCS_IDENTITY_REGISTRY_INVALID');
     let value: unknown;

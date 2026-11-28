@@ -153,6 +153,24 @@ async function kioskRequest(x, cookie, url, options = {}) {
     return x.request(url, undefined, { ...options, headers: { Cookie: cookie, ...options.headers } });
 }
 
+test('kiosk settings navigation requests fresh account credentials and returns to settings', async t => {
+    const x = await fixture(t);
+    const { cookie } = await activate(x);
+    for (const path of ['/settings.html', '/settings/', '/settings?returnTo=https://example.invalid/']) {
+        const navigation = await kioskRequest(x, cookie, path, { headers: { Accept: 'text/html' } });
+        assert.ok([302, 303].includes(navigation.response.status));
+        const target = new URL(navigation.response.headers.get('location'), x.origin);
+        assert.equal(target.origin, x.origin);
+        assert.equal(target.pathname, '/login.html');
+        assert.equal(target.searchParams.get('admin'), '1');
+        assert.equal(target.searchParams.get('returnTo'), '/settings.html');
+    }
+    assert.equal((await kioskRequest(x, cookie, '/api/auth/status?admin=1')).json.authenticated, false);
+    assert.equal((await kioskRequest(x, cookie, '/api/eos/kiosk')).response.status, 403);
+    const fresh = await x.issue();
+    assert.equal((await x.request('/api/eos/kiosk', fresh)).response.status, 200);
+});
+
 test('actual HTTP kiosk cannot inherit admin authority, expose protected settings or mutate module/token configuration', async t => {
     const x = await fixture(t);
     const { admin, cookie, access } = await activate(x);

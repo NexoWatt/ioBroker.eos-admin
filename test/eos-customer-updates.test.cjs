@@ -306,6 +306,63 @@ test('a verified worker result requires new running version and preserved config
     assert.equal((await damaged.status()).reason, 'EOS_UPDATE_CONFIGURATION_CHANGED');
 });
 
+test('an update prepared with old settings coverage confirms only the captured values and retains its notice after restart', async t => {
+    const f = await fixture(t);
+    const before = { instanceNative: {}, modules: {}, values: { 'settings.enabled': false }, uiNamespace: 'eos-admin.0' };
+    await f.service.status(); f.setSnapshot(before);
+    const plan = await f.service.prepare('9.0.22', async () => true);
+    await f.service.start(plan.planId, async () => true);
+    fs.writeFileSync(path.join(f.directory, 'customer-updates', plan.planId, 'result.json'), JSON.stringify({
+        schema: 1, id: plan.planId, namespace: 'eos-admin.0', fromVersion: '9.0.21', toVersion: '9.0.22', status: 'succeeded', phase: 'finished',
+    }), { mode: 0o600 });
+    f.setSnapshot({ ...before, configurationSchema: 2, values: { ...before.values, 'chargingManagement.wallboxes.lp1.userMode': 'auto' } });
+    for (let i = 0; i < 2; i++) {
+        const updated = new f.serviceModule.EosCustomerUpdates({ ...f.options, currentVersion: '9.0.22' });
+        t.after(() => updated.stop());
+        const result = await updated.status();
+        assert.equal(result.state, 'installed'); assert.equal(result.reason, 'EOS_UPDATE_PREVIOUS_SNAPSHOT');
+    }
+});
+
+test('only independently explained mirror corrections are accepted when finishing an older update', () => {
+    const { preservesUpdateConfiguration: preserves } = load('eosCustomerUpdates', { './eosCustomerUpdateTransport': transport });
+    const disabled = { name: 'Pause', enabled: false, socMin: null, socMax: null, priority: 84 };
+    const active = { ...disabled, enabled: true, name: 'Aktiv' };
+    const source = { settingsConfig: { evcsMaxPowerKw: 0 }, storageFarm: { groups: [disabled, active] } };
+    const before = { values: { 'installer.configJson': source, 'storageFarm.groupsJson': [active], 'settings.evcsMaxPower': 11000 } };
+    const after = { configurationSchema: 2, values: { 'installer.configJson': source, 'storageFarm.groupsJson': [disabled, active], 'settings.evcsMaxPower': 0 } };
+    assert.equal(preserves(before, after), true);
+    assert.equal(preserves({ ...before, configurationSchema: 2 }, after), false);
+    assert.equal(preserves(before, { ...after, values: { ...after.values, 'storageFarm.groupsJson': [disabled] } }), false);
+    assert.equal(preserves(before, { ...after, values: { ...after.values, 'settings.evcsMaxPower': 4900 } }), false);
+    assert.equal(preserves({ values: { 'settings.evcsMaxPower': 11000 } }, after), false);
+    const desired = { configurationSchema: 2, modules: { runtime: { enabled: { ems: false }, standbyModules: ['ocpp'] } }, values: { 'chargingManagement.wallboxes.lp1.userMode': 'auto' } };
+    for (const damaged of [
+        { ...desired, values: {} },
+        { ...desired, modules: {} },
+        { ...desired, modules: { runtime: { enabled: { ems: true }, standbyModules: ['ocpp'] } } },
+        { ...desired, modules: { runtime: { enabled: { ems: false }, standbyModules: [] } } },
+    ]) assert.equal(preserves(desired, damaged), false);
+});
+
+test('the next process reads confirmed pauses from the matching update before startup and rejects a replaced snapshot', async t => {
+    const f = await fixture(t); await f.service.status();
+    const runtime = { enabled: { ui: true, ems: false, devices: false, eebus: true, backup: true, ocpp: true }, standbyModules: ['ocpp'] };
+    const saved = { configurationSchema: 2, modules: { runtime }, values: {} };
+    f.setSnapshot(saved);
+    assert.equal(await f.service.priorRuntimeIntent(), null);
+    const plan = await f.service.prepare('9.0.22', async () => true);
+    await f.service.start(plan.planId, async () => true);
+    assert.equal(await f.service.priorRuntimeIntent(), null, 'previous running version does not adopt a planned target snapshot');
+    const next = new f.serviceModule.EosCustomerUpdates({ ...f.options, currentVersion: '9.0.22' }); t.after(() => next.stop());
+    assert.deepEqual(await next.priorRuntimeIntent(), runtime);
+    const snapshotPath = path.join(f.directory, 'customer-updates', plan.planId, 'configuration.enc.json');
+    const raw = JSON.parse(fs.readFileSync(snapshotPath));
+    raw.encrypted = f.options.encryptSnapshot(JSON.stringify({ ...saved, modules: {} }));
+    fs.writeFileSync(snapshotPath, JSON.stringify(raw));
+    await assert.rejects(next.priorRuntimeIntent(), /EOS_UPDATE_SNAPSHOT_FORMAT/);
+});
+
 test('failed private storage remains closed and does not turn into an apparently available update', async t => {
     const f = await fixture(t); await f.service.status(); f.service.stop();
     const directory = path.join(f.directory, 'customer-updates');

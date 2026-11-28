@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/www/app.ts
- * Quell-Hash: sha256:079ae602c6435004bff683580c43188225ed013aa1293191b8eda1e7aa39e9d5
+ * Quell-Hash: sha256:a492f9b8dcb93dca77938222c56805e2fdc83ddaf8340f703189a9fbeddf39b3
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -4345,10 +4345,10 @@ function initSettingsPanel(){
   updateNetFeeUi();
 
   // PV Saisonprofil (Quartale) – steuert die PV-Reserve im Tarifmodus
-  // KI ist immer aktiv; manuelle Basisfaktoren sind optional (Feintuning).
+  // Die Prognoseanpassung und die manuellen Quartalsfaktoren sind separat gespeichert.
   const pvSeasonToggle = document.getElementById('s_tariffPvSeasonEnabled');
   const pvSeasonBlock = document.getElementById('tariffPvSeasonBlock');
-  const pvSeasonAiToggle = document.getElementById('s_tariffPvSeasonAiEnabled'); // hidden, always ON
+  const pvSeasonAiToggle = document.getElementById('s_tariffPvSeasonAiEnabled');
   const pvSeasonManualBlock = document.getElementById('tariffPvSeasonManualBlock');
   const pvSeasonAiHint = document.getElementById('tariffPvSeasonAiHint');
   const pvSeasonManualBtn = document.getElementById('pvSeasonManualBtn');
@@ -4383,16 +4383,7 @@ function initSettingsPanel(){
       return;
     }
 
-    // Force KI to ON (hidden control) to keep behaviour stable for end customers.
-    try {
-      if (pvSeasonAiToggle && !pvSeasonAiToggle.checked) {
-        pvSeasonAiToggle.checked = true;
-        // Persist to backend (older installs may still have it off)
-        pvSeasonAiToggle.dispatchEvent(new Event('change'));
-      }
-    } catch (_e) {}
-
-    if (pvSeasonAiHint) pvSeasonAiHint.style.display = 'block';
+    if (pvSeasonAiHint) pvSeasonAiHint.style.display = pvSeasonAiToggle?.checked ? 'block' : 'none';
 
     if (pvSeasonManualBtn) {
       pvSeasonManualBtn.textContent = pvSeasonManualOpen ? 'Manuell schließen' : 'Manuell (optional)';
@@ -10158,7 +10149,7 @@ render = function(){ try{ _renderOld(); }catch(e){ console.warn('render', e); } 
 
     // Ring fill based on current power vs configured max power
     let ratedSingle = Number(s && s['settings.evcsMaxPower'] ? s['settings.evcsMaxPower'].value : 11000); // W
-    if (!isFinite(ratedSingle) || ratedSingle <= 0) ratedSingle = 11000;
+    if (!isFinite(ratedSingle) || ratedSingle < 0) ratedSingle = 11000;
 
     const rated = ratedSingle * (Number(window.__nwEvcsCount || 1) || 1);
     const pct = Math.max(0, Math.min(1, rated > 0 ? (Math.abs(Number(p) || 0) / rated) : 0));

@@ -133,7 +133,8 @@ class StationTelemetry {
 function normalizeEosLimit(value, unit, phases, config = {}) {
   if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) throw new Error('Invalid charging limit');
   if (!['A','W'].includes(unit) || !Number.isInteger(phases) || phases < 1 || phases > 3) throw new Error('Invalid unit or phase count');
-  const minA = Math.max(0, Number(config.minimumChargingCurrentA) || 6);
+  const automaticMinimum = config.minimumChargingCurrentA === 0;
+  const minA = automaticMinimum ? 6 : (config.minimumChargingCurrentA ?? 6);
   // W is a hard ceiling, including for DC. No AC-voltage approximation.
   const voltage = Math.max(253, Number(config.maximumPhaseVoltageV) || 253);
   // The native chargeLimit DP is ALWAYS watts. An AC station needing amperes
@@ -142,7 +143,12 @@ function normalizeEosLimit(value, unit, phases, config = {}) {
   const amp = Math.floor(value / (voltage * phases) * 10) / 10;
   const effectiveLimit = unit === 'A' ? (amp < minA ? 0 : amp) : value;
   const effectiveLimitW = unit === 'A' ? effectiveLimit * voltage * phases : effectiveLimit;
-  return { requestedLimit: value, effectiveLimit, effectiveLimitW, rateUnit: unit, phases, action: 'set', reason: value === 0 ? 'explicit-zero-ceiling' : unit === 'A' && effectiveLimit === 0 ? 'below-minimum-current-paused' : unit === 'A' ? 'watt-to-ampere-conservative' : 'accepted' };
+  let reason = unit === 'A' ? 'watt-to-ampere-conservative' : 'accepted';
+  if (value === 0) reason = 'explicit-zero-ceiling';
+  else if (unit === 'A' && effectiveLimit === 0) {
+    reason = automaticMinimum ? 'below-automatic-ac-minimum-paused' : 'below-minimum-current-paused';
+  }
+  return { requestedLimit: value, effectiveLimit, effectiveLimitW, rateUnit: unit, phases, action: 'set', reason };
 }
 function shouldSendLimit(previous, next, config = {}) {
   if (!previous || previous.action !== 'set' || previous.rateUnit !== next.rateUnit || previous.phases !== next.phases) return true;

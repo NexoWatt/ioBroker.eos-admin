@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/ems/modules/charging-management.ts
- * Quell-Hash: sha256:57736262108314931f0df166a7002ee7747fbacb0e6491bfd4348d3d840476a7
+ * Quell-Hash: sha256:785439bf81c0ab12ff416b011a183337067c83dd4fcbc3e8013467a19ea5f527
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -4035,8 +4035,19 @@ class ChargingManagementModule extends BaseModule {
         }
         let eligibleActualW = 0;
         let eligibleMetersFresh = true;
+        const configuredPoints = Array.isArray(cfg.wallboxes) ? cfg.wallboxes : [];
+        // Rebuild per check, including the check immediately before a write.
+        // A reconfigured connector must never reuse old storage permissions.
+        const configByPoint = proof.points.length > 1 ? new Map() : null;
+        if (configByPoint) {
+            for (const row of configuredPoints) {
+                const key = toSafeIdPart(String(row?.key || '').trim());
+                if (!configByPoint.has(key)) configByPoint.set(key, row);
+            }
+        }
         for (const w of proof.points) {
-            const currentConfig = (Array.isArray(cfg.wallboxes) ? cfg.wallboxes : []).find(row => toSafeIdPart(String(row?.key || '').trim()) === w.safe);
+            const currentConfig = configByPoint ? configByPoint.get(w.safe)
+                : configuredPoints.find(row => toSafeIdPart(String(row?.key || '').trim()) === w.safe);
             const currentMode = value(`${w.ch}.userMode`);
             const key = `cm.wb.${w.safe}.pW`;
             const age = this.dp?.getMeasurementAgeMs?.(key) ?? this.dp?.getAgeMs?.(key);
@@ -7326,8 +7337,9 @@ class ChargingManagementModule extends BaseModule {
             const dcElectrical = chargerType === 'DC' ? resolveDcElectricalLimits(electricalConfig, {
                 voltageV: dcVoltageV, fresh: Number.isFinite(dcVoltageAgeMs) && dcVoltageAgeMs <= 10000,
             }) : null;
-            const electricalLimitsValid = dcElectrical ? dcElectrical.valid : electricalCheck.valid;
-            const electricalLimitsError = (dcElectrical ? dcElectrical.errors : electricalCheck.errors).join(' ');
+            const missingRating = cfg.infrastructurePerConnectorFallbackW === 0 && !(configuredMaxA > 0) && !(maxPowerWCfg > 0);
+            const electricalLimitsValid = !missingRating && (dcElectrical ? dcElectrical.valid : electricalCheck.valid);
+            const electricalLimitsError = missingRating ? 'Keine Ladepunkt-Nennleistung hinterlegt.' : (dcElectrical ? dcElectrical.errors : electricalCheck.errors).join(' ');
             if (!electricalLimitsValid) {
                 controlAvailable = false;
                 operationalBlocked = true;

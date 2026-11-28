@@ -17,7 +17,7 @@ const sourceHashes = () => Object.fromEntries(evidenceFiles.map(file => [file, c
 const initialHashes = sourceHashes();
 const compiled = new Map(sources.map(name => [name, ts.transpileModule(fs.readFileSync(path.join(root, 'ui/src-ts/runtime-executables/www', name + '.ts'), 'utf8'),
     { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None } }).outputText]));
-const dashboard = '<!doctype html><html><head><script src="/static/runtime-base.js"></script><script src="/static/auth.js" defer></script><script src="/eos-session-idle.js" defer></script></head><body><header class="topbar"></header><main id="testDashboard">Energie-Dashboard</main><a data-nw-admin-link href="/system/">System</a></body></html>';
+const dashboard = '<!doctype html><html><head><script src="/static/runtime-base.js"></script><script src="/static/auth.js" defer></script><script src="/eos-session-idle.js" defer></script></head><body><header class="topbar"></header><main id="testDashboard">Energie-Dashboard</main><a data-nw-admin-link href="/system/">System</a><a class="topbar-gear" href="settings.html">Einstellungen</a></body></html>';
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 async function main() {
     const cleanup = [], checks = [], errors = [], writes = [];
@@ -90,9 +90,17 @@ async function main() {
         tablet.setDefaultTimeout(7000); tablet.on('pageerror', error => errors.push(error.message));
         await tablet.goto(x.origin + '/', { waitUntil: 'domcontentloaded' });
         await tablet.waitForFunction(() => window.NW_AUTH?.getState()?.kiosk === true);
-        await loginAs('admin');
-        await page.goto(x.origin + '/settings.html', { waitUntil: 'domcontentloaded' });
+        await page.deleteCookie({ name: 'access_token', url: x.origin });
+        await page.goto(x.origin + '/'); await waitAuth(true);
+        await page.click('.topbar-gear'); await page.waitForSelector('#loginForm:not([hidden])');
+        assert.equal(new URL(page.url()).searchParams.get('returnTo'), '/settings.html');
+        assert.equal(new URL(page.url()).searchParams.get('admin'), '1');
+        x.setRole('admin');
+        await page.type('#loginUser', 'operator'); await page.type('#loginPassword', 'fixture-passphrase');
+        await page.click('#loginSubmit');
+        await page.waitForFunction(() => location.pathname === '/settings.html');
         await page.waitForFunction(() => document.getElementById('eosKioskToggle')?.disabled === false);
+        checks.push({ name: 'kiosk settings gear opens credentials and returns to Settings after confirmed account login', result: 'passed' });
         assert.match(await page.$eval('#eosKioskStatus', e => e.textContent), /ist aktiv/);
         await page.click('#eosKioskToggle');
         await page.waitForFunction(() => document.getElementById('eosKioskStatus')?.textContent.includes('ausgeschaltet'));

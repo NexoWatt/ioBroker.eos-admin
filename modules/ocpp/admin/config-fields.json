@@ -277,6 +277,7 @@
         {
           "key": "minimumChargingCurrentA",
           "label": "Mindestladestrom je Phase (A)",
+          "help": "0 verwendet bei Ampere-Profilen die AC-Standardschwelle von 6 A. Für eine abweichende Geräteuntergrenze den vom Hersteller freigegebenen positiven Wert eintragen. Unterhalb der Schwelle pausiert EOS. Watt-Profile behalten die vorgegebene Leistungsobergrenze.",
           "type": "number",
           "default": 6,
           "min": 0.0,

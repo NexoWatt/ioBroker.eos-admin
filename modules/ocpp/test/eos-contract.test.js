@@ -10,6 +10,22 @@ test('EOS cap never exceeds requested W; zero is a real limit; DC values not rai
   assert.throws(()=>normalizeEosLimit(null,'W',3)); assert.throws(()=>normalizeEosLimit(-1,'W',3));
   const p=normalizeEosLimit(4000,'W',3);assert.equal(shouldSendLimit(p,normalizeEosLimit(3999,'W',3)),true);assert.equal(shouldSendLimit(p,normalizeEosLimit(4050,'W',3)),false);
 });
+test('zero minimum is retained and explicitly uses the AC default until the operator specifies a device minimum', () => {
+  const {validateConfig} = require('../index');
+  const zero = validateConfig({minimumChargingCurrentA:0});
+  const restored = validateConfig(JSON.parse(JSON.stringify(zero)));
+  assert.equal(restored.minimumChargingCurrentA, 0);
+  const result = normalizeEosLimit(1000, 'A', 1, restored);
+  assert.equal(result.effectiveLimit, 0);
+  assert.equal(result.reason, 'below-automatic-ac-minimum-paused');
+  assert.equal(normalizeEosLimit(1518, 'A', 1, restored).effectiveLimit, 6);
+  assert.equal(normalizeEosLimit(0, 'A', 1, restored).reason, 'explicit-zero-ceiling');
+  assert.equal(normalizeEosLimit(1000, 'W', 1, restored).effectiveLimitW, 1000);
+  const limits = validateConfig({minimumChargingCurrentA:10});
+  assert.equal(normalizeEosLimit(2500, 'A', 1, limits).effectiveLimit, 0);
+  assert.equal(normalizeEosLimit(2530, 'A', 1, limits).effectiveLimit, 10);
+  assert.equal(normalizeEosLimit(1000, 'A', 1, validateConfig({minimumChargingCurrentA:3})).effectiveLimit, 3.9);
+});
 test('declared two-connector station never treats a partial measurement as total',()=>{
   const t=new StationTelemetry('ocpp1.6',['1:1','1:2']);
   t.meter(1,1,{powerW:sample(4200)},now,now);assert.equal(t.snapshot(now,ttl,ttl).result.powerW,undefined);

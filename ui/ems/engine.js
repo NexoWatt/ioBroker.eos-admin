@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/ems/engine.ts
- * Quell-Hash: sha256:f5a6c6a5174e5994d0ec25941bfc484d599a985a7ba015115b9d27aa085b45f9
+ * Quell-Hash: sha256:13b39199ea3df086d178b588aebbd260858cd4bf33d3df15fd2c55968a91144a
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -79,7 +79,7 @@ const { equivalentDeviceAliasTargets } = require('./evcs-control-mapping');
 const { applyStorageMeasurementOverrides } = require('./services/storage-override-bridge');
 const { buildNvpSnapshotFromRegistry } = require('./services/measurement-freshness');
 const { installActuatorShadowArbiter } = require('./services/actuator-shadow-arbiter');
-const { deriveChargingConnectorCapacityW, computeChargingInfrastructureCapacity, } = require('./charging-budget-helpers');
+const { deriveChargingConnectorCapacityW, computeChargingInfrastructureCapacity, chargingFallbackKw, } = require('./charging-budget-helpers');
 /** Code-Teil: clampNumber – bestehender Helfer; Aufrufer und State-/API-Verträge bei Änderungen mitprüfen. */
 function clampNumber(n, min, max, fallback) {
     const v = Number(n);
@@ -602,8 +602,7 @@ class EmsEngine {
         const userCm = (cfg.chargingManagement && typeof cfg.chargingManagement === 'object') ? cfg.chargingManagement : {};
         // --- Budget defaults: use configured EVCS max power ---
         const settingsCfg = cfg.settingsConfig || {};
-        const ratedKw = Number(settingsCfg.evcsMaxPowerKw || 11);
-        const ratedW = Math.round((Number.isFinite(ratedKw) ? ratedKw : 11) * 1000);
+        const ratedW = Math.round(chargingFallbackKw(settingsCfg.evcsMaxPowerKw) * 1000);
         // --- PV surplus source: prefer export power mapping ---
         const dps = cfg.datapoints || {};
         const gridBuyPowerId = (typeof dps.gridBuyPower === 'string' ? dps.gridBuyPower.trim() : '') || '';

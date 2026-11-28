@@ -70,7 +70,7 @@ const { installActuatorShadowArbiter } = require('./services/actuator-shadow-arb
 
 const {
   deriveChargingConnectorCapacityW,
-  computeChargingInfrastructureCapacity,
+  computeChargingInfrastructureCapacity, chargingFallbackKw,
 } = require('./charging-budget-helpers');
 /** Code-Teil: clampNumber – bestehender Helfer; Aufrufer und State-/API-Verträge bei Änderungen mitprüfen. */
 function clampNumber(n, min, max, fallback) {
@@ -609,8 +609,7 @@ class EmsEngine {
 
     // --- Budget defaults: use configured EVCS max power ---
     const settingsCfg = cfg.settingsConfig || {};
-    const ratedKw = Number(settingsCfg.evcsMaxPowerKw || 11);
-    const ratedW = Math.round((Number.isFinite(ratedKw) ? ratedKw : 11) * 1000);
+    const ratedW = Math.round(chargingFallbackKw(settingsCfg.evcsMaxPowerKw) * 1000);
 
     // --- PV surplus source: prefer export power mapping ---
     const dps = cfg.datapoints || {};

@@ -1,0 +1,305 @@
+﻿[
+  {
+    "v": "9.0.39",
+    "paused": false,
+    "label": "load",
+    "calls": [],
+    "input": 6900,
+    "mode": "boost",
+    "station": true
+  },
+  {
+    "v": "9.0.39",
+    "paused": false,
+    "label": "engine init",
+    "calls": [],
+    "input": 6900,
+    "mode": "boost",
+    "station": true,
+    "cmError": ""
+  },
+  {
+    "v": "9.0.39",
+    "paused": false,
+    "label": "tick 1",
+    "calls": [
+      {
+        "id": "wallbox.0.current",
+        "val": 10,
+        "ack": false
+      },
+      {
+        "id": "wallbox.0.enable",
+        "val": true,
+        "ack": false
+      }
+    ],
+    "nvp": true,
+    "input": 6900,
+    "mode": "boost",
+    "station": true,
+    "cmError": ""
+  },
+  {
+    "v": "9.0.39",
+    "paused": false,
+    "label": "tick 2",
+    "calls": [],
+    "nvp": true,
+    "input": 6900,
+    "mode": "boost",
+    "station": true,
+    "cmError": ""
+  },
+  {
+    "v": "9.0.39",
+    "paused": false,
+    "label": "adapter stop",
+    "calls": [],
+    "nvp": true,
+    "input": 6900,
+    "mode": "boost",
+    "station": true,
+    "cmError": ""
+  },
+  {
+    "v": "9.0.40",
+    "paused": false,
+    "label": "load",
+    "calls": [],
+    "input": 6900,
+    "mode": "boost",
+    "station": true
+  },
+  {
+    "v": "9.0.40",
+    "paused": false,
+    "label": "engine init",
+    "calls": [],
+    "input": 6900,
+    "mode": "boost",
+    "station": true,
+    "cmError": ""
+  },
+  {
+    "v": "9.0.40",
+    "paused": false,
+    "label": "tick 1",
+    "calls": [
+      {
+        "id": "wallbox.0.current",
+        "val": 10,
+        "ack": false
+      },
+      {
+        "id": "wallbox.0.enable",
+        "val": true,
+        "ack": false
+      }
+    ],
+    "nvp": true,
+    "input": 6900,
+    "mode": "boost",
+    "station": true,
+    "cmError": ""
+  },
+  {
+    "v": "9.0.40",
+    "paused": false,
+    "label": "tick 2",
+    "calls": [],
+    "nvp": true,
+    "input": 6900,
+    "mode": "boost",
+    "station": true,
+    "cmError": ""
+  },
+  {
+    "v": "9.0.40",
+    "paused": false,
+    "label": "budget 2100 W",
+    "calls": [
+      {
+        "id": "wallbox.0.current",
+        "val": 0,
+        "ack": false
+      }
+    ],
+    "nvp": true,
+    "input": 6900,
+    "mode": "boost",
+    "station": true,
+    "cmError": ""
+  },
+  {
+    "v": "9.0.40",
+    "paused": false,
+    "label": "budget restored",
+    "calls": [
+      {
+        "id": "wallbox.0.current",
+        "val": 10,
+        "ack": false
+      }
+    ],
+    "nvp": true,
+    "input": 6900,
+    "mode": "boost",
+    "station": true,
+    "cmError": ""
+  },
+  {
+    "v": "9.0.40",
+    "paused": false,
+    "label": "stale meter",
+    "calls": [
+      {
+        "id": "wallbox.0.current",
+        "val": 0,
+        "ack": false
+      }
+    ],
+    "nvp": false,
+    "input": 6900,
+    "mode": "boost",
+    "station": true,
+    "cmError": ""
+  },
+  {
+    "v": "9.0.40",
+    "paused": false,
+    "label": "adapter stop",
+    "calls": [],
+    "nvp": false,
+    "input": 6900,
+    "mode": "boost",
+    "station": true,
+    "cmError": ""
+  },
+  {
+    "v": "9.0.39",
+    "paused": true,
+    "label": "load",
+    "calls": [],
+    "input": 0,
+    "mode": "boost",
+    "station": false
+  },
+  {
+    "v": "9.0.39",
+    "paused": true,
+    "label": "engine init",
+    "calls": [],
+    "input": 0,
+    "mode": "boost",
+    "station": false,
+    "cmError": ""
+  },
+  {
+    "v": "9.0.39",
+    "paused": true,
+    "label": "tick 1",
+    "calls": [
+      {
+        "id": "wallbox.0.current",
+        "val": 0,
+        "ack": false
+      },
+      {
+        "id": "wallbox.0.enable",
+        "val": false,
+        "ack": false
+      }
+    ],
+    "nvp": true,
+    "input": 0,
+    "mode": "boost",
+    "station": false,
+    "cmError": ""
+  },
+  {
+    "v": "9.0.39",
+    "paused": true,
+    "label": "tick 2",
+    "calls": [],
+    "nvp": true,
+    "input": 0,
+    "mode": "boost",
+    "station": false,
+    "cmError": ""
+  },
+  {
+    "v": "9.0.39",
+    "paused": true,
+    "label": "adapter stop",
+    "calls": [],
+    "nvp": true,
+    "input": 0,
+    "mode": "boost",
+    "station": false,
+    "cmError": ""
+  },
+  {
+    "v": "9.0.40",
+    "paused": true,
+    "label": "load",
+    "calls": [],
+    "input": 0,
+    "mode": "boost",
+    "station": false
+  },
+  {
+    "v": "9.0.40",
+    "paused": true,
+    "label": "engine init",
+    "calls": [],
+    "input": 0,
+    "mode": "boost",
+    "station": false,
+    "cmError": ""
+  },
+  {
+    "v": "9.0.40",
+    "paused": true,
+    "label": "tick 1",
+    "calls": [
+      {
+        "id": "wallbox.0.current",
+        "val": 0,
+        "ack": false
+      },
+      {
+        "id": "wallbox.0.enable",
+        "val": false,
+        "ack": false
+      }
+    ],
+    "nvp": true,
+    "input": 0,
+    "mode": "boost",
+    "station": false,
+    "cmError": ""
+  },
+  {
+    "v": "9.0.40",
+    "paused": true,
+    "label": "tick 2",
+    "calls": [],
+    "nvp": true,
+    "input": 0,
+    "mode": "boost",
+    "station": false,
+    "cmError": ""
+  },
+  {
+    "v": "9.0.40",
+    "paused": true,
+    "label": "adapter stop",
+    "calls": [],
+    "nvp": true,
+    "input": 0,
+    "mode": "boost",
+    "station": false,
+    "cmError": ""
+  }
+]

@@ -16,6 +16,7 @@
     "useUnknownInCatchVariables": true
   },
   "files": [
+    "src-ts/runtime-executables/lib/installer-scalar-settings.ts",
     "src-ts/runtime-executables/lib/installer-lifecycle.ts",
     "src-ts/runtime-executables/lib/storage-farm-overview.ts",
     "src-ts/runtime-executables/lib/tariff-price.ts"

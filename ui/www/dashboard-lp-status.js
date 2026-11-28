@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/www/dashboard-lp-status.ts
- * Quell-Hash: sha256:64b626fcacc86b7ba0beb258042119f2db30866c27e63ba95844968f30efeb37
+ * Quell-Hash: sha256:329ba059a675b702a13f3e7876ec9b32b72261949c516682760437cce2108447
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -146,10 +146,18 @@
     function string(value, fallback = '') {
         return value === undefined || value === null ? fallback : String(value);
     }
+    let kilowattLocale = '';
+    let kilowattFormat;
     function power(value) {
         const watts = Math.max(0, number(value));
-        if (watts >= 1000)
-            return `${new Intl.NumberFormat(localeTag(), { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(watts / 1000)} kW`;
+        if (watts >= 1000) {
+            const tag = localeTag();
+            if (!kilowattFormat || kilowattLocale !== tag) {
+                kilowattFormat = new Intl.NumberFormat(tag, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+                kilowattLocale = tag;
+            }
+            return `${kilowattFormat.format(watts / 1000)} kW`;
+        }
         return `${Math.round(watts)} W`;
     }
     function mode(value) {
@@ -248,8 +256,22 @@
     function rawValue(row, key, fallback) {
         return Object.prototype.hasOwnProperty.call(row, key) ? row[key] : fallback;
     }
+    let lastAuditText;
+    let lastAudit = null;
+    function readAudit(value) {
+        if (typeof value !== 'string' || value.length > 262144) {
+            lastAuditText = undefined;
+            lastAudit = null;
+            return record(value);
+        }
+        if (value !== lastAuditText) {
+            lastAudit = record(value);
+            lastAuditText = value;
+        }
+        return lastAudit;
+    }
     function collect(getter) {
-        const audit = (record(getter('chargingManagement.audit.snapshotJson')) || {});
+        const audit = readAudit(getter('chargingManagement.audit.snapshotJson')) || {};
         const auditRows = Array.isArray(audit.wallboxes) ? audit.wallboxes : [];
         const stateSnapshot = dashboardWindow.latestState || {};
         const directSafes = new Set();

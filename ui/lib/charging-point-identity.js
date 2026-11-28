@@ -2,7 +2,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/lib/charging-point-identity.ts
- * Quell-Hash: sha256:5e994f818deb4033eed93a48c26f68b35285d7f27e899b4e985e3fbfcfe7ff29
+ * Quell-Hash: sha256:45c782f9845f2e5a0f864e7b2f1fbed6c52360e4308313bfd067909972f0709c
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -25,6 +25,7 @@ exports.remapChargingPointDefaultModes = remapChargingPointDefaultModes;
 exports.chargingPointLayoutChanged = chargingPointLayoutChanged;
 exports.publicChargingControlIdentity = publicChargingControlIdentity;
 exports.assertChargingControlIdentity = assertChargingControlIdentity;
+exports.parseRegistry = parseRegistry;
 exports.synchronizeChargingPointIdentity = synchronizeChargingPointIdentity;
 exports.bindChargingPointIdentityBaseline = bindChargingPointIdentityBaseline;
 /** Stable ownership of index-based charging wishes during configuration changes. */

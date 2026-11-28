@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/www/ems-apps.ts
- * Quell-Hash: sha256:61abce2f0a8093c15bf6e6f952319a8fc8cf738a6f3a03a66ca66786e9167663
+ * Quell-Hash: sha256:37d6314852d395e8517ecf272ce39e01ea349bd0d91e0e010d7fec81f036a92a
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -1600,11 +1600,11 @@
     // Die Runtime-Hydration rettet nur vorhandene Speicherfarm-Zeilen für die Bearbeitung.
     // Sie darf die App-Center-Schalter nicht selbst installieren oder aktivieren, sonst erscheint
     // die Speicherfarm bei Einzel-Speicher-Anlagen wieder fälschlich im Kundenmenü.
-    const mode = String(_readApiStateValue(statePayload, 'storageFarm.mode', root.storageFarm.mode || 'pool') || 'pool').trim().toLowerCase();
+    const mode = String(root.storageFarm.mode ?? _readApiStateValue(statePayload, 'storageFarm.mode', 'pool') ?? 'pool').trim().toLowerCase();
     root.storageFarm.mode = mode === 'groups' ? 'groups' : 'pool';
 
     const runtimeGroups = _parseStorageFarmRuntimeList(_readApiStateValue(statePayload, 'storageFarm.groupsJson', '[]'));
-    if ((!Array.isArray(root.storageFarm.groups) || !root.storageFarm.groups.length) && runtimeGroups.length) {
+    if (!Object.hasOwn(root.storageFarm, 'groups') && runtimeGroups.length) {
       root.storageFarm.groups = runtimeGroups.slice(0, 5).map((g, i) => ({
         enabled: g && g.enabled === false ? false : true,
         name: String(g && g.name || '').trim() || `Gruppe ${String.fromCharCode(65 + i)}`,
@@ -10223,6 +10223,7 @@ http://mesh-peer.local:8188" ${isEos ? '' : 'disabled'}>${_meshHtmlEscape(Array.
           rm.addEventListener('click', () => {
             const sf2 = _ensureStorageFarmCfg();
             sf2.groups.splice(i, 1);
+            if (sf2.groups.length === 0) sf2.__allowEmptyGroups = true;
             buildStorageFarmUI();
           });
 
@@ -13552,7 +13553,8 @@ http://mesh-peer.local:8188" ${isEos ? '' : 'disabled'}>${_meshHtmlEscape(Array.
         if (!src || !dst) return;
         const currentRows = Array.isArray(src[key]) ? src[key] : [];
         const patchRows = Array.isArray(dst[key]) ? dst[key] : null;
-        const explicitDelete = dst.__allowEmpty === true || dst.__allowEmptyStorages === true || dst.__explicitDeleteAll === true;
+        const explicitDelete = dst.__allowEmpty === true || dst.__allowEmptyStorages === true || dst.__explicitDeleteAll === true
+          || (section === 'storageFarm' && key === 'groups' && dst.__allowEmptyGroups === true);
         if (currentRows.length > 0 && patchRows && patchRows.length === 0 && !explicitDelete) {
           dst[key] = currentRows.slice();
           dst.__releaseSafetyGate = true;
@@ -14255,7 +14257,7 @@ http://mesh-peer.local:8188" ${isEos ? '' : 'disabled'}>${_meshHtmlEscape(Array.
     if (oldStorages > 0 && newStorages === 0) {
       next.storageFarm = deepMerge({}, _sgObject(oldCfg.storageFarm), _sgObject(next.storageFarm));
       next.storageFarm.storages = _sgArray(_sgObject(oldCfg.storageFarm).storages).slice();
-      if (_sgCountGroups(oldCfg) > 0 && _sgCountGroups(next) === 0) next.storageFarm.groups = _sgArray(_sgObject(oldCfg.storageFarm).groups).slice();
+      if (_sgCountGroups(oldCfg) > 0 && _sgCountGroups(next) === 0 && next.storageFarm.__allowEmptyGroups !== true) next.storageFarm.groups = _sgArray(_sgObject(oldCfg.storageFarm).groups).slice();
       next.storageFarm._releaseSafetyRestored = true;
       _sgRestore(report, 'storageFarm.storages', `Bestehende Speicherfarm mit ${oldStorages} Speicher(n) vor leerem Save geschützt.`);
     }

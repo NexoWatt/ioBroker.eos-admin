@@ -1,0 +1,264 @@
+﻿{
+  "node": "v24.22.1",
+  "previous": "9.0.39",
+  "next": "9.0.40",
+  "previousChargingModuleSha256": "9f93ac7afe095c00c9fe5f6283aa35a8f2a32e3dad056881ef8fec2e526e3b54",
+  "nextChargingModuleSha256": "bfef556e3545bbcf670ce868619caf0178af1d87bb534b5d6d4fe9450273f0ea",
+  "running": [
+    {
+      "phase": "9.0.39 module init",
+      "reportedW": 6900,
+      "nvpUsable": true,
+      "mode": "boost",
+      "stationEnabled": true,
+      "commands": []
+    },
+    {
+      "phase": "9.0.39 control tick",
+      "reportedW": 6900,
+      "nvpUsable": true,
+      "targetW": 6900,
+      "mode": "boost",
+      "stationEnabled": true,
+      "demand": true,
+      "staleMeter": false,
+      "controlStatus": "ok",
+      "commands": [
+        {
+          "key": "cm.wb.lp1.setA",
+          "value": 10
+        },
+        {
+          "key": "cm.wb.lp1.en",
+          "value": true
+        }
+      ]
+    },
+    {
+      "phase": "9.0.39 module stop",
+      "reportedW": 6900,
+      "nvpUsable": true,
+      "targetW": 6900,
+      "mode": "boost",
+      "stationEnabled": true,
+      "demand": true,
+      "staleMeter": false,
+      "controlStatus": "ok",
+      "commands": []
+    },
+    {
+      "phase": "9.0.40 module init",
+      "reportedW": 6900,
+      "nvpUsable": true,
+      "targetW": 6900,
+      "mode": "boost",
+      "stationEnabled": true,
+      "demand": true,
+      "staleMeter": false,
+      "controlStatus": "ok",
+      "commands": []
+    },
+    {
+      "phase": "9.0.40 first tick with fresh measurements",
+      "reportedW": 6900,
+      "nvpUsable": true,
+      "targetW": 6900,
+      "mode": "boost",
+      "stationEnabled": true,
+      "demand": true,
+      "staleMeter": false,
+      "controlStatus": "ok",
+      "commands": [
+        {
+          "key": "cm.wb.lp1.setA",
+          "value": 10
+        },
+        {
+          "key": "cm.wb.lp1.en",
+          "value": true
+        }
+      ]
+    },
+    {
+      "phase": "9.0.40 second tick with fresh measurements",
+      "reportedW": 6900,
+      "nvpUsable": true,
+      "targetW": 6900,
+      "mode": "boost",
+      "stationEnabled": true,
+      "demand": true,
+      "staleMeter": false,
+      "controlStatus": "ok",
+      "commands": [
+        {
+          "key": "cm.wb.lp1.setA",
+          "value": 10
+        },
+        {
+          "key": "cm.wb.lp1.en",
+          "value": true
+        }
+      ]
+    },
+    {
+      "phase": "budget falls below three-phase minimum",
+      "reportedW": 6900,
+      "nvpUsable": true,
+      "targetW": 0,
+      "mode": "boost",
+      "stationEnabled": true,
+      "demand": true,
+      "staleMeter": false,
+      "controlStatus": "ok",
+      "commands": [
+        {
+          "key": "cm.wb.lp1.setA",
+          "value": 0
+        },
+        {
+          "key": "cm.wb.lp1.en",
+          "value": true
+        }
+      ]
+    },
+    {
+      "phase": "budget restored, meter fresh",
+      "reportedW": 6900,
+      "nvpUsable": true,
+      "targetW": 6900,
+      "mode": "boost",
+      "stationEnabled": true,
+      "demand": true,
+      "staleMeter": false,
+      "controlStatus": "ok",
+      "commands": [
+        {
+          "key": "cm.wb.lp1.setA",
+          "value": 10
+        },
+        {
+          "key": "cm.wb.lp1.en",
+          "value": true
+        }
+      ]
+    },
+    {
+      "phase": "NVP meter stale",
+      "reportedW": 6900,
+      "nvpUsable": false,
+      "targetW": 0,
+      "mode": "boost",
+      "stationEnabled": true,
+      "demand": true,
+      "staleMeter": true,
+      "controlStatus": "failsafe_stale_meter",
+      "commands": [
+        {
+          "key": "cm.wb.lp1.setA",
+          "value": 0
+        },
+        {
+          "key": "cm.wb.lp1.en",
+          "value": true
+        }
+      ]
+    }
+  ],
+  "paused": [
+    {
+      "phase": "9.0.39 module init",
+      "reportedW": 0,
+      "nvpUsable": true,
+      "mode": "boost",
+      "stationEnabled": false,
+      "commands": []
+    },
+    {
+      "phase": "9.0.39 control tick",
+      "reportedW": 0,
+      "nvpUsable": true,
+      "targetW": 0,
+      "mode": "boost",
+      "stationEnabled": false,
+      "demand": true,
+      "staleMeter": false,
+      "controlStatus": "ok",
+      "commands": [
+        {
+          "key": "cm.wb.lp1.setA",
+          "value": 0
+        },
+        {
+          "key": "cm.wb.lp1.en",
+          "value": false
+        }
+      ]
+    },
+    {
+      "phase": "9.0.39 module stop",
+      "reportedW": 0,
+      "nvpUsable": true,
+      "targetW": 0,
+      "mode": "boost",
+      "stationEnabled": false,
+      "demand": true,
+      "staleMeter": false,
+      "controlStatus": "ok",
+      "commands": []
+    },
+    {
+      "phase": "9.0.40 module init",
+      "reportedW": 0,
+      "nvpUsable": true,
+      "targetW": 0,
+      "mode": "boost",
+      "stationEnabled": false,
+      "demand": true,
+      "staleMeter": false,
+      "controlStatus": "ok",
+      "commands": []
+    },
+    {
+      "phase": "9.0.40 first tick with fresh measurements",
+      "reportedW": 0,
+      "nvpUsable": true,
+      "targetW": 0,
+      "mode": "boost",
+      "stationEnabled": false,
+      "demand": true,
+      "staleMeter": false,
+      "controlStatus": "ok",
+      "commands": [
+        {
+          "key": "cm.wb.lp1.setA",
+          "value": 0
+        },
+        {
+          "key": "cm.wb.lp1.en",
+          "value": false
+        }
+      ]
+    },
+    {
+      "phase": "9.0.40 second tick with fresh measurements",
+      "reportedW": 0,
+      "nvpUsable": true,
+      "targetW": 0,
+      "mode": "boost",
+      "stationEnabled": false,
+      "demand": true,
+      "staleMeter": false,
+      "controlStatus": "ok",
+      "commands": [
+        {
+          "key": "cm.wb.lp1.setA",
+          "value": 0
+        },
+        {
+          "key": "cm.wb.lp1.en",
+          "value": false
+        }
+      ]
+    }
+  ]
+}

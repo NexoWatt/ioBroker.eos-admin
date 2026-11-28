@@ -1,5 +1,12 @@
 import type { Adapter } from '@iobroker/adapter-core';
 import type { EosModuleHost } from './eosModuleHost';
+export function readRuntimeIntent(
+    config: unknown,
+    standby: unknown,
+): {
+    enabled: Record<'ui' | 'ems' | 'devices' | 'eebus' | 'backup' | 'ocpp', boolean>;
+    standbyModules: string[];
+};
 export interface RuntimeControlView {
     enabled: boolean;
     canEnable: boolean;
@@ -23,7 +30,7 @@ export class EosRuntimeControl {
         };
         readTimeoutMs?: number;
     });
-    initialize(): Promise<void>;
+    initialize(beforeUpdate?: ReturnType<typeof readRuntimeIntent> | null): Promise<void>;
     isEnabled(id: string): boolean;
     standbyRequested(id: string): boolean;
     dashboardIntent(id: string): { enabled: boolean | null; error: string };

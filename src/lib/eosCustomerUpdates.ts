@@ -11,6 +11,7 @@ import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { spawn } from 'node:child_process';
 import { performance } from 'node:perf_hooks';
 import semver from 'semver';
+import { readRuntimeIntent } from './eosRuntimeControl';
 import {
     fetchUpdateResource,
     inspectUpdateArchive,
@@ -107,6 +108,56 @@ export function preservesUpdateConfiguration(before: unknown, after: unknown): b
             key => Object.prototype.hasOwnProperty.call(newValue, key) && same(oldValue[key], newValue[key], depth + 1),
         );
     };
+    // Older snapshots included two derived mirrors that the previous release
+    // calculated incorrectly. Compare their old representation only when the
+    // retained operator configuration independently explains the correction.
+    if (
+        isRecord(before) &&
+        before.configurationSchema === undefined &&
+        isRecord(before.values) &&
+        isRecord(after) &&
+        after.configurationSchema === 2 &&
+        isRecord(after.values)
+    ) {
+        const values = { ...after.values };
+        const savedInstaller = before.values['installer.configJson'];
+        const ui =
+            isRecord(before.modules) && isRecord(before.modules.ui)
+                ? before.modules.ui
+                : isRecord(before.instanceNative) && isRecord(before.instanceNative.eosUi)
+                  ? before.instanceNative.eosUi
+                  : {};
+        const config = { ...ui, ...(isRecord(savedInstaller) ? savedInstaller : {}) };
+        const configuredKw = isRecord(config.settingsConfig) ? config.settingsConfig.evcsMaxPowerKw : undefined;
+        if (
+            (configuredKw === 0 || configuredKw === '0') &&
+            before.values['settings.evcsMaxPower'] === 11000 &&
+            values['settings.evcsMaxPower'] === 0
+        ) {
+            values['settings.evcsMaxPower'] = 11000;
+        }
+        const groups = isRecord(config.storageFarm) ? config.storageFarm.groups : null;
+        const mirror = values['storageFarm.groupsJson'];
+        if (
+            Array.isArray(groups) &&
+            Array.isArray(mirror) &&
+            groups.length === mirror.length &&
+            !same(before.values['storageFarm.groupsJson'], mirror, 0) &&
+            groups.every(
+                (group: unknown, index) =>
+                    isRecord(group) &&
+                    isRecord(mirror[index]) &&
+                    typeof group.name === 'string' &&
+                    group.name.trim() === mirror[index].name &&
+                    (group.enabled !== false) === mirror[index].enabled,
+            )
+        ) {
+            values['storageFarm.groupsJson'] = mirror.filter(
+                (group: unknown) => isRecord(group) && group.enabled !== false,
+            );
+        }
+        return same(before, { ...after, values }, 0);
+    }
     return same(before, after, 0);
 }
 
@@ -287,7 +338,9 @@ export class EosCustomerUpdates {
                   ? typeof active.reason === 'string' && /^EOS_UPDATE_[A-Z_]{1,64}$/.test(active.reason)
                       ? active.reason
                       : 'EOS_UPDATE_WORKER_FAILED'
-                  : null;
+                  : active.phase === 'completed' && active.reason === 'EOS_UPDATE_PREVIOUS_SNAPSHOT'
+                    ? active.reason
+                    : null;
         if (active.phase === 'completed' || active.phase === 'failed-safe') {
             this.lastAttemptMonotonic = performance.now();
         }
@@ -637,6 +690,54 @@ export class EosCustomerUpdates {
             }),
         );
     }
+    private async readPreparedConfiguration(): Promise<unknown> {
+        if (!this.activeId || !this.activeFingerprint) {
+            throw updateError('SNAPSHOT_FORMAT');
+        }
+        const bytes = await privateRead(
+            join(this.directory, this.activeId, 'configuration.enc.json'),
+            MAX_SNAPSHOT_BYTES * 3 + 1024,
+        );
+        const saved: unknown = JSON.parse(bytes.toString('utf8'));
+        if (
+            !isRecord(saved) ||
+            saved.schema !== 1 ||
+            saved.namespace !== this.options.namespace ||
+            typeof saved.encrypted !== 'string'
+        ) {
+            throw updateError('SNAPSHOT_FORMAT');
+        }
+        const raw = this.options.decryptSnapshot(saved.encrypted);
+        if (
+            typeof raw !== 'string' ||
+            Buffer.byteLength(raw) > MAX_SNAPSHOT_BYTES ||
+            hash(raw) !== this.activeFingerprint
+        ) {
+            throw updateError('SNAPSHOT_FORMAT');
+        }
+        return JSON.parse(raw) as unknown;
+    }
+    /** Only a started same-version update has a pre-update record for this boot. No network or device IO. */
+    async priorRuntimeIntent(): Promise<ReturnType<typeof readRuntimeIntent> | null> {
+        await this.ready;
+        if (!this.activeStarted || this.activeVersion !== this.options.currentVersion) {
+            return null;
+        }
+        const original = await this.readPreparedConfiguration();
+        if (
+            !isRecord(original) ||
+            original.configurationSchema !== 2 ||
+            !isRecord(original.modules) ||
+            !Object.prototype.hasOwnProperty.call(original.modules, 'runtime')
+        ) {
+            return null;
+        }
+        const runtime = original.modules.runtime;
+        if (!isRecord(runtime)) {
+            throw updateError('SNAPSHOT_FORMAT');
+        }
+        return readRuntimeIntent({ v: 2, enabled: runtime.enabled }, runtime.standbyModules);
+    }
     private async refreshReceipt(): Promise<void> {
         if (!this.activeId) {
             return;
@@ -690,30 +791,24 @@ export class EosCustomerUpdates {
             return;
         }
         try {
-            const saved: unknown = JSON.parse(
-                (
-                    await privateRead(
-                        join(this.directory, this.activeId, 'configuration.enc.json'),
-                        MAX_SNAPSHOT_BYTES * 3 + 1024,
-                    )
-                ).toString('utf8'),
-            );
-            if (
-                !isRecord(saved) ||
-                saved.schema !== 1 ||
-                saved.namespace !== this.options.namespace ||
-                typeof saved.encrypted !== 'string'
-            ) {
-                throw updateError('SNAPSHOT_FORMAT');
-            }
-            const original: unknown = JSON.parse(this.options.decryptSnapshot(saved.encrypted));
+            const original = await this.readPreparedConfiguration();
             const present: unknown = JSON.parse(await this.snapshot());
             if (!preservesUpdateConfiguration(original, present)) {
                 throw updateError('CONFIGURATION_CHANGED');
             }
+            // An in-flight update prepared by an earlier release could only
+            // capture the settings known there. Preserve that verifiable result.
+            const oldCoverage =
+                isRecord(original) &&
+                original.configurationSchema === undefined &&
+                isRecord(original.instanceNative) &&
+                isRecord(original.modules) &&
+                isRecord(original.values) &&
+                isRecord(present) &&
+                present.configurationSchema === 2;
+            this.reason = oldCoverage ? 'EOS_UPDATE_PREVIOUS_SNAPSHOT' : null;
             await this.persistActive('completed');
             this.state = 'installed';
-            this.reason = null;
             this.activeStarted = false;
             this.lastAttemptMonotonic = performance.now();
         } catch (error) {
