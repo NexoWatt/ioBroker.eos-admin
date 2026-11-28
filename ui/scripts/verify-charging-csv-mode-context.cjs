@@ -35,10 +35,18 @@ const event={ts:1700000000000,type:'wallbox',safe:'lp1',name:'Test; "Wallbox"',m
 const result=exportRows([event]);
 const lines=result.content.replace(/^\uFEFF/,'').split('\r\n');
 const header=parse(lines[0]),row=parse(lines[1]);
-assert.equal(header.length,22);assert.equal(row.length,header.length);
+assert.equal(header.length,29);assert.equal(row.length,header.length);
 assert.equal(header[4],'Modus');assert.equal(row[4],'pv');assert.equal(row[17],'auto');
 assert.equal(row[3],event.name);assert.equal(row[8],'15.9');
-assert.deepEqual(row.slice(18),['true','false','paused','SuspendedEV']);
+assert.deepEqual(row.slice(18,22),['true','false','paused','SuspendedEV']);
 const old=parse(exportRows([{mode:'pv'}]).content.split('\r\n')[1]);
-assert.deepEqual(old.slice(17),['','','','',''],'old events must remain readable with empty new context');
+assert.ok(old.slice(17).every(cell => cell === ''),'old events must remain readable with empty new context');
+for (const [quality, measured, expected] of [['missing',null,''],['stale',null,''],['measured',0,'0'],['measured',10960,'10960']]) {
+  const record={...event, actualPowerW:11000, measurementQuality:quality, measuredPowerW:measured, goalEnabled:true, goalFinishTs:1795845600000};
+  const fields=parse(exportRows([record]).content.split('\r\n')[1]);
+  assert.equal(fields[5],expected);assert.equal(fields[22],quality);assert.equal(fields[24],'true');
+  assert.equal(fields[25],new Date(record.goalFinishTs).toISOString());
+}
+const legacy=parse(exportRows([{actualPowerW:0}]).content.split('\r\n')[1]);
+assert.equal(legacy[5],'0');assert.equal(legacy[22],'legacy-unverified');
 console.log(JSON.stringify({passed:true,scope:'Actual CSV export functions in isolated VM; no full browser test',checks:9},null,2));

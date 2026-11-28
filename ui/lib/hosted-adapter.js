@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/lib/hosted-adapter.ts
- * Quell-Hash: sha256:b17e810e87a0c223a1a906b5d68ddbdde7be60bbb67546b8c1f8690e96d2f654
+ * Quell-Hash: sha256:43539a64d54bb33d6ad83f3521c95987bd7c260ea2537086d7a44452415464a6
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -79,6 +79,7 @@ function thenable(value) {
 class HostedAdapter {
     constructor({ owner, bridge }) {
         this.pendingHostWrites = new Set();
+        this.adminOverviewObjects = new Map();
         this.hostWritesStopped = false;
         if (!owner || !/^eos-admin\.\d+$/.test(owner.namespace || '') || !bridge
             || typeof bridge.resolveAccess !== 'function' || typeof bridge.getLicense !== 'function'
@@ -221,6 +222,39 @@ class HostedAdapter {
         }
     }
     ownsLocalNamespace() { return this.namespace === retainedNamespace(this._owner); }
+    /** Stellt dem verbundenen EOS Admin die beiden fertigen Diagnose-JSONs seiner eigenen
+     * übernommenen UI bereit. Keine Steuer-IDs oder Objektdefinitionen vom Aufrufer übernehmen. */
+    async publishAdminOverviewJson(id, json) {
+        if ((id !== 'info.adminOverview.summaryJson' && id !== 'info.adminOverview.eventsJson') ||
+            typeof json !== 'string' || this.namespace === this.hostNamespace)
+            throw new Error('EOS_UI_OVERVIEW_PAYLOAD');
+        const complete = this.beginHostWrite();
+        try {
+            for (const key of ['info.adminOverview', id]) {
+                let ready = this.adminOverviewObjects.get(key);
+                if (!ready) {
+                    const object = key === 'info.adminOverview'
+                        ? { type: 'channel', common: { name: 'NexoWatt EMS Live-Diagnose' }, native: {} }
+                        : { type: 'state', common: { name: key.endsWith('.summaryJson') ? 'EMS-Übersicht' : 'EMS-Ereignisse',
+                                type: 'string', role: 'json', read: true, write: false }, native: {} };
+                    ready = this._owner.setForeignObjectNotExistsAsync(`${this.hostNamespace}.${key}`, object);
+                    this.adminOverviewObjects.set(key, ready);
+                }
+                try {
+                    await ready;
+                }
+                catch (error) {
+                    if (this.adminOverviewObjects.get(key) === ready)
+                        this.adminOverviewObjects.delete(key);
+                    throw error;
+                }
+            }
+            await this.setForeignStateAsync(`${this.hostNamespace}.${id}`, { val: json, ack: true });
+        }
+        finally {
+            complete();
+        }
+    }
     async getForeignObjectAsync(id, ...args) {
         const own = id === `system.adapter.${this.namespace}`;
         const object = await this._owner.getForeignObjectAsync(own ? `system.adapter.${this._owner.namespace}` : id, ...args);

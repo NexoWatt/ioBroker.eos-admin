@@ -32,6 +32,33 @@ test('per-outlet transaction stop does not stop another charging transaction',()
   assert.equal(t.snapshot(now,ttl,ttl).active,true);
   t.transaction({type:'Stop',txId:'wrong',evseId:1,connectorId:1,chargingState:'Idle'});assert.equal(t.snapshot(now,ttl,ttl).active,true);
 });
+for (const protocol of ['ocpp2.0.1', 'ocpp2.1']) {
+  test(`${protocol}: omitted chargingState belongs only to the same active transaction`, () => {
+    for (const oldState of ['SuspendedEV', 'Charging']) {
+      const telemetry = new StationTelemetry(protocol, ['1:1']);
+      const snapshot = () => telemetry.snapshot(now, ttl, ttl);
+      const event = (type, txId, seqNo, state) => telemetry.transaction({
+        type, txId, seqNo, evseId: 1, connectorId: 1, chargingState: state,
+      });
+      event('Start', 'first', 0, oldState);
+      event('Update', 'first', 1);
+      assert.equal(snapshot().chargingState, oldState);
+      event('Stop', 'first', 2);
+      assert.equal(snapshot().active, false);
+      assert.equal(snapshot().chargingState, 'Idle');
+      event('Update', 'first', 3, 'Charging');
+      assert.equal(snapshot().active, false, 'a delayed update cannot reopen the ended session');
+      event('Start', 'second', 0);
+      assert.equal(snapshot().active, true);
+      assert.equal(snapshot().chargingState, '', 'the new session has not reported a charging state');
+      event('Stop', 'first', 3, 'SuspendedEV');
+      assert.equal(snapshot().active, true, 'late event from the old transaction is ignored');
+      event('Update', 'second', 1, 'SuspendedEV');
+      event('Update', 'second', 2);
+      assert.equal(snapshot().chargingState, 'SuspendedEV', 'a pause in the current session is retained');
+    }
+  });
+}
 test('old and repeated source timestamps do not renew samples',()=>{
   const t=new StationTelemetry('ocpp1.6',['1:1']);t.meter(1,1,{powerW:sample(5000)},now,now);
   t.meter(1,1,{powerW:sample(9000)},now+500,now-100);assert.equal(t.snapshot(now+500,ttl,ttl).result.powerW.val,5000);
@@ -64,4 +91,44 @@ test('real MeterValues handler normalizes kW and multiplier and rejects old samp
   assert.equal(received.length,1);assert.equal(received[0][3].powerW.val,7200);
   await applyMeterValues(ctx,'cp',1,0,[{timestamp:new Date(Date.now()-300000).toISOString(),sampledValue:[{measurand:'Power.Active.Import',value:5,unitOfMeasure:{unit:'kW'}}]}],'ocpp2.1');
   assert.equal(received.length,1);
+});
+
+test('a mixed MeterValues call keeps the fresh 11 kW at its source time when later frames contain only counters', async () => {
+  const { applyMeterValues } = require('../ocpp/common');
+  const received = [];
+  const telemetry = new StationTelemetry('ocpp1.6', ['1:1']);
+  const ctx = {
+    config: { telemetryMaxAgeSec: 90 },
+    states: {
+      ensureMeasurementState: async (id, key) => `${id}.measurements.${key}`,
+      ensureTextMeasurementState: async (id, key) => `${id}.measurements.${key}`,
+    },
+    setStateFreshAsync: async () => {},
+    runtime: { publishScopedMeter: async (_id, evse, connector, values, at, sourceAt) => {
+      received.push(values);
+      telemetry.meter(evse, connector, values, at, sourceAt);
+    } },
+  };
+  const receivedAt = Date.now();
+  const time = offset => new Date(receivedAt + offset).toISOString();
+  const power = (phase, value) => ({ measurand: 'Power.Active.Import', value, phase, unit: 'W' });
+  await applyMeterValues(ctx, 'cp', 1, 1, [
+    { timestamp: time(-1000), sampledValue: [{ value: '60000', unit: 'Wh' }] },
+    { timestamp: time(-5000), sampledValue: [power('L1', '3600'), power('L2', '3700'), power('L3', '3700')] },
+    { timestamp: time(-120000), sampledValue: [power(undefined, '0')] },
+    { timestamp: time(-9000), sampledValue: [power(undefined, '4200')] },
+    { timestamp: time(-1000), sampledValue: [
+      { measurand: 'Power.Active.Import', value: '22', unit: 'Wh' },
+      { measurand: 'Power.Active.Import', value: false, unit: 'W' },
+      { measurand: 'Power.Active.Import', value: '4', multiplier: true, unit: 'W' },
+    ] },
+  ], 'ocpp1.6');
+  assert.equal(received.length, 1);
+  const first = telemetry.snapshot(receivedAt, ttl, ttl);
+  assert.equal(first.result.energyWh.val, 60000);
+  assert.equal(first.result.powerW?.val, 11000);
+  assert.equal(first.result.powerW.sourceAt, receivedAt - 5000);
+  assert.equal(first.result.powerW.source, 'single-outlet');
+  assert.equal(telemetry.snapshot(receivedAt + ttl - 4999, ttl, ttl).result.powerW, undefined);
+  assert.equal(telemetry.snapshot(receivedAt + ttl, ttl, ttl).result.energyWh.val, 60000);
 });

@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/ems/evcs-control-mapping.ts
- * Quell-Hash: sha256:be2b3eea9a43c370f4409758cc6eae252b66801277d522ab0db455ff28376933
+ * Quell-Hash: sha256:6fc66996d93e4c0a5c01f28d518bfb76bf5da3bc43abb594f17353edcd0051da
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -377,7 +377,19 @@ async function resolveEvcsControlMapping() {
 }
 
 // Statischer CommonJS-Export: benötigt keine Auswertung von Quelltext zur Laufzeit.
+// Only the published aliases for one NexoWatt device may bridge a change of
+// primary mapping. Arbitrary similarly-named ioBroker paths are separate devices.
+function equivalentDeviceAliasTargets(target, ownerNamespace) {
+    const match = /^((nexowatt-devices\.\d+|eos-admin\.\d+)\.devices\.[^.]+)\./.exec(target);
+    if (!match || (match[2].startsWith('eos-admin.') && match[2] !== ownerNamespace)) return [];
+    const control = buildEvcsControlCandidates(match[1]);
+    const telemetry = buildEvcsTelemetryCandidates(match[1]);
+    const candidates = [...Object.values(control).flat(), ...Object.values(telemetry).flat()];
+    return candidates.includes(target) ? candidates : [];
+}
+
 module.exports = {
+    equivalentDeviceAliasTargets,
     deriveNexowattDeviceBaseId,
     buildEvcsControlCandidates,
     buildEvcsTelemetryCandidates,

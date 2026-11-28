@@ -340,21 +340,22 @@ function _readUnitAndMultiplier(sample, protocol, measurand) {
   // can destabilize load management. Only a fully omitted SampledValue keeps
   // the protocol default Energy.Active.Import.Register in Wh.
   const unit = explicitUnit || canonicalUnit || 'Wh';
+  const rawMultiplier = (protocol === 'ocpp1.6' ? sample.multiplier : uom.multiplier ?? sample.multiplier) ?? 0;
+  const multiplier = typeof rawMultiplier === 'number' || (typeof rawMultiplier === 'string' && /^[+-]?\d+$/.test(rawMultiplier.trim()))
+    ? Number(rawMultiplier) : NaN;
   return {
     unit,
     explicitUnit: !!explicitUnit,
-    multiplier: Number(protocol === 'ocpp1.6' ? (sample.multiplier || 0) : (uom.multiplier ?? sample.multiplier ?? 0)),
+    multiplier,
   };
 }
 
-function _readNumericValue(sample, protocol, measurand) {
-  const { multiplier } = _readUnitAndMultiplier(sample, protocol, measurand);
-  const raw = sample && sample.value;
-  if (raw === undefined || raw === null || String(raw).trim() === '') return undefined;
+function _readNumericValue(sample, multiplier) {
+  const raw = sample?.value;
+  if (typeof raw !== 'number' && !(typeof raw === 'string' && /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(raw.trim()))) return undefined;
   const num = Number(raw);
-  const mul = Number(multiplier || 0);
-  if (!Number.isFinite(num) || !Number.isFinite(mul)) return undefined;
-  const val = num * Math.pow(10, mul);
+  if (!Number.isFinite(num) || !Number.isSafeInteger(multiplier)) return undefined;
+  const val = num * Math.pow(10, multiplier);
   return Number.isFinite(val) ? val : undefined;
 }
 
@@ -365,8 +366,8 @@ function extractEnergyImportRegisterWh(meterValueArray, protocol) {
     for (const sv of samples) {
       const meas = _readMeasurand(sv, protocol);
       if (meas.toLowerCase().includes('energy.active.import.register')) {
-        const rawUnit = _readUnitAndMultiplier(sv, protocol, meas).unit;
-        const rawVal = _readNumericValue(sv, protocol, meas);
+        const { unit: rawUnit, multiplier } = _readUnitAndMultiplier(sv, protocol, meas);
+        const rawVal = _readNumericValue(sv, multiplier);
         if (!Number.isFinite(rawVal)) continue;
         const conv = baseUnit(rawVal, rawUnit);
         // We store energy in Wh.
@@ -393,6 +394,45 @@ function _metricCategory(measurand, unit) {
   return 'realtime';
 }
 
+/** Select the newest usable reading per measurand within this connector/EVSE call.
+ * Keep phase sets together at their actual sample time. Non-contract vendor metrics
+ * keep their existing newest-frame behavior. One batch produces one station snapshot. */
+function meterRecords(supplied, protocol, scoped, allowInlet, receiveTime, maxAge) {
+  const records = [];
+  const latest = new Map();
+  let newestFrame = -Infinity;
+  for (const frame of supplied) {
+    const time = Date.parse(frame?.timestamp);
+    if (scoped && (!Number.isFinite(time) || time > receiveTime + 30000 || receiveTime - time > maxAge)) continue;
+    if (!Array.isArray(frame?.sampledValue)) continue;
+    const readings = [];
+    for (const sample of frame.sampledValue) {
+      const measurand = _readMeasurand(sample, protocol);
+      const { unit, multiplier } = _readUnitAndMultiplier(sample, protocol, measurand);
+      const raw = _readNumericValue(sample, multiplier);
+      if (!Number.isFinite(raw)) continue;
+      const conv = baseUnit(raw, unit);
+      const expected = canonicalUnitForMeasurand(measurand);
+      if (!Number.isFinite(conv.val) || (['W','A','Wh','V','%'].includes(expected) && conv.unit !== expected)) continue;
+      if (measurand === 'SoC' && (conv.val < 0 || conv.val > 100)) continue;
+      const managed = scoped && isManaged(measurementDefinition(measurand, sample.phase).key);
+      // The location filter also applies to optional detail fields outside the aggregate.
+      if (scoped && ['Power.Active.Import','Power.Active.Export','Current.Import','Current.Export','Energy.Active.Import.Register','Energy.Active.Export.Register'].includes(measurand)
+          && sample.location && !['Outlet','Cable','EV'].includes(sample.location)
+          && !(allowInlet && sample.location === 'Inlet')) continue;
+      if (managed && time > (latest.get(measurand) ?? -Infinity)) latest.set(measurand, time);
+      readings.push({ sample, measurand, conv, managed });
+    }
+    records.push({ timestamp: frame.timestamp, time, readings });
+    if (time > newestFrame) newestFrame = time;
+  }
+  if (!scoped) return records;
+  for (const record of records) {
+    record.readings = record.readings.filter(reading => record.time === (reading.managed ? latest.get(reading.measurand) : newestFrame));
+  }
+  return records.filter(record => record.readings.length).sort((a, b) => a.time - b.time);
+}
+
 async function applyMeterValues(ctx, identity, evseId, connectorId, meterValueArray, protocol) {
   if (!ctx || (!ctx.setStateFreshAsync && !ctx.setStateChangedAsync) || !ctx.states) return;
   const id = identity;
@@ -400,26 +440,21 @@ async function applyMeterValues(ctx, identity, evseId, connectorId, meterValueAr
   const receiveTime = Date.now();
   const maxAge = Math.max(15, Number(ctx.config?.telemetryMaxAgeSec) || 90) * 1000;
   const supplied = Array.isArray(meterValueArray) ? meterValueArray : [];
-  // The newest valid timestamp per batch is used for the operational snapshot.
-  // Historical transaction data is retained by the transaction handler, not fed to EOS as live data.
-  let arr = supplied;
-  if (scoped) {
-    arr = supplied.filter(v => { const t = Date.parse(v?.timestamp); return Number.isFinite(t) && t <= receiveTime + 30000 && receiveTime - t <= maxAge; });
-    if (!arr.length) return;
-    const latest = Math.max(...arr.map(v => Date.parse(v.timestamp)));
-    arr = arr.filter(v => Date.parse(v.timestamp) === latest);
-  }
+  const arr = meterRecords(supplied, protocol, scoped, evseId === 0 || connectorId === 0, receiveTime, maxAge);
+  if (scoped && !arr.length) return;
   const values = {};
   let sourceAt = receiveTime;
   if (scoped) {
-    sourceAt = Math.min(receiveTime, Date.parse(arr[0].timestamp));
     const original = ctx;
     const prefix = `${id}.measurements.`;
     ctx = { ...original, setStateFreshAsync: async (stateId, val, ack, category) => {
       if (stateId.startsWith(prefix) && isManaged(stateId.slice(prefix.length))) {
         values[stateId.slice(prefix.length)] = { val, category, sourceAt }; return;
       }
-      if (original.setStateFreshAsync) return original.setStateFreshAsync(stateId, val, ack, category);
+      if (original.setStateFreshAsync) {
+        const measuredAt = ['realtime', 'counter', 'soc'].includes(category) ? sourceAt : undefined;
+        return original.setStateFreshAsync(stateId, val, ack, category, measuredAt);
+      }
       return original.setStateChangedAsync(stateId, val, ack);
     } };
   }
@@ -457,7 +492,8 @@ async function applyMeterValues(ctx, identity, evseId, connectorId, meterValueAr
   };
 
   for (const mv of arr) {
-    const ts = (mv && mv.timestamp) || new Date().toISOString();
+    const ts = mv.timestamp || new Date().toISOString();
+    if (scoped) sourceAt = Math.min(receiveTime, mv.time);
     const parsedTs = Date.parse(ts);
     if (Number.isFinite(parsedTs) && parsedTs >= latestTsMs) {
       latestTsMs = parsedTs;
@@ -465,29 +501,16 @@ async function applyMeterValues(ctx, identity, evseId, connectorId, meterValueAr
     } else if (!latestTs) {
       latestTs = ts;
     }
-    if (connectorBase) {
+    if (connectorBase && (!scoped || mv === arr.at(-1))) {
       const connectorTsId = connectorBase.endsWith('.meter') ? `${connectorBase}.lastTs` : `${connectorBase}.lastUpdate`;
       await _writeState(ctx, connectorTsId, ts, 'status');
     }
-    if (typeof ctx.states.ensureMeasurementState === 'function') {
+    if (typeof ctx.states.ensureMeasurementState === 'function' && (!scoped || mv === arr.at(-1))) {
       const stationTsId = await ctx.states.ensureTextMeasurementState(id, 'lastUpdate', 'Letzte Messwertaktualisierung', 'value.time');
       await _writeState(ctx, stationTsId, ts, 'status');
     }
 
-    const samples = (mv && mv.sampledValue) || [];
-    for (const sv of samples) {
-      const measurand = _readMeasurand(sv, protocol);
-      const rawUnit = _readUnitAndMultiplier(sv, protocol, measurand).unit;
-      const rawVal = _readNumericValue(sv, protocol, measurand);
-      if (!Number.isFinite(rawVal)) continue;
-      const conv = baseUnit(rawVal, rawUnit);
-      if (!Number.isFinite(conv.val)) continue;
-      const expected = canonicalUnitForMeasurand(measurand);
-      if (['W','A','Wh','V','%'].includes(expected) && conv.unit !== expected) continue;
-      if (measurand === 'SoC' && (conv.val < 0 || conv.val > 100)) continue;
-      // Do not mix energy from inlet/body with outlet samples or sum line-to-line phases.
-      if (scoped && ['Power.Active.Import','Power.Active.Export','Current.Import','Current.Export','Energy.Active.Import.Register','Energy.Active.Export.Register'].includes(measurand) && sv.location && !['Outlet','Cable','EV', ...(evseId === 0 || connectorId === 0 ? ['Inlet'] : [])].includes(sv.location)) continue;
-
+    for (const { sample: sv, measurand, conv } of mv.readings) {
       validSampleCount++;
       const measurandName = String(measurand);
       if (/^(?:Power\.(?:Active|Reactive)\.(?:Import|Export)|Current\.(?:Import|Export))$/.test(measurandName)) {
@@ -543,7 +566,7 @@ async function applyMeterValues(ctx, identity, evseId, connectorId, meterValueAr
         if (!phaseKey) {
           totalSeen.add(measurandName);
         } else {
-          if (!phaseTotals.has(measurandName)) phaseTotals.set(measurandName, { unit, values: new Map() });
+          if (!phaseTotals.has(measurandName)) phaseTotals.set(measurandName, { unit, sourceAt, values: new Map() });
           phaseTotals.get(measurandName).values.set(phaseKey, conv.val);
           if (ctx.runtime && typeof ctx.runtime.recordPhaseMetric === 'function') {
             ctx.runtime.recordPhaseMetric(id, evseId, connectorId, measurandName, phaseKey, conv.val, unit, receivedAt);
@@ -575,6 +598,7 @@ async function applyMeterValues(ctx, identity, evseId, connectorId, meterValueAr
       };
     }
     if (Number.isFinite(derived.value)) {
+      if (scoped) sourceAt = data.sourceAt;
       const { id: totalId } = await ensureMeasurement(measurand, '', derived.unit || data.unit || '');
       if (totalId) await _writeState(ctx, totalId, derived.value, 'realtime');
     }
@@ -589,7 +613,7 @@ async function applyMeterValues(ctx, identity, evseId, connectorId, meterValueAr
   }
 
   if (scoped && validSampleCount > 0) {
-    await ctx.runtime.publishScopedMeter(id, evseId, connectorId, values, receiveTime, sourceAt);
+    await ctx.runtime.publishScopedMeter(id, evseId, connectorId, values, receiveTime, Math.min(latestTsMs, receiveTime));
     return;
   }
   if (validSampleCount > 0 && ctx.runtime && typeof ctx.runtime.noteMeterValue === 'function') {

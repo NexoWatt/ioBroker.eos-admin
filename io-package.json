@@ -1,7 +1,7 @@
 {
   "common": {
     "name": "eos-admin",
-    "version": "9.0.38",
+    "version": "9.0.39",
     "titleLang": {
       "en": "NexoWatt EOS",
       "de": "NexoWatt EOS",
@@ -18,6 +18,10 @@
     "connectionType": "local",
     "dataSource": "push",
     "news": {
+      "9.0.39": {
+        "de": "EOS erhält Modus und Ladeziel derselben Wallbox und berücksichtigt feste Leistungsgrenzen beim Ladestart. Im Energiefluss zählen gemessene OCPP-Leistung und gemeinsame Stationszähler mit ihrer Messzeit. Im Ladeprotokoll sind Anforderung und Istleistung unterscheidbar. Die EMS-Diagnose steht nach der Bestandsübernahme auch im Admin bereit.",
+        "en": "EOS preserves the charging mode and departure target for the same connector and accounts for fixed power limits when scheduling. The energy flow uses timestamped OCPP measurements and counts shared meters once. The charging log distinguishes requested and measured power. Admin shows EMS diagnostics after migration."
+      },
       "9.0.38": {
         "de": "Die Bestandsübernahme lässt sich im Admin starten oder erneut prüfen. Auch bei bereits beendeten Altadaptern prüft EOS Konfiguration und Historienanbindung.",
         "en": "Administrators can start or recheck migration. EOS checks the configuration and history connection even when the legacy adapters have already stopped."
@@ -93,10 +97,6 @@
       "9.0.20": {
         "en": "Fix browser-independent device commands, storage-farm feedback and dynamic limits; add direct InfluxDB 2 history with protected credentials and improve login/home-screen icons. Preserve customer configuration.",
         "de": "Gerätebefehle unabhängig vom Browser, Farm-Rückmeldungen und dynamische Grenzen korrigiert; direkte InfluxDB-2-Historie sowie Login- und Home-Bildschirm-Symbole ergänzt. Kundeneinstellungen bleiben erhalten."
-      },
-      "9.0.19": {
-        "en": "Fix device-to-EMS commissioning, fresh unchanged measurements and energy flow; preserve existing customer settings.",
-        "de": "Geräteübergabe ins EMS, Aktualität unveränderter Messwerte und Energiefluss korrigiert; bestehende Kundeneinstellungen erhalten."
       }
     },
     "desc": {
@@ -134,7 +134,7 @@
     "icon": "admin.svg",
     "messagebox": true,
     "enabled": true,
-    "extIcon": "https://unpkg.com/iobroker.eos-admin@9.0.38/admin/admin.svg",
+    "extIcon": "https://unpkg.com/iobroker.eos-admin@9.0.39/admin/admin.svg",
     "keywords": [
       "NexoWatt",
       "EOS",
@@ -145,7 +145,7 @@
       "licensed"
     ],
     "compact": false,
-    "readme": "https://unpkg.com/iobroker.eos-admin@9.0.38/README.md",
+    "readme": "https://unpkg.com/iobroker.eos-admin@9.0.39/README.md",
     "authors": [
       "NexoWatt"
     ],
@@ -157,7 +157,7 @@
     "type": "general",
     "licenseInformation": {
       "type": "paid",
-      "link": "https://unpkg.com/iobroker.eos-admin@9.0.38/LICENSE"
+      "link": "https://unpkg.com/iobroker.eos-admin@9.0.39/LICENSE"
     },
     "logTransporter": true,
     "stopBeforeUpdate": true,

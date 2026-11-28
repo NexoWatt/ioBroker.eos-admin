@@ -360,7 +360,19 @@ async function resolveEvcsControlMapping() {
 }
 
 // Statischer CommonJS-Export: benötigt keine Auswertung von Quelltext zur Laufzeit.
+// Only the published aliases for one NexoWatt device may bridge a change of
+// primary mapping. Arbitrary similarly-named ioBroker paths are separate devices.
+function equivalentDeviceAliasTargets(target, ownerNamespace) {
+    const match = /^((nexowatt-devices\.\d+|eos-admin\.\d+)\.devices\.[^.]+)\./.exec(target);
+    if (!match || (match[2].startsWith('eos-admin.') && match[2] !== ownerNamespace)) return [];
+    const control = buildEvcsControlCandidates(match[1]);
+    const telemetry = buildEvcsTelemetryCandidates(match[1]);
+    const candidates = [...Object.values(control).flat(), ...Object.values(telemetry).flat()];
+    return candidates.includes(target) ? candidates : [];
+}
+
 module.exports = {
+    equivalentDeviceAliasTargets,
     deriveNexowattDeviceBaseId,
     buildEvcsControlCandidates,
     buildEvcsTelemetryCandidates,

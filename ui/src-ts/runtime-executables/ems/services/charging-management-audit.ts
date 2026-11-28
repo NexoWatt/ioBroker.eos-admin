@@ -157,6 +157,7 @@ function buildChargingAuditSnapshot(input: AnyRecord = {}): AnyRecord {
             charging: row.charging === true,
             meterStale: row.meterStale === true || row.staleAny === true,
             statusClass: compactChargingAuditText(row.statusClass || '', 80),
+            statusFresh: rt.statusFresh === true,
             statusEffective: compactChargingAuditText(row.statusEffective || '', 120),
             faultActive: row.faultActive === true,
             faultReason: compactChargingAuditText(row.faultReason || '', 180),
@@ -165,6 +166,16 @@ function buildChargingAuditSnapshot(input: AnyRecord = {}): AnyRecord {
             minimumPowerW: Math.max(0, finiteChargingAuditNumber(row.minPW, finiteChargingAuditNumber(row.minPowerW, 0))),
             phaseCount: Math.max(1, Math.min(3, finiteChargingAuditNumber(row.phases, finiteChargingAuditNumber(row.phaseCount, 1)))),
             actualPowerW: Math.round(actualW),
+            // The regulator may hold a previous value or assume zero. Only the
+            // independently timestamped meter sample belongs in the measured column.
+            measuredPowerW: Number.isFinite(rt.measuredPowerW) ? Math.round(rt.measuredPowerW) : null,
+            measurementQuality: Number.isFinite(rt.measuredPowerW) ? 'measured' : (Number.isFinite(rt.meterSampleAgeMs) ? 'stale' : 'missing'),
+            meterSampleAgeMs: Number.isFinite(rt.meterSampleAgeMs) ? rt.meterSampleAgeMs : null,
+            goalEnabled: typeof rt.goalEnabled === 'boolean' ? rt.goalEnabled : null,
+            goalFinishTs: Number.isSafeInteger(rt.goalFinishTs) && rt.goalFinishTs > 0 ? rt.goalFinishTs : null,
+            goalVehicleSocPct: Number.isFinite(rt.goalVehicleSocPct) ? rt.goalVehicleSocPct : null,
+            goalTargetSocPct: Number.isFinite(rt.goalTargetSocPct) ? rt.goalTargetSocPct : null,
+            goalTariffOverrideReason: compactChargingAuditText(rt.goalTariffOverrideReason, 80),
             requestedPowerW: Math.max(0, Math.round(requestedW || 0)),
             requestedCurrentA: Math.max(0, Math.round((requestedA || 0) * 10) / 10),
             targetPowerW: Math.round(targetW),
@@ -193,8 +204,12 @@ function buildChargingAuditSnapshot(input: AnyRecord = {}): AnyRecord {
         return record;
     });
 
+    const measuredTotalW = wallboxes.length && wallboxes.every(point => point.measuredPowerW !== null)
+        ? wallboxes.reduce((sum, point) => sum + point.measuredPowerW, 0) : null;
     const snapshot: AnyRecord = {
         schemaVersion: 1,
+        measuredPowerW: measuredTotalW,
+        measurementQuality: measuredTotalW === null ? 'incomplete' : 'measured',
         ts,
         context: compactChargingAuditText(input.context || 'normal', 80),
         mode: compactChargingAuditText(input.mode || '', 64),
@@ -287,6 +302,9 @@ function chargingAuditEventSignature(snapshot: AnyRecord | null): string {
         row.online ? 1 : 0,
         row.connected ? 1 : 0,
         row.vehicleDemandConfirmed ? 1 : 0,
+        row.measurementQuality,
+        row.measuredPowerW === null ? '' : Math.round(row.measuredPowerW / 100),
+        row.goalEnabled, row.goalFinishTs, row.goalTargetSocPct, row.goalVehicleSocPct, row.goalTariffOverrideReason,
         Math.round(Number(row.actualPowerW || 0) / 100) * 100,
         Math.round(Number(row.requestedPowerW || 0) / 50) * 50,
         Math.round(Number(row.targetPowerW || 0) / 50) * 50,
@@ -345,6 +363,8 @@ function buildChargingAuditEvents(previousSnapshot: AnyRecord | null, snapshot: 
             name: 'Lademanagement',
             mode: snapshot.mode,
             actualPowerW: snapshot.actualPowerW,
+            measuredPowerW: snapshot.measuredPowerW,
+            measurementQuality: snapshot.measurementQuality,
             requestedPowerW: snapshot.targetPowerW,
             targetPowerW: snapshot.targetPowerW,
             targetCurrentA: 0,
@@ -364,6 +384,7 @@ function buildChargingAuditEvents(previousSnapshot: AnyRecord | null, snapshot: 
         const changed = !previous || [
             'mode', 'userMode', 'vehicleDemandReason', 'statusEffective', 'online', 'enabled', 'connected', 'vehicleDemandConfirmed', 'charging',
             'actualPowerW', 'requestedPowerW', 'targetPowerW', 'targetCurrentA',
+            'measuredPowerW', 'measurementQuality', 'goalEnabled', 'goalFinishTs', 'goalVehicleSocPct', 'goalTargetSocPct', 'goalTariffOverrideReason',
             'reservedPowerW', 'pvShareW', 'storageShareW', 'limiter', 'reason',
             'applyStatus', 'safetyBinding', 'safetyReason', 'stationRemainingW',
         ].some((key: string) => previous[key] !== row[key]);
@@ -391,6 +412,14 @@ function buildChargingAuditEvents(previousSnapshot: AnyRecord | null, snapshot: 
             vehicleDemandReason: row.vehicleDemandReason,
             statusEffective: row.statusEffective,
             actualPowerW: row.actualPowerW,
+            measuredPowerW: row.measuredPowerW,
+            measurementQuality: row.measurementQuality,
+            meterSampleAgeMs: row.meterSampleAgeMs,
+            goalEnabled: row.goalEnabled,
+            goalFinishTs: row.goalFinishTs,
+            goalVehicleSocPct: row.goalVehicleSocPct,
+            goalTargetSocPct: row.goalTargetSocPct,
+            goalTariffOverrideReason: row.goalTariffOverrideReason,
             requestedPowerW: row.requestedPowerW,
             targetPowerW: row.targetPowerW,
             targetCurrentA: row.targetCurrentA,
@@ -418,6 +447,8 @@ function buildChargingAuditEvents(previousSnapshot: AnyRecord | null, snapshot: 
             name: 'Lademanagement',
             mode: snapshot.mode,
             actualPowerW: snapshot.actualPowerW,
+            measuredPowerW: snapshot.measuredPowerW,
+            measurementQuality: snapshot.measurementQuality,
             requestedPowerW: snapshot.targetPowerW,
             targetPowerW: snapshot.targetPowerW,
             targetCurrentA: 0,

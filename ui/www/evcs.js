@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/www/evcs.ts
- * Quell-Hash: sha256:e0b1f16597d3ea2467f77c0a06773299c36e35238bff59b028a2be38297752ac
+ * Quell-Hash: sha256:608bef5f002ec4cd6c6c21582eec678b6c7e61c0b0350840d75095e723ece722
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -142,7 +142,7 @@ function _clearPendingWrite(key, expectedValue) {
 
 /** Prüft bestätigte Modus-/Quellen-Serverzeitstempel auf Rückschritte. */
 function _isOlderEvcsModeEntry(key, incoming, current) {
-  if (!/^chargingManagement\.wallboxes\.lp\d+\.(?:userMode|userAutoSource)$/.test(key)) return false;
+  if (!/^chargingManagement\.wallboxes\.lp\d+\.(?:userMode|userAutoSource|goalEnabled|goalTargetSocPct|goalFinishTs|goalBatteryKwh)$/.test(key)) return false;
   const currentTs = Number(current && current.ts);
   const incomingTs = Number(incoming && incoming.ts);
   return Number.isFinite(currentTs) && currentTs > 0
@@ -466,18 +466,7 @@ function emsModeToUi(mode) {
   if (s === 'boost') return 2;
   if (s === 'minpv' || s === 'min+pv') return 3;
   if (s === 'pv') return 4;
-  return 1; // auto
-}
-/**
- * Code-Teil: clampEmsUi
- * Zweck: Kapselt einen lokalen Verarbeitungsschritt, damit Aufrufer nicht direkt in Detaildaten eingreifen.
- * Zusammenhang: Teil von Adapter-/Frontend-Code; Aufrufstellen und abhängige States/APIs beim Ändern mitprüfen.
- * TypeScript: Parameter, Rückgabewert und verwendete Config-/State-Objekte später explizit typisieren.
- */
-function clampEmsUi(v) {
-  const n = Number(v);
-  if (!isFinite(n)) return 1;
-  return Math.max(1, Math.min(4, Math.round(n)));
+  return s === 'auto' ? 1 : null;
 }
 
 function normalizeEvcsPhaseMode(raw) {
@@ -915,6 +904,9 @@ function buildEvcsModalBodyHtml(i) {
   const canActive = hasEms || !!m.activeId;
 
   const emsUserMode = d(`${cm}.userMode`);
+  const emsUiVal = emsModeToUi(emsUserMode);
+  /** @param {string} field */
+  const goalBusyAttr = field => _modeWriteRequests.has(`${cm}.${field}`) ? 'disabled' : '';
   const emsEffectiveMode = d(`${cm}.effectiveMode`);
   const emsUserAutoSource = String(d(`${cm}.userAutoSource`) || 'standard').trim().toLowerCase() === 'strategy' ? 'strategy' : 'standard';
   const emsStrategyEligible = _evcsBoolOrNull(d(`${cm}.strategyEligible`)) === true;
@@ -967,7 +959,7 @@ function buildEvcsModalBodyHtml(i) {
   const regOff = regAvail && !regOn;
 
   // Zeit-Ziel Laden (Depot-/Deadline-Laden)
-  const emsGoalEnabled = hasEms ? !!d(`${cm}.goalEnabled`) : false;
+  const emsGoalEnabled = hasEms && _evcsBoolOrNull(d(`${cm}.goalEnabled`)) === true;
   const emsGoalTargetSoc = Number.isFinite(Number(d(`${cm}.goalTargetSocPct`))) ? Math.round(Number(d(`${cm}.goalTargetSocPct`))) : 100;
   const emsGoalFinishTs = Number.isFinite(Number(d(`${cm}.goalFinishTs`))) ? Math.round(Number(d(`${cm}.goalFinishTs`))) : 0;
   const emsGoalBatteryKwh = Number.isFinite(Number(d(`${cm}.goalBatteryKwh`))) ? Number(d(`${cm}.goalBatteryKwh`)) : 0;
@@ -1003,6 +995,12 @@ function buildEvcsModalBodyHtml(i) {
   let emsGoalHint = '';
   if (!emsGoalEnabled) {
     emsGoalHint = 'Aus';
+  } else if (emsUiVal === null) {
+    emsGoalHint = 'Lademodus noch nicht bestätigt.';
+  } else if (emsUiVal !== 1) {
+    emsGoalHint = 'Zielladen pausiert. Für das gespeicherte Ziel den Lademodus Auto wählen.';
+  } else if (emsGoalStatus === 'vehicle_not_requesting') {
+    emsGoalHint = 'Fahrzeug verbunden, fordert aktuell keine Ladung an.';
   } else if (emsGoalStatus === 'no_vehicle') {
     emsGoalHint = 'Fahrzeug nicht verbunden – Zielladen pausiert.';
   } else if (emsGoalStatus === 'waiting_soc') {
@@ -1069,8 +1067,7 @@ function buildEvcsModalBodyHtml(i) {
 
   const ct = String(emsChargerType ?? m.chargerType ?? '').toUpperCase();
   const ctBadge = (ct === 'DC' || ct === 'AC') ? ct : '';
-  const userModeLower = String(emsUserMode || 'auto').trim().toLowerCase();
-  const showAutoSourceUi = hasEms && userModeLower === 'auto';
+  const showAutoSourceUi = hasEms && emsUiVal === 1;
   const strategyRequestedText = Number.isFinite(emsStrategyRequestedPowerW) && emsStrategyRequestedPowerW > 0
     ? ` · Wunsch ${fmtW(emsStrategyRequestedPowerW)}`
     : '';
@@ -1110,10 +1107,9 @@ function buildEvcsModalBodyHtml(i) {
   else if (storageAssistEffective) storageAssistHint = `Speicher darf unterstützen${Number.isFinite(emsBatteryContributionW) && emsBatteryContributionW > 0 ? ' · Anteil ' + Math.round(emsBatteryContributionW) + ' W' : ''}.`;
   else storageAssistHint = emsStorageAssistReason ? `Freigegeben, aktuell nicht aktiv: ${emsStorageAssistReason}` : 'Freigegeben, aktuell nicht aktiv.';
 
-  const emsUiVal = clampEmsUi(emsModeToUi(emsUserMode ?? 'auto'));
   const effTxt = String(emsEffectiveMode ?? '').trim();
   const effLower = effTxt.toLowerCase();
-  const userLower = String(emsUserMode ?? 'auto').trim().toLowerCase();
+  const userLower = String(emsUserMode ?? '').trim().toLowerCase();
 
   const hint = reasonHint(emsReason, emsApplyStatus);
   const allowBoost = (emsAllowBoost !== false);
@@ -1124,7 +1120,7 @@ function buildEvcsModalBodyHtml(i) {
   const modeWriteError = _modeWriteErrors.get(`${cm}.userMode`) || '';
   const autoSourceWritePending = _modeWriteRequests.has(`${cm}.userAutoSource`);
   const autoSourceWriteError = _modeWriteErrors.get(`${cm}.userAutoSource`) || '';
-  const modeBtnAttr = regOff ? regBtnAttr : (modeWritePending || autoSourceWritePending ? 'disabled' : '');
+  const modeBtnAttr = regOff ? regBtnAttr : (emsUiVal === null || modeWritePending || autoSourceWritePending ? 'disabled' : '');
   const showEff = !!effTxt && ((userLower === 'auto' && effLower !== 'normal') || (userLower !== 'auto' && userLower !== effLower && !(userLower === 'minpv' && effLower === 'minpv')));
 
   const bq = _boostQueueRank[i] || 0;
@@ -1264,27 +1260,28 @@ function buildEvcsModalBodyHtml(i) {
           <div style="display:flex; justify-content:space-between; align-items:center; gap:12px;">
             <span>Ziel‑Laden</span>
             <div class="nw-evcs-mode-buttons nw-evcs-mode-buttons-2 nw-toggle" data-toggle-for="emsGoalEn_${i}">
-              <button type="button" data-value="false" class="${!emsGoalEnabled ? 'active' : ''}">Aus</button>
-              <button type="button" data-value="true" class="${emsGoalEnabled ? 'active' : ''}">An</button>
+              <button type="button" ${goalBusyAttr('goalEnabled')} data-value="false" class="${!emsGoalEnabled ? 'active' : ''}">Aus</button>
+              <button type="button" ${goalBusyAttr('goalEnabled')} data-value="true" class="${emsGoalEnabled ? 'active' : ''}">An</button>
             </div>
-            <input type="checkbox" class="nw-toggle-hidden" id="emsGoalEn_${i}" data-ems-goal-enabled="${i}" ${emsGoalEnabled ? 'checked' : ''}>
+            <input type="checkbox" class="nw-toggle-hidden" id="emsGoalEn_${i}" ${goalBusyAttr('goalEnabled')} data-ems-goal-enabled="${i}" ${emsGoalEnabled ? 'checked' : ''}>
           </div>
 
+          ${['goalEnabled', 'goalTargetSocPct', 'goalFinishTs', 'goalBatteryKwh'].some(field => _modeWriteErrors.has(`${cm}.${field}`)) ? '<div class="nw-hint nw-hint-warn" role="alert">Änderung am Ladeziel nicht bestätigt. Bitte Uhrzeit und Einstellungen prüfen.</div>' : ''}
           ${emsGoalEnabled ? `
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:8px;">
               <div>
                 <div class="muted" style="font-size:12px; opacity:.85; margin-bottom:4px;">Ziel SoC (%)</div>
-                <input class="nw-input" type="number" min="0" max="100" step="1" data-ems-goal-soc="${i}" value="${emsGoalTargetSoc}">
+                <input class="nw-input" type="number" min="0" max="100" step="1" ${goalBusyAttr('goalTargetSocPct')} data-ems-goal-soc="${i}" value="${emsGoalTargetSoc}">
               </div>
               <div>
                 <div class="muted" style="font-size:12px; opacity:.85; margin-bottom:4px;">Fertig um</div>
-                <input class="nw-input" type="time" step="900" data-ems-goal-time="${i}" value="${emsGoalTimeValue}">
+                <input class="nw-input" type="time" step="900" ${goalBusyAttr('goalFinishTs')} data-ems-goal-time="${i}" value="${emsGoalTimeValue}">
               </div>
             </div>
 
             <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-top:8px;">
               <span class="muted" style="font-size:12px; opacity:.85;">Akkukapazität (kWh)</span>
-              <input class="nw-input" style="max-width:140px; text-align:right;" type="number" min="0" max="2000" step="0.1" data-ems-goal-kwh="${i}" value="${emsGoalBatteryKwh > 0 ? emsGoalBatteryKwh : ''}" placeholder="auto">
+              <input class="nw-input" style="max-width:140px; text-align:right;" type="number" min="0" max="2000" step="0.1" ${goalBusyAttr('goalBatteryKwh')} data-ems-goal-kwh="${i}" value="${emsGoalBatteryKwh > 0 ? emsGoalBatteryKwh : ''}" placeholder="auto">
             </div>
 
             <div class="muted" style="font-size:12px; opacity:.85; margin-top:6px;">${esc(emsGoalHint)}</div>
@@ -1414,7 +1411,7 @@ function render() {
     });
 
     const socTxt = (soc != null) ? ('SoC ' + fmtPct(soc)) : 'SoC --';
-    const modeTxt = hasEms ? (_modeBadge(emsUserMode) || 'AUTO') : '—';
+    const modeTxt = _modeBadge(emsUserMode) || '—';
 
     html += `
       <div class="nw-tile nw-tile--size-m ${tileCls}" style="cursor:pointer" data-evcs-tile="${i}" tabindex="0" role="button" aria-label="${esc(name)}">
@@ -1510,6 +1507,46 @@ function initMenu() {
     // Ereignis-Kommentar: Bindet das UI-Ereignis 'click' an document. Beim Umbau prüfen, welche DOM-Elemente/States dadurch geändert werden.
     document.addEventListener('click', (e) => { const target = e && e.target; if (!dd.contains(target) && !btn.contains(target)) dd.classList.add('hidden'); });
     dd.addEventListener('click', (e) => e.stopPropagation());
+  }
+}
+
+/**
+ * @param {number} idx
+ * @param {'goalEnabled'|'goalTargetSocPct'|'goalFinishTs'|'goalBatteryKwh'} field
+ * @param {number|boolean} value
+ * @param {HTMLInputElement} input
+ */
+async function writeGoalSetting(idx, field, value, input) {
+  const stateKey = `chargingManagement.wallboxes.lp${idx}.${field}`;
+  if (_modeWriteRequests.has(stateKey)) return;
+  _modeWriteRequests.set(stateKey, true);
+  input.disabled = true;
+  scheduleRender();
+  _modeWriteErrors.delete(stateKey);
+  try {
+    const result = await _fetchEvcsModeJson('/api/set', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ scope: 'ems', key: `evcs.${idx}.${field}`, value }),
+    });
+    if (result?.ok !== true) throw new Error('goal_write_rejected');
+  } catch {
+    _modeWriteErrors.set(stateKey, true);
+  }
+  try {
+    const snapshot = await _fetchEvcsModeJson('/api/state', { cache: 'no-store' });
+    const entry = snapshot?.[stateKey];
+    if (typeof entry?.value !== typeof value || !(typeof entry.value === 'boolean' || Number.isFinite(entry.value))) {
+      throw new Error('goal_state_missing');
+    }
+    _mergeUpdatePayload({ [stateKey]: entry });
+    if (d(stateKey) === value) _modeWriteErrors.delete(stateKey);
+    else _modeWriteErrors.set(stateKey, true);
+  } catch {
+    _modeWriteErrors.set(stateKey, true);
+  } finally {
+    _modeWriteRequests.delete(stateKey);
+    input.disabled = false;
+    scheduleRender();
   }
 }
 
@@ -1786,23 +1823,7 @@ function bindControls() {
       const idx = Number(t.getAttribute('data-ems-goal-enabled'));
       if (!Number.isFinite(idx) || idx <= 0) return;
       const b = !!t.checked;
-      const k = `chargingManagement.wallboxes.lp${idx}.goalEnabled`;
-
-      _setPendingWrite(k, b, 2000);
-      state[k] = { value: b, ts: Date.now() };
-      scheduleRender();
-
-      chargingControlFetch('/api/set', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ scope: 'ems', key: `evcs.${idx}.goalEnabled`, value: b })
-      }).then(() => {
-        setTimeout(() => _clearPendingWrite(k, b), 2600);
-      }).catch(() => {
-        _clearPendingWrite(k);
-        scheduleRender();
-      });
-
+      await writeGoalSetting(idx, 'goalEnabled', b, t);
       return;
     }
 
@@ -1814,23 +1835,7 @@ function bindControls() {
       if (!Number.isFinite(n)) return;
 
       const v = Math.max(0, Math.min(100, Math.round(n)));
-      const k = `chargingManagement.wallboxes.lp${idx}.goalTargetSocPct`;
-
-      _setPendingWrite(k, v, 2500);
-      state[k] = { value: v, ts: Date.now() };
-      scheduleRender();
-
-      chargingControlFetch('/api/set', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ scope: 'ems', key: `evcs.${idx}.goalTargetSocPct`, value: v })
-      }).then(() => {
-        setTimeout(() => _clearPendingWrite(k, v), 2600);
-      }).catch(() => {
-        _clearPendingWrite(k);
-        scheduleRender();
-      });
-
+      await writeGoalSetting(idx, 'goalTargetSocPct', v, t);
       return;
     }
 
@@ -1844,23 +1849,7 @@ function bindControls() {
       try { if (snapped && snapped !== t.value) t.value = snapped; } catch (_e) {}
 
       const ts = nextTsFromTimeInput(snapped);
-      const k = `chargingManagement.wallboxes.lp${idx}.goalFinishTs`;
-
-      _setPendingWrite(k, ts, 2500);
-      state[k] = { value: ts, ts: Date.now() };
-      scheduleRender();
-
-      chargingControlFetch('/api/set', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ scope: 'ems', key: `evcs.${idx}.goalFinishTs`, value: ts })
-      }).then(() => {
-        setTimeout(() => _clearPendingWrite(k, ts), 2600);
-      }).catch(() => {
-        _clearPendingWrite(k);
-        scheduleRender();
-      });
-
+      await writeGoalSetting(idx, 'goalFinishTs', ts, t);
       return;
     }
 
@@ -1871,23 +1860,7 @@ function bindControls() {
 
       const n = Number(t.value);
       const v = Number.isFinite(n) ? Math.max(0, Math.min(2000, Math.round(n * 10) / 10)) : 0;
-      const k = `chargingManagement.wallboxes.lp${idx}.goalBatteryKwh`;
-
-      _setPendingWrite(k, v, 2500);
-      state[k] = { value: v, ts: Date.now() };
-      scheduleRender();
-
-      chargingControlFetch('/api/set', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ scope: 'ems', key: `evcs.${idx}.goalBatteryKwh`, value: v })
-      }).then(() => {
-        setTimeout(() => _clearPendingWrite(k, v), 2600);
-      }).catch(() => {
-        _clearPendingWrite(k);
-        scheduleRender();
-      });
-
+      await writeGoalSetting(idx, 'goalBatteryKwh', v, t);
       return;
     }
   });
@@ -1903,7 +1876,7 @@ function bindControls() {
    */
   function _syncModeButtonsUi(idx, mode) {
     try {
-      const m = String(mode || 'auto').trim().toLowerCase();
+      const m = String(mode ?? '').trim().toLowerCase().replace('min+pv', 'minpv');
       const bs = Array.from(document.querySelectorAll(`button[data-ems-mode-btn="${idx}"]`));
       bs.forEach(b => {
         let bm = String(b.getAttribute('data-mode') || 'auto').trim().toLowerCase();
@@ -1936,9 +1909,9 @@ function bindControls() {
       if (!Number.isInteger(idx) || idx <= 0 || btn.disabled) return;
       const k = `chargingManagement.wallboxes.lp${idx}.userMode`;
       if (_hasPendingEvcsControlWrite(idx)) return;
-      let mode = String(btn.getAttribute('data-mode') || 'auto').trim().toLowerCase();
+      let mode = String(btn.getAttribute('data-mode') ?? '').trim().toLowerCase();
       if (mode === 'min+pv') mode = 'minpv';
-      if (!['auto', 'boost', 'minpv', 'pv'].includes(mode)) mode = 'auto';
+      if (emsModeToUi(mode) === null || emsModeToUi(d(k)) === null) return;
 
       // UX: allow manual boost cancel by clicking the active Boost button again.
       try {

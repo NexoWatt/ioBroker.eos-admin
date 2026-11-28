@@ -32,6 +32,8 @@ Die neue Prozessgrenze begrenzt Stationsidentitäten auf 128 Zeichen, 256 versch
 
 ## Regelleistung und EMS-Ausfall
 
+Bei einer OCPP-Nachricht mit unterschiedlich datierten Messwerten übernimmt EOS die jüngste gültige Probe je Messgröße. Ein jüngerer Energiezähler oder SoC-Wert erhält keine neue Leistungszeit. Zeitgleiche Phasenleistungen können zusammengezählt werden. Der ioBroker-Zeitstempel von `measurements.powerW` und der Inhalt von `health.lastPowerValue` bezeichnen bei einer gemessenen Leistung den Gerätezeitpunkt. Bei einer Summe aus mehreren Anschlüssen gilt der älteste beteiligte Messwert. Der Test des erhaltenen Namensraums `ocpp21.N` verwendet dieselben nativen Stationsdatenpunkte wie eine neue integrierte Anlage.
+
 Die vorhandene Stationsregelung ist stationsweit: ein Regelobjekt pro physischer Station. Mehrere Stecker sind keine unabhängigen Regler. Wattvorgaben bleiben Watt; ein echtes Nullprofil wird nicht auf einen Mindeststrom angehoben. Eine Eingangsbestätigung des ioBroker-States bestätigt allein noch keine physische Umsetzung.
 
 `control.chargeLimitStatus` ist die atomare Rückmeldung mit Schema 1, aktuellem `sessionId`, `requestedW`, `appliedW`, `appliedAtMs`, `updatedAtMs`, `valid`, `reason` und `error`. Nur eine passend zur aktuellen Verbindung erhaltene `Accepted`-Antwort bestätigt das Profil. Andere Konfigurationsantworten erzeugen keine Leistungsbestätigung. Zurückgewiesene, abgelaufene oder veraltete Antworten dürfen keine alte gültige Leistungsrückmeldung wiederherstellen.

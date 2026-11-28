@@ -209,8 +209,14 @@ export function applyGoalPlan(input: GenericRecord): { targetW: number; targetA:
   const action = String(plan.action || 'wait');
   if (action === 'wait' || action === 'complete') return { targetW: 0, targetA: 0, reasonHint: 'no-setpoint' };
   if (action !== 'charge') return { targetW: 0, targetA: 0, reasonHint: 'budget' };
-  if (String(input.effectiveMode || '') === 'pv' && String(plan.source || '') !== 'pv') {
-    return { targetW: 0, targetA: 0, reasonHint: 'no-setpoint' };
+  let pvLimitW = Number.POSITIVE_INFINITY;
+  if (input.effectiveMode === 'pv' && plan.source !== 'pv') {
+    // A mixed slot can retain this connector's own PV share while grid is
+    // blocked. Only the ordinary live PV allocation may supply this power.
+    if (plan.source !== 'mixed' || !Number.isFinite(input.availablePvW) || !Number.isFinite(plan.plannedNowPvW)) {
+      return { targetW: 0, targetA: 0, reasonHint: 'no-setpoint' };
+    }
+    pvLimitW = Math.max(0, Math.min(input.availablePvW, plan.plannedNowPvW, finite(input.targetW, 0)));
   }
   const maxPowerW = Math.max(0, finite(input.maxPowerW, 0));
   const minPowerW = Math.max(0, finite(input.minPowerW, 0));
@@ -218,11 +224,13 @@ export function applyGoalPlan(input: GenericRecord): { targetW: number; targetA:
   const hardCapW = Math.max(0, Math.min(
     finite(input.totalAvailableW, Number.POSITIVE_INFINITY),
     finite(input.stationAvailableW, Number.POSITIVE_INFINITY),
+    pvLimitW,
     maxPowerW || Number.POSITIVE_INFINITY,
   ));
   const targetW = Math.min(requestedW, hardCapW);
   if (targetW <= 0) return { targetW: 0, targetA: 0, reasonHint: 'budget' };
-  if (minPowerW > 0 && targetW + 1 < minPowerW) return { targetW: 0, targetA: 0, reasonHint: 'below-min' };
+  const roundingToleranceW = Number.isFinite(pvLimitW) ? 0 : 1;
+  if (minPowerW > 0 && targetW + roundingToleranceW < minPowerW) return { targetW: 0, targetA: 0, reasonHint: 'below-min' };
   return { targetW, targetA: 0, reasonHint: 'allocated' };
 }
 

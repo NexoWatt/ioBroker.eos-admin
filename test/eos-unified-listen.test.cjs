@@ -828,8 +828,9 @@ async function pausedRecoveryFixture(t, readTimeout = false) {
             // EMS and IPC, and replace only adapter-core's filesystem locator.
             const temp = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'eos-recovery-login-'));
             const runtimePath = path.join(temp, 'actual-ui.cjs');
-            const core = require.resolve('@iobroker/adapter-core');
-            fs.writeFileSync(runtimePath, `const id=${JSON.stringify(core)}; require.cache[id]={id,filename:id,loaded:true,exports:{getAbsoluteInstanceDataDir:()=>${JSON.stringify(temp)}}}; module.exports=require(${JSON.stringify(path.resolve(__dirname, '../ui/main.js'))});`);
+            const uiFile = path.resolve(__dirname, '../ui/main.js');
+            const core = createRequire(uiFile).resolve('@iobroker/adapter-core');
+            fs.writeFileSync(runtimePath, `const id=${JSON.stringify(core)}; require.cache[id]={id,filename:id,loaded:true,exports:{getAbsoluteInstanceDataDir:()=>${JSON.stringify(temp)}}}; module.exports=require(${JSON.stringify(uiFile)});`);
             processRuntimePaths.set(owner, runtimePath);
             t.after(async () => { await owner.eosHostedRuntime?.stop(); fs.rmSync(temp, { recursive: true, force: true }); });
             owner.config.auth = true; web.settings.auth = true;

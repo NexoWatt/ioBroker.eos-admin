@@ -885,6 +885,9 @@ function normalizeAuditEvent(event: AnyRecord): OverviewEvent | null {
 }
 
 class AdminOverviewPublisher {
+  // Die Admin-Kachel liest diese beiden fertigen, öffentlichen Diagnosewerte am verbundenen EOS-Host.
+  // Historie, Signale und alle bisherigen Abonnenten bleiben unter der übernommenen UI-Instanz.
+  private readonly publishToHost: boolean;
   private readonly adapter: AnyRecord;
   private readonly intervalMs: number;
   private readonly heartbeatIntervalMs: number;
@@ -919,6 +922,7 @@ class AdminOverviewPublisher {
 
   constructor(adapter: AnyRecord, options: AdminOverviewPublisherOptions = {}) {
     this.adapter = adapter;
+    this.publishToHost = typeof adapter.publishAdminOverviewJson === 'function' && adapter.hostNamespace !== adapter.namespace;
     this.intervalMs = Math.max(1_000, Math.round(finite(options.intervalMs, DEFAULT_PUBLISH_INTERVAL_MS)));
     this.heartbeatIntervalMs = Math.max(500, Math.round(finite(options.heartbeatIntervalMs, DEFAULT_HEARTBEAT_INTERVAL_MS)));
     this.readTimeoutMs = Math.max(20, Math.round(finite(options.readTimeoutMs, DEFAULT_STATE_READ_TIMEOUT_MS)));
@@ -1177,13 +1181,7 @@ class AdminOverviewPublisher {
     return this.runOperation('read', `state:${id}`, this.readTimeoutMs, async () => this.adapter.getStateAsync(id));
   }
 
-  private async writeState(id: string, value: unknown): Promise<TimedOperationResult<unknown>> {
-    return this.runOperation('write', `state:${id}`, this.writeTimeoutMs, async () => (
-      this.adapter.setStateAsync(id, { val: value, ack: true })
-    ));
-  }
-
-  private async ensureObject(id: string, object: AnyRecord): Promise<void> {
+  private async ensureObject(id: string, object: Record<string, unknown>): Promise<void> {
     const result = await this.runOperation(
       'write',
       `object:${id}`,
@@ -1417,11 +1415,19 @@ class AdminOverviewPublisher {
     if (this.stopped || this.adapter._nwShuttingDown) return false;
     const signature = typeof value === 'string' ? value : JSON.stringify(value);
     if (!force && this.lastValues.get(id) === signature) return true;
-    const write = await this.writeState(id, value);
+    const localWrite = this.runOperation('write', `state:${id}`, this.writeTimeoutMs,
+      () => this.adapter.setStateAsync(id, { val: value, ack: true }));
+    const hostWrite = this.publishToHost && (id === 'info.adminOverview.summaryJson' || id === 'info.adminOverview.eventsJson')
+      ? this.runOperation('write', `admin:${id}`, this.writeTimeoutMs, () => this.adapter.publishAdminOverviewJson(id, value))
+      : null;
+    const write = await localWrite;
     // Cache the signature only after a confirmed write. A timed-out write must
     // be retried later instead of being mistaken for an already published value.
-    if (write.ok) this.lastValues.set(id, signature);
-    return write.ok;
+    const hostResult = hostWrite ? await hostWrite : null;
+    const confirmed = write.ok && !write.reused && (!hostResult || (hostResult.ok && !hostResult.reused));
+    if (confirmed) this.lastValues.set(id, signature);
+    else this.lastValues.delete(id);
+    return confirmed;
   }
 }
 

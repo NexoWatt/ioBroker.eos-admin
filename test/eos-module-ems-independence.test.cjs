@@ -42,7 +42,7 @@ test('UI/EMS crash, automatic restart and stop preserve Devices, EEBUS and OCPP 
     await fsp.mkdir(dataDir, { recursive: true, mode: 0o700 });
     const runtimePath = path.join(root, 'actual-ui.cjs');
     // This executor has no installed controller. Replace only its filesystem locator.
-    await fsp.writeFile(runtimePath, `const id=require.resolve('@iobroker/adapter-core');
+    await fsp.writeFile(runtimePath, `const id=require('node:module').createRequire(${JSON.stringify(path.join(baseDir, 'ui/main.js'))}).resolve('@iobroker/adapter-core');
 require.cache[id]={id,filename:id,loaded:true,exports:{getAbsoluteInstanceDataDir:()=>${JSON.stringify(dataDir)}}};
 module.exports=require(${JSON.stringify(path.join(baseDir, 'ui/main.js'))});\n`);
     const port = await unusedPort();

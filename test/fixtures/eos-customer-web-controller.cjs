@@ -123,7 +123,7 @@ function loadWeb(dir, bundle) {
     fs.writeFileSync(
         runtimeEntry,
         `'use strict';
-const core = ${JSON.stringify(fromBundle.resolve('@iobroker/adapter-core'))};
+const core = ${JSON.stringify(createRequire(path.join(bundle, 'ui/main.js')).resolve('@iobroker/adapter-core'))};
 require.cache[core] = { id:core, filename:core, loaded:true,
     exports:{ getAbsoluteInstanceDataDir: owner => require('node:path').join(${JSON.stringify(dir)},owner.namespace) } };
 module.exports = require(${JSON.stringify(path.join(bundle, 'ui/main.js'))});

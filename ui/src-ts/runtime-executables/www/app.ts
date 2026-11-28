@@ -9532,14 +9532,35 @@ render = function(){ try{ _renderOld(); }catch(e){ console.warn('render', e); } 
   let pendingPhaseModeUntil = 0;
   let pendingStorageAssist = null;
   let pendingStorageAssistUntil = 0;
-  let pendingGoalEnabled = null;
-  let pendingGoalEnabledUntil = 0;
-  let pendingGoalSoc = null;
-  let pendingGoalSocUntil = 0;
-  let pendingGoalFinishTs = null;
-  let pendingGoalFinishUntil = 0;
-  let pendingGoalKwh = null;
-  let pendingGoalKwhUntil = 0;
+  /** @type {Set<string>} */
+  const goalWriteErrors = new Set();
+
+  /**
+   * @param {'goalEnabled'|'goalTargetSocPct'|'goalFinishTs'|'goalBatteryKwh'} field
+   * @param {number|boolean} value
+   * @param {HTMLInputElement} input
+   */
+  async function saveGoal(field, value, input) {
+    if (input.disabled) return;
+    input.disabled = true;
+    try {
+      const result = await fetchModeJson('/api/set', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ scope: 'ems', key: `evcs.1.${field}`, value }),
+      });
+      if (result?.ok !== true) throw new Error('goal_write_rejected');
+      goalWriteErrors.delete(field);
+    } catch {
+      goalWriteErrors.add(field);
+    } finally {
+      input.disabled = false;
+      goalEditUntil = 0;
+      // Den Editor aus dem letzten Serverstand zeichnen. SSE aktualisiert ihn,
+      // wenn ein bestätigter Schreibauftrag später im Zustandsstrom eintrifft.
+      if (document.activeElement === input) input.blur();
+      scheduleRender(true);
+    }
+  }
 
   /** Zeigt nur lokale Diagnosetexte; keine Serverantworten oder Zugangsdaten. */
   function renderModeWriteStatus(){
@@ -9932,17 +9953,7 @@ render = function(){ try{ _renderOld(); }catch(e){ console.warn('render', e); } 
     // Ereignis-Kommentar: Bindet das UI-Ereignis 'change' an goalToggle. Beim Umbau prüfen, welche DOM-Elemente/States dadurch geändert werden.
     goalToggle.addEventListener('change', async ()=>{
       const b = !!goalToggle.checked;
-      pendingGoalEnabled = b;
-      pendingGoalEnabledUntil = Date.now() + 2500;
-      try { scheduleRender(); } catch(_e) {}
-
-      try{
-        await apiSet('ems', 'evcs.1.goalEnabled', b);
-      }catch(_e){
-        pendingGoalEnabled = null;
-        pendingGoalEnabledUntil = 0;
-        try { scheduleRender(); } catch(_e2) {}
-      }
+      await saveGoal('goalEnabled', b, goalToggle);
     });
   }
 
@@ -9952,16 +9963,7 @@ render = function(){ try{ _renderOld(); }catch(e){ console.warn('render', e); } 
       const n = Number(goalSoc.value);
       if (!Number.isFinite(n)) return;
       const v = Math.max(0, Math.min(100, Math.round(n)));
-      pendingGoalSoc = v;
-      pendingGoalSocUntil = Date.now() + 2500;
-      try { scheduleRender(); } catch(_e) {}
-
-      try{
-        await apiSet('ems', 'evcs.1.goalTargetSocPct', v);
-      }catch(_e){
-        pendingGoalSoc = null;
-        pendingGoalSocUntil = 0;
-      }
+      await saveGoal('goalTargetSocPct', v, goalSoc);
     });
   }
 
@@ -9973,16 +9975,7 @@ render = function(){ try{ _renderOld(); }catch(e){ console.warn('render', e); } 
       try { if (snapped && snapped !== goalTime.value) goalTime.value = snapped; } catch(_e) {}
 
       const ts = nextTsFromTimeInput(snapped);
-      pendingGoalFinishTs = ts;
-      pendingGoalFinishUntil = Date.now() + 2500;
-      try { scheduleRender(); } catch(_e) {}
-
-      try{
-        await apiSet('ems', 'evcs.1.goalFinishTs', ts);
-      }catch(_e){
-        pendingGoalFinishTs = null;
-        pendingGoalFinishUntil = 0;
-      }
+      await saveGoal('goalFinishTs', ts, goalTime);
     });
   }
 
@@ -9991,16 +9984,7 @@ render = function(){ try{ _renderOld(); }catch(e){ console.warn('render', e); } 
     goalKwh.addEventListener('change', async ()=>{
       const n = Number(goalKwh.value);
       const v = Number.isFinite(n) ? Math.max(0, Math.min(2000, Math.round(n * 10) / 10)) : 0;
-      pendingGoalKwh = v;
-      pendingGoalKwhUntil = Date.now() + 2500;
-      try { scheduleRender(); } catch(_e) {}
-
-      try{
-        await apiSet('ems', 'evcs.1.goalBatteryKwh', v);
-      }catch(_e){
-        pendingGoalKwh = null;
-        pendingGoalKwhUntil = 0;
-      }
+      await saveGoal('goalBatteryKwh', v, goalKwh);
     });
   }
 
@@ -10109,7 +10093,8 @@ render = function(){ try{ _renderOld(); }catch(e){ console.warn('render', e); } 
     const st = d('evcs.1.status') ?? d('evcsStatus') ?? '--';
 
     // EMS available?
-    modalHasEms = d('chargingManagement.wallboxCount') != null;
+    modalHasEms = window.__nwCfg?.ems?.chargingEnabled === true
+      || d('chargingManagement.wallboxCount') != null || d('chargingManagement.wallboxes.lp1.userMode') != null;
     const hasEms = !!modalHasEms; // local alias for UI gating
     ensureAutoVisibility();
 
@@ -10316,16 +10301,19 @@ render = function(){ try{ _renderOld(); }catch(e){ console.warn('render', e); } 
     // EMS: Ziel-Laden (Depot-/Deadline-Laden)
     // Zielladen is only available in AUTO mode.
     const modeOnUi = modeStrFromState;
-    const goalAllowed = !!hasEms && (modeOnUi === 'auto');
-    if (goalRow != null) goalRow.style.display = goalAllowed ? '' : 'none';
+    const goalAllowed = hasEms && modeAvailable && modeOnUi === 'auto';
+    const savedGoalEnabled = nwAsBool(d('chargingManagement.wallboxes.lp1.goalEnabled'), false);
+    const goalPaused = hasEms && modeAvailable && savedGoalEnabled && !goalAllowed;
+    if (goalRow != null) goalRow.style.display = goalAllowed || goalPaused ? '' : 'none';
+    if (goalToggle?.parentElement) goalToggle.parentElement.style.display = goalAllowed ? '' : 'none';
 
     if (!goalAllowed){
       if (goalCfgRow != null) goalCfgRow.style.display = 'none';
       if (goalCfgRow2 != null) goalCfgRow2.style.display = 'none';
-      if (goalStatus != null) goalStatus.textContent = '—';
-      if (goalHint != null) goalHint.textContent = '';
+      if (goalStatus != null) goalStatus.textContent = goalPaused ? 'Pausiert' : '—';
+      if (goalHint != null) goalHint.textContent = goalPaused ? 'Für das gespeicherte Ziel den Lademodus Auto wählen.' : '';
     } else {
-      const gEnabledState = !!d('chargingManagement.wallboxes.lp1.goalEnabled');
+      const goalEnabled = savedGoalEnabled;
       const gTargetState = Number(d('chargingManagement.wallboxes.lp1.goalTargetSocPct'));
       const gFinishState = Number(d('chargingManagement.wallboxes.lp1.goalFinishTs'));
       const gKwhState = Number(d('chargingManagement.wallboxes.lp1.goalBatteryKwh'));
@@ -10336,23 +10324,12 @@ render = function(){ try{ _renderOld(); }catch(e){ console.warn('render', e); } 
       const gDesiredW = Number(d('chargingManagement.wallboxes.lp1.goalDesiredPowerW'));
       const gShortfallW = Number(d('chargingManagement.wallboxes.lp1.goalShortfallW'));
 
-      const goalEnabled = (pendingGoalEnabled !== null && now < pendingGoalEnabledUntil) ? pendingGoalEnabled : gEnabledState;
-      const goalTarget = (pendingGoalSoc !== null && now < pendingGoalSocUntil) ? pendingGoalSoc : (Number.isFinite(gTargetState) ? Math.round(gTargetState) : 100);
-      const goalFinishTs = (pendingGoalFinishTs !== null && now < pendingGoalFinishUntil) ? pendingGoalFinishTs : (Number.isFinite(gFinishState) ? Math.round(gFinishState) : 0);
-      const goalKwhVal = (pendingGoalKwh !== null && now < pendingGoalKwhUntil) ? pendingGoalKwh : (Number.isFinite(gKwhState) ? gKwhState : 0);
+      const goalTarget = Number.isFinite(gTargetState) ? Math.round(gTargetState) : 100;
+      const goalFinishTs = Number.isFinite(gFinishState) ? Math.round(gFinishState) : 0;
+      const goalKwhVal = Number.isFinite(gKwhState) ? gKwhState : 0;
 
       if (goalToggle != null){
-        if (pendingGoalEnabled !== null && now < pendingGoalEnabledUntil){
-          goalToggle.checked = !!pendingGoalEnabled;
-          if (!!gEnabledState === !!pendingGoalEnabled){
-            pendingGoalEnabled = null;
-            pendingGoalEnabledUntil = 0;
-          }
-        } else {
-          pendingGoalEnabled = null;
-          pendingGoalEnabledUntil = 0;
-          goalToggle.checked = !!gEnabledState;
-        }
+        goalToggle.checked = goalEnabled;
         try{ window.nwSyncToggleButtons(goalToggle.id); }catch(_e){}
       }
 
@@ -10384,6 +10361,12 @@ render = function(){ try{ _renderOld(); }catch(e){ console.warn('render', e); } 
       if (!goalEnabled){
         label = 'Aus';
         hint = 'Zeit‑Ziel‑Laden deaktiviert.';
+      } else if (gStatusCode === 'vehicle_not_requesting' || gStatusCode === 'no_vehicle'){
+        label = 'Pausiert';
+        hint = gStatusCode === 'no_vehicle' ? 'Fahrzeug nicht verbunden.' : 'Fahrzeug verbunden, fordert aktuell keine Ladung an.';
+      } else if (gStatusCode === 'waiting_soc' || gStatusCode === 'soc_stale'){
+        label = 'Warte auf SoC';
+        hint = 'Die Regelung wartet auf einen aktuellen Fahrzeug-SoC.';
       } else if (gStatusCode === 'no_soc'){
         label = 'SoC n/a';
         hint = 'SoC nicht verfügbar – Zielladen läuft im Fallback (Worst‑Case) über Akkukapazität.';
@@ -10412,7 +10395,9 @@ render = function(){ try{ _renderOld(); }catch(e){ console.warn('render', e); } 
       }
 
       if (goalStatus != null) goalStatus.textContent = label;
-      if (goalHint != null) goalHint.textContent = hint;
+      if (goalHint != null) goalHint.textContent = goalWriteErrors.size
+        ? 'Änderung am Ladeziel nicht bestätigt. Bitte Uhrzeit und Einstellungen prüfen.'
+        : hint;
     }
 
     if (buttons != null){

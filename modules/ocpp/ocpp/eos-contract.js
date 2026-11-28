@@ -64,8 +64,12 @@ class StationTelemetry {
     if (previous && previous.active && txId && previous.id && txId !== previous.id && evt.type !== 'Start') return;
     const seq = evt.seqNo == null ? undefined : Number(evt.seqNo);
     if (previous && previous.id === txId && Number.isFinite(seq) && Number.isFinite(previous.seq) && seq <= previous.seq) return;
+    if (previous && !previous.active && txId && previous.id === txId && evt.type === 'Update') return;
     const active = evt.type !== 'Stop';
-    const chargingState = evt.chargingState === undefined ? (previous?.state || '') : String(evt.chargingState);
+    // OCPP 2.x may omit chargingState. Only the same live transaction can
+    // retain its earlier report of charging or a pause by the vehicle.
+    const previousState = previous?.active && txId && previous.id === txId ? previous.state : '';
+    const chargingState = evt.chargingState === undefined ? previousState : String(evt.chargingState);
     this.transactions.set(key, { id: txId, active, state: chargingState, seq });
     if (evt.type === 'Start' && previous?.id !== txId) { this.clearFlow(key); this.samples.get(key)?.delete('socPercent'); this.samples.get('station')?.delete('socPercent'); }
     if (evt.type === 'Stop' || chargingStateImpliesZero(chargingState)) {
@@ -119,9 +123,10 @@ class StationTelemetry {
         sourceAt: Math.min(...values.map(v => v.sourceAt)), category: values.every(v => v.category === 'safeZero') ? 'safeZero' : values[0].category === 'safeZero' ? 'realtime' : values[0].category,
         source: scopes.length === 1 ? 'single-outlet' : 'sum-of-outlets' };
     }
+    const activeTransactions = [...this.transactions.values()].filter(transaction => transaction.active);
     return { result, connectorCount: this.ports.size, evseCount: scopes.length, topologySource: this.inventoryMismatch ? 'inventory-mismatch' : this.declared.size ? 'commissioned' : 'observed',
-      status: preferredStatus(this.statuses.values()), active: [...this.transactions.values()].some(t => t.active),
-      chargingState: preferredStatus([...this.transactions.values()].filter(t => t.active).map(t => t.state)) || (this.transactions.size ? 'Idle' : ''),
+      status: preferredStatus(this.statuses.values()), active: activeTransactions.length > 0,
+      chargingState: activeTransactions.length ? preferredStatus(activeTransactions.map(transaction => transaction.state)) : (this.transactions.size ? 'Idle' : ''),
       allIdle: scopes.length > 0 && scopes.every(k => this.idle.has(k)) };
   }
 }

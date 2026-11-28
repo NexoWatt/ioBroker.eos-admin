@@ -22,7 +22,7 @@ const dataDir = path.join(compiled, 'controller-data');
 fs.mkdirSync(dataDir, { mode: 0o700 });
 // The test has no installed js-controller. Replace only its filesystem locator;
 // the UI, EMS, charging module, timers and owner IPC remain their real code.
-fs.writeFileSync(runtimePath, `const id=require.resolve('@iobroker/adapter-core');
+fs.writeFileSync(runtimePath, `const id=require('node:module').createRequire(${JSON.stringify(path.join(baseDir, 'ui/main.js'))}).resolve('@iobroker/adapter-core');
 require.cache[id]={id,filename:id,loaded:true,exports:{getAbsoluteInstanceDataDir:()=>${JSON.stringify(dataDir)}}};
 require('node:https').request=()=>{throw Object.assign(new Error('TEST_NETWORK_DISABLED'),{code:'TEST_NETWORK_DISABLED'});};
 global.fetch=async()=>{throw new Error('TEST_NETWORK_DISABLED');};

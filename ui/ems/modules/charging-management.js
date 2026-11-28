@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/ems/modules/charging-management.ts
- * Quell-Hash: sha256:52f80d763e27fa9547b52142ae16a79e63485d77d4f8b693a2f625c98966bd15
+ * Quell-Hash: sha256:57736262108314931f0df166a7002ee7747fbacb0e6491bfd4348d3d840476a7
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -63,6 +63,7 @@ const {
     resolveChargingStrategyOverlay,
 } = require('../services/operating-strategy-runtime');
 const { buildRuntimeGoalPlanMap, goalPlanStateRows, resolvePlanEffectiveMode, applyGoalPlan, applyStrategyOverlay, resolveGoalCommandStatus, resolveZeroExportChargingPolicy, runtimeChargingMaximumW } = require('../services/forecast-target-runtime-bridge');
+const { deadlineChargingCapacityW } = require('../services/forecast-aware-target-planner');
 
 /**
  * Estimates the power the currently eligible EVCS fleet would request before
@@ -4992,6 +4993,12 @@ class ChargingManagementModule extends BaseModule {
             try {
                 const sc = a && a.stateCache;
                 if (sc) {
+                    // A subscribed live update can arrive while the initial read is
+                    // pending. Prefer that observation over the older DB response.
+                    const live = sc[sid];
+                    if (live && Object.hasOwn(live, 'value')) {
+                        return checked({ val: live.value, ts: live.ts, lc: live.ts, ack: true });
+                    }
                     const ts = st && (typeof st.ts === 'number' ? st.ts : (typeof st.lc === 'number' ? st.lc : now));
                     sc[sid] = { value: st ? st.val : null, ts: ts || now };
                 }
@@ -5456,7 +5463,7 @@ class ChargingManagementModule extends BaseModule {
 
     /** Code-Teil: Methode `_ensureWallboxChannel` – stellt Objekte/States/Strukturen sicher, ohne bestehende Konfiguration unnötig zu überschreiben. */
     /** Code-Teil: _ensureWallboxChannel – Verarbeitet Wallbox-/Ladepunktdaten und Feature-Sichtbarkeit. */
-    async _ensureWallboxChannel(key) {
+    async _ensureWallboxChannel(key, wb) {
         const safe = toSafeIdPart(key);
         const ch = `chargingManagement.wallboxes.${safe}`;
         if (this._known.has(ch)) return ch;
@@ -5511,6 +5518,7 @@ class ChargingManagementModule extends BaseModule {
             'text',
             true,
             {
+                def: normalizeWallboxModeOverride(wb?.userModeDefault || wb?.userMode || 'auto'),
                 states: {
                     auto: 'auto (global)',
                     pv: 'pv surplus only',
@@ -5519,16 +5527,6 @@ class ChargingManagementModule extends BaseModule {
                 },
             },
         );
-
-        // Default value for the writable runtime state (do not overwrite user choice)
-        try {
-            const st = await this.adapter.getStateAsync(`${ch}.userMode`);
-            if (!st || st.val === null || st.val === undefined || String(st.val).trim() === '') {
-                await this.adapter.setStateAsync(`${ch}.userMode`, 'auto', true);
-            }
-        } catch {
-            // ignore
-        }
 
         // Auto bleibt der einzige Ladebetriebsmodus, in dem eine Betriebsstrategie
         // die Zielplanung übernehmen darf. Standard bleibt der migrationssichere
@@ -5540,21 +5538,13 @@ class ChargingManagementModule extends BaseModule {
             'text',
             true,
             {
-                def: 'standard',
+                def: normalizeStrategyAutoSource(wb?.userAutoSource || wb?.autoSource || 'standard'),
                 states: {
                     standard: 'NexoWatt Standard-Automatik',
                     strategy: 'EOS Betriebsstrategie',
                 },
             },
         );
-        try {
-            const st = await this.adapter.getStateAsync(`${ch}.userAutoSource`);
-            if (!st || st.val === null || st.val === undefined || String(st.val).trim() === '') {
-                await this.adapter.setStateAsync(`${ch}.userAutoSource`, 'standard', true);
-            }
-        } catch {
-            // ignore
-        }
 
         // Runtime, per-wallbox AC phase mode override (writable for VIS/LIVE UI)
         // Values: fixed-1p | fixed-3p | auto-pv
@@ -5667,47 +5657,6 @@ class ChargingManagementModule extends BaseModule {
         await mk('goalPlanPvForecastUsed', 'Zeit-Ziel PV-Prognose verwendet', 'boolean', 'indicator');
         await mk('goalPlanPriceForecastUsed', 'Zeit-Ziel Preisprognose verwendet', 'boolean', 'indicator');
         await mk('goalPlanFallbackMode', 'Zeit-Ziel Fallbackmodus', 'string', 'text');
-
-        // Defaults for writable goal states (do not overwrite user choice)
-        try {
-            const st = await this.adapter.getStateAsync(`${ch}.goalEnabled`);
-            const cur = st ? st.val : null;
-            if (cur === null || cur === undefined || String(cur).trim() === '') {
-                await this.adapter.setStateAsync(`${ch}.goalEnabled`, false, true);
-            }
-        } catch {
-            // ignore
-        }
-
-        try {
-            const st = await this.adapter.getStateAsync(`${ch}.goalTargetSocPct`);
-            const cur = st ? Number(st.val) : NaN;
-            if (!Number.isFinite(cur)) {
-                await this.adapter.setStateAsync(`${ch}.goalTargetSocPct`, 100, true);
-            }
-        } catch {
-            // ignore
-        }
-
-        try {
-            const st = await this.adapter.getStateAsync(`${ch}.goalFinishTs`);
-            const cur = st ? Number(st.val) : NaN;
-            if (!Number.isFinite(cur)) {
-                await this.adapter.setStateAsync(`${ch}.goalFinishTs`, 0, true);
-            }
-        } catch {
-            // ignore
-        }
-
-        try {
-            const st = await this.adapter.getStateAsync(`${ch}.goalBatteryKwh`);
-            const cur = st ? Number(st.val) : NaN;
-            if (!Number.isFinite(cur)) {
-                await this.adapter.setStateAsync(`${ch}.goalBatteryKwh`, 0, true);
-            }
-        } catch {
-            // ignore
-        }
 
         await mk('effectiveMode', 'Effective mode', 'string', 'text');
         await mk('strategyEligible', 'Betriebsstrategie darf in Auto teilnehmen', 'boolean', 'indicator');
@@ -6162,6 +6111,13 @@ class ChargingManagementModule extends BaseModule {
         // Budget selection
         const budgetMode = String(cfg.totalBudgetMode || 'unlimited'); // unlimited | static | fromPeakShaving | fromDatapoint
         const staticBudgetW = clamp(num(cfg.staticMaxChargingPowerW, 0), 0, 1e12);
+        // Eine wirtschaftliche Tarifsperre ist vorübergehend. Die wirksamen festen
+        // Grenzen von Anlage und Station gelten auch im späteren Netzladefenster.
+        const installedCapacityW = num(cfg.infrastructureCapacityW, 0);
+        const goalSiteCapacityW = Math.min(
+            installedCapacityW > 0 ? installedCapacityW : Number.POSITIVE_INFINITY,
+            (budgetMode === 'engine' || budgetMode === 'static') && staticBudgetW > 0 ? staticBudgetW : Number.POSITIVE_INFINITY,
+        );
         const budgetPowerId = String(cfg.budgetPowerId || '').trim();
         // Optional: provide grid power / PV surplus as explicit datapoints (avoids global Datapoints tab)
         const gridPowerId = String(cfg.gridPowerId || '').trim();
@@ -6374,7 +6330,7 @@ class ChargingManagementModule extends BaseModule {
             if (!key) continue;
 
             const safe = toSafeIdPart(key);
-            const ch = await this._ensureWallboxChannel(key);
+            const ch = await this._ensureWallboxChannel(key, wb);
             const nativeMappingRoots = [...new Set(Object.entries(wb)
                 .filter(([field, id]) => field.endsWith('Id') && typeof id === 'string')
                 .map(([_field, id]) => ocppStationRoot(id)).filter(Boolean))];
@@ -6420,7 +6376,8 @@ class ChargingManagementModule extends BaseModule {
             }
 
             // Runtime mode override (writable state, used by VIS)
-            // If the runtime state is empty, initialize it ONCE from config default (userModeDefault).
+            // Read the configured default until a user choice exists. A queued
+            // startup default could otherwise overwrite a concurrent customer write.
             let userMode = 'auto';
             try {
                 const st = await this._getStateCached(`${ch}.userMode`);
@@ -6428,11 +6385,6 @@ class ChargingManagementModule extends BaseModule {
                 const def = normalizeWallboxModeOverride(wb.userModeDefault || wb.userMode || 'auto');
 
                 if (cur === null || cur === undefined || String(cur).trim() === '') {
-                    try {
-                        await this._queueState(`${ch}.userMode`, def, true);
-                    } catch {
-                        // ignore
-                    }
                     userMode = def;
                 } else {
                     userMode = normalizeWallboxModeOverride(cur);
@@ -6448,7 +6400,6 @@ class ChargingManagementModule extends BaseModule {
                 const configuredDefault = normalizeStrategyAutoSource(wb.userAutoSource || wb.autoSource || 'standard');
                 if (cur === null || cur === undefined || String(cur).trim() === '') {
                     userAutoSource = configuredDefault;
-                    await this._queueState(`${ch}.userAutoSource`, configuredDefault, true);
                 } else {
                     userAutoSource = normalizeStrategyAutoSource(cur);
                 }
@@ -6932,6 +6883,8 @@ class ChargingManagementModule extends BaseModule {
             if (ocppDatapointMappingMigrated) mappingIssues.push('ocpp21_native_mapping_migrated');
 
             let meterAgeMs = 0;
+            const sampleTs = actualPowerWId && this.dp?.getVerifiedMeasurementTimestampMs?.(`cm.wb.${safe}.pW`, now);
+            const meterSampleAgeMs = Number.isFinite(sampleTs) && sampleTs > 0 && sampleTs <= now ? now - sampleTs : null;
             let meterStale = false;
             if (actualPowerWId && this.dp && typeof this.dp.getAgeMs === 'function') {
                 const age = this.dp.getAgeMs(`cm.wb.${safe}.pW`);
@@ -7511,7 +7464,7 @@ class ChargingManagementModule extends BaseModule {
 
             try {
                 const st = await this._getStateCached(`${ch}.goalTargetSocPct`);
-                const v = st ? Number(st.val) : NaN;
+                const v = st?.val;
                 goalTargetSocPct = Number.isFinite(v) ? clamp(v, 0, 100) : 100;
             } catch {
                 goalTargetSocPct = 100;
@@ -8020,6 +7973,8 @@ class ChargingManagementModule extends BaseModule {
                 meterStale: effectiveMeterStale,
                 meterRawStale: meterStale,
                 meterAgeMs,
+                meterSampleAgeMs: pWRawNum === null ? null : meterSampleAgeMs,
+                measuredPowerW: pWRawNum !== null && meterSampleAgeMs !== null && meterSampleAgeMs <= wbMeterStaleTimeoutMs && !meterStale ? Math.abs(pWRawNum) : null,
                 actualPowerWId,
                 telemetryProfile,
                 telemetryAutoDetected,
@@ -8526,7 +8481,7 @@ class ChargingManagementModule extends BaseModule {
                 const deltaSoc = Number(w.goalDeltaSocPct);
                 if (!Number.isFinite(deltaSoc) || deltaSoc <= 0) return { override: false, reason: 'no_need' };
 
-                const maxP = runtimeChargingMaximumW(w);
+                const maxP = deadlineChargingCapacityW(runtimeChargingMaximumW(w), goalSiteCapacityW, w.stationKey, w.stationMaxPowerW);
                 if (!Number.isFinite(maxP) || maxP <= 0) return { override: true, reason: 'no_power' };
 
                 const battUser = Number(w.goalBatteryKwhUser);
@@ -8640,6 +8595,7 @@ class ChargingManagementModule extends BaseModule {
             }
 
             // Boost runtime timer: starts when the chargepoint is actually charging in boost mode
+            w.goalTariffOverrideReason = goalTariffOverrideReason;
             let boostSince = this._boostSinceMs.get(w.safe) || 0;
             let boostUntil = 0;
             let boostRemainingMin = 0;
@@ -8736,6 +8692,9 @@ class ChargingManagementModule extends BaseModule {
             eff = zeroPolicy.effectiveMode;
             w.zeroExportGridMaxW = zeroPolicy.gridMaxW;
             w.effectiveMode = eff;
+            // Tarifentscheidung dieses Ladepunkts für die spätere Zielplanung
+            // erhalten. Ein fremder Boost kann das gemeinsame Netzbudget öffnen.
+            w.goalGridBlocked = eff === 'pv' && (pvSurplusOnlyCfg || forcePvForW);
             w._boostTimedOut = boostTimedOut;
             w._boostNotAllowed = boostNotAllowed;
             w._boostTimeoutMinEffective = effBoostTimeoutMin;
@@ -11067,7 +11026,7 @@ if (components.length) {
 
         const goalPlanBySafe = buildRuntimeGoalPlanMap({
             now, wallboxes: sorted, budgetW, staticBudgetW,
-            infrastructureCapacityW: cfg.infrastructureCapacityW,
+            infrastructureCapacityW: Number.isFinite(goalSiteCapacityW) ? goalSiteCapacityW : 0,
             totalActualW: totalFreshActualPowerW,
             loadRestW: this._getAdapterNumberFromCache('derived.core.building.loadRestW', null),
             loadTotalW: this._getAdapterNumberFromCache('derived.core.building.loadTotalW', null),
@@ -11185,10 +11144,14 @@ if (components.length) {
             const selectedMode = normalizeWallboxModeOverride(w.userMode);
             const goalPlan = w.goalPlan && typeof w.goalPlan === 'object' ? w.goalPlan : null;
             let effMode = resolvePlanEffectiveMode(w.userMode, w.effectiveMode, goalPlan, w.strategyOverlay, w.userAutoSource);
+            if (goalPlan?.active === true && w.goalGridBlocked) effMode = 'pv';
             if (zeroExportChargingActive && selectedMode === 'auto' && goalPlan?.action === 'charge' && goalPlan.source === 'pv') effMode = 'pv';
-            // Nur im neuen Zweig den vom Zielplan aufgelösten Untermodus auch
-            // an Phasenwahl/TS-Guard/Writer geben. Der Bedienmodus bleibt Auto.
-            if (zeroExportChargingActive) w.effectiveMode = effMode;
+            // Bei Nulleinspeisung erhalten Diagnose und Writer den im Zielplan
+            // aufgelösten Untermodus. Die gespeicherte Bedienvorgabe bleibt Auto.
+            if (zeroExportChargingActive && effMode !== w.effectiveMode) {
+                w.effectiveMode = effMode;
+                await this._queueState(`${w.ch}.effectiveMode`, effMode, true);
+            }
             const isPvOnly = effMode === 'pv';
             const isMinPv = effMode === 'minpv';
             const isBoost = effMode === 'boost';
@@ -11458,6 +11421,7 @@ if (components.length) {
             const planned = applyGoalPlan({
                 plan: goalPlan, userMode: w.userMode, effectiveMode: effMode,
                 targetW, targetA, minPowerW: w.minPW, maxPowerW: modeMaxW,
+                availablePvW: pvAvailW,
                 totalAvailableW: fairTotalAvailW, stationAvailableW: fairStationAvailW,
             });
             targetW = planned.targetW; targetA = planned.targetA;

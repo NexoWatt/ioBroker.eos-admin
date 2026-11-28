@@ -44,6 +44,31 @@ async function fixture(t, settingsConfig = { evcsCount: 0, evcsList: [] }) {
             body: { expectedConfigurationRevision: revision, patch } }) };
 }
 
+test('installer saves keep existing unlicensed points, reject new hidden destinations and honor intentional removal', async t => {
+    const A = { name: 'A', powerId: 'test.A.power' }, B = { name: 'B', powerId: 'test.B.power' };
+    const h = await fixture(t, { evcsCount: 2, evcsList: [A, B] });
+    h.a._nwLicenseMaxWallboxes = () => 1;
+    for (const patch of [{ settings: { dynamicTariff: false } }, { settingsConfig: { evcsMaxPowerKw: 11 } }]) {
+        const result = await h.save(h.a._nwInstallerConfigRevision(), patch);
+        assert.equal(result.status, 200, JSON.stringify(result.data));
+        assert.deepEqual(h.saved().settingsConfig.evcsList, [A, B]);
+        assert.equal(h.saved().settingsConfig.evcsCount, 2);
+        assert.equal(h.a.evcsList.length, 1);
+    }
+    for (const rows of [[A, { ...B, powerId: 'test.other.power' }], [A, B, { name: 'C' }]]) {
+        const rejected = await h.save(h.a._nwInstallerConfigRevision(), { settingsConfig: { evcsList: rows } });
+        assert.equal(rejected.status, 400);
+        assert.equal(rejected.data.error, 'evcs_license_limit');
+        assert.deepEqual(h.saved().settingsConfig.evcsList, [A, B]);
+    }
+    const deleted = await h.save(h.a._nwInstallerConfigRevision(), { settingsConfig: { evcsCount: 1, evcsList: [B] } });
+    assert.equal(deleted.status, 200, JSON.stringify(deleted.data));
+    assert.deepEqual(h.saved().settingsConfig.evcsList, [B]);
+    h.a._nwLicenseMaxWallboxes = () => 2;
+    await h.a.syncSettingsConfigToStates();
+    assert.deepEqual(h.a.evcsList.map(point => point.name), ['B']);
+});
+
 test('installer GET pairs a discovery-updated row snapshot with its own revision before a subsequent delete', async t => {
     const h = await fixture(t);
     const oldRevision = h.a._nwInstallerConfigRevision();

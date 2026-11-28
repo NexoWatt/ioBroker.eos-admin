@@ -179,3 +179,63 @@ test('invalid first station does not mark healthy second station unavailable', a
     assert.equal(h.states.get('chargingManagement.wallboxes.lp2.operationalBlocked'), false);
     assert.equal(h.states.get('chargingManagement.wallboxes.lp1.userStationEnabled'), 'false');
 });
+
+test('channel startup defines defaults only at object creation and leaves existing goal requests untouched', async t => {
+    const h = makeAvailabilityTickHarness();
+    const base = 'chargingManagement.wallboxes.lp1.';
+    const requested = { userMode: 'auto', userAutoSource: 'strategy', goalEnabled: true,
+        goalTargetSocPct: 0, goalFinishTs: 0, goalBatteryKwh: 'malformed' };
+    for (const [field, value] of Object.entries(requested)) h.states.set(base + field, value);
+    const common = new Map();
+    h.adapter.setObjectNotExistsAsync = async (id, object) => common.set(id, object.common);
+    const module = new ChargingManagementModule(h.adapter, h.dp);
+    t.after(() => module.stop());
+    await module._ensureWallboxChannel('lp1', { userModeDefault: 'pv', userAutoSource: 'strategy' });
+    assert.equal(common.get(base + 'userMode').def, 'pv');
+    assert.equal(common.get(base + 'userAutoSource').def, 'strategy');
+    assert.equal(common.get(base + 'goalTargetSocPct').def, 100);
+    for (const [field, value] of Object.entries(requested)) assert.equal(h.states.get(base + field), value, field);
+    const invalid = await module._getStateCached(base + 'goalBatteryKwh');
+    assert.equal(invalid.eosInvalidControl, true, 'invalid persisted requests remain detectable');
+});
+
+test('a slow startup read cannot roll a fresh Auto wish back to PV in the EMS cache', async t => {
+    const h = makeAvailabilityTickHarness();
+    const key = 'chargingManagement.wallboxes.lp1.userMode';
+    h.adapter.stateCache = {};
+    let finish;
+    h.adapter.getStateAsync = () => new Promise(resolve => { finish = resolve; });
+    const module = new ChargingManagementModule(h.adapter, h.dp);
+    t.after(() => module.stop());
+    const reading = module._getStateCached(key);
+    const ts = Date.now();
+    h.adapter.stateCache[key] = { value: 'auto', ts };
+    finish({ val: 'pv', ts: ts - 1, ack: true });
+    assert.equal((await reading).val, 'auto');
+    assert.equal((await module._getStateCached(key)).val, 'auto');
+});
+
+test('unreadable persisted controls are fenced and retried; confirmed absence stays distinct from a stored zero', async t => {
+    const h = makeAvailabilityTickHarness();
+    const key = 'chargingManagement.wallboxes.lp1.goalTargetSocPct';
+    h.states.set(key, 73);
+    h.adapter.stateCache = {};
+    const get = h.adapter.getStateAsync;
+    h.adapter.getStateAsync = async id => {
+        if (id === key) throw new Error('fixture-storage-offline');
+        return get(id);
+    };
+    const module = new ChargingManagementModule(h.adapter, h.dp);
+    t.after(() => module.stop());
+    await module._ensureWallboxChannel('lp1', {});
+    assert.equal((await module._getStateCached(key)).eosInvalidControl, true);
+    assert.equal(h.states.get(key), 73);
+    assert.equal(h.adapter.stateCache[key], undefined);
+    h.adapter.getStateAsync = get;
+    assert.equal((await module._getStateCached(key)).val, 73);
+    delete h.adapter.stateCache[key];
+    h.states.delete(key);
+    assert.equal(await module._getStateCached(key), null);
+    h.adapter.stateCache[key] = { value: 0, ts: Date.now() };
+    assert.equal((await module._getStateCached(key)).val, 0);
+});

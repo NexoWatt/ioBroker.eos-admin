@@ -47,7 +47,7 @@ function fixture(namespace = 'eos-admin.0.ocpp') {
       const previous = objects.get(id) || {};
       objects.set(id, { ...previous, ...patch, native: { ...previous.native, ...patch.native }, common: { ...previous.common, ...patch.common } });
     },
-    async setStateAsync(id, state) { states.set(id, { ...state, ts: Date.now(), q: 0 }); },
+    async setStateAsync(id, state) { states.set(id, { ts: Date.now(), q: 0, ...state }); },
     async setStateChangedAsync(id, state) { return this.setStateAsync(id, state); },
     async subscribeStatesAsync() {}, async unsubscribeStatesAsync() {}, async delObjectAsync(id) { objects.delete(id); },
   };
@@ -103,6 +103,34 @@ for (const protocol of ['ocpp1.6','ocpp2.0.1','ocpp2.1']) {
     assert.equal(f.states.get('info.runtimeAlive').val, false);
   });
 }
+for (const [protocol, namespace] of [['ocpp1.6', 'ocpp21.2'], ['ocpp2.0.1', 'eos-admin.0.ocpp']]) {
+  test(`hosted ${protocol} keeps measured 11 kW and its device timestamp alongside later energy`, async t => {
+    const f = await startStation(t, protocol, namespace);
+    const sourceTime = Date.now() - 6000;
+    const counterTime = sourceTime + 2500;
+    const v16 = protocol === 'ocpp1.6';
+    const scope = v16 ? { connectorId: 1 } : { evseId: 1 };
+    const counter = at => ({ timestamp: new Date(at).toISOString(), sampledValue: [
+      v16 ? { value: '60000', unit: 'Wh' } : { value: 60000, unitOfMeasure: { unit: 'Wh' } },
+    ] });
+    const power = v16 ? { value: '11', unit: 'kW' } : { value: 11, unitOfMeasure: { unit: 'kW' } };
+    await f.client.call('MeterValues', { ...scope, meterValue: [
+      counter(counterTime),
+      { timestamp: new Date(sourceTime).toISOString(), sampledValue: [{ measurand: 'Power.Active.Import', ...power }] },
+    ] });
+    const actual = await until(() => f.states.get('cp.measurements.powerW'), state => state?.val === 11000);
+    assert.equal(actual.ts, sourceTime);
+    await until(() => f.states.get('cp.health.dataFresh'), state => state?.val === true);
+    assert.equal(f.states.get('cp.health.lastPowerValue').val, new Date(sourceTime).toISOString());
+    assert.equal(f.states.get('cp.measurements.energyWh').ts, counterTime);
+    const laterCounter = Date.now();
+    await f.client.call('MeterValues', { ...scope, meterValue: [counter(laterCounter)] });
+    await until(() => f.states.get('cp.measurements.energyWh'), state => state?.ts === laterCounter);
+    assert.equal(f.states.get('cp.measurements.powerW').ts, sourceTime);
+    assert.deepEqual(f.limits, []);
+  });
+}
+
 test('legacy namespace retains native station IDs and needs no separate adapter instance', async t => {
   const f = await startStation(t, 'ocpp1.6', 'ocpp21.2');
   assert.equal(f.module.getStatus().namespace, 'ocpp21.2');

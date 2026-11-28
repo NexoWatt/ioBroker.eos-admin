@@ -62,7 +62,8 @@ const { DatapointRegistry } = require('./datapoints');
 const { ModuleManager } = require('./module-manager');
 const { awaitEmsTransition } = require('../lib/installer-lifecycle');
 const { normalizeOcppDiscovery } = require('../lib/ocpp-auto-discovery');
-const { synchronizeChargingPointIdentity } = require('../lib/charging-point-identity');
+const { configuredChargingPointRows, synchronizeChargingPointIdentity } = require('../lib/charging-point-identity');
+const { equivalentDeviceAliasTargets } = require('./evcs-control-mapping');
 const { applyStorageMeasurementOverrides } = require('./services/storage-override-bridge');
 const { buildNvpSnapshotFromRegistry } = require('./services/measurement-freshness');
 const { installActuatorShadowArbiter } = require('./services/actuator-shadow-arbiter');
@@ -1183,7 +1184,8 @@ class EmsEngine {
 
     // A saved reordering may survive a process/power loss before its state
     // transfer. Recover it before any module reads index-based wishes.
-    await synchronizeChargingPointIdentity(adapter, Array.isArray(adapter.evcsList) ? adapter.evcsList : []);
+    adapter._nwEvcsIdentityTransitionPending = true;
+    await synchronizeChargingPointIdentity(adapter, configuredChargingPointRows(adapter.config?.settingsConfig, adapter.evcsList), equivalentDeviceAliasTargets);
     await this._ensureInternalStates();
     this._startSchedulerHeartbeat();
 

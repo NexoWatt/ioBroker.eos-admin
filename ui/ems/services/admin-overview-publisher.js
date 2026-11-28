@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/ems/services/admin-overview-publisher.ts
- * Quell-Hash: sha256:357d37b8b985a5c58402839994ebdbeddce3344d6ae8f5ff91a2412593aa9c3a
+ * Quell-Hash: sha256:b13e20562f86bda73731f04330fd5b73c824a5ea21d14ab2b7eadd3890cd1896
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -845,6 +845,7 @@ class AdminOverviewPublisher {
         this.cycleWriteErrors = 0;
         this.cycleLastError = '';
         this.adapter = adapter;
+        this.publishToHost = typeof adapter.publishAdminOverviewJson === 'function' && adapter.hostNamespace !== adapter.namespace;
         this.intervalMs = Math.max(1000, Math.round(finite(options.intervalMs, DEFAULT_PUBLISH_INTERVAL_MS)));
         this.heartbeatIntervalMs = Math.max(500, Math.round(finite(options.heartbeatIntervalMs, DEFAULT_HEARTBEAT_INTERVAL_MS)));
         this.readTimeoutMs = Math.max(20, Math.round(finite(options.readTimeoutMs, DEFAULT_STATE_READ_TIMEOUT_MS)));
@@ -1106,9 +1107,6 @@ class AdminOverviewPublisher {
     async readState(id) {
         return this.runOperation('read', `state:${id}`, this.readTimeoutMs, async () => this.adapter.getStateAsync(id));
     }
-    async writeState(id, value) {
-        return this.runOperation('write', `state:${id}`, this.writeTimeoutMs, async () => (this.adapter.setStateAsync(id, { val: value, ack: true })));
-    }
     async ensureObject(id, object) {
         const result = await this.runOperation('write', `object:${id}`, this.objectTimeoutMs, async () => this.adapter.setObjectNotExistsAsync(id, object));
         if (!result.ok)
@@ -1341,12 +1339,20 @@ class AdminOverviewPublisher {
         const signature = typeof value === 'string' ? value : JSON.stringify(value);
         if (!force && this.lastValues.get(id) === signature)
             return true;
-        const write = await this.writeState(id, value);
+        const localWrite = this.runOperation('write', `state:${id}`, this.writeTimeoutMs, () => this.adapter.setStateAsync(id, { val: value, ack: true }));
+        const hostWrite = this.publishToHost && (id === 'info.adminOverview.summaryJson' || id === 'info.adminOverview.eventsJson')
+            ? this.runOperation('write', `admin:${id}`, this.writeTimeoutMs, () => this.adapter.publishAdminOverviewJson(id, value))
+            : null;
+        const write = await localWrite;
         // Cache the signature only after a confirmed write. A timed-out write must
         // be retried later instead of being mistaken for an already published value.
-        if (write.ok)
+        const hostResult = hostWrite ? await hostWrite : null;
+        const confirmed = write.ok && !write.reused && (!hostResult || (hostResult.ok && !hostResult.reused));
+        if (confirmed)
             this.lastValues.set(id, signature);
-        return write.ok;
+        else
+            this.lastValues.delete(id);
+        return confirmed;
     }
 }
 module.exports = {

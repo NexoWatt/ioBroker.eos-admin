@@ -1,4 +1,8 @@
 {
+  "9.0.19": {
+    "en": "Fix device-to-EMS commissioning, fresh unchanged measurements and energy flow; preserve existing customer settings.",
+    "de": "Geräteübergabe ins EMS, Aktualität unveränderter Messwerte und Energiefluss korrigiert; bestehende Kundeneinstellungen erhalten."
+  },
   "9.0.18": {
     "en": "Automatic supported-device assignment through shared Alias V1 roles; customer tariff connection; preserved mappings and data points. New control targets require commissioning.",
     "de": "Automatische Gerätezuordnung über gemeinsame Alias-V1-Rollen und Tarifanbindung in Kundeneinstellungen. Vorhandene Zuordnungen und Datenpunkte bleiben erhalten; neue Regelziele benötigen eine Inbetriebnahme."

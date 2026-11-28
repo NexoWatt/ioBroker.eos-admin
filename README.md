@@ -1,6 +1,6 @@
 # NexoWatt EOS
 
-**Version 9.0.38 · ioBroker-Paket `iobroker.eos-admin` · Testkanal `next`**
+**Version 9.0.39 · ioBroker-Paket `iobroker.eos-admin` · Testkanal `next`**
 
 NexoWatt EOS bündelt lokales Energiemanagement, Dashboard und Systemverwaltung in einem ioBroker-Adapter. Oberfläche, EMS, Geräteanbindung, EEBUS, OCPP und Sicherung werden in eigenen Prozessen ausgeführt.
 
@@ -11,6 +11,14 @@ NexoWatt EOS bündelt lokales Energiemanagement, Dashboard und Systemverwaltung 
 3. Nach dem Start prüfen, ob `eos-admin.0`, Oberfläche, EMS und die eingerichteten Module betriebsbereit sind.
 
 Voraussetzungen sind ioBroker JS-Controller ab 7.2.5 und Node.js `>=22.23.4 <23` oder `>=24.22.1 <25`. Die Schritte für das Update von einer Altinstallation stehen in der [Anleitung zu 9.0.38](docs/start/START_HIER_9.0.38.md).
+
+## Änderungen in 9.0.39
+
+Nach einem Neustart bleiben der gewählte Lademodus und das tägliche Ladeziel erhalten, wenn EOS denselben Anschluss über einen anderen bekannten Gerätenamen wiedererkennt. Das EMS berücksichtigt die feste Leistungsgrenze des Standorts und der Ladestation beim spätesten Start. Jeder Ladepunkt behält seine eigene Freigabe für Netzbezug. Die Ladeansicht liest geänderte Zielwerte aus dem Adapter zurück. Nach einer Altadapter-Übernahme zeigt auch die EMS-Kachel im Admin die Diagnose der integrierten Laufzeit an.
+
+[Zielladen nach dem Update prüfen](docs/start/START_HIER_9.0.39.md) · [Prüfbericht](docs/reports/unified-9.0.39/PRUEFBERICHT.md)
+
+Der Energiefluss verwendet den konfigurierten EV-Zähler oder die vollständige Summe frischer Ladepunktmessungen. Ein von mehreren Anschlüssen gemeinsam genutzter Stationszähler zählt einmal. Fehlt die Messung, bleibt die EV-Leistung offen. Im Ladeprotokoll lassen sich der angeforderte Sollwert, der gemeldete OCPP-Status und die gemessene Leistung getrennt prüfen.
 
 ## Änderungen in 9.0.38
 
@@ -50,4 +58,4 @@ Mit `npm pack --dry-run` prüfst du den Paketinhalt lokal. Die [Anleitung](docs/
 
 [Dokumentation](docs/README.md) · [Architektur](docs/unified/ARCHITECTURE.md) · [Lizenz](LICENSE) · [Drittanbieterhinweise](THIRD-PARTY-NOTICES.md)
 
-**English** · NexoWatt EOS is a local energy management, dashboard and system administration adapter for ioBroker. Install or update `iobroker.eos-admin` from your configured repository. See the [release guide](docs/start/START_HIER_9.0.38.md) for requirements and post-update checks.
+**English** · NexoWatt EOS is a local energy management, dashboard and system administration adapter for ioBroker. Install or update `iobroker.eos-admin` from your configured repository. Check departure charging and the saved settings after updating to 9.0.39. [Release guide](docs/start/START_HIER_9.0.39.md)

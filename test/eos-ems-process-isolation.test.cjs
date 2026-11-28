@@ -31,16 +31,18 @@ function stateValue(value, ack = true) {
     return { ts: now, lc: now, q: 0, ...state };
 }
 
-function matches(pattern, id) {
-    if (Array.isArray(pattern)) return pattern.includes(id);
+function stateMatcher(pattern) {
+    if (Array.isArray(pattern)) return id => pattern.includes(id);
+    if (typeof pattern === 'string' && pattern && !pattern.includes('*')) return id => id === pattern;
     const source = String(pattern || '*').split('*').map(part => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.*');
-    return new RegExp(`^${source}$`).test(id);
+    const expression = new RegExp(`^${source}$`);
+    return id => expression.test(id);
 }
 
 async function fixture(t, createRuntime, { startGui = true, startEms = true } = {}) {
     const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'eos-ems-process-'));
     const runtimePath = path.join(directory, 'runtime.cjs');
-    const core = require.resolve('@iobroker/adapter-core');
+    const core = require.resolve('@iobroker/adapter-core', { paths: [path.join(baseDir, 'ui')] });
     // Only the physical controller, filesystem data location and server identity
     // are synthetic. The normal packaged runtime creates its actual EMS engine.
     fs.writeFileSync(runtimePath, `const id = ${JSON.stringify(core)};
@@ -86,7 +88,7 @@ module.exports = require(${JSON.stringify(path.join(baseDir, 'ui/main.js'))});\n
         const previous = states.get(id);
         states.set(id, state);
         if (id === outputId && source === 'controller') output.push({ value: state.val, ack: state.ack });
-        if (runtime && [...leases.values()].some(pattern => matches(pattern, id)) &&
+        if (runtime && [...leases.values()].some(lease => lease.matches(id)) &&
             (!previous || !Object.is(previous.val, state.val) || previous.ack !== state.ack || previous.q !== state.q || source === 'fixture')) {
             runtime.onStateChange(id, state);
         }
@@ -99,14 +101,20 @@ module.exports = require(${JSON.stringify(path.join(baseDir, 'ui/main.js'))});\n
             if (id === `system.adapter.${namespace}`) return { _id: id, type: 'instance', common: { enabled: true }, native: config };
             return objects.get(id) || null;
         },
-        async getForeignObjectsAsync(pattern) { return Object.fromEntries([...objects].filter(([id]) => matches(pattern, id))); },
+        async getForeignObjectsAsync(pattern) {
+            const matches = stateMatcher(pattern);
+            return Object.fromEntries([...objects].filter(([id]) => matches(id)));
+        },
         async getObjectViewAsync(_design, type, range = {}) {
             return { rows: [...objects].filter(([id, obj]) => (!range.startkey || id >= range.startkey) &&
                 (!range.endkey || id <= range.endkey) && (type !== 'instance' || obj.type === 'instance'))
                 .map(([id, value]) => ({ id, value })) };
         },
         async getForeignStateAsync(id) { return states.get(id) || null; },
-        async getForeignStatesAsync(pattern) { return Object.fromEntries([...states].filter(([id]) => matches(pattern, id))); },
+        async getForeignStatesAsync(pattern) {
+            const matches = stateMatcher(pattern);
+            return Object.fromEntries([...states].filter(([id]) => matches(id)));
+        },
         async setForeignObjectAsync(id, value) { objects.set(id, { ...value, _id: id }); },
         async setForeignObjectNotExistsAsync(id, value) { if (!objects.has(id)) await owner.setForeignObjectAsync(id, value); },
         async extendForeignObjectAsync(id, value) { await owner.setForeignObjectAsync(id, { ...objects.get(id), ...value }); },
@@ -130,7 +138,7 @@ module.exports = require(${JSON.stringify(path.join(baseDir, 'ui/main.js'))});\n
         eosMigration: { async saveUi(value) { config.eosUi = value; } },
         eosStateSubscriptions: { async acquireHost(pattern) {
             const lease = Symbol(pattern);
-            leases.set(lease, pattern);
+            leases.set(lease, { pattern, matches: stateMatcher(pattern) });
             return async () => { leases.delete(lease); };
         } },
     };
@@ -147,7 +155,7 @@ module.exports = require(${JSON.stringify(path.join(baseDir, 'ui/main.js'))});\n
     t.after(async () => {
         try { await runtime.stop(); } finally { fs.rmSync(directory, { recursive: true, force: true }); }
     });
-    const diagnosis = () => ({ status: runtime.status(), subscriptions: [...leases.values()].slice(-20),
+    const diagnosis = () => ({ status: runtime.status(), subscriptions: [...leases.values()].slice(-20).map(lease => lease.pattern),
         heartbeat: states.get(heartbeatId)?.val, threshold: states.get(`${namespace}.threshold.rules.r1.status`)?.val,
         operatorSignal: states.get(`${namespace}.para14a.signalStatus`)?.val,
         output: output.slice(-10), logs: logs.slice(-12) });
@@ -182,7 +190,7 @@ const createSplitRuntime = (...args) => require('../build/lib/eosSplitRuntime').
 const guiProcess = fixture => fixture.runtime.status().ui.process;
 const emsProcess = fixture => fixture.runtime.status().ems.process;
 const heartbeat = fixture => Number(fixture.states.get(heartbeatId)?.val ?? 0);
-const inputLeases = fixture => [...fixture.leases.values()].filter(pattern => matches(pattern, inputId)).length;
+const inputLeases = fixture => [...fixture.leases.values()].filter(lease => lease.matches(inputId)).length;
 
 test('real EMS ticks and drives one simulated relay while the GUI is frozen, stopped, and crashed',
     { skip: process.platform === 'win32' ? 'POSIX process stop and continue are required' : false, timeout: 45000 }, async t => {

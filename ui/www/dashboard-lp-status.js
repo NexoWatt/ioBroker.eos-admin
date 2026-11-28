@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/www/dashboard-lp-status.ts
- * Quell-Hash: sha256:e4cd09eb097095ed0748ba22534938a94f37e420ec22cf3f1b37f07bd4592fea
+ * Quell-Hash: sha256:64b626fcacc86b7ba0beb258042119f2db30866c27e63ba95844968f30efeb37
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -42,7 +42,7 @@
             manualLock: 'Ladestation manuell gesperrt', rfidLock: 'RFID-Freigabe fehlt', controlOff: 'Regelung ausgeschaltet',
             mapping: 'Datenpunktzuordnung unvollständig', noControl: 'Keine schreibbare Leistungsvorgabe',
             safety: 'EOS Safety überwacht – Laden gestoppt', safetyPower: 'Aktuelle Leistung {power} · Stoppanforderung aktiv',
-            starting: 'Ladefreigabe aktiv – Start wird erwartet', paraFallback: '§14a-Verbindung fehlt – lokaler Fallback aktiv',
+            starting: 'Ladefreigabe aktiv – Start wird erwartet', targetPower: 'Soll {power}', reportedCharging: 'Wallbox meldet Laden · Leistungsmessung fehlt', paraFallback: '§14a-Verbindung fehlt – lokaler Fallback aktiv',
             pvWait: 'Wartet auf PV-Überschuss', minPvWait: 'Min+PV wartet auf verfügbare Mindestleistung',
             goalWait: 'Zeit-Ziel aktiv – wartet auf Ladefenster', strategyWait: 'Betriebsstrategie wartet',
             noDemand: 'Fahrzeug fordert aktuell keine Ladung', noBudget: 'Aktuell nicht genügend Ladeleistung verfügbar',
@@ -65,7 +65,7 @@
             manualLock: 'Laadstation handmatig geblokkeerd', rfidLock: 'RFID-vrijgave ontbreekt', controlOff: 'Regeling uitgeschakeld',
             mapping: 'Datapunttoewijzing onvolledig', noControl: 'Geen schrijfbaar vermogenssetpoint',
             safety: 'EOS Safety actief – laden gestopt', safetyPower: 'Actueel vermogen {power} · stopopdracht actief',
-            starting: 'Laadvrijgave actief – wachten op start', paraFallback: '§14a-verbinding ontbreekt – lokale fallback actief',
+            starting: 'Laadvrijgave actief – wachten op start', targetPower: 'Doel {power}', reportedCharging: 'Laadpunt meldt laden · vermogensmeting ontbreekt', paraFallback: '§14a-verbinding ontbreekt – lokale fallback actief',
             pvWait: 'Wacht op PV-overschot', minPvWait: 'Min+PV wacht op beschikbaar minimumvermogen',
             goalWait: 'Tijddoel actief – wacht op laadvenster', strategyWait: 'Bedrijfsstrategie wacht',
             noDemand: 'Voertuig vraagt momenteel geen lading', noBudget: 'Momenteel onvoldoende laadvermogen beschikbaar',
@@ -88,7 +88,7 @@
             manualLock: 'Charging station manually locked', rfidLock: 'RFID authorization missing', controlOff: 'Control disabled',
             mapping: 'Datapoint mapping incomplete', noControl: 'No writable power setpoint',
             safety: 'EOS Safety active – charging stopped', safetyPower: 'Current power {power} · stop request active',
-            starting: 'Charging enabled – waiting for start', paraFallback: '§14a connection missing – local fallback active',
+            starting: 'Charging enabled – waiting for start', targetPower: 'Target {power}', reportedCharging: 'Charger reports charging · power reading unavailable', paraFallback: '§14a connection missing – local fallback active',
             pvWait: 'Waiting for PV surplus', minPvWait: 'Min+PV waiting for available minimum power',
             goalWait: 'Time target active – waiting for charging window', strategyWait: 'Operating strategy waiting',
             noDemand: 'Vehicle currently requests no charge', noBudget: 'Insufficient charging power currently available',
@@ -276,6 +276,8 @@
             };
             const cfgEnabled = read('cfgEnabled', undefined);
             const hasAuditRuntime = Object.keys(raw).length > 0;
+            const hasMeterSample = !bool(read('meterRawStale', read('meterStale', false))) && (raw.measurementQuality === undefined ||
+                (raw.measurementQuality === 'measured' && typeof raw.measuredPowerW === 'number' && Number.isFinite(raw.measuredPowerW)));
             const hasDirectRuntime = read('name', undefined) !== undefined || read('online', undefined) !== undefined;
             if (cfgEnabled === false)
                 continue;
@@ -301,10 +303,13 @@
                 controlAvailable: read('hasSetpoint', rawValue(raw, 'controlAvailable', true)) !== false,
                 connected: bool(read('vehiclePlugged', rawValue(raw, 'connected', false))) || bool(rawValue(raw, 'connected', false)),
                 vehicleDemandConfirmed: bool(read('vehicleDemandConfirmed', rawValue(raw, 'vehicleDemandConfirmed', false))),
+                hasMeterSample,
+                stationReportsCharging: bool(read('statusFresh', raw.statusFresh)) && string(read('statusEffective', raw.statusEffective)).trim().toLowerCase() === 'charging',
                 vehicleStateNormalized: string(read('vehicleStateNormalized', '')),
                 vehicleStartProbeActive: bool(read('vehicleStartProbeActive', false)),
                 charging: bool(read('charging', rawValue(raw, 'charging', false))) || bool(rawValue(raw, 'charging', false)),
-                actualPowerW: Math.max(0, number(read('actualPowerW', rawValue(raw, 'actualPowerW', 0)))),
+                actualPowerW: raw.measurementQuality === undefined ? Math.max(0, number(read('actualPowerW', rawValue(raw, 'actualPowerW', 0))))
+                    : Math.max(0, number(raw.measuredPowerW)),
                 targetPowerW: Math.max(0, number(read('targetPowerW', rawValue(raw, 'targetPowerW', 0)))),
                 meterStale: bool(read('meterStale', rawValue(raw, 'meterStale', false))),
                 faultActive: bool(read('faultActive', rawValue(raw, 'faultActive', false))),
@@ -355,7 +360,8 @@
         const items = rows.map((row) => {
             const actualPowerW = Math.max(0, row.actualPowerW);
             const targetPowerW = Math.max(0, row.targetPowerW);
-            const charging = row.charging || actualPowerW >= 150;
+            const reportedCharging = row.stationReportsCharging && row.online && row.connected && row.vehicleDemandConfirmed;
+            const charging = reportedCharging || (row.hasMeterSample && (row.charging || actualPowerW >= 150));
             const connectedStates = ['connected_startable', 'ready_to_charge', 'starting', 'charging', 'paused_by_station', 'paused_by_vehicle'];
             const connected = row.connected || connectedStates.includes(row.vehicleStateNormalized.toLowerCase());
             const rawReason = row.safetyReason || row.reason || row.applyStatus;
@@ -405,14 +411,16 @@
                 level = 'error';
                 headline = text('safety');
                 detailParts.push(reasonText(safetyInvalidReason || rawReason, 'safetyGeneric'));
-                if (charging)
+                if (charging && row.hasMeterSample)
                     detailParts.push(text('safetyPower', { power: power(actualPowerW) }));
             }
             else if (charging) {
                 const limited = activeLimiterKey !== '' && !['noVehicle', 'noDemand', 'pvWait'].includes(activeLimiterKey) && row.limiter.toLowerCase() !== 'none';
                 const limitedCharging = limited || paraFallbackActive || row.para14aCapped;
                 level = limitedCharging ? 'warn' : 'ok';
-                headline = text(limitedCharging ? 'chargingLimited' : 'charging', { power: power(actualPowerW) });
+                headline = row.hasMeterSample ? text(limitedCharging ? 'chargingLimited' : 'charging', { power: power(actualPowerW) }) : text('reportedCharging');
+                if (!row.hasMeterSample)
+                    level = 'warn';
                 if (limited && activeLimiterKey)
                     detailParts.push(text(activeLimiterKey));
             }
@@ -432,8 +440,6 @@
             else if (row.vehicleStartProbeActive || targetPowerW > 0) {
                 level = 'info';
                 headline = text('starting');
-                if (targetPowerW > 0)
-                    detailParts.push(power(targetPowerW));
             }
             else if (paraFallbackActive) {
                 level = 'warn';
@@ -491,7 +497,7 @@
             return {
                 safe: row.safe, name: row.name, level, headline,
                 detail: Array.from(new Set(detailParts.filter(Boolean))).join(' · '),
-                actualPowerW, targetPowerW, charging, connected, mode: modeLabel,
+                actualPowerW, targetPowerW, hasMeterSample: row.hasMeterSample, charging, connected, mode: modeLabel,
             };
         });
         const chargingCount = items.filter((item) => item.charging).length;
@@ -571,7 +577,8 @@
                 const name = document.createElement('b');
                 name.textContent = item.name;
                 const displayedPower = document.createElement('small');
-                displayedPower.textContent = item.charging || item.targetPowerW > 0 ? power(item.charging ? item.actualPowerW : item.targetPowerW) : item.mode;
+                displayedPower.textContent = item.charging && item.hasMeterSample ? power(item.actualPowerW)
+                    : item.targetPowerW > 0 ? text('targetPower', { power: power(item.targetPowerW) }) : item.mode;
                 top.append(name, displayedPower);
                 const headline = document.createElement('span');
                 headline.className = 'nw-evcs-system-headline';

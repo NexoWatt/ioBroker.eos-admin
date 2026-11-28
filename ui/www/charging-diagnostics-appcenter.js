@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/www/charging-diagnostics-appcenter.ts
- * Quell-Hash: sha256:f115b43763bc40cb638609fba02a45c9ab2439e2327cfff0a10055ce2a374e60
+ * Quell-Hash: sha256:c7c552a0454c3f9d9bd47819d4a1cc00fa9ff95b0641bf3f26b73c1f0efa8efb
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -83,6 +83,8 @@
         clear: byId('clearChargingAudit'),
     });
     const fmtW = (value) => {
+        if (value == null || value === '')
+            return '—';
         const n = Number(value);
         if (!Number.isFinite(n))
             return '—';
@@ -191,7 +193,7 @@
         const stageAKind = stageA && /error|fault|conflict|block/i.test(JSON.stringify(stageA)) ? 'warn' : 'ok';
         const globalMetrics = [
             ['Aktive Begrenzung', limiterText(limiter), globalKind], ['Sicherungsstufe', String(snapshot.safetyStage || 'NORMAL'), globalKind],
-            ['Verfügbares Budget', fmtW(snapshot.budgetW), ''], ['Istleistung EVCS', fmtW(snapshot.actualPowerW), ''],
+            ['Verfügbares Budget', fmtW(snapshot.budgetW), ''], ['Istleistung EVCS', fmtW(snapshot.measurementQuality ? snapshot.measuredPowerW : snapshot.actualPowerW), ''],
             ['NexoWatt Soll gesamt', fmtW(snapshot.targetPowerW), ''], ['Reserviert', fmtW(snapshot.reservedPowerW), ''],
             ['Restbudget', fmtW(snapshot.remainingPowerW), ''],
             ['Netzanschluss-Gate', snapshot.grid?.binding ? `BEGRENZT · ${fmtW(snapshot.grid.evcsCapW)}` : `überwacht · ${fmtW(snapshot.grid?.evcsCapW)}`, snapshot.grid?.binding ? 'warn' : 'ok'],
@@ -239,7 +241,7 @@
             const numbers = document.createElement('div');
             numbers.className = 'nw-charging-audit__numbers';
             const values = [
-                ['Ist', fmtW(row.actualPowerW)], ['Anforderung', fmtW(row.requestedPowerW)],
+                ['Ist', fmtW(row.measurementQuality ? row.measuredPowerW : row.actualPowerW)], ['Anforderung', fmtW(row.requestedPowerW)],
                 ['NexoWatt Soll', `${fmtW(row.targetPowerW)} · ${Number(row.targetCurrentA || 0).toFixed(1)} A`],
                 ['Reserviert', fmtW(row.reservedPowerW)], ['PV-Anteil', fmtW(row.pvShareW)],
                 ['Speicher-Anteil', fmtW(row.storageShareW)], ['Stationsrest', row.stationKey ? fmtW(row.stationRemainingW) : 'keine Station'],
@@ -281,7 +283,7 @@
             const tr = document.createElement('tr');
             tr.className = `nw-charging-audit__event--${eventKind}`;
             const cells = [fmtTs(event.ts), event.safe ? `${event.name || event.safe} (${event.safe})` : (event.name || 'Lademanagement'),
-                event.mode || '—', fmtW(event.actualPowerW), fmtW(event.requestedPowerW),
+                event.mode || '—', fmtW(event.measurementQuality ? event.measuredPowerW : event.actualPowerW), fmtW(event.requestedPowerW),
                 `${fmtW(event.targetPowerW)} / ${Number(event.targetCurrentA || 0).toFixed(1)} A`,
                 `${fmtW(event.reservedPowerW)} / PV ${fmtW(event.pvShareW)}`,
                 `${limiterText(event.limiter)} · ${reasonText(event.reason)}`, event.applyStatus || (event.applied ? 'bestätigt' : '—')];
@@ -328,11 +330,14 @@
     const csvValue = (value) => `"${String(value ?? '').replace(/"/g, '""')}"`;
     const exportCsv = () => {
         const events = payload?.audit && Array.isArray(payload.audit.events) ? payload.audit.events : [];
-        const header = ['Zeit', 'Typ', 'Ladepunkt', 'Name', 'Modus', 'Ist_W', 'Anforderung_W', 'NexoWatt_Soll_W', 'NexoWatt_Soll_A', 'Reserve_W', 'PV_W', 'Speicher_W', 'Limiter', 'Grund', 'Write_Status', 'Safety_Stufe', 'Sollwert_DP', 'Benutzermodus', 'Fahrzeug_verbunden', 'Ladebedarf_bestaetigt', 'Bedarf_Grund', 'Fahrzeugstatus'];
+        const header = ['Zeit', 'Typ', 'Ladepunkt', 'Name', 'Modus', 'Ist_W', 'Anforderung_W', 'NexoWatt_Soll_W', 'NexoWatt_Soll_A', 'Reserve_W', 'PV_W', 'Speicher_W', 'Limiter', 'Grund', 'Write_Status', 'Safety_Stufe', 'Sollwert_DP', 'Benutzermodus', 'Fahrzeug_verbunden', 'Ladebedarf_bestaetigt', 'Bedarf_Grund', 'Fahrzeugstatus', 'Ist_Messqualitaet', 'Ist_Messalter_ms', 'Ziel_aktiv', 'Zielzeit_UTC', 'Fahrzeug_SoC_Prozent', 'Ziel_SoC_Prozent', 'Tarifuebersteuerung_Grund'];
         const rows = events.map((event) => [event.ts ? new Date(Number(event.ts)).toISOString() : '', event.type, event.safe, event.name, event.mode,
-            event.actualPowerW, event.requestedPowerW, event.targetPowerW, event.targetCurrentA, event.reservedPowerW,
+            event.measurementQuality ? event.measuredPowerW : event.actualPowerW, event.requestedPowerW, event.targetPowerW, event.targetCurrentA, event.reservedPowerW,
             event.pvShareW, event.storageShareW, event.limiter, event.reason, event.applyStatus, event.safetyStage, event.setpointKey,
-            event.userMode, event.connected, event.vehicleDemandConfirmed, event.vehicleDemandReason, event.statusEffective]);
+            event.userMode, event.connected, event.vehicleDemandConfirmed, event.vehicleDemandReason, event.statusEffective,
+            event.measurementQuality || (event.actualPowerW != null ? 'legacy-unverified' : ''), event.meterSampleAgeMs, event.goalEnabled,
+            Number.isFinite(event.goalFinishTs) && event.goalFinishTs > 0 && event.goalFinishTs <= 8640000000000000 ? new Date(event.goalFinishTs).toISOString() : '',
+            event.goalVehicleSocPct, event.goalTargetSocPct, event.goalTariffOverrideReason]);
         download(`nexowatt-lademanagement-log-${new Date().toISOString().replace(/[:.]/g, '-')}.csv`, `\uFEFF${[header, ...rows].map((row) => row.map(csvValue).join(';')).join('\r\n')}`, 'text/csv;charset=utf-8');
     };
     async function clearEvents() {

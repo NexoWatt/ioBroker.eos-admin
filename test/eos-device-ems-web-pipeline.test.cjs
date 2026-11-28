@@ -23,6 +23,7 @@ async function pipeline(t, options = {}) {
   const objects = new Map(clone(options.persistedObjects || []));
   const states = new Map(clone(options.persistedStates || [])); const writes = []; const logs = [];
   const subscriptions = new Set(); const runtimes = []; let actualRuntime;
+  const wildcardSubscriptions = new Map();
   const aliasReads = []; let aliasesVisible = options.aliasesVisible !== false;
   let ownership = true;
   const namespace = 'eos-admin.0';
@@ -30,7 +31,7 @@ async function pipeline(t, options = {}) {
   const emitState = (id, state) => queueMicrotask(() => {
     // A controller reports only subscribed states. Broadcasting every fixture
     // write fabricates an IPC flood during object provisioning/reconfiguration.
-    if (![...subscriptions].some(pattern => glob(pattern).test(id))) return;
+    if (!subscriptions.has(id) && ![...wildcardSubscriptions.values()].some(matcher => matcher.test(id))) return;
     owner.eosModuleHost?.onStateChange(id, clone(state));
     owner.eosHostedRuntime?.onStateChange(id, clone(state));
   });
@@ -64,8 +65,9 @@ async function pipeline(t, options = {}) {
     delForeignObjectAsync: async id => { objects.delete(id); },
     getForeignObjectsAsync: async (pattern, type) => {
       if (pattern.includes('.aliases.v1.')) aliasReads.push(pattern);
+      const matcher = glob(pattern);
       return Object.fromEntries([...objects]
-        .filter(([id, object]) => glob(pattern).test(id) && (!type || object.type === type)).map(([id, object]) => [id, clone(object)]));
+        .filter(([id, object]) => matcher.test(id) && (!type || object.type === type)).map(([id, object]) => [id, clone(object)]));
     },
     getObjectViewAsync: async (_design, type, range) => ({ rows: [...objects]
       .filter(([id, obj]) => obj.type === type && id >= range.startkey && id <= range.endkey).map(([id, value]) => ({ id, value: clone(value) })) }),
@@ -74,15 +76,21 @@ async function pipeline(t, options = {}) {
       if (!aliasesVisible && id.endsWith('.aliases.meta.manifest')) return null;
       return clone(states.get(id) || null);
     },
-    getForeignStatesAsync: async pattern => Object.fromEntries([...states].filter(([id]) => glob(pattern).test(id)).map(([id, state]) => [id, clone(state)])),
+    getForeignStatesAsync: async pattern => {
+      const matcher = glob(pattern);
+      return Object.fromEntries([...states].filter(([id]) => matcher.test(id)).map(([id, state]) => [id, clone(state)]));
+    },
     setForeignStateAsync: putState,
     setForeignStateChangedAsync: async (id, value, ack) => {
       const val = value && typeof value === 'object' && Object.hasOwn(value, 'val') ? value.val : value;
       if (states.get(id)?.val !== val) await putState(id, value, ack);
     },
     delForeignStateAsync: async id => { states.delete(id); },
-    subscribeForeignStatesAsync: async id => { subscriptions.add(id); },
-    unsubscribeForeignStatesAsync: async id => { subscriptions.delete(id); },
+    subscribeForeignStatesAsync: async id => {
+      subscriptions.add(id);
+      if (id.includes('*')) wildcardSubscriptions.set(id, glob(id));
+    },
+    unsubscribeForeignStatesAsync: async id => { subscriptions.delete(id); wildcardSubscriptions.delete(id); },
     subscribeForeignObjectsAsync: async () => {}, unsubscribeForeignObjectsAsync: async () => {},
     sendTo: (_instance, _command, _message, callback) => callback?.({ error: 'QA_NO_HISTORY_SERVER' }),
     sendToAsync: async () => ({ error: 'QA_NO_HISTORY_SERVER' }),
@@ -148,12 +156,15 @@ async function pipeline(t, options = {}) {
   const ready = uiModule.exports.TestRuntime.prototype.onReady;
   uiModule.exports.TestRuntime.prototype.onReady = function (...args) { actualRuntime = this; return ready.apply(this, args); };
   const webFile = path.join(root, 'build/lib/web.js'); const nativeRequire = Module.createRequire(webFile);
+  // Load the real vendor package before the fixture's VM deadline. Interrupting
+  // its first CommonJS import can leave partial exports cached for later cases.
+  nativeRequire('./vendor/webserver');
   const processLibrary = nativeRequire('./eosSplitRuntime');
   const childRuntimeFile = path.join(directory, 'child-runtime.cjs');
   if (options.realProcess) {
     // The installed controller is absent in this executor. Replace only its
     // filesystem locator inside EMS; both real process implementations remain intact.
-    fs.writeFileSync(childRuntimeFile, `const id=require.resolve('@iobroker/adapter-core',{paths:[${JSON.stringify(root)}]});
+    fs.writeFileSync(childRuntimeFile, `const id=require('node:module').createRequire(${JSON.stringify(uiFile)}).resolve('@iobroker/adapter-core');
 require.cache[id]={id,filename:id,loaded:true,exports:{getAbsoluteInstanceDataDir:()=>${JSON.stringify(directory)}}};
 module.exports=require(${JSON.stringify(uiFile)});\n`);
   }

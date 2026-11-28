@@ -159,6 +159,123 @@ test('Engine.init cannot initialize modules after a failed identity transfer', a
     assert.equal(f.adapter._nwEvcsIdentityTransitionPending, true);
 });
 
+async function startThroughIdentity(adapter) {
+    // Stop at the next startup stage, before timers or hardware-facing modules start.
+    const engine = new EmsEngine(adapter);
+    engine._ensureInternalStates = async () => { throw new Error('fixture-identity-complete'); };
+    await assert.rejects(engine.init(), /^Error: fixture-identity-complete$/);
+}
+
+test('invalid saved layout never retires a point or overwrites wishes during engine startup', async () => {
+    const f = fixture();
+    const wanted = wishes(f, 2, 'auto');
+    await synchronize(f.adapter, [A, B]);
+    const initialRegistry = f.read(CHARGING_IDENTITY_STATE);
+    for (const [settingsConfig, active] of [
+        [{ evcsCount: -1, evcsList: [A, B] }, []],
+        [{ evcsCount: 1.2, evcsList: [A, B] }, [A]],
+        [{ evcsCount: false, evcsList: [A, B] }, []],
+        [{ evcsCount: '1.2', evcsList: [A, B] }, [A]],
+        [{ evcsCount: 2, evcsList: [A, 'invalid'] }, [A, {}]],
+        [{ evcsCount: 2, evcsList: null }, [{}, {}]],
+    ]) {
+        const boot = fixture(f.states);
+        await synchronize(boot.adapter, [A, B]);
+        boot.calls.length = 0;
+        boot.adapter.config = { settingsConfig };
+        boot.adapter.evcsList = active;
+        const engine = new EmsEngine(boot.adapter);
+        engine._ensureInternalStates = async () => assert.fail('invalid layout admitted');
+        await assert.rejects(engine.init(), /EOS_EVCS_IDENTITY_LAYOUT_INVALID/);
+        assert.throws(() => admit(boot.adapter, 'lp1', {}), /EOS_EVCS_IDENTITY_CHANGED/);
+        assert.deepEqual(boot.calls.filter(call => call[0] === 'set'), []);
+        assert.equal(boot.read(CHARGING_IDENTITY_STATE), initialRegistry);
+        for (const field of EMS_CONTROL_FIELDS) assert.equal(boot.read(`${ch(2)}.${field}`), wanted[field], field);
+    }
+    for (const count of [undefined, null, '', ' 2 ', 2]) {
+        const recovered = fixture(f.states);
+        recovered.adapter.config = { settingsConfig: { evcsCount: count, evcsList: [A, B] } };
+        recovered.adapter.evcsList = [A, B];
+        await startThroughIdentity(recovered.adapter);
+        assert.equal(recovered.read(CHARGING_IDENTITY_STATE), initialRegistry);
+        for (const field of EMS_CONTROL_FIELDS) assert.equal(recovered.read(`${ch(2)}.${field}`), wanted[field], field);
+    }
+});
+
+test('temporary license limit at restart preserves Auto and daily 07:00 in the migrated namespace', async t => {
+    const http = await createHarness({ legacyNamespace: 'nexowatt-ui.2' });
+    t.after(() => http.close());
+    const a = http.adapter;
+    const deadline = new Date(); deadline.setDate(deadline.getDate() + 1); deadline.setHours(7, 0, 0, 0);
+    const settings = { userMode: 'auto', goalEnabled: true, goalFinishTs: +deadline, goalTargetSocPct: 78, goalBatteryKwh: 64 };
+    a.config.settingsConfig = { evcsCount: 2, evcsList: [A, B] };
+    a._nwLicenseMaxWallboxes = () => 2;
+    await a.syncSettingsConfigToStates();
+    await startThroughIdentity(a);
+    const initial = snapshot(a);
+    for (const [field, val] of Object.entries(settings)) await a.setStateAsync(`${ch(2)}.${field}`, { val, ack: false });
+    for (const limit of [0, 1, 2]) {
+        a._nwLicenseMaxWallboxes = () => limit;
+        await a.syncSettingsConfigToStates();
+        await startThroughIdentity(a);
+        const available = snapshot(a, a.evcsList);
+        assert.equal(available.revision, initial.revision);
+        assert.equal(Object.keys(available.slots).length, limit);
+        if (limit < 2) assert.throws(() => admit(a, 'lp2', { expectedChargingIdentity: initial.slots.lp2 }), /IDENTITY_CHANGED/);
+        for (const [field, val] of Object.entries(settings)) {
+            const stored = http.states.get(`nexowatt-ui.2.${ch(2)}.${field}`);
+            assert.equal(stored.val, val, field);
+            assert.equal(stored.ack, false, 'unchanged stored wishes keep the original acknowledgment');
+        }
+    }
+});
+
+for (const device of ['nexowatt-devices.0.devices.box', 'eos-admin.0.devices.box']) test(`restart with another resolved alias retains wishes at ${device} and revokes the previous token`, async () => {
+    const mapped = { userMode: 'pv', connectorNo: 2, powerId: device + '.aliases.v1.r.power' };
+    const f = fixture();
+    f.adapter.namespace = 'nexowatt-ui.2';
+    f.adapter.hostNamespace = 'eos-admin.0';
+    const wishesBefore = wishes(f, 1, 'auto');
+    const before = f.states.get(`${ch(1)}.userMode`);
+    before.ack = false;
+    f.adapter.evcsList = [{ ...mapped, setCurrentAId: device + '.aliases.v1.ctrl.targetCurrentA' }];
+    await startThroughIdentity(f.adapter);
+    const old = snapshot(f.adapter);
+    const resumed = fixture(f.states);
+    resumed.adapter.namespace = f.adapter.namespace;
+    resumed.adapter.hostNamespace = f.adapter.hostNamespace;
+    resumed.adapter.evcsList = [mapped];
+    await startThroughIdentity(resumed.adapter);
+    for (const field of EMS_CONTROL_FIELDS) assert.equal(resumed.read(`${ch(1)}.${field}`), wishesBefore[field], field);
+    assert.equal(resumed.states.get(`${ch(1)}.userMode`), before, 'same-slot wishes retain their original timestamp and acknowledgment');
+    assert.throws(() => admit(resumed.adapter, 'lp1', { expectedChargingIdentity: old.slots.lp1 }), /IDENTITY_CHANGED/);
+    resumed.adapter.evcsList = [{ ...mapped, connectorNo: 3 }];
+    await startThroughIdentity(resumed.adapter);
+    assert.equal(resumed.read(`${ch(1)}.goalEnabled`), false, 'another connector cannot inherit the saved goal');
+});
+
+test('a foreign EOS host and arbitrary same-connector paths cannot claim an earlier wish', async () => {
+    for (const dev of ['eos-admin.4.devices.charge', 'other.0.devices.charge']) {
+        const f = fixture();
+        const mapped = { userMode: 'pv', powerId: dev + '.aliases.v1.r.power' };
+        wishes(f, 1, 'auto');
+        f.adapter.evcsList = [{ ...mapped, setCurrentAId: dev + '.aliases.v1.ctrl.targetCurrentA' }];
+        await startThroughIdentity(f.adapter);
+        f.adapter.evcsList = [mapped];
+        await startThroughIdentity(f.adapter);
+        assert.equal(f.read(`${ch(1)}.goalEnabled`), false);
+    }
+});
+
+test('different aliases cannot claim two slots for one device and connector on first boot', async () => {
+    const f = fixture(), dev = 'eos-admin.0.devices.box.aliases.v1.ctrl';
+    f.adapter.evcsList = [{ setPowerWId: dev + '.targetPowerW' }, { setCurrentAId: dev + '.targetCurrentA' }];
+    const engine = new EmsEngine(f.adapter);
+    engine._ensureInternalStates = async () => assert.fail('duplicate must be rejected before starting the EMS');
+    await assert.rejects(engine.init(), /EOS_EVCS_IDENTITY_AMBIGUOUS/);
+    assert.equal(f.read(CHARGING_IDENTITY_STATE), undefined);
+});
+
 test('real settings normalization -> Engine charging config -> actual charging tick retains B PV after deleting boosted A', async t => {
     const http = await createHarness(); t.after(() => http.close()); const adapter = http.adapter;
     adapter.config.settingsConfig = { evcsCount: 2, evcsList: [A, B] };

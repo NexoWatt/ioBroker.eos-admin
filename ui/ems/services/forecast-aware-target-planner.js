@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/ems/services/forecast-aware-target-planner.ts
- * Quell-Hash: sha256:b4554e95c51e6ce27126e465b3c862db16aca544587f50c47eef2ab21ca5bb42
+ * Quell-Hash: sha256:586652fb51a5dc793358c8da4d468730126e3d23cd8e57a147e748572fa71425
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -30,6 +30,7 @@
  */
 'use strict';
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.deadlineChargingCapacityW = deadlineChargingCapacityW;
 exports.buildForecastAwareTargetPlans = buildForecastAwareTargetPlans;
 const HOUR_MS = 3600000;
 function finite(value, fallback = 0) {
@@ -139,6 +140,12 @@ function stationRemaining(slot, goal) {
     return !key || !Number.isFinite(cap) || cap <= 0
         ? Number.POSITIVE_INFINITY
         : Math.max(0, cap - (slot.stationUsedW.get(key) || 0));
+}
+/** Maximal für ein Fahrzeug planbare W bis zur Abfahrt, vor zeitabhängigen Netz-/Gerätesperren. */
+function deadlineChargingCapacityW(deviceMaxW, siteCapW, stationKey, stationCapW) {
+    const stationLimitW = stationKey && typeof stationCapW === 'number' && stationCapW > 0
+        ? stationCapW : Number.POSITIVE_INFINITY;
+    return Math.max(0, Math.min(deviceMaxW, siteCapW, stationLimitW));
 }
 function availablePower(slot, goal, source) {
     const siteRemaining = Math.max(0, slot.siteCapW - slot.siteUsedW);
@@ -354,15 +361,14 @@ function buildForecastAwareTargetPlans(input) {
         // PV ist bereits in den Slots eingeplant. Die verbleibende Netzenergie
         // muss mit dem kleineren LP-Netzanteil rechtzeitig beginnen können.
         const latestStartEnergyWh = gridLimited ? Math.max(0, goal.requiredWh - goal.plannedPvWh) : goal.requiredWh;
-        const latestStartPowerW = gridLimited ? Math.min(goal.request.maxPowerW, goal.request.maxGridPowerW) : goal.request.maxPowerW;
+        const gridLimitW = typeof goal.request.maxGridPowerW === 'number' ? Math.max(0, goal.request.maxGridPowerW) : goal.request.maxPowerW;
+        const latestStartPowerW = deadlineChargingCapacityW(Math.min(goal.request.maxPowerW, gridLimitW), slots[0]?.siteCapW ?? 0, goal.request.stationKey, goal.request.stationCapW);
         const latestStartMs = goal.request.deadlineMs - Math.ceil((latestStartEnergyWh / Math.max(1, latestStartPowerW)) * HOUR_MS) - reserveMs;
         const deadlineOverride = nowMs >= latestStartMs || !targetReachable;
-        const fallbackMaxW = gridLimited
-            ? Math.min(goal.request.maxPowerW, Math.max(0, goal.request.maxGridPowerW)) : goal.request.maxPowerW;
         const plannedNowW = current.totalW > 0
             ? current.totalW
             : deadlineOverride && gridPlanningAllowed
-                ? (gridLimited && fallbackMaxW + 1e-6 < goal.request.minPowerW ? 0 : Math.min(fallbackMaxW, Math.max(goal.request.minPowerW, goal.requiredWh / Math.max(0.05, (goal.request.deadlineMs - nowMs) / HOUR_MS))))
+                ? (latestStartPowerW + 1e-6 < goal.request.minPowerW ? 0 : Math.min(latestStartPowerW, Math.max(goal.request.minPowerW, goal.requiredWh / Math.max(0.05, (goal.request.deadlineMs - nowMs) / HOUR_MS))))
                 : 0;
         const action = goal.requiredWh <= 1
             ? 'complete'
@@ -392,6 +398,7 @@ function buildForecastAwareTargetPlans(input) {
             reason,
             source,
             plannedNowW: Math.round(Math.max(0, plannedNowW)),
+            plannedNowPvW: Math.floor(current.pvW),
             requiredWh: Math.round(goal.requiredWh),
             plannedWh: Math.round(goal.plannedWh),
             plannedPvWh: Math.round(goal.plannedPvWh),

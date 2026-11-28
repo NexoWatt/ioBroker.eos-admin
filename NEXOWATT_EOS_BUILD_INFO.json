@@ -1,18 +1,20 @@
 {
-  "version": "9.0.38",
+  "version": "9.0.39",
   "channel": "next",
   "baseFrontend": "Rebuilt from official Admin 8.3.5 sources plus reviewed EOS integration using React 19 and Vite; see source-bound frontend manifest.",
   "runtimeEntry": "vite-manifest",
-  "releaseType": "unified-legacy-migration-history",
-  "release": "unified-legacy-migration-history",
-  "label": "v9-0-38",
+  "releaseType": "unified-ev-charging",
+  "release": "unified-ev-charging",
+  "label": "v9-0-39",
   "notes": [
-    "Administrators can start or recheck migration. EOS checks the configuration and history connection even when the legacy adapters have already stopped.",
-    "See the release report for tested upgrade paths and on-site validation scope."
+    "The EMS preserves charging preferences when it identifies the same physical connector after a restart.",
+    "The release report records local software tests and outstanding on-site acceptance."
   ],
   "changes": [
-    "Start or recheck legacy migration from Administration",
-    "Verify saved configuration and InfluxDB history binding during migration of stopped legacy adapters"
+    "Account for site and station power limits when scheduling departure charging, and honor grid permission for each connector",
+    "Read back charging targets after edits and provide EMS diagnostics in Admin for migrated installations",
+    "Use timestamped OCPP power readings in the energy flow and distinguish requested power from measured power in charging logs",
+    "Count shared EV station meters once and preserve valid metered zero in the live building balance and energy history"
   ],
   "brandingCacheVersion": 7110,
   "shellCacheVersion": 7110,
@@ -26,7 +28,7 @@
     "commit": "6f77eedf525813a7a61d79188d1ff05dffd05086"
   },
   "product": "NexoWatt EOS",
-  "status": "9.0.38 controlled test release. See docs/reports/unified-9.0.38 for test results and field validation scope.",
+  "status": "9.0.39 test build. See docs/reports/unified-9.0.39 for test results and pending field validation.",
   "sourceComponents": {
     "admin": "8.0.2",
     "ui": "1.0.38",
@@ -36,5 +38,5 @@
     "backup": "1.0.10",
     "ocpp": "0.4.4 integrated hosted module, based on iobroker.ocpp21 0.4.3"
   },
-  "repositoryEntry": "nexowatt-eos-admin-repository-entry-v9-0-38.json"
+  "repositoryEntry": "nexowatt-eos-admin-repository-entry-v9-0-39.json"
 }

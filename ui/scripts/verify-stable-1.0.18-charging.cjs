@@ -139,13 +139,17 @@ for (const rel of ['src-ts/runtime-executables/www/ems-apps.ts', 'src-ts/runtime
   const parts = [];
   const visit = node => { if (ts.isFunctionDeclaration(node) && wanted.includes(node.name?.text)) parts.push(node.getText(source)); ts.forEachChild(node, visit); };
   visit(source); assert.equal(parts.length, wanted.length);
+  let dirty = false;
   const context = vm.createContext({ currentConfig: { settingsConfig: { evcsCount: 2, evcsList: [{}, { boostMaxPowerW: 11000 }] } },
+    setDirty: () => { dirty = true; },
     _clampInt: (n, min, max) => Math.min(max, Math.max(min, Number(n))), _maxEvcsCount: () => 99,
     document: { createElement: () => ({ dataset: {}, handlers: {}, addEventListener(name, cb) { this.handlers[name] = cb; } }) } });
   vm.runInContext(ts.transpile(parts.join('\n'), { target: ts.ScriptTarget.ES2022 }), context);
   const control = context._buildEvcsBoostLimitInput({}, value => context._updateEvcsField(1, 'boostMaxPowerW', value));
   for (const [value, expected] of [['3700', 3700], ['0', 0], ['', null]]) {
+    dirty = false;
     control.value = value; control.handlers.change();
+    if (rel.includes('runtime-executables')) assert.equal(dirty, true, 'Geänderter Ladepunkt muss speicherbar sein');
     assert.equal(context.currentConfig.settingsConfig.evcsList[0].boostMaxPowerW, expected);
     assert.equal(context.currentConfig.settingsConfig.evcsList[1].boostMaxPowerW, 11000);
     const rebuilt = context._buildEvcsBoostLimitInput(context.currentConfig.settingsConfig.evcsList[0], () => {});

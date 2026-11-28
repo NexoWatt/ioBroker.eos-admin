@@ -27,6 +27,11 @@ const start = completeSource.indexOf('// --- EVCS modal ---');
 const end = completeSource.indexOf('\n})();', start);
 assert(start >= 0 && end > start, 'Actual EVCS modal block must exist');
 let source = completeSource.slice(start, end + '\n})();'.length);
+const transportStart = completeSource.indexOf('let chargingControlSnapshot = null;');
+const transportEnd = completeSource.indexOf('\n}', completeSource.indexOf('async function chargingControlFetch(', transportStart));
+if (transportStart >= 0 && transportEnd > transportStart) {
+  source = completeSource.slice(transportStart, transportEnd + 2) + '\n' + source;
+}
 if (canonical) source = stripTypeScriptTypes(source, { mode: 'strip' });
 const runtimeFilename = path.join(root, 'www/runtime-base.js');
 const runtimeSource = fs.readFileSync(runtimeFilename, 'utf8');
@@ -89,7 +94,7 @@ function harness({ proxy = false, legacy = null } = {}) {
     setTimeout: (fn, ms) => { const id = ++timerId; timers.set(id, { fn, ms }); return id; }, clearTimeout: (id) => timers.delete(id),
     fetch: async (url, options = {}) => { calls.push({ url, options }); return h.transport(url, options); },
     scheduleRender: () => { if (h.apply) h.apply(h.snapshot); },
-    nwAsBool: (value) => Boolean(value)
+    nwAsBool: (value) => Boolean(value), getEvcsPowerW: () => null
   });
   vm.runInContext('window = globalThis;', context);
   vm.runInContext(runtimeSource, context, { filename: runtimeFilename });

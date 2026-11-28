@@ -74,6 +74,26 @@ test('History uses real PV/load fallbacks when derived states are absent or stal
     assert.equal(value(zero, 'historie.core.building.loadTotalW'), 0);
 });
 
+test('EV history uses the configured power meter, falls back to fresh measured connector power and leaves gaps', async () => {
+    const a = fixture({ 'derived.core.building.loadTotalW': 11100, consumptionEvcs: 0, 'evcs.totalPowerW': 11000 },
+        { evcsCount: 1, config: { datapoints: { consumptionEvcs: 'parking.meter' } } });
+    await a.updateHistorieExportStates();
+    assert.equal(value(a, 'historie.core.ev.totalW'), 0);
+    assert.equal(value(a, 'historie.core.building.loadRestW'), 11100);
+    a.stateCache.consumptionEvcs.q = 64;
+    await a.updateHistorieExportStates();
+    assert.equal(value(a, 'historie.core.ev.totalW'), 11000);
+    assert.equal(value(a, 'historie.core.building.loadRestW'), 100);
+    a.stateCache['evcs.totalPowerW'].ts = now - 90000;
+    a.stateCache['chargingManagement.summary.totalTargetPowerW'] = { value: 11000, ts: now };
+    const previousWrites = a.writes;
+    a.writes = {};
+    await a.updateHistorieExportStates();
+    assert.equal(value(a, 'historie.core.ev.totalW'), undefined);
+    assert.equal(value(a, 'historie.core.building.loadRestW'), undefined);
+    assert.equal(previousWrites['historie.core.ev.totalW'].value, 11000);
+});
+
 test('History never adds DC PV to the already merged canonical derived total', async () => {
     const a = fixture({ 'derived.core.pv.totalW': 5000, 'derived.core.building.loadTotalW': 6000, 'speicher.dcPvPowerW': 3000 },
         { topology: 'single', config: { datapoints: {}, storage: { coupling: 'dc', datapoints: { dcPvPowerObjectId: 'hybrid.pv' } }, peakShaving: { atypical: { review: { influxLogEnabled: false } } } } });

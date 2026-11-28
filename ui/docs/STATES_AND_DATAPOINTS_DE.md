@@ -73,6 +73,14 @@ Regel:
 EVCS im Kundenfrontend nur sichtbar, wenn echte Ladepunktkonfiguration vorhanden ist.
 ```
 
+### Zeit-/Zielladen bis 07:00 Uhr prüfen
+
+Für einen Ladepunkt, etwa `lp1`, stehen Benutzerwunsch und aktuelle EMS-Entscheidung getrennt unter `chargingManagement.wallboxes.lp1`. Bei einer Bestandsübernahme den bisherigen UI-Namensraum verwenden.
+
+1. Vor dem Update bei angeschlossenem Fahrzeug `userMode`, `goalEnabled`, `goalFinishTs`, `goalTargetSocPct` und `goalBatteryKwh` zusammen mit der Ladepunktzuordnung festhalten. Nach dem Neustart dieselbe Wallbox und die lokale Zieluhrzeit vergleichen. Bei einem aktiven täglichen Ziel darf das Datum nach Erreichen der Abfahrt auf den nächsten Tag wechseln.
+2. Mit `userMode=auto` kann die aktuelle Ladeentscheidung zunächst PV sein. Bei ausbleibendem Überschuss hängt der notwendige Netzladestart unter anderem von Energiebedarf, Stations- und Standortgrenze sowie der erlaubten Tarifübersteuerung ab. Mit ausdrücklich gewähltem PV-Modus bleibt ein gespeichertes Ziel pausiert. Ein bei einer anderen Wallbox aktiver Boost gibt diesem Ladepunkt keinen Netzbezug frei.
+3. Für die Abnahme die für diese Anlage freigegebenen Grenzen beibehalten. Im Ladeprotokoll Zielzeit, Fahrzeugverbindung, SoC und dessen Aktualität, Tarifentscheidung, EMS-Sollleistung und Wallbox-Istleistung mit Uhrzeit vergleichen. `Ist_W` enthält bei neuen Ereignissen eine bestätigte, frische Leistungsmessung. Eine leere Zelle mit `missing`, `stale` oder `incomplete` weist auf eine fehlende Einzelmessung, eine veraltete Einzelmessung oder eine unvollständige Summe hin. `legacy-unverified` kennzeichnet einen Wert aus dem bisherigen Protokollformat. Zeitfelder mit `Z` verwenden UTC. Bei einer Abweichung diese Werte zusammen mit dem Warte- oder Begrenzungsgrund sichern.
+
 ## 6. Speicherfarm-States
 
 | State / Key | Bedeutung | Einheit | Wichtig |

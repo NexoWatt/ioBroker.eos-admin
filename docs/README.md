@@ -2,6 +2,7 @@
 
 | Thema | Einstieg |
 | --- | --- |
+| Gespeicherten Lademodus, tägliches Ladeziel und EMS-Diagnose nach einem Update prüfen | [Anleitung für 9.0.39](start/START_HIER_9.0.39.md) · [Prüfbericht](reports/unified-9.0.39/PRUEFBERICHT.md) |
 | Deaktivierte Altinstanzen übernehmen und frühere InfluxDB-Werte anzeigen | [Anleitung für 9.0.38](start/START_HIER_9.0.38.md) · [Prüfbericht](reports/unified-9.0.38/PRUEFBERICHT.md) |
 | Live-Betriebsstatus, NVP-Bestätigung und Rückmeldung der Speicherfarm | [Anleitung für 9.0.37](start/START_HIER_9.0.37.md) · [Prüfbericht](reports/unified-9.0.37/PRUEFBERICHT.md) |
 | Übernahme aus den Altadaptern, Anlauf der Module und Prozessbereitschaft | [Anleitung für 9.0.36](start/START_HIER_9.0.36.md) · [Prüfbericht](reports/unified-9.0.36/PRUEFBERICHT.md) |

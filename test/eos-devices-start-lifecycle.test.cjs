@@ -28,10 +28,13 @@ function fixture(t, options = {}) {
     };
     const gates = new Map(profiles.map(([id]) => [id, deferred()]));
     const encrypt = value => `encrypted:${Buffer.from(value).toString('base64')}`;
+    const storedConfig = value => ({ v: 1, encrypted: encrypt(JSON.stringify(value)) });
     const config = { enabled: true, devices: profiles.map(([id, templateId, protocol]) => ({ id, templateId, protocol, connection: {} })) };
     const owner = {
         namespace: 'eos-admin.0', instance: 0,
-        config: { eosModules: { devices: { v: 1, encrypted: encrypt(JSON.stringify(config)) } } },
+        // The deadline covers Devices. host.start() also waits for every other enabled module.
+        config: { eosModules: { devices: storedConfig(config), eebus: storedConfig({ enabled: false }),
+            backup: storedConfig({ enabled: false }), ocpp: storedConfig({ enabled: false }) } },
         encrypt, decrypt: value => Buffer.from(value.slice(10), 'base64').toString(),
         log: Object.fromEntries(['warn', 'info', 'debug', 'error'].map(level => [level, message => logs.push({ level, message })])),
         eosLicenseService: { allowsEmbeddedModule: () => true }, eosOwnership: { canWrite: () => true },

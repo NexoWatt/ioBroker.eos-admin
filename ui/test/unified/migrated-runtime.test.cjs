@@ -3,6 +3,47 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { HostedAdapter } = require('../../lib/hosted-adapter');
 const { Para14aEebusDirectApi, HELLO_COMMAND } = require('../../ems/services/para14a-eebus-api');
+const { AdminOverviewPublisher } = require('../../ems/services/admin-overview-publisher');
+
+test('after takeover the connected Admin reads the current EMS summary and events while the retained IDs still work', async t => {
+  const objects = new Map();
+  const states = new Map();
+  const source = 'nexowatt-ui.3';
+  const host = 'eos-admin.1';
+  let hostObjectsAvailable = false;
+  let ownsRuntime = true;
+  const owner = {
+    namespace: host, config: { eosUiMigration: { source, preserveNamespace: true } },
+    async setForeignObjectNotExistsAsync(id, object) {
+      if (!hostObjectsAvailable && id.startsWith(host + '.')) throw new Error('host objects unavailable');
+      if (!objects.has(id)) objects.set(id, object);
+    },
+    async setForeignStateAsync(id, state) { assert.ok(objects.has(id)); states.set(id, state); },
+    async getForeignStateAsync(id) { return states.get(id); },
+  };
+  const adapter = new HostedAdapter({ owner, bridge: {
+    canWrite: () => ownsRuntime, resolveAccess: () => null, getLicense: () => null, originAllowed: () => false,
+  } });
+  const publisher = new AdminOverviewPublisher(adapter);
+  t.after(() => publisher.stop());
+  await publisher.initialize();
+  assert.ok(states.get(source + '.info.adminOverview.summaryJson')?.ack);
+  assert.equal(states.has(host + '.info.adminOverview.summaryJson'), false);
+  hostObjectsAvailable = true;
+  await publisher.tick('controller-recovered');
+  for (const key of ['summaryJson', 'eventsJson']) {
+    const id = 'info.adminOverview.' + key;
+    assert.equal(objects.get(host + '.' + id)?.common.write, false);
+    assert.equal(states.get(host + '.' + id)?.ack, true);
+    assert.deepEqual(states.get(host + '.' + id), states.get(source + '.' + id));
+  }
+  assert.ok(JSON.parse(states.get(host + '.info.adminOverview.summaryJson').val).updatedAt > 0);
+  assert.deepEqual([...states.keys()].filter(id => id.startsWith(host + '.')).sort(),
+    [host + '.info.adminOverview.eventsJson', host + '.info.adminOverview.summaryJson']);
+  await assert.rejects(adapter.publishAdminOverviewJson('chargingManagement.wallboxes.lp1.userMode', 'boost'), /OVERVIEW_PAYLOAD/);
+  ownsRuntime = false;
+  await assert.rejects(adapter.publishAdminOverviewJson('info.adminOverview.eventsJson', '[]'), /OWNERSHIP_LOST/);
+});
 
 test('migrated UI keeps original name/instance0 and state IDs; revoked localwrites cannot bypass shared ownership', async () => {
   const writes = [];

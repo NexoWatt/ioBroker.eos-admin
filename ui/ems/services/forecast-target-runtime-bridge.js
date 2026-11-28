@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/ems/services/forecast-target-runtime-bridge.ts
- * Quell-Hash: sha256:b3fa680266f755dea6a6618d356da16e711836d7fedf4fb3d8a8636699d4e793
+ * Quell-Hash: sha256:730134655b085f11065b65e38c6973960cf47a19dee5c62e0d3c84fd8dd5f36c
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -225,17 +225,24 @@ function applyGoalPlan(input) {
         return { targetW: 0, targetA: 0, reasonHint: 'no-setpoint' };
     if (action !== 'charge')
         return { targetW: 0, targetA: 0, reasonHint: 'budget' };
-    if (String(input.effectiveMode || '') === 'pv' && String(plan.source || '') !== 'pv') {
-        return { targetW: 0, targetA: 0, reasonHint: 'no-setpoint' };
+    let pvLimitW = Number.POSITIVE_INFINITY;
+    if (input.effectiveMode === 'pv' && plan.source !== 'pv') {
+        // A mixed slot can retain this connector's own PV share while grid is
+        // blocked. Only the ordinary live PV allocation may supply this power.
+        if (plan.source !== 'mixed' || !Number.isFinite(input.availablePvW) || !Number.isFinite(plan.plannedNowPvW)) {
+            return { targetW: 0, targetA: 0, reasonHint: 'no-setpoint' };
+        }
+        pvLimitW = Math.max(0, Math.min(input.availablePvW, plan.plannedNowPvW, finite(input.targetW, 0)));
     }
     const maxPowerW = Math.max(0, finite(input.maxPowerW, 0));
     const minPowerW = Math.max(0, finite(input.minPowerW, 0));
     const requestedW = Math.min(maxPowerW, Math.max(minPowerW, finite(plan.plannedNowW, 0)));
-    const hardCapW = Math.max(0, Math.min(finite(input.totalAvailableW, Number.POSITIVE_INFINITY), finite(input.stationAvailableW, Number.POSITIVE_INFINITY), maxPowerW || Number.POSITIVE_INFINITY));
+    const hardCapW = Math.max(0, Math.min(finite(input.totalAvailableW, Number.POSITIVE_INFINITY), finite(input.stationAvailableW, Number.POSITIVE_INFINITY), pvLimitW, maxPowerW || Number.POSITIVE_INFINITY));
     const targetW = Math.min(requestedW, hardCapW);
     if (targetW <= 0)
         return { targetW: 0, targetA: 0, reasonHint: 'budget' };
-    if (minPowerW > 0 && targetW + 1 < minPowerW)
+    const roundingToleranceW = Number.isFinite(pvLimitW) ? 0 : 1;
+    if (minPowerW > 0 && targetW + roundingToleranceW < minPowerW)
         return { targetW: 0, targetA: 0, reasonHint: 'below-min' };
     return { targetW, targetA: 0, reasonHint: 'allocated' };
 }

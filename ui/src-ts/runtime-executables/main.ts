@@ -15,6 +15,7 @@
 // Canonical main.js runtime source; generate with `npm run sync:ts-runtime-executables`.
 'use strict';
 const { emsControlField, validEmsControlValue } = require('./lib/ems-control-values');
+const { isDeepStrictEqual } = require('node:util');
 const { HostedAdapter, centralLicenseSnapshot, centralAccess } = require('./lib/hosted-adapter');
 const { stopHostedRuntime, createHostedCleanup } = require('./lib/hosted-runtime-stop');
 const { readHostedStartup } = require('./lib/hosted-startup-status');
@@ -69,7 +70,7 @@ const tariffProviderRegistry = require('./ems/services/tariff-provider-registry'
 const { normalizeEvcsEnergyTotalKwh } = require('./ems/services/evcs-unit-conversion');
 const { validateEvcsElectricalConfig } = require('./lib/evcs-electrical-limits');
 const { OcppAutoDiscovery, collectOcppStations, filterOcppDiscoverySources, planOcppDiscovery, prepareOcppDiscoveryExclusions, normalizeOcppDiscovery, ocppDiscoveryPatterns } = require('./lib/ocpp-auto-discovery');
-const { beginChargingControlWrite, bindChargingPointIdentityBaseline, chargingPointLayoutChanged, remapChargingPointDefaultModes, publicChargingControlIdentity, assertChargingControlIdentity } = require('./lib/charging-point-identity');
+const { beginChargingControlWrite, bindChargingPointIdentityBaseline, chargingPointLayoutChanged, configuredChargingPointRows, remapChargingPointDefaultModes, publicChargingControlIdentity, assertChargingControlIdentity } = require('./lib/charging-point-identity');
 const { remapChargingStationAssignments } = require('./lib/charging-station-identity');
 const { NotificationMail, validAddress } = require('./lib/notification-mail');
 const { startOpenMeteoPvForecastRuntime, requestOpenMeteoJson, validateOpenMeteoWeather, safeOpenMeteoError, configuredOpenMeteoApiKey } = require('./ems/services/open-meteo-pv-forecast'), { AdminOverviewPublisher } = require('./ems/services/admin-overview-publisher');
@@ -2566,23 +2567,6 @@ class NexoWattVis extends HostedAdapter {
       }
     } catch (_e) {}
     try {
-      const maxWb = this._nwLicenseMaxWallboxes();
-      if (maxWb > 0 && p.settingsConfig && typeof p.settingsConfig === 'object') {
-        const rawCount = Number(p.settingsConfig.evcsCount);
-        const count = Number.isFinite(rawCount) ? Math.max(0, Math.min(maxWb, Math.round(rawCount))) : 0;
-        p.settingsConfig.evcsCount = count;
-        if (Array.isArray(p.settingsConfig.evcsList)) p.settingsConfig.evcsList = p.settingsConfig.evcsList.slice(0, count);
-        if (Array.isArray(p.settingsConfig.stationGroups)) {
-          p.settingsConfig.stationGroups = p.settingsConfig.stationGroups.map((g) => {
-            const row = (g && typeof g === 'object') ? Object.assign({}, g) : {};
-            if (Array.isArray(row.members)) row.members = row.members.filter((x) => Number(x) >= 1 && Number(x) <= count);
-            if (Array.isArray(row.connectors)) row.connectors = row.connectors.filter((x) => Number(x) >= 1 && Number(x) <= count);
-            return row;
-          });
-        }
-      }
-    } catch (_e) {}
-    try {
       const edition = this._nwCurrentLicenseEdition();
       const profile = (nwFeatureFlagsService && typeof nwFeatureFlagsService.storagePerformanceProfile === 'function')
         ? nwFeatureFlagsService.storagePerformanceProfile(edition, p.storage && p.storage.ratedPowerW)
@@ -4906,15 +4890,8 @@ class NexoWattVis extends HostedAdapter {
    * The old engine and accepted customer writes are drained before snapshots;
    * Engine.init recovers/copies the journal before new controllers can start. */
   async _nwPrepareChargingPointReconfigure(nextConfig, restartEms) {
-    const configuredRows = config => {
-      const settings = config?.settingsConfig || {};
-      const list = Array.isArray(settings.evcsList) ? settings.evcsList : [];
-      const configuredCount = settings.evcsCount === undefined ? list.length : Number(settings.evcsCount);
-      const count = Number.isFinite(configuredCount) ? Math.max(0, Math.min(50, Math.round(configuredCount))) : list.length;
-      return Array.from({ length: count }, (_, index) => list[index] && typeof list[index] === 'object' ? list[index] : {});
-    };
-    const previous = Array.isArray(this.evcsList) ? this.evcsList : configuredRows(this.config);
-    const desired = remapChargingPointDefaultModes(previous, configuredRows(nextConfig), this.namespace);
+    const previous = configuredChargingPointRows(this.config?.settingsConfig, this.evcsList);
+    const desired = remapChargingPointDefaultModes(previous, configuredChargingPointRows(nextConfig?.settingsConfig), this.namespace);
     const changed = chargingPointLayoutChanged(previous, desired, this.config?.chargeKiosk, nextConfig?.chargeKiosk, this.namespace);
     let stopped = false;
     const stopPrevious = async () => {
@@ -9602,7 +9579,8 @@ class NexoWattVis extends HostedAdapter {
       }
       const name = (row && typeof row.name === 'string' && row.name.trim()) ? row.name.trim() : `Ladepunkt ${i+1}`;
       const note = (row && typeof row.note === 'string' && row.note.trim()) ? row.note.trim() : '';
-      const powerId = (row && typeof row.powerId === 'string' && row.powerId.trim()) ? row.powerId.trim() : '';
+      const powerId = (typeof row?.powerId === 'string' ? row.powerId.trim() : '')
+        || (typeof row?.actualPowerWId === 'string' ? row.actualPowerWId.trim() : '');
       const energyTotalId = (row && typeof row.energyTotalId === 'string' && row.energyTotalId.trim()) ? row.energyTotalId.trim() : '';
       // Interner EVCS-Energievertrag: energyTotalKwh ist immer kWh. Einige
       // Wallboxen bzw. der NexoWatt-Aliasvertrag liefern den kumulierten Zaehler
@@ -9710,6 +9688,15 @@ class NexoWattVis extends HostedAdapter {
       if (discovery) normalized.ocppDiscovery = discovery;
     }
     this.evcsList = evcsList;
+    // Connectors can share one station-wide meter. Keep a slot with no meter
+    // in the list so it cannot silently turn an incomplete sum into a measurement.
+    const evcsPowerSources = new Set();
+    this._nwEvcsPowerSumKeys = [];
+    for (const wb of evcsList) {
+      if (wb.powerId && evcsPowerSources.has(wb.powerId)) continue;
+      if (wb.powerId) evcsPowerSources.add(wb.powerId);
+      this._nwEvcsPowerSumKeys.push(`evcs.${wb.index}.powerW`);
+    }
     // Stationsgruppen (für DC-Stationen mit mehreren Ladepunkten)
     const sgRaw = Array.isArray(cfg.stationGroups) ? cfg.stationGroups : [];
     const stationGroups = [];
@@ -9901,7 +9888,7 @@ class NexoWattVis extends HostedAdapter {
     const ts = (typeof state.ts === 'number' && Number.isFinite(state.ts))
       ? state.ts
       : ((typeof state.lc === 'number' && Number.isFinite(state.lc)) ? state.lc : null);
-    const normalized = this._nwScaleMappedValue(binding.key, configuredId, state.val);
+    const normalized = this._nwScaleMappedValue(binding.key, configuredId, state.val, state.ack);
     const prev = (this.stateCache && this.stateCache[binding.key]) ? this.stateCache[binding.key] : null;
     const cacheChanged = !(prev && prev.ts === ts && Object.is(prev.value, normalized) && prev.q === state.q);
     if (cacheChanged) this.updateValue(binding.key, normalized, ts, { q: state.q });
@@ -12804,8 +12791,9 @@ async onReady() {
     const primeKey = async (key) => {
       if (!key) return;
       try {
+        const before = this.stateCache?.[key];
         const st = await this.getStateAsync(key);
-        if (st && st.val !== undefined) {
+        if (before === this.stateCache?.[key] && st && st.val !== undefined) {
           this.updateValue(key, st.val, st.ts || Date.now());
         }
       } catch (_e) {
@@ -16523,6 +16511,43 @@ app.get('/api/smarthome/type-detect', requireDpDiscovery, async (req, res) => {
         // Persist (state-based) + apply to runtime config.
         // We merge into the already persisted patch (loaded on startup) to keep full configuration.
         const basePatch = (this._nwInstallerConfigPatch && typeof this._nwInstallerConfigPatch === 'object') ? this._nwInstallerConfigPatch : {};
+        // A reduced license limits the active runtime. Never trim the persisted
+        // station list when another installer setting is saved. Explicit point
+        // edits may retain previously configured rows beyond the current limit.
+        const pointEdit = safePatch.settingsConfig;
+        if (pointEdit && (Object.hasOwn(pointEdit, 'evcsList') || Object.hasOwn(pointEdit, 'evcsCount'))) {
+          const prior = this.nwApplyInstallerPatchToRuntimeConfig(this.config || {}, basePatch).settingsConfig || {};
+          const priorRows = Array.isArray(prior.evcsList) ? prior.evcsList : [];
+          const rows = Object.hasOwn(pointEdit, 'evcsList') ? pointEdit.evcsList : priorRows;
+          const rawCount = Object.hasOwn(pointEdit, 'evcsCount') ? pointEdit.evcsCount : rows?.length;
+          const count = typeof rawCount === 'number' || (typeof rawCount === 'string' && /^\d+$/.test(rawCount)) ? Number(rawCount) : NaN;
+          if (!Array.isArray(rows) || !Number.isSafeInteger(count) || count < 0 || count > 50 || rows.length > 50) {
+            return res.status(400).json({ ok: false, error: 'evcs_layout_invalid' });
+          }
+          const max = this._nwLicenseMaxWallboxes();
+          const previousCount = configuredChargingPointRows(prior).length;
+          const retained = rows.slice(0, count);
+          const previous = priorRows.slice();
+          if (count > max) {
+            if (count > previousCount) return res.status(400).json({ ok: false, error: 'evcs_license_limit' });
+            for (const row of retained.slice(max)) {
+              const index = previous.findIndex(old => isDeepStrictEqual(old, row));
+              if (index < 0) return res.status(400).json({ ok: false, error: 'evcs_license_limit' });
+              previous.splice(index, 1);
+            }
+          }
+          safePatch.settingsConfig = { ...pointEdit, evcsCount: count, evcsList: retained };
+          const groups = pointEdit.stationGroups ?? prior.stationGroups;
+          if (count < previousCount && Array.isArray(groups)) {
+            safePatch.settingsConfig.stationGroups = groups.map(group => {
+              const copy = { ...group };
+              for (const key of ['members', 'connectors']) {
+                if (Array.isArray(copy[key])) copy[key] = copy[key].filter(n => Number(n) >= 1 && Number(n) <= count);
+              }
+              return copy;
+            });
+          }
+        }
         if (safePatch.tariffProvider && typeof safePatch.tariffProvider === 'object') {
           safePatch.tariffProvider = _nwMergeTariffProviderSecrets(safePatch.tariffProvider, basePatch.tariffProvider);
         }
@@ -27176,7 +27201,8 @@ return res.json(out);
    * Zusammenhang: Teil von Adapterkern: Lifecycle, Webserver, API, States, EMS-Engine; Aufrufstellen und abhängige States/APIs beim Ändern mitprüfen.
    * TypeScript: Parameter, Rückgabewert und verwendete Config-/State-Objekte später explizit typisieren.
    */
-  _nwScaleMappedValue(key, objectId, val) {
+  _nwScaleMappedValue(key, objectId, val, ack) {
+    if (ack === false && (key === 'consumptionEvcs' || /^evcs\.\d+\.powerW$/.test(key))) return null;
     // EVCS-Energie wird intern immer in kWh gefuehrt. Die Umrechnung ist
     // bewusst pro Ladepunkt konfigurierbar, weil Hersteller sowohl Wh- als auch
     // kWh-Zaehler ausgeben. Leistung (W/kW) und Energie (Wh/kWh) werden nicht
@@ -27439,7 +27465,7 @@ return res.json(out);
         const keys = Array.isArray(entry.keys) ? entry.keys : [];
         for (const key of keys) {
           if (!key || handledEvcsKeys.has(key)) continue;
-          const scaled = this._nwScaleMappedValue(key, entry.id, st.val);
+          const scaled = this._nwScaleMappedValue(key, entry.id, st.val, st.ack);
           const prev = (this.stateCache && this.stateCache[key]) ? this.stateCache[key] : null;
           const sameScaled = !!(prev && prev.ts === ts && Object.is(prev.value, scaled) && prev.q === st.q);
           if (sameScaled) continue;
@@ -27728,7 +27754,7 @@ return res.json(out);
           this._nwObserveFarmDisplay(key, state);
         }
         if (state && state.val !== undefined) {
-          this.updateValue(key, this._nwScaleMappedValue(key, id, state.val), state.ts, { q: state.q });
+          this.updateValue(key, this._nwScaleMappedValue(key, id, state.val, state.ack), state.ts, { q: state.q });
         }
       } catch (e) {
         this.log.warn(`Cannot read initial state for ${key} (${id}): ${e.message}`);
@@ -27759,7 +27785,7 @@ return res.json(out);
           await this._nwPrimeForeignPowerScale(id);
           const st = await this.getForeignStateAsync(id);
           if (st && st.val !== undefined) {
-            this.updateValue(slot.stateKey, this._nwScaleMappedValue(slot.stateKey, id, st.val), st.ts, { q: st.q });
+            this.updateValue(slot.stateKey, this._nwScaleMappedValue(slot.stateKey, id, st.val, st.ack), st.ts, { q: st.q });
           }
         } catch (e) {
           this.log.warn(`Cannot read initial flow slot state for ${slot.stateKey} (${id}): ${e.message}`);
@@ -27905,7 +27931,7 @@ return res.json(out);
         && this._nwIsReadOnlyEvcsMirrorKey(key));
       let normalizedMappedValue = state.val;
       if (key && !evcsMappedAlreadyHandled && !ownReadOnlyEvcsMirrorAck) {
-        normalizedMappedValue = this._nwScaleMappedValue(key, id, state.val);
+        normalizedMappedValue = this._nwScaleMappedValue(key, id, state.val, state.ack);
         this.updateValue(key, normalizedMappedValue, state.ts, { q: state.q });
 
         // Bedienzustände der Ladepunkte werden sofort im stateCache sichtbar und
@@ -31501,8 +31527,9 @@ return res.json(out);
       : (selectedStorageTopologyHist === 'single'
         ? readHistory('storageSoc')
         : null);
-    const evW = readHistory('evcs.totalPowerW');
-    const historyEvAbsent = Number(this.evcsCount) === 0 && !String(historyDps.consumptionEvcs || '').trim();
+    const historyEvMapped = !!String(historyDps.consumptionEvcs || '').trim();
+    const evW = (historyEvMapped ? readHistory('consumptionEvcs') : null) ?? readHistory('evcs.totalPowerW');
+    const historyEvAbsent = Number(this.evcsCount) === 0 && !historyEvMapped;
 
     const gridBuy = hasGrid === true && Number.isFinite(gridBuyW) ? Math.max(0, gridBuyW) : null;
     const gridSell = hasGrid === true && Number.isFinite(gridSellW) ? Math.max(0, gridSellW) : null;
@@ -33243,8 +33270,9 @@ return res.json(out);
     if (!this._derivedFlow.last) this._derivedFlow.last = {};
 
     const restTimes = [];
-    const evAbsent = Number(this.evcsCount) === 0 && !this._nwHasMappedDatapoint('consumptionEvcs');
-    const evRaw = this._nwHasMappedDatapoint('consumptionEvcs') ? readLive('consumptionEvcs', restTimes) : readLive('evcs.totalPowerW', restTimes);
+    const evMapped = this._nwHasMappedDatapoint('consumptionEvcs');
+    const evAbsent = Number(this.evcsCount) === 0 && !evMapped;
+    const evRaw = (evMapped ? readLive('consumptionEvcs', restTimes) : null) ?? readLive('evcs.totalPowerW', restTimes);
     const evW = evRaw !== null ? Math.abs(evRaw) : (evAbsent ? 0 : null);
     let consumersW = 0;
     let consumersObserved = true;
@@ -34649,7 +34677,7 @@ return res.json(out);
       if (/^evcs\.\d+\.powerW$/.test(key)) {
         const count = Math.max(0, Math.round(Number(this.evcsCount || 0) || 0));
         const maxAgeMs = this._nwLiveInputMaxAgeMs();
-        const keys = Array.from({ length: Math.min(count, 1024) }, (_, index) => `evcs.${index + 1}.powerW`);
+        const keys = this._nwEvcsPowerSumKeys ?? Array.from({ length: Math.min(count, 1024) }, (_, index) => `evcs.${index + 1}.powerW`);
         const observation = sumFlowMeasurements(this.stateCache, keys, Date.now(), maxAgeMs);
         const aggregate = observation || { value: null, ts: Date.now() };
         this.stateCache['evcs.totalPowerW'] = aggregate;

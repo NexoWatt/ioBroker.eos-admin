@@ -5,6 +5,9 @@ const assert = require('node:assert/strict');
 const { makeHarness } = require('../ui/scripts/verify-rc60-universal-auto-wallbox');
 const { makeBudgetRuntime } = require('../ui/ems/modules/core-limits');
 const { buildPvSurplusAllocation } = require('../ui/ems/services/pv-surplus-allocation');
+const { StationTelemetry } = require('../modules/ocpp/ocpp/eos-contract');
+const { buildForecastAwareTargetPlans } = require('../ui/ems/services/forecast-aware-target-planner');
+const { applyGoalPlan } = require('../ui/ems/services/forecast-target-runtime-bridge');
 const root = 'ocpp21.0.CP_01';
 const wallbox = {
   chargerType: 'AC', controlBasis: 'powerW', phases: 3, phaseMode: 'fixed-3p', minPowerW: 4200,
@@ -95,4 +98,84 @@ test('real pure-PV OCPP control requests stop after lost surplus, observes stopp
   assert.equal(out.effectiveMode, 'pv');
   assert.ok(out.targetPowerW >= 4140 && out.targetPowerW <= 6000, JSON.stringify(out));
   assert.ok(h.writes.some(write => write.key === 'cm.wb.lp1.setW' && write.value >= 4140));
+});
+
+test('new OCPP transaction in Auto needs a current charging permission and respects its own vehicle pause', async t => {
+  let clock = Date.now();
+  t.mock.method(Date, 'now', () => clock);
+  const deadline = clock + 6 * 3600000;
+  const h = fixture(t, { userMode: 'auto', goalEnabled: true, goalBatteryKwh: 60,
+    goalTargetSocPct: 70, vehicleSoc: 50, goalFinishTs: deadline,
+    gridAllowed: false, goalTariffOverrideMode: 'forecast', actualPowerW: 0 });
+  const telemetry = new StationTelemetry('ocpp2.0.1', ['1:1']);
+  telemetry.status(1, 1, 'Occupied');
+  const event = (type, txId, seqNo, chargingState) => telemetry.transaction({
+    type, txId, seqNo, chargingState, evseId: 1, connectorId: 1,
+  });
+  async function tick(pvW) {
+    clock += 2000;
+    const snapshot = telemetry.snapshot(clock, 90000, 300000);
+    budget(h, pvW, 0, snapshot.chargingState);
+    h.setObject(wallbox.statusId, snapshot.status);
+    h.setObject(wallbox.transactionActiveId, snapshot.active);
+    h.setLocal('evcs.1.vehicleSoc', 50);
+    return h.tick();
+  }
+  event('Start', 'previous', 0, 'SuspendedEV');
+  assert.equal((await tick(6000)).targetPowerW, 0, 'vehicle pause with surplus');
+  event('Stop', 'previous', 1);
+  event('Start', 'current', 0);
+  assert.equal((await tick(0)).targetPowerW, 0, 'new transaction alone grants no grid power');
+  clock = deadline - 20 * 60000;
+  const started = await tick(0);
+  assert.equal(started.vehicleStartEligible, true);
+  assert.equal(started.goalTariffOverride, true);
+  assert.ok(h.writes.some(write => write.key === 'cm.wb.lp1.setW' && write.value >= 4200 && write.value <= 11000),
+    JSON.stringify({ target: started.targetPowerW, reason: started.reason, limiter: started.limiter, goal: started.goalStatus, writes: h.writes }));
+  event('Update', 'current', 1, 'SuspendedEV');
+  assert.equal((await tick(6000)).targetPowerW, 0, 'a new report of vehicle pause is authoritative');
+});
+
+test('Auto uses the live PV share of its mixed deadline slot while tariff grid override is forbidden', async t => {
+  const clock = new Date(2026, 10, 28, 6, 45).getTime();
+  t.mock.method(Date, 'now', () => clock);
+  for (const pvW of [0, 3000, 6000]) {
+    const h = fixture(t, { userMode: 'auto', goalEnabled: true, goalBatteryKwh: 60,
+      goalTargetSocPct: 70, vehicleSoc: 50, goalFinishTs: clock + 15 * 60000,
+      gridAllowed: false, goalTariffOverrideMode: 'never', actualPowerW: 0 });
+    budget(h, pvW, 0, 'SuspendedEVSE');
+    const result = await h.tick();
+    assert.equal(result.goalTariffOverride, false);
+    assert.equal(result.effectiveMode, 'pv');
+    const commands = h.writes.filter(write => write.key === 'cm.wb.lp1.setW');
+    assert.ok(commands.length > 0);
+    assert.ok(commands.every(command => command.value >= 0 && command.value <= pvW));
+    if (pvW < 4200) assert.equal(result.targetPowerW, 0);
+    else {
+      assert.equal(h.localStates.get('chargingManagement.wallboxes.lp1.goalPlanSource'), 'mixed');
+      assert.ok(commands.some(command => command.value >= 4200));
+    }
+  }
+});
+
+test('each mixed slot uses only the PV assigned to its connector and the remaining live budget', () => {
+  const now = new Date(2026, 10, 28, 6, 45).getTime();
+  const goals = ['lp1', 'lp2'].map((id, i) => ({ id, deadlineMs: now + 900000,
+    minPowerW: 4200, maxPowerW: 11000, requiredWh: 7000, priority: 100 - i }));
+  const plans = buildForecastAwareTargetPlans({ nowMs: now, goals, siteCapW: 22000, currentPvSurplusW: 6000 });
+  const command = (plan, availablePvW, regularTargetW = 11000) => applyGoalPlan({
+    plan, userMode: 'auto', effectiveMode: 'pv', targetW: regularTargetW, availablePvW,
+    totalAvailableW: 22000, stationAvailableW: 11000, maxPowerW: 11000, minPowerW: 4200,
+  }).targetW;
+  const owner = plans.find(plan => plan.source === 'mixed');
+  assert.ok(owner);
+  assert.equal(owner.plannedNowPvW, 6000);
+  assert.equal(command(owner, 5300), 5300);
+  assert.equal(command(owner, 12000), 6000);
+  assert.equal(command(owner, 6000, 4600), 4600);
+  for (const available of [0, 3000, 4199, 4199.9, undefined, NaN, Infinity]) assert.equal(command(owner, available), 0);
+  assert.equal(command(owner, 4200), 4200);
+  const other = plans.find(plan => plan.id !== owner.id);
+  assert.equal(other.plannedNowPvW, 0);
+  assert.equal(command(other, 6000), 0);
 });

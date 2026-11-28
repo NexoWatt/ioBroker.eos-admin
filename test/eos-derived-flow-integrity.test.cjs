@@ -244,6 +244,22 @@ test('negative remaining demand and missing consumers remain distinct from zero'
     assert.equal(value(a, 'derived.core.building.quality'), 'missing-consumer');
 });
 
+test('EV meter fallback keeps the measured building residual when the explicit meter expires', async () => {
+    const a = fixture({ consumptionTotal: 11100, consumptionEvcs: 0, 'evcs.totalPowerW': 11000 },
+        { evcsCount: 1, dps: { consumptionTotal: 'site.power', consumptionEvcs: 'parking.meter' } });
+    await a.updateDerivedFlowStates();
+    assert.equal(value(a, 'derived.core.building.loadRestW'), 11100, 'a fresh explicitly measured zero wins');
+    a.stateCache.consumptionEvcs.ts = now - 90000;
+    a.stateCache['evcs.totalPowerW'].ts = now - 30000;
+    await a.updateDerivedFlowStates();
+    assert.equal(value(a, 'derived.core.building.loadRestW'), 100);
+    assert.equal(a.stateCache['derived.core.building.loadRestW'].ts, now - 30000);
+    a.stateCache['evcs.totalPowerW'].q = 64;
+    a.stateCache['chargingManagement.summary.totalTargetPowerW'] = { value: 11000, ts: now };
+    await a.updateDerivedFlowStates();
+    assert.equal(value(a, 'derived.core.building.loadRestW'), null);
+});
+
 test('configured missing extra producers/consumers do not silently disappear', async () => {
     const producer = fixture({}, { dps: { producer1Power: 'other.power' } });
     await producer.updateDerivedFlowStates();
@@ -274,6 +290,56 @@ test('EV aggregate becomes unknown if a configured member is unavailable, and re
     assert.equal(value(a, 'evcs.totalPowerW'), null);
     a.updateValue('evcs.2.powerW', 0, now);
     assert.equal(value(a, 'evcs.totalPowerW'), 3700);
+});
+
+test('a migrated connector feeds the flow from its saved actualPowerWId and honors a later explicit power mapping', async t => {
+    const { createHarness } = require('../ui/test/unified/http-harness.cjs');
+    const h = await createHarness({ legacyNamespace: 'nexowatt-ui.2' });
+    t.after(() => h.close());
+    const a = h.adapter;
+    const meter = 'ocpp21.0.garage.measurements.powerW';
+    const userMeter = 'meter.0.ev.watts';
+    a._nwLicenseMaxWallboxes = () => 1;
+    a.config.settingsConfig = { evcsCount: 1, evcsList: [{ enabled: true, actualPowerWId: meter }] };
+    await a.syncSettingsConfigToStates();
+    const sourceTs = Date.now() - 2500;
+    h.states.set(meter, { val: 10980, ts: sourceTs, ack: true, q: 0 });
+    await a._nwReadAndApplyEvcsConfiguredId(meter, 'test');
+    assert.equal(a.stateCache['evcs.totalPowerW']?.value, 10980);
+    assert.equal(a.stateCache['evcs.totalPowerW'].ts, sourceTs);
+    h.states.set(meter, { val: 11000, ts: sourceTs + 500, ack: false, q: 0 });
+    await a._nwReadAndApplyEvcsConfiguredId(meter, 'test');
+    assert.equal(a.stateCache['evcs.totalPowerW'].value, null, 'an unacknowledged write is not an observed load');
+    assert.equal(a._nwScaleMappedValue('consumptionEvcs', meter, 11000, false), null);
+    a.config.settingsConfig.evcsList[0].powerId = userMeter;
+    await a.syncSettingsConfigToStates();
+    assert.equal(a._nwEvcsInputBindingsByConfiguredId.has(meter), false);
+    h.states.set(userMeter, { val: 0, ts: sourceTs + 1000, ack: true, q: 0 });
+    await a._nwReadAndApplyEvcsConfiguredId(userMeter, 'test');
+    assert.equal(a.stateCache['evcs.totalPowerW'].value, 0);
+});
+
+test('two connectors mapped to one station meter contribute its observation only once', async t => {
+    const { createHarness } = require('../ui/test/unified/http-harness.cjs');
+    const h = await createHarness();
+    t.after(() => h.close());
+    const a = h.adapter;
+    const meter = 'ocpp21.0.garage.measurements.powerW';
+    const other = 'ocpp21.0.outside.measurements.powerW';
+    a._nwLicenseMaxWallboxes = () => 3;
+    a.config.settingsConfig = { evcsCount: 3, evcsList: [
+        { connectorNo: 1, powerId: meter }, { connectorNo: 2, powerId: meter }, { connectorNo: 1, powerId: other },
+    ] };
+    await a.syncSettingsConfigToStates();
+    const ts = Date.now() - 2000;
+    h.states.set(meter, { val: 11000, ts, ack: true, q: 0 });
+    await a._nwReadAndApplyEvcsConfiguredId(meter);
+    assert.equal(a.stateCache['evcs.totalPowerW'].value, null, 'the second station must also have a reading');
+    h.states.set(other, { val: 0, ts: ts + 1000, ack: true, q: 0 });
+    await a._nwReadAndApplyEvcsConfiguredId(other);
+    assert.equal(a.stateCache['evcs.totalPowerW'].value, 11000);
+    assert.equal(a.stateCache['evcs.totalPowerW'].ts, ts);
+    assert.equal(a.stateCache['evcs.2.powerW'].value, 11000, 'both rows can still observe the shared meter');
 });
 
 test('measurement reader does not evaluate accessors or inherited cache records', () => {

@@ -123,6 +123,8 @@ function transpileMarkedRuntimeSource(sourceAbs, body) {
     compilerOptions: {
       target: ts.ScriptTarget.ES2020,
       module: ts.ModuleKind.CommonJS,
+      // Keep the shipped strict-mode browser scripts identical with either locked compiler.
+      alwaysStrict: true,
       esModuleInterop: true,
       removeComments: false,
       sourceMap: false,

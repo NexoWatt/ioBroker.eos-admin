@@ -1,7 +1,7 @@
 {
   "name": "iobroker.eos-admin",
   "description": "NexoWatt EOS: licensed local energy management, dashboard and ioBroker system administration in one adapter.",
-  "version": "9.0.38",
+  "version": "9.0.39",
   "contributors": [
     "bluefox <dogafox@gmail.com>",
     "apollon77",
@@ -248,7 +248,11 @@
     "docs/start/START_HIER_9.0.37.md",
     "docs/reports/unified-9.0.37/",
     "docs/start/START_HIER_9.0.38.md",
-    "docs/reports/unified-9.0.38/"
+    "docs/reports/unified-9.0.38/",
+    "docs/start/START_HIER_9.0.39.md",
+    "docs/reports/unified-9.0.39/",
+    "docs/reports/EMS_ZIELLADEN_2026-11-28.md",
+    "ui/docs/STATES_AND_DATAPOINTS_DE.md"
   ],
   "scripts": {
     "start": "cd src-admin && npm run start",
@@ -287,7 +291,7 @@
   },
   "nexowattReleasePolicy": {
     "distTag": "next",
-    "purpose": "NexoWatt EOS 9.0.38 controlled release for migration of legacy installations and continuity of history data"
+    "purpose": "NexoWatt EOS 9.0.39 test build for overnight EV charging, saved charging preferences and EMS diagnostics after migration"
   },
   "publisher": "NexoWatt",
   "nexowattUpstream": {

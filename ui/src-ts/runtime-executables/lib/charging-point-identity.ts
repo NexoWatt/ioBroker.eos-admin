@@ -13,13 +13,16 @@ type Value = boolean | string | number;
 type Values = Record<Field, Value>;
 type Row = Record<string, unknown>;
 interface Slot { slot: number; identity: string | null; commands: string }
+type AliasTargets = (target: string, ownerNamespace: string) => string[];
 interface BoundSlot extends Slot { token: string | null }
 interface Transfer { slot: number; values: Values }
 interface Journal { sourceRevision: string; targetRevision: string; target: BoundSlot[]; writes: Transfer[] }
 interface Registry { schema: 1; revision: string; layout: BoundSlot[]; protectedSlots: number[]; layoutChanged: boolean; journal?: Journal }
 export interface ChargingIdentityAdapter {
     namespace: string;
-    config?: { chargeKiosk?: unknown };
+    hostNamespace?: string;
+    config?: { chargeKiosk?: unknown; settingsConfig?: unknown };
+    evcsList?: unknown;
     _nwEvcsIdentityTransitionPending?: boolean;
     _nwMeshAppSaveInProgress?: unknown;
     _nwShuttingDown?: boolean;
@@ -60,8 +63,27 @@ function rowsOf(input: unknown): Row[] {
     if (!Array.isArray(input) || input.length > MAX_ROWS || !input.every(record)) throw fail('EOS_EVCS_IDENTITY_LAYOUT_INVALID');
     return input;
 }
+/** Operator-configured slots outlive a temporarily reduced license. Use resolved
+ * runtime mappings where available and preserve the rest of the configured list. */
+export function configuredChargingPointRows(settings: unknown, active?: unknown): Row[] {
+    const live = active === undefined ? [] : rowsOf(active);
+    if (settings == null) return live;
+    if (!record(settings)) throw fail('EOS_EVCS_IDENTITY_LAYOUT_INVALID');
+    if (settings.evcsList === undefined && settings.evcsCount == null) return live;
+    // Even a currently unlicensed slot must have a valid saved row. Runtime
+    // normalization can turn malformed input into an empty placeholder.
+    const saved = settings.evcsList === undefined ? [] : rowsOf(settings.evcsList);
+    const raw = settings.evcsCount;
+    const countText = typeof raw === 'string' ? raw.trim() : raw;
+    const count = countText == null || countText === '' ? saved.length
+        : typeof countText === 'string' && /^\d+$/.test(countText) ? Number(countText) : countText;
+    if (typeof count !== 'number' || !Number.isSafeInteger(count) || count < 0 || count > MAX_ROWS) {
+        throw fail('EOS_EVCS_IDENTITY_LAYOUT_INVALID');
+    }
+    return Array.from({ length: count }, (_, index) => live[index] ?? saved[index] ?? {});
+}
 /** No names, array positions or credentials are stored as physical identity. */
-function identity(row: Row, slot: number, namespace: string): string | null {
+function physicalAddress(row: Row, slot: number, namespace: string): { target: string; connector: number } | null {
     for (const key of ['setPowerWId', 'setCurrentAId', 'enableWriteId', 'powerId', 'energyTotalId', 'statusId', 'onlineId', 'activeId', 'lockWriteId', 'phaseSwitchId', 'modeId']) {
         const value = row[key];
         if (value === undefined || value === null || value === '') continue;
@@ -71,9 +93,14 @@ function identity(row: Row, slot: number, namespace: string): string | null {
         if (key === 'modeId' && target === `${namespace}.evcs.${slot}.mode`) continue;
         const connector = row.connectorNo === undefined || row.connectorNo === null || row.connectorNo === '' || Number(row.connectorNo) === 0 ? 1 : Number(row.connectorNo);
         if (!Number.isSafeInteger(connector) || connector < 1 || connector > 1024) throw fail('EOS_EVCS_IDENTITY_LAYOUT_INVALID');
-        return createHash('sha256').update(JSON.stringify([target, connector])).digest('hex');
+        return { target, connector };
     }
     return null;
+}
+const physicalHash = (target: string, connector: number): string => createHash('sha256').update(JSON.stringify([target, connector])).digest('hex');
+function identity(row: Row, slot: number, namespace: string): string | null {
+    const address = physicalAddress(row, slot, namespace);
+    return address ? physicalHash(address.target, address.connector) : null;
 }
 function commandIdentity(row: Row, slot: number, namespace: string, bridges: string[]): string {
     const targets: [string, string][] = [];
@@ -169,11 +196,12 @@ function bindLayout(next: readonly Slot[], previous: readonly BoundSlot[] = []):
 export function publicChargingControlIdentity(adapter: ChargingIdentityAdapter, rows?: unknown): { revision: string; slots: Record<string, string> } {
     const value = confirmed.get(adapter);
     if (!value || adapter._nwEvcsIdentityTransitionPending) return { revision: '', slots: {} };
+    const visible = Array.isArray(adapter.evcsList) ? value.layout.slice(0, adapter.evcsList.length) : value.layout;
     if (rows !== undefined) {
-        try { if (!sameLayout(value.layout, chargingPointLayout(rows, adapter.config?.chargeKiosk, adapter.namespace))) return { revision: '', slots: {} }; }
+        try { if (!sameLayout(visible, chargingPointLayout(rows, adapter.config?.chargeKiosk, adapter.namespace))) return { revision: '', slots: {} }; }
         catch { return { revision: '', slots: {} }; }
     }
-    return { revision: value.revision, slots: Object.fromEntries(value.layout.flatMap(slot => slot.token ? [[`lp${slot.slot}`, slot.token]] : [])) };
+    return { revision: value.revision, slots: Object.fromEntries(visible.flatMap(slot => slot.token ? [[`lp${slot.slot}`, slot.token]] : [])) };
 }
 export const getChargingControlIdentity = publicChargingControlIdentity;
 /** Old clients remain compatible only where their index has never been reused. */
@@ -188,6 +216,7 @@ export function assertChargingControlIdentity(adapter: ChargingIdentityAdapter, 
     }
     const match = /^lp([1-9]\d?)$/.exec(slot);
     const index = match ? Number(match[1]) : 0;
+    if (Array.isArray(adapter.evcsList) && index > adapter.evcsList.length) throw fail('EOS_EVCS_IDENTITY_CHANGED');
     const target = value.layout[index - 1];
     if (!target?.token || !target.identity) throw fail('EOS_EVCS_IDENTITY_CHANGED');
     const supplied = request.expectedChargingIdentity;
@@ -309,13 +338,28 @@ async function copyJournal(adapter: ChargingIdentityAdapter, registry: Registry)
         const failed = settled.find(result => result.status === 'rejected');
         if (failed?.status === 'rejected') throw failed.reason;
     }
-    const protectedSlots = [...new Set([...registry.protectedSlots,
-        ...changedSlots(registry.layout, journal.target).filter(slot => !!registry.layout[slot - 1])])].sort((a, b) => a - b);
-    await saveRegistry(adapter, { schema: 1, revision: journal.targetRevision, layout: journal.target, protectedSlots, layoutChanged: true });
+    await commitLayout(adapter, registry, journal.target, journal.targetRevision);
 }
-async function synchronize(adapter: ChargingIdentityAdapter, input: unknown, state: Reservation, baseline: boolean, desired?: unknown, desiredKiosk?: unknown): Promise<boolean> {
+async function commitLayout(adapter: ChargingIdentityAdapter, previous: Registry, layout: BoundSlot[], revision: string): Promise<void> {
+    const protectedSlots = [...new Set([...previous.protectedSlots,
+        ...changedSlots(previous.layout, layout).filter(slot => !!previous.layout[slot - 1])])].sort((a, b) => a - b);
+    await saveRegistry(adapter, { schema: 1, revision, layout, protectedSlots, layoutChanged: true });
+}
+async function synchronize(adapter: ChargingIdentityAdapter, input: unknown, state: Reservation, baseline: boolean, desired?: unknown, desiredKiosk?: unknown, aliasTargets?: AliasTargets): Promise<boolean> {
     await drained(state);
     const rows = rowsOf(input), target = chargingPointLayout(rows, adapter.config?.chargeKiosk, adapter.namespace);
+    if (!baseline && aliasTargets) {
+        const seen = new Set<string>();
+        for (const [index, row] of rows.entries()) {
+            const address = physicalAddress(row, index + 1, adapter.namespace);
+            if (!address) continue;
+            const family = aliasTargets(address.target, adapter.hostNamespace || adapter.namespace);
+            if (!family[0]) continue;
+            const key = physicalHash(family[0], address.connector);
+            if (seen.has(key)) throw fail('EOS_EVCS_IDENTITY_AMBIGUOUS');
+            seen.add(key);
+        }
+    }
     await adapter.setObjectNotExistsAsync(CHARGING_IDENTITY_STATE, { type: 'state', common: {
         name: 'Ladepunkt-Bedienwerte: Identitätsregister', type: 'string', role: 'json', read: true, write: false }, native: {},
         acl: { owner: 'system.user.admin', ownerGroup: 'system.group.administrator', object: 0x600, state: 0x600 } });
@@ -339,11 +383,37 @@ async function synchronize(adapter: ChargingIdentityAdapter, input: unknown, sta
         return true;
     }
     if (sameLayout(registry.layout, target)) { confirmed.set(adapter, registry); return true; }
-    const writes: Transfer[] = [];
+    const moves: { slot: number; source?: BoundSlot }[] = [];
     for (let slot = 1; slot <= Math.max(registry.layout.length, target.length); slot++) {
         const previous = registry.layout[slot - 1], next = target[slot - 1];
         if (previous && next && previous.identity === next.identity && previous.commands === next.commands) continue;
-        const source = next?.identity ? registry.layout.find(item => item.identity === next.identity) : undefined;
+        let source = next?.identity ? registry.layout.find(item => item.identity === next.identity) : undefined;
+        const row = rows[slot - 1];
+        if (!source && next?.identity && row && aliasTargets) {
+            const address = physicalAddress(row, slot, adapter.namespace);
+            if (address) {
+                // A resolver may select another capability of the same device
+                // after reboot. Preserve wishes only with a unique old and new
+                // physical connector; the changed actuator still gets a new token.
+                const family = new Set(aliasTargets(address.target, adapter.hostNamespace || adapter.namespace).map(id => physicalHash(id, address.connector)));
+                const old = registry.layout.filter(item => item.identity && family.has(item.identity));
+                if (old.length && (old.length !== 1 || target.filter(item => item.identity && family.has(item.identity)).length !== 1)) {
+                    throw fail('EOS_EVCS_IDENTITY_AMBIGUOUS');
+                }
+                source = old[0];
+            }
+        }
+        moves.push(source ? { slot, source } : { slot });
+    }
+    const revision = randomUUID(), layout = bindLayout(target, registry.layout);
+    if (moves.every(move => move.source?.slot === move.slot)) {
+        // Only command destinations changed. No desired value moved to another
+        // index: preserve original values, update times and acknowledgments.
+        await commitLayout(adapter, registry, layout, revision);
+        return true;
+    }
+    const writes: Transfer[] = [];
+    for (const { slot, source } of moves) {
         const values = defaults(rows[slot - 1]);
         if (source) {
             for (const field of fields) {
@@ -355,27 +425,27 @@ async function synchronize(adapter: ChargingIdentityAdapter, input: unknown, sta
         }
         writes.push({ slot, values });
     }
-    const prepared: Registry = { ...registry, journal: { sourceRevision: registry.revision, targetRevision: randomUUID(), target: bindLayout(target, registry.layout), writes } };
+    const prepared: Registry = { ...registry, journal: { sourceRevision: registry.revision, targetRevision: revision, target: layout, writes } };
     await saveRegistry(adapter, prepared);
     await copyJournal(adapter, prepared);
     return true;
 }
 
 /** Called after old engine drain, before any replacement module initializes. */
-function run(adapter: ChargingIdentityAdapter, rows: unknown, baseline: boolean, desired?: unknown, desiredKiosk?: unknown): Promise<void> {
+function run(adapter: ChargingIdentityAdapter, rows: unknown, baseline: boolean, desired?: unknown, desiredKiosk?: unknown, aliasTargets?: AliasTargets): Promise<void> {
     const state = reservation(adapter);
     adapter._nwEvcsIdentityTransitionPending = true;
     const target = JSON.stringify([baseline, chargingPointLayout(rows, adapter.config?.chargeKiosk, adapter.namespace), desired === undefined ? null : chargingPointLayout(desired, desiredKiosk, adapter.namespace)]);
     if (state.operation) return state.target === target ? state.operation : Promise.reject(fail('EOS_EVCS_IDENTITY_BUSY'));
-    const operation = synchronize(adapter, rows, state, baseline, desired, desiredKiosk).then(completed => { adapter._nwEvcsIdentityTransitionPending = !completed; });
+    const operation = synchronize(adapter, rows, state, baseline, desired, desiredKiosk, aliasTargets).then(completed => { adapter._nwEvcsIdentityTransitionPending = !completed; });
     state.operation = operation;
     state.target = target;
     const complete = () => { if (state.operation === operation) { delete state.operation; delete state.target; } };
     void operation.then(complete, complete);
     return operation;
 }
-export function synchronizeChargingPointIdentity(adapter: ChargingIdentityAdapter, rows: unknown): Promise<void> {
-    return run(adapter, rows, false);
+export function synchronizeChargingPointIdentity(adapter: ChargingIdentityAdapter, rows: unknown, aliasTargets?: AliasTargets): Promise<void> {
+    return run(adapter, rows, false, undefined, undefined, aliasTargets);
 }
 /** Seed only a previously missing registry before the first configuration commit. */
 export function bindChargingPointIdentityBaseline(adapter: ChargingIdentityAdapter, rows: unknown, desired?: unknown, desiredKiosk?: unknown): Promise<void> {

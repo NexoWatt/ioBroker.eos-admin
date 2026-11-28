@@ -135,9 +135,11 @@ class NexoWattOcppAdapter extends AdapterBase {
     this._freshStateCache.get(identity).set(rel, { val, ack: !!ack, category, updatedAt: Date.now() });
   }
 
-  async _setStateFreshAsync(id, val, ack = true, category = 'status') {
+  async _setStateFreshAsync(id, val, ack = true, category = 'status', sourceAt) {
     const rel = this._stripNs(id);
-    await this.setStateAsync(rel, { val, ack: !!ack });
+    const state = { val, ack: !!ack };
+    if (Number.isSafeInteger(sourceAt) && sourceAt > 0) state.ts = sourceAt;
+    await this.setStateAsync(rel, state);
     this._cacheFreshState(rel, val, ack, category);
   }
 
@@ -415,7 +417,7 @@ class NexoWattOcppAdapter extends AdapterBase {
       Math.max(30, Number(this.config.socMaxAgeSec) || 300) * 1000, this.config.zeroPowerWhenIdle !== false);
     await this.ensureStructure(identity);
     if (this.runtimeIndex.get(identity) !== entry || !entry.client || !entry.socketConnected) return;
-    const write = (key, val, category = 'health') => this._setStateFreshAsync(`${identity}.${key}`, val, true, category);
+    const write = (key, val, category = 'health', sourceAt) => this._setStateFreshAsync(`${identity}.${key}`, val, true, category, sourceAt);
     // Invalidate before changing the value; consumers must never see a partial sum as fresh.
     const power = snapshot.result.powerW;
     const allowed = this.config.zeroPowerWhenIdle !== false;
@@ -443,8 +445,11 @@ class NexoWattOcppAdapter extends AdapterBase {
       if (prior && prior.at === item.at && prior.sourceAt === item.sourceAt && prior.val === item.val && prior.category === item.category) continue;
       if (item.category === 'safeZero' && prior?.category === 'safeZero' && prior.val === item.val) continue;
       await this.ensureMeasurement(identity, key);
-      await write(`measurements.${key}`, item.val, item.category || 'realtime');
-      if (key === 'socPercent') await write('vehicle.socPercent', item.val, 'soc');
+      // ioBroker consumers read state.ts for freshness, including after a delayed
+      // publication. A measured aggregate is only as recent as its oldest input.
+      const measuredAt = item.category === 'safeZero' ? undefined : item.sourceAt;
+      await write(`measurements.${key}`, item.val, item.category || 'realtime', measuredAt);
+      if (key === 'socPercent') await write('vehicle.socPercent', item.val, 'soc', measuredAt);
       last.set(key, item);
     }
     for (const [key, val] of Object.entries({
