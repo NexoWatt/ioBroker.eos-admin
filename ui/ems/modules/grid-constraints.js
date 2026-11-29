@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/ems/modules/grid-constraints.ts
- * Quell-Hash: sha256:8268ae0c7fe01296b3222691946516202f42b3c87286f39ca5c5bd0d0ec7f008
+ * Quell-Hash: sha256:680cf24f33e1caa5c226d770ed75c03758f81a1ff49e29ad0315ac2ad01e87ae
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -80,6 +80,8 @@ const { resolveCurrentNvpSnapshot } = require('../services/measurement-freshness
 const { isActuatorAuthorityBlockedResult } = require('../services/actuator-shadow-arbiter');
 const { ReasonCodes } = require('../reasons');
 const { resolveGridImportLimitPolicy, resolveZeroExportPvTarget } = require('../services/grid-import-limit-policy');
+const { readVerifiedPower } = require('../services/zero-export-pv-coordinator');
+const { readFlowMeasurement } = require('../../lib/flow-measurement');
 const { isDynamicGridOwned } = require('../services/dynamic-grid-ownership');
 
 /**
@@ -1195,29 +1197,17 @@ class GridConstraintsModule extends BaseModule {
 
     _getCurrentPvPowerW(cfg) {
         const staleMs = Math.max(1000, Math.round(this._num(cfg && cfg.pvActualStaleSec, 30) * 1000));
-        const dp = this.dp;
-        if (dp) {
-            for (const key of ['ps.pvW', 'ps.pvPowerW', 'cm.pvPowerW', 'pv.powerW']) {
-                try {
-                    const value = dp.getNumberFresh(key, staleMs, null);
-                    if (typeof value === 'number' && Number.isFinite(value) && value >= 0) {
-                        return { usable: true, valueW: value, source: key };
-                    }
-                } catch (_e) {}
-            }
+        const now = Date.now();
+        const cache = this.adapter.stateCache;
+        const total = readFlowMeasurement(cache, 'derived.core.pv.totalW', now, staleMs);
+        if (total && total.value >= 0) return { usable: true, valueW: total.value, source: 'derived.core.pv.totalW' };
+        for (const key of ['ps.pvW', 'ps.pvPowerW', 'cm.pvPowerW', 'pv.powerW']) {
+            const meter = readVerifiedPower(this.dp, key, now, staleMs);
+            if (meter && meter.value >= 0) return { usable: true, valueW: meter.value, source: key };
         }
-
-        const cache = this.adapter && this.adapter.stateCache ? this.adapter.stateCache : {};
-        for (const key of ['ems.budget.pvPowerW', 'derived.core.pv.totalW', 'pvPower', 'productionTotal']) {
-            const rec = cache && cache[key];
-            if (!rec || typeof rec !== 'object') continue;
-            const raw = Object.prototype.hasOwnProperty.call(rec, 'value') ? rec.value : rec.val;
-            const value = Number(raw);
-            const ts = Number(rec.ts || rec.lc || 0);
-            const fresh = !(ts > 0) || Date.now() - ts <= staleMs;
-            if (fresh && Number.isFinite(value) && value >= 0) {
-                return { usable: true, valueW: value, source: key };
-            }
+        for (const key of ['pvPower', 'productionTotal']) {
+            const meter = readFlowMeasurement(cache, key, now, staleMs);
+            if (meter && meter.value >= 0 && cache[key].ack === true) return { usable: true, valueW: meter.value, source: key };
         }
         return { usable: false, valueW: null, source: '' };
     }

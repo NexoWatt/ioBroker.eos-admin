@@ -1,0 +1,125 @@
+{
+  "checkedAtUtc": "2026-11-29T16:03:05.776Z",
+  "node": "v24.22.1",
+  "result": "passed",
+  "scope": "Controller, relay writers and zero-export arbiter with simulated clock, confirmed physical meter IO, budget and load-dependent inverter. No customer equipment.",
+  "plant": {
+    "baselineLoadW": 1400,
+    "availablePvW": 7400,
+    "stagesW": [
+      2000,
+      2000,
+      2000
+    ],
+    "stepIntervalSeconds": 60,
+    "sampleSeconds": 1,
+    "deviceMinOnSeconds": 600
+  },
+  "baseline": {
+    "gitCommit": "84ee8fa5a57d7fa3d18cb60547fd00fdb24048b2",
+    "beforeRuntimeSha256": "419a7d80425c60f9b883c5668216d7917c4e63af92b01fe9eafa6f7c013c540e",
+    "result": "reproduced",
+    "beforeTransitions": [
+      {
+        "second": 0,
+        "stage": 0,
+        "reason": "waiting-for-measurements"
+      },
+      {
+        "second": 1,
+        "stage": 1,
+        "reason": "probing"
+      },
+      {
+        "second": 5,
+        "stage": 1,
+        "reason": "confirming-budget"
+      },
+      {
+        "second": 6,
+        "stage": 1,
+        "reason": "pv-delivery-confirmed"
+      },
+      {
+        "second": 11,
+        "stage": 1,
+        "reason": "probing"
+      },
+      {
+        "second": 32,
+        "stage": 0,
+        "reason": "no-consumer-response"
+      }
+    ]
+  },
+  "scenarios": [
+    "curtailed PV and three successive stages",
+    "cloud and immediate reduction",
+    "device enable and independent thermostat",
+    "unknown or unacknowledged meter and loss of measurement during trial",
+    "limited failed trial without continuous grid heating",
+    "no PV in darkness"
+  ],
+  "passed": [
+    {
+      "file": "verify-heating-rod-night-ramp.cjs",
+      "args": [],
+      "result": "passed",
+      "stageOnAfterMs": [
+        2006,
+        63009,
+        124012
+      ],
+      "unsuccessfulProbeWh": 0.556
+    },
+    {
+      "file": "verify-heating-rod-night-ramp.cjs",
+      "args": [
+        "--runtime"
+      ],
+      "result": "passed",
+      "stageOnAfterMs": [
+        2006,
+        63009,
+        124012
+      ],
+      "unsuccessfulProbeWh": 0.556
+    },
+    {
+      "file": "verify-heating-rod-pv-freshness.cjs",
+      "args": [],
+      "result": "passed"
+    },
+    {
+      "file": "verify-heating-rod-pv-freshness.cjs",
+      "args": [
+        "--runtime"
+      ],
+      "result": "passed"
+    },
+    {
+      "file": "verify-heating-rod-central-zero-export.js",
+      "args": [],
+      "result": "passed"
+    },
+    {
+      "file": "verify-heating-rod-zero-export-budget.js",
+      "args": [],
+      "result": "passed"
+    },
+    {
+      "file": "verify-heating-rod-zero-export-tariff.cjs",
+      "args": [],
+      "result": "passed"
+    }
+  ],
+  "sourceSha256": {
+    "ui/ems/modules/heating-rod-control.js": "f5012c920c6e2c4836221d8c5dba33578447e55ee989ba59d8d75ee617a8b881",
+    "ui/ems/services/zero-export-pv-coordinator.js": "111d94f734d2248ba7b9cf411dbfa3671c15aca92f3c1c54cfdb6c7d179c5761",
+    "ui/scripts/verify-heating-rod-night-ramp.cjs": "df4496edf54e541c8e9d50d65812a80c2d66382d36c3eca46aea2dfadded55a7",
+    "ui/scripts/verify-heating-rod-pv-freshness.cjs": "4c93fa5e5855a9d2a4c72f0d11f6228e6cc6d2e65def5569d2f6ac53c93920af",
+    "ui/scripts/verify-heating-rod-central-zero-export.js": "57b43036db44a44f9a1f7ff04477c71f26d85d90784dca3a827256064694fd18",
+    "ui/scripts/verify-heating-rod-zero-export-budget.js": "813b6d047487b42124a18e40bf111391872721698eec3a551a842acdce5772c6",
+    "ui/scripts/verify-heating-rod-zero-export-tariff.cjs": "bba06f7d9a7024f483e2c4163814ce6837b5fbbcd9bcf04cfa4eaff05c93f18f"
+  }
+}

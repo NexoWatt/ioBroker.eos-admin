@@ -24,7 +24,7 @@
  * - Der nächste Schritt ist pro Modul echte Typisierung statt pauschalem No-Check.
  * - Fachliche Kommentare markieren die Abschnitte, die später einzeln migriert werden.
  *
- * Original-Hash: ecc0aed0090566101a32fc9a975103d81710ff8580f5f4e78919a3802445624f
+ * Original-Hash: 111d94f734d2248ba7b9cf411dbfa3671c15aca92f3c1c54cfdb6c7d179c5761
  */
 
 /**
@@ -45,7 +45,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/ems/services/zero-export-pv-coordinator.ts
- * Quell-Hash: sha256:ae0f5cea86ad6229321fb6c61e33c5b7f85fc08d773fbf9389fc80e2d3b5634a
+ * Quell-Hash: sha256:038fbd4363af0a19446102872afc5b1a62b5c2f4b73210dd52ea678c5ce5d2a8
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -78,8 +78,8 @@
  * Die produktive Logik liegt aktuell noch in der JS-Datei. Dieser TS-Spiegel zeigt,
  * welcher konkrete Code-Abschnitt später typisiert, getestet und übernommen werden muss.
  */
-const finite = (value) => value !== null && value !== undefined && typeof value !== 'boolean'
-  && !(typeof value === 'string' && !value.trim()) && Number.isFinite(Number(value));
+const finite = (value) => typeof value === 'number' ? Number.isFinite(value)
+  : typeof value === 'string' && !!value.trim() && Number.isFinite(Number(value));
 /**
  * Code-Teil: watts
  *
@@ -96,6 +96,40 @@ const MAX_SAMPLE_AGE_MS = 5000;
 const FAILURE_COOLDOWN_MS = 300000;
 const SUCCESS_COOLDOWN_MS = 5000;
 const MAX_PROBE_ENERGY_WH = 20;
+
+/**
+ * Code-Teil: currentSample
+ *
+ * Zweck:
+ * Automatisch markierter Funktion-Abschnitt aus der ursprünglichen JavaScript-Datei.
+ * Dieser Kommentar dient als Orientierung für die schrittweise TypeScript-Migration.
+ *
+ * Zusammenhang:
+ * Die produktive Logik liegt aktuell noch in der JS-Datei. Dieser TS-Spiegel zeigt,
+ * welcher konkrete Code-Abschnitt später typisiert, getestet und übernommen werden muss.
+ */
+function currentSample(sample, now) {
+  return !!sample && Number.isFinite(now) && now >= sample.now && now - sample.now <= MAX_SAMPLE_AGE_MS
+    && (sample.validUntil === undefined || now <= sample.validUntil);
+}
+
+/**
+ * Code-Teil: readVerifiedPower
+ *
+ * Zweck:
+ * Automatisch markierter Funktion-Abschnitt aus der ursprünglichen JavaScript-Datei.
+ * Dieser Kommentar dient als Orientierung für die schrittweise TypeScript-Migration.
+ *
+ * Zusammenhang:
+ * Die produktive Logik liegt aktuell noch in der JS-Datei. Dieser TS-Spiegel zeigt,
+ * welcher konkrete Code-Abschnitt später typisiert, getestet und übernommen werden muss.
+ */
+function readVerifiedPower(dp, key, now, maxAgeMs = MAX_SAMPLE_AGE_MS) {
+  const ts = dp?.getVerifiedMeasurementTimestampMs?.(key, now);
+  if (!Number.isFinite(ts) || ts <= 0 || ts > now || now - ts > maxAgeMs) return null;
+  const value = dp.getNumberFresh(key, maxAgeMs, null);
+  return Number.isFinite(value) ? { value, ts } : null;
+}
 
 /** Liest dieselben Freigabe-/Limit-Aliase wie Netzlimits. Diagnose aktiviert keine Prüflast. */
 function readZeroExportMode(adapter) {
@@ -209,7 +243,7 @@ class ZeroExportPvCoordinator {
     const s = this.sample;
     if (!s || !s.mode) return 'waiting-for-measurements';
     if (!s.mode.active) return s.mode.reason;
-    if (now < s.now || now - s.now > MAX_SAMPLE_AGE_MS) return 'core-sample-expired';
+    if (!currentSample(s, now)) return 'core-sample-expired';
     if (!s.gridFresh || !finite(s.gridW)) return 'nvp-stale';
     if (!s.pvFresh || !finite(s.pvW) || s.pvW < 100) return 'pv-missing-stale-or-dark';
     if (!s.storageFresh) return 'battery-measurement-required';
@@ -224,7 +258,7 @@ class ZeroExportPvCoordinator {
   holdSafetyReady(now) {
     const s = this.sample;
     return !!(s?.mode?.active && s.mode.holdMaxW > 0 && s.mode.holdMs > 0
-      && now >= s.now && now - s.now <= MAX_SAMPLE_AGE_MS
+      && currentSample(s, now)
       && s.gridFresh && finite(s.gridW) && s.pvFresh && finite(s.pvW)
       && s.storageFresh && s.storageDischargeW <= 50 && s.safetyReady === true
       && !s.externalBlocked && !s.tariffCurtail
@@ -282,7 +316,7 @@ class ZeroExportPvCoordinator {
     // Eine alte Bias-Zusage darf nicht zusätzlich zur Überbrückung gezählt werden.
     this.margins.delete(key);
     return { granted: deficit > 0, extraW: deficit, targetW: minW, leaseId: h.id,
-      validUntil: Math.min(h.deadline, now + MAX_SAMPLE_AGE_MS), reason: 'zero-export-pv-bridge' };
+      validUntil: Math.min(h.deadline, this.sample.validUntil ?? Infinity, now + MAX_SAMPLE_AGE_MS), reason: 'zero-export-pv-bridge' };
   }
 
   /** Tatsächlicher finaler Befehl, nach allen Limits: jeder PV-Stopp setzt die Mindestauszeit, auch ein Stop durch den Abschluss-Guard. */
@@ -325,7 +359,7 @@ class ZeroExportPvCoordinator {
     const result = (reason, lease = null) => ({ active: !!this.sample?.mode?.active, granted: !!lease,
       extraW: lease ? Math.max(0, lease.targetW - baseW) : 0,
       targetW: lease ? lease.targetW : baseW,
-      leaseId: lease ? lease.id : '', validUntil: lease ? Math.min(lease.deadline, now + MAX_SAMPLE_AGE_MS) : 0,
+      leaseId: lease ? lease.id : '', validUntil: lease ? Math.min(lease.deadline, this.sample.validUntil ?? Infinity, now + MAX_SAMPLE_AGE_MS) : 0,
       phaseProbe: !!lease?.phaseProbe, reason });
     const eligible = key && request.eligible === true && request.actualFresh === true && finite(request.actualW)
       && finite(request.nextW) && finite(request.maxW) && now > 0;
@@ -528,8 +562,9 @@ function noteZeroExportEvcsCommand(adapter, request) {
 function collectZeroExportSample(adapter, dp, budget, now) {
   const cfg = adapter.config || {};
   const dps = cfg.datapoints || {};
+  let pv = null;
 /**
- * Code-Teil: read
+ * Code-Teil: addPv
  *
  * Zweck:
  * Automatisch markierter Arrow-Funktion-Abschnitt aus der ursprünglichen JavaScript-Datei.
@@ -539,29 +574,26 @@ function collectZeroExportSample(adapter, dp, budget, now) {
  * Die produktive Logik liegt aktuell noch in der JS-Datei. Dieser TS-Spiegel zeigt,
  * welcher konkrete Code-Abschnitt später typisiert, getestet und übernommen werden muss.
  */
-  const read = (key) => {
-    const rec = adapter.stateCache?.[key];
-    if (!rec || typeof rec !== 'object') return null;
-    const value = Object.prototype.hasOwnProperty.call(rec, 'value') ? rec.value : rec.val;
-    const stamp = Number(rec.ts ?? rec.timestamp);
-    return finite(value) && stamp > 0 && now >= stamp && now - stamp <= MAX_SAMPLE_AGE_MS ? Number(value) : null;
+  const addPv = (value, ts) => {
+    if (!pv || value > pv.value || (value === pv.value && ts > pv.ts)) pv = { value, ts };
   };
-  const candidates = [];
   for (const key of ['ps.pvW', 'cm.pvPowerW']) {
-    try {
-      const value = dp?.getNumberFresh(key, MAX_SAMPLE_AGE_MS, null);
-      const age = dp?.getMeasurementAgeMs?.(key);
-      if (finite(value) && finite(age) && Number(age) >= 0 && Number(age) <= MAX_SAMPLE_AGE_MS) candidates.push(Number(value));
-    } catch (_e) { /* Fehlende Messquelle bleibt gesperrt. */ }
+    const meter = readVerifiedPower(dp, key, now);
+    if (meter) addPv(meter.value, meter.ts);
   }
   for (const key of ['pvPower', 'productionTotal']) if (String(dps[key] || '').trim()) {
-    const value = read(key);
-    if (value !== null) candidates.push(value);
+    const rec = adapter.stateCache?.[key];
+    if (!rec || rec.ack !== true || (rec.q !== undefined && rec.q !== 0)) continue;
+    const value = Object.prototype.hasOwnProperty.call(rec, 'value') ? rec.value : rec.val;
+    const ts = rec.ts;
+    if (finite(value) && Number.isFinite(ts) && ts > 0 && now >= ts && now - ts <= MAX_SAMPLE_AGE_MS) addPv(Number(value), ts);
   }
   const nvp = adapter._nvpFreshnessSnapshot;
   const nvpStamp = Number(nvp?.ts);
   const gridFresh = !!(nvp?.usable && finite(nvp.netW) && nvpStamp > 0 && now >= nvpStamp && now - nvpStamp <= MAX_SAMPLE_AGE_MS
-    && finite(nvp.measurementAgeMs) && Number(nvp.measurementAgeMs) + now - nvpStamp <= MAX_SAMPLE_AGE_MS);
+    && Number.isFinite(nvp.measurementAgeMs) && nvp.measurementAgeMs >= 0 && nvp.measurementAgeMs + now - nvpStamp <= MAX_SAMPLE_AGE_MS);
+  let validUntil = Math.min(now + MAX_SAMPLE_AGE_MS, (pv?.ts ?? now) + MAX_SAMPLE_AGE_MS);
+  if (gridFresh) validUntil = Math.min(validUntil, nvpStamp - nvp.measurementAgeMs + MAX_SAMPLE_AGE_MS);
   const authority = adapter._nwGetStorageControlAuthority?.() || {};
   const topology = String(authority.selectedTopology || 'none');
   const mapped = ['batteryPower', 'storageChargePower', 'storageDischargePower'].filter(k => String(dps[k] || '').trim());
@@ -571,7 +603,7 @@ function collectZeroExportSample(adapter, dp, budget, now) {
   let storageDischargeW = 0;
   if (storagePresent) {
     try {
-      const flow = adapter._nwResolveBatteryFlowFromCache?.({ now, maxAgeMs: MAX_SAMPLE_AGE_MS, strictStale: true, deadbandW: 0 });
+      const flow = adapter._nwResolveBatteryFlowFromCache?.({ now, maxAgeMs: MAX_SAMPLE_AGE_MS, strictStale: true, observe: true, deadbandW: 0 });
 /**
  * Code-Teil: ageOk
  *
@@ -587,6 +619,8 @@ function collectZeroExportSample(adapter, dp, budget, now) {
       if (topology === 'farm') {
         storageFresh = flow?.src === 'storageFarmNet' && ageOk(flow.staleMs?.farmPower)
           && ageOk(flow.staleMs?.farmCharge) && ageOk(flow.staleMs?.farmDischarge);
+        if (storageFresh) validUntil = Math.min(validUntil, now + MAX_SAMPLE_AGE_MS
+          - Math.max(flow.staleMs.farmPower, flow.staleMs.farmCharge, flow.staleMs.farmDischarge));
       } else {
         // Ein einzelner Split-Kanal beweist die Gegenrichtung nicht.
         const signed = !!dps.batteryPower || (!!dps.storageChargePower && dps.storageChargePower === dps.storageDischargePower);
@@ -595,6 +629,9 @@ function collectZeroExportSample(adapter, dp, budget, now) {
         storageFresh = !!(flow && flow.derived === false && (signed || split) && relevant.every(k => ageOk(flow.staleMs?.[k]))
           && !/missing|unavailable|derived/i.test(String(flow.src || '')));
       }
+      storageFresh = storageFresh && Number.isFinite(flow?.observedAt) && flow.observedAt > 0
+        && flow.observedAt <= now && now - flow.observedAt <= MAX_SAMPLE_AGE_MS && Number.isFinite(flow.dischargeW) && flow.dischargeW >= 0;
+      if (storageFresh) validUntil = Math.min(validUntil, flow.observedAt + MAX_SAMPLE_AGE_MS);
       storageDischargeW = Math.max(watts(flow?.dischargeW), watts(flow?.grossDischargeW));
     } catch (_e) { storageFresh = false; }
   }
@@ -604,12 +641,14 @@ function collectZeroExportSample(adapter, dp, budget, now) {
     && iface.enabled === true && iface.mode === 'active' && iface.commissioned === true && iface.installerApproved === true;
   const env = adapter._netOperatorEnvelope;
   const externalBlocked = externalExpected && !(env?.valid === true && env?.fresh === true && env?.commOk === true
-    && finite(env.validUntil) && now <= Number(env.validUntil) && !['trip', 'inhibit'].includes(String(env.command?.action || '')));
+    && Number.isFinite(env.validUntil) && now <= env.validUntil && !['trip', 'inhibit'].includes(String(env.command?.action || '')));
   const safety = adapter._emsSafetyEnvelope;
-  return { now, gridW: gridFresh ? Number(nvp.netW) : null, gridFresh,
-    pvW: candidates.length ? Math.max(0, ...candidates) : 0, pvFresh: candidates.length > 0,
+  if (Number.isFinite(safety?.expiresAt)) validUntil = Math.min(validUntil, safety.expiresAt);
+  if (externalExpected && Number.isFinite(env?.validUntil)) validUntil = Math.min(validUntil, env.validUntil);
+  return { now, validUntil, gridW: gridFresh ? Number(nvp.netW) : null, gridFresh,
+    pvW: pv ? Math.max(0, pv.value) : 0, pvFresh: !!pv,
     storageFresh, storageDischargeW,
-    safetyReady: !!(safety?.valid && !safety.forceZero && !safety.emergencyStop && now <= safety.expiresAt),
+    safetyReady: !!(safety?.valid && !safety.forceZero && !safety.emergencyStop && Number.isFinite(safety.expiresAt) && now <= safety.expiresAt),
     externalBlocked, tariffCurtail: budget?.gates?.tariff?.pvCurtailRecommended === true };
 }
 
@@ -629,11 +668,11 @@ function measuredFlexibleLoadW(adapter, dp, kind, seen = new Set(), now = Date.n
     for (const key of fleet.keys || []) {
       const entry = dp?.getEntry?.(key);
       const id = entry?.srcObjectId || entry?.objectId;
-      const age = dp?.getMeasurementAgeMs?.(key);
-      const value = dp?.getNumberFresh?.(key, MAX_SAMPLE_AGE_MS, null);
       if (!id || seen.has(id)) continue;
+      const meter = readVerifiedPower(dp, key, now);
+      if (!meter) continue;
       seen.add(id);
-      if (finite(age) && age >= 0 && age <= MAX_SAMPLE_AGE_MS && finite(value)) totalW += watts(value);
+      totalW += watts(meter.value);
     }
     return totalW;
   }
@@ -657,10 +696,10 @@ function measuredFlexibleLoadW(adapter, dp, kind, seen = new Set(), now = Date.n
       const entry = dp?.getEntry?.(key);
       const id = entry?.srcObjectId || entry?.objectId;
       if (!id || seen.has(id)) continue;
+      const meter = readVerifiedPower(dp, key, now);
+      if (!meter) continue;
       seen.add(id);
-      const age = dp.getMeasurementAgeMs?.(key);
-      const value = dp.getNumberFresh(key, MAX_SAMPLE_AGE_MS, null);
-      if (finite(age) && Number(age) >= 0 && Number(age) <= MAX_SAMPLE_AGE_MS && finite(value)) totalW += watts(value);
+      totalW += watts(meter.value);
     } catch (_e) { /* Keine Schätzung als Ersatz für einen echten Messwert. */ }
   }
   return totalW;
@@ -677,7 +716,7 @@ function measuredFlexibleLoadW(adapter, dp, kind, seen = new Set(), now = Date.n
 function confirmedZeroExportPvW(adapter, availableW, now = Date.now()) {
   const s = adapter?._zeroExportPvCoordinator?.sample;
   const budgetTs = adapter?._emsBudget?.ts;
-  if (!readZeroExportMode(adapter).active || !s || !finite(s.now) || now < s.now || now - s.now > MAX_SAMPLE_AGE_MS
+  if (!readZeroExportMode(adapter).active || !currentSample(s, now)
     || !finite(budgetTs) || now < budgetTs || now - budgetTs > MAX_SAMPLE_AGE_MS
     || !s.gridFresh || !finite(s.gridW) || !s.pvFresh || !finite(s.pvW) || !s.storageFresh
     || s.safetyReady !== true || s.externalBlocked || s.tariffCurtail || !finite(availableW)) return 0;
@@ -693,9 +732,15 @@ function isZeroExportGrantValid(adapter, key, leaseId, now = Date.now()) {
   if (String(leaseId).startsWith('evcs-hold-')) return c.holdValid(key, leaseId, now);
   if (c.lease?.id === leaseId && (!mode.maxProbeW || c.lease.acquiredExtraW > mode.maxProbeW)) return false;
   if (c.blockReason(now)) return false;
-  const grant = c.lease?.key === key && c.lease.id === leaseId ? c.lease : c.margins.get(key);
+  const probe = c.lease?.key === key && c.lease.id === leaseId;
+  const grant = probe ? c.lease : c.margins.get(key);
+  if (grant && !probe) {
+    let reservedW = 0;
+    for (const margin of c.margins.values()) reservedW += margin.extraW;
+    if (reservedW > mode.importBiasW) return false;
+  }
   return !!(grant && grant.id === leaseId && now < grant.deadline && now >= c.sample.now
     && now - c.sample.now <= MAX_SAMPLE_AGE_MS);
 }
 
-module.exports = { confirmedZeroExportPvW, requestZeroExportHold, zeroExportEvcsPauseUntil, noteZeroExportEvcsCommand, isZeroExportGrantValid, measuredFlexibleLoadW, collectZeroExportSample, unconfirmedZeroExportW, ZeroExportPvCoordinator, readZeroExportMode, updateZeroExportProbe, requestZeroExportProbe };
+module.exports = { readVerifiedPower, confirmedZeroExportPvW, requestZeroExportHold, zeroExportEvcsPauseUntil, noteZeroExportEvcsCommand, isZeroExportGrantValid, measuredFlexibleLoadW, collectZeroExportSample, unconfirmedZeroExportW, ZeroExportPvCoordinator, readZeroExportMode, updateZeroExportProbe, requestZeroExportProbe };

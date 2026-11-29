@@ -208,7 +208,11 @@ async function runtimeChecks() {
       delete hp.module._publishChargingAllocationTsShadow;
       delete hp.module._publishChargingPhaseSelectionRuntimeStates;
       delete hp.module._publishChargingStationDiagnosticsFromAllocationPlan;
-      const phaseTick = async () => { hp.adapter._emsBudget.ts = clock; hp.adapter._nvpFreshnessSnapshot.ts = clock; return hp.tick(); };
+      const phaseTick = async () => {
+        hp.setObject('test.wallbox.powerW', hp.objectValues.get('test.wallbox.powerW'), clock);
+        hp.adapter._emsBudget.ts = clock; hp.adapter._nvpFreshnessSnapshot.ts = clock;
+        return hp.tick();
+      };
       assert.equal((await phaseTick()).targetPowerW, 0, '3p-Boost zunächst stoppen');
       assert(!hp.writes.some(w => w.key === 'cm.wb.lp1.phaseSet'), 'Kein Schalten unter Last');
       hp.setObject('test.wallbox.powerW', 0); hp.setObject('test.wallbox.status', 'B2');

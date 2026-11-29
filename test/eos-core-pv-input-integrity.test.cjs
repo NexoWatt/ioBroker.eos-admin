@@ -2,6 +2,73 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { CoreLimitsModule } = require('../ui/ems/modules/core-limits');
+const { DatapointRegistry } = require('../ui/ems/datapoints');
+const { GridConstraintsModule } = require('../ui/ems/modules/grid-constraints');
+const { collectZeroExportSample, updateZeroExportProbe, requestZeroExportProbe, isZeroExportGrantValid,
+    confirmedZeroExportPvW, measuredFlexibleLoadW } = require('../ui/ems/services/zero-export-pv-coordinator');
+
+test('zero-export competition uses confirmed physical measurements and retains their original expiry at both writers', async t => {
+    let now = 1795610000000;
+    t.mock.method(Date, 'now', () => now);
+    const adapter = {
+        config: { gridConstraints: { zeroExportEnabled: true }, datapoints: { pvPower: 'meter.pv' },
+            heatingRod: { devices: [{ enabled: true, slot: 1 }] } },
+        stateCache: { 'heatingRod.devices.c1.effectiveMode': { value: 'pvAuto' } },
+        _zeroExportEvcsMeters: { ts: now, keys: ['cm.wb.one.pW'] },
+        _zeroExportPvOwnedHeatingRod: { c1: { ts: now, owned: true } },
+        _nvpFreshnessSnapshot: { usable: true, netW: 0, ts: now, measurementAgeMs: 0 },
+        _emsSafetyEnvelope: { valid: true, expiresAt: now + 6000 },
+        _emsBudget: { ts: now },
+    };
+    const dp = new DatapointRegistry(adapter);
+    const maps = [['ps.pvW', 'meter.pv'], ['cm.wb.one.pW', 'meter.ev'], ['hr.c1.pW', 'meter.rod']];
+    for (const [key, objectId] of maps) await dp.upsert({ key, objectId });
+    function meter(id, val, ack, q, ts) {
+        dp.handleStateChange(id, { val, ack, q, ts });
+        if (id === 'meter.pv') adapter.stateCache.pvPower = { value: val, ts, q, ack };
+    }
+    for (const [ack, q, ts] of [[false, 0, now], [true, 128, now], [true, 0, now + 1], [true, 0, null]]) {
+        for (const [, id] of maps) meter(id, 2000, ack, q, ts);
+        const sample = collectZeroExportSample(adapter, dp, {}, now);
+        assert.equal(sample.pvFresh, false, 'bad, commanded or undated PV cannot start a search');
+        assert.equal(measuredFlexibleLoadW(adapter, dp, 'evcs', new Set(), now), 0);
+        assert.equal(measuredFlexibleLoadW(adapter, dp, 'heatingRod', new Set(), now), 0);
+    }
+    for (const [, id] of maps) meter(id, 2000, true, 0, now);
+    const seen = new Set();
+    assert.equal(measuredFlexibleLoadW(adapter, dp, 'evcs', seen, now), 2000);
+    assert.equal(measuredFlexibleLoadW(adapter, dp, 'heatingRod', seen, now), 2000);
+    const ask = (key, priority) => requestZeroExportProbe(adapter, { key, now, priority,
+        eligible: true, actualFresh: true, actualW: 0, baseW: 0, nextW: 1400, technicalMinW: 1400, maxW: 4000 });
+    updateZeroExportProbe(adapter, collectZeroExportSample(adapter, dp, {}, now));
+    ask('evcs:one', 10);
+    ask('heatingRod:c1', 20);
+    now += 4900;
+    adapter._emsBudget.ts = now;
+    updateZeroExportProbe(adapter, collectZeroExportSample(adapter, dp, {}, now));
+    assert.equal(ask('heatingRod:c1', 20).granted, false);
+    const grant = ask('evcs:one', 10);
+    assert.equal(grant.granted, true);
+    assert.equal(confirmedZeroExportPvW(adapter, 1800, now), 1800);
+    now += 101;
+    assert.equal(isZeroExportGrantValid(adapter, 'evcs:one', grant.leaseId, now), false, 'consumer writer must respect original source time');
+    assert.equal(confirmedZeroExportPvW(adapter, 1800, now), 0, 'expired physical basis grants no additional PV to a grid-limited EV');
+    assert.equal(ask('heatingRod:c1', 20).granted, false);
+});
+
+test('inverter feed-forward requires actual PV; recent publication of a stale budget cannot replace it', t => {
+    const now = 1795610000000;
+    t.mock.method(Date, 'now', () => now);
+    const stateCache = { 'ems.budget.pvPowerW': { value: 14000, ts: now } };
+    const module = new GridConstraintsModule({ config: {}, stateCache }, null);
+    for (const record of [{ value: 1000 }, { value: 1000, ts: now + 1 }, { value: 1000, ts: now - 30001 },
+        { value: null, ts: now }, { value: 1000, ts: now, ack: false }, { value: 1000, ts: now, q: 128 }]) {
+        stateCache.pvPower = record;
+        assert.equal(module._getCurrentPvPowerW({}).usable, false);
+    }
+    stateCache.pvPower = { value: 0, ts: now, ack: true, q: 0 };
+    assert.deepEqual(module._getCurrentPvPowerW({}), { usable: true, valueW: 0, source: 'pvPower' });
+});
 
 function fixture(now) {
     const adapter = {

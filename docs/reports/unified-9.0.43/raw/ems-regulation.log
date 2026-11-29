@@ -1,0 +1,18 @@
+✔ zero-export metering and exclusive load grants (313.9904ms)
+✔ zero-export PV allocation across EVs, heating and storage (760.5296ms)
+✔ staged heating follows the curtailed inverter and releases failed probes (1820.1797ms)
+✔ grid share, battery permission and PV-only supplement at the EV writer (22127.4195ms)
+✔ zero export follows a load-following inverter at 3700 W authorized grid share, then withdraws on a cloud (15199.6111ms)
+✔ phase writer checks acknowledged standstill again after planning (1035.6455ms)
+✔ strictly load-following inverter resumes one phase without repeated stops when PV vanishes at standstill (4599.3282ms)
+✔ after a restart strict phase regulation waits for an acknowledged phase sample in the running generation (756.2697ms)
+✔ relay waits on old or unacknowledged 0 W while normal station heartbeat and budget stay fresh (1274.6001ms)
+✔ strict current writer withdraws a 16 A one-phase plan when hardware reports three phases before dispatch (217.8074ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 25313.7619

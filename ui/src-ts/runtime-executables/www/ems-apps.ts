@@ -11452,9 +11452,16 @@ http://mesh-peer.local:8188" ${isEos ? '' : 'disabled'}>${_meshHtmlEscape(Array.
       allowBoostInp.addEventListener('change', () => _updateEvcsField(i, 'allowBoost', !!allowBoostInp.checked));
       adv.appendChild(mkRow('Boost erlauben', allowBoostInp));
       adv.appendChild(mkRow('Maximaler Netzanteil je Ladepunkt (W, Nulleinspeisung)', _buildEvcsBoostLimitInput(rowCfg, (value) => _updateEvcsField(i, 'boostMaxPowerW', value))));
+      const pvOnlySupplement = document.createElement('input');
+      pvOnlySupplement.type = 'checkbox';
+      pvOnlySupplement.className = 'nw-config-checkbox';
+      pvOnlySupplement.dataset.field = 'zeroExportPvOnlySupplement';
+      pvOnlySupplement.checked = rowCfg?.zeroExportPvOnlySupplement === true;
+      pvOnlySupplement.addEventListener('change', () => _updateEvcsField(i, 'zeroExportPvOnlySupplement', pvOnlySupplement.checked));
+      adv.appendChild(mkRow('Bei Nulleinspeisung nur PV als zusätzliche Ladeleistung zulassen', pvOnlySupplement));
       const boostLimitHint = document.createElement('div');
       boostLimitHint.className = 'nw-muted';
-      boostLimitHint.textContent = 'Nur bei aktiver Nulleinspeisung: maximaler Netzanteil dieses Ladepunkts. Zugeordnete gemessene PV-Leistung kommt zusätzlich hinzu, z. B. 3700 W Netz + 5000 W PV = bis zu 8700 W. Bei freigegebener Speicher-Mitnutzung kann bestätigte Speicherleistung ebenfalls beitragen; Hausversorgung und geschützte Ladepunkte werden berücksichtigt. Min+PV und Auto-Grundbetrieb nutzen sie nur für eine fehlende Mindestleistung, reines PV-Laden nutzt keinen Speicheranteil. Leer = keine zusätzliche Netzgrenze; 0 = kein Netzanteil. Ohne ausreichende bestätigte Leistung bleibt der Ladepunkt pausiert. Technische LP-, Stations-, Phasen-, §14a- und NVP-Grenzen bleiben vorrangig. Ohne Nulleinspeisung bleibt die bisherige Regelung unverändert.';
+      boostLimitHint.textContent = 'Nur bei aktiver Nulleinspeisung: maximaler Netzanteil dieses Ladepunkts. Zugeordnete gemessene PV-Leistung kommt zusätzlich hinzu, z. B. 3700 W Netz + 5000 W PV = bis zu 8700 W. Mit „nur PV“ bleibt der Speicher für die Fahrzeugladung in allen Lademodi gesperrt. Sonst kann bei freigegebener Speicher-Mitnutzung bestätigte Speicherleistung ebenfalls beitragen; Hausversorgung und geschützte Ladepunkte werden berücksichtigt. Min+PV und Auto-Grundbetrieb nutzen sie nur für eine fehlende Mindestleistung, reines PV-Laden nutzt keinen Speicheranteil. Leer = keine zusätzliche Netzgrenze; 0 = kein Netzanteil. Ohne ausreichende bestätigte Leistung bleibt der Ladepunkt pausiert. Technische LP-, Stations-, Phasen-, §14a- und NVP-Grenzen bleiben vorrangig. Ohne Nulleinspeisung bleibt die bisherige Regelung unverändert.';
       adv.appendChild(boostLimitHint);
 
       const boostTInput = document.createElement('input');

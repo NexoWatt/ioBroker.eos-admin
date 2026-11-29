@@ -55,6 +55,7 @@ function fixture({ enabled = true, rodW = 0, storagePresent = false, evcsW = 0 }
       return fallback;
     },
     getMeasurementAgeMs(key) { return key.startsWith('cm.wb.') ? values.evcsAge : key.startsWith('hr.') || key === 'th.c3.pW' ? values.rodAge : key === 'ps.pvW' || key === 'cm.pvPowerW' ? values.pvAge : null; },
+    getVerifiedMeasurementTimestampMs(key) { const age = this.getMeasurementAgeMs(key); return Number.isFinite(age) && age >= 0 ? clock - age : null; },
     getNumber() { return null; }, getRaw() { return null; },
     // Beide Geräteeinträge zeigen absichtlich auf denselben physikalischen Zähler.
     getEntry(key) { return key.startsWith('cm.wb.') ? { srcObjectId: 'test.evcs.actual' } : key.startsWith('hr.c') || key === 'th.c3.pW' ? { srcObjectId: 'test.rod.actual' } : null; },

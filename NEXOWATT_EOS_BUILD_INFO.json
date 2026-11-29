@@ -1,17 +1,17 @@
 {
-  "version": "9.0.42",
+  "version": "9.0.43",
   "channel": "next",
   "baseFrontend": "Rebuilt from official Admin 8.3.5 sources plus reviewed EOS integration using React 19 and Vite; see source-bound frontend manifest.",
   "runtimeEntry": "vite-manifest",
-  "releaseType": "unified-storage-soc",
-  "release": "unified-storage-soc",
-  "label": "v9-0-42",
+  "releaseType": "unified-zero-export",
+  "release": "unified-zero-export",
+  "label": "v9-0-43",
   "notes": [
-    "Test channel for MultiUse configuration and the independent storage farm self-consumption limit."
+    "Test channel for zero-export load control."
   ],
   "changes": [
-    "Save the self-consumption range with reserve and peak shaving disabled",
-    "Expose the standalone farm minimum and retain the existing configuration when left unset"
+    "Coordinate measured PV availability and staged loads",
+    "Support a PV-only supplement to the grid share for EV charging"
   ],
   "brandingCacheVersion": 7110,
   "shellCacheVersion": 7110,
@@ -25,7 +25,7 @@
     "commit": "6f77eedf525813a7a61d79188d1ff05dffd05086"
   },
   "product": "NexoWatt EOS",
-  "status": "9.0.42 test build. See docs/reports/unified-9.0.42 for test results and pending field validation.",
+  "status": "9.0.43 test build. See docs/reports/unified-9.0.43 for test results and pending field validation.",
   "sourceComponents": {
     "admin": "8.0.2",
     "ui": "1.0.38",
@@ -35,5 +35,5 @@
     "backup": "1.0.10",
     "ocpp": "0.4.4 integrated hosted module, based on iobroker.ocpp21 0.4.3"
   },
-  "repositoryEntry": "nexowatt-eos-admin-repository-entry-v9-0-42.json"
+  "repositoryEntry": "nexowatt-eos-admin-repository-entry-v9-0-43.json"
 }

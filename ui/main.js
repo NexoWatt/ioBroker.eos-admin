@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/main.ts
- * Quell-Hash: sha256:5faa4745b0da9cee9a0e706c5ffecc44d0ea52c46ed7831b19b196ad0c002d31
+ * Quell-Hash: sha256:5fcff8506e0bd3c5a657b3c20d7ea31f90bcdcf09448b26c911b787b3d344364
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -10046,7 +10046,7 @@ class NexoWattVis extends HostedAdapter {
       const storageAssistCustomerAllowed = globalStorageAssistCustomerAllowed
         || ((row && row.storageAssistCustomerAllowed !== undefined && row.storageAssistCustomerAllowed !== null) ? !!row.storageAssistCustomerAllowed : false);
       const storageAssistControlScope = globalStorageAssistCustomerAllowed ? 'global' : 'per-lp';
-      evcsList.push({ index: i+1, enabled, priority, name, note, powerId, energyTotalId, energyTotalInputIsWh, statusId, chargingStateId, activeId, vehicleConnectedId, chargeDemandId, heartbeatId, vehicleConnectedTrueValues, vehicleConnectedFalseValues, chargeDemandTrueValues, chargeDemandFalseValues, statusDemandValues, statusReadyValues, statusConnectedValues, statusDisconnectedValues, statusNoDemandValues, modeId, lockWriteId, rfidReadId, setCurrentAId, setPowerWId, onlineId, dataFreshId, enableWriteId, telemetryProfile, chargerType, phases, voltageV, controlPreference, minCurrentA, maxCurrentA, minPowerW, maxPowerW, dcCurrentReference, dcVoltageId, stepA, stepW, userMode, stationKey, connectorNo, allowBoost, boostTimeoutMin, boostMaxPowerW, vehicleSocId, phaseMode, phaseSwitchId, phaseFeedbackId, phaseSwitchValue1p, phaseSwitchValue3p, stopBeforePhaseSwitch, phaseSwitchUpThresholdW, phaseSwitchDownThresholdW, phaseSwitchUpStableSec, phaseSwitchDownStableSec, phaseSwitchCooldownSec, phaseSwitchSettleSec, storageAssistCustomerAllowed, storageAssistControlScope, controlMappingAutoResolved, controlMappingAutoResolvedCurrent, controlMappingAutoResolvedPower, controlMappingAutoResolvedEnable, controlMappingAutoResolvedPowerRead, controlMappingAutoResolvedEnergyTotal, controlMappingAutoResolvedStatus, controlMappingAutoResolvedVehicleConnected, controlMappingAutoResolvedOnline, controlMappingAutoResolvedHeartbeat });
+      evcsList.push({ index: i+1, enabled, priority, name, note, powerId, energyTotalId, energyTotalInputIsWh, statusId, chargingStateId, activeId, vehicleConnectedId, chargeDemandId, heartbeatId, vehicleConnectedTrueValues, vehicleConnectedFalseValues, chargeDemandTrueValues, chargeDemandFalseValues, statusDemandValues, statusReadyValues, statusConnectedValues, statusDisconnectedValues, statusNoDemandValues, modeId, lockWriteId, rfidReadId, setCurrentAId, setPowerWId, onlineId, dataFreshId, enableWriteId, telemetryProfile, chargerType, phases, voltageV, controlPreference, minCurrentA, maxCurrentA, minPowerW, maxPowerW, dcCurrentReference, dcVoltageId, stepA, stepW, userMode, stationKey, connectorNo, allowBoost, boostTimeoutMin, boostMaxPowerW, ...(row && row.zeroExportPvOnlySupplement === true ? { zeroExportPvOnlySupplement: true } : {}), vehicleSocId, phaseMode, phaseSwitchId, phaseFeedbackId, phaseSwitchValue1p, phaseSwitchValue3p, stopBeforePhaseSwitch, phaseSwitchUpThresholdW, phaseSwitchDownThresholdW, phaseSwitchUpStableSec, phaseSwitchDownStableSec, phaseSwitchCooldownSec, phaseSwitchSettleSec, storageAssistCustomerAllowed, storageAssistControlScope, controlMappingAutoResolved, controlMappingAutoResolvedCurrent, controlMappingAutoResolvedPower, controlMappingAutoResolvedEnable, controlMappingAutoResolvedPowerRead, controlMappingAutoResolvedEnergyTotal, controlMappingAutoResolvedStatus, controlMappingAutoResolvedVehicleConnected, controlMappingAutoResolvedOnline, controlMappingAutoResolvedHeartbeat });
     }
     for (const normalized of evcsList) {
       const discovery = normalizeOcppDiscovery(rawList[normalized.index - 1]?.ocppDiscovery);
@@ -27765,16 +27765,14 @@ return res.json(out);
         }
         if (!st || st.val === undefined) return;
 
-        const ts = (typeof st.ts === 'number' && Number.isFinite(st.ts))
-          ? st.ts
-          : ((typeof st.lc === 'number' && Number.isFinite(st.lc)) ? st.lc : null);
+        const ts = Number.isFinite(st.ts) && st.ts > 0 ? st.ts : null;
 
         if (emsDp) {
           try {
             const prev = (emsDp.cacheByObjectId && typeof emsDp.cacheByObjectId.get === 'function')
               ? emsDp.cacheByObjectId.get(entry.id)
               : null;
-            const sameRaw = !!(prev && prev.ts === ts && Object.is(prev.val, st.val) && prev.q === st.q);
+            const sameRaw = !!(prev && prev.ts === ts && Object.is(prev.val, st.val) && prev.q === st.q && prev.ack === (st.ack === true));
             if (!sameRaw) emsDp.handleStateChange(entry.id, st);
           } catch (_e) {}
         }
@@ -27794,9 +27792,9 @@ return res.json(out);
           if (!key || handledEvcsKeys.has(key)) continue;
           const scaled = this._nwScaleMappedValue(key, entry.id, st.val, st.ack);
           const prev = (this.stateCache && this.stateCache[key]) ? this.stateCache[key] : null;
-          const sameScaled = !!(prev && prev.ts === ts && Object.is(prev.value, scaled) && prev.q === st.q);
+          const sameScaled = !!(prev && prev.ts === ts && Object.is(prev.value, scaled) && prev.q === st.q && prev.ack === st.ack);
           if (sameScaled) continue;
-          this.updateValue(key, scaled, ts, { q: st.q });
+          this.updateValue(key, scaled, ts, { q: st.q, ack: st.ack });
         }
       };
 
@@ -28081,7 +28079,7 @@ return res.json(out);
           this._nwObserveFarmDisplay(key, state);
         }
         if (state && state.val !== undefined) {
-          this.updateValue(key, this._nwScaleMappedValue(key, id, state.val, state.ack), state.ts, { q: state.q });
+          this.updateValue(key, this._nwScaleMappedValue(key, id, state.val, state.ack), state.ts, { q: state.q, ack: state.ack });
         }
       } catch (e) {
         this.log.warn(`Cannot read initial state for ${key} (${id}): ${e.message}`);
@@ -28259,7 +28257,7 @@ return res.json(out);
       let normalizedMappedValue = state.val;
       if (key && !evcsMappedAlreadyHandled && !ownReadOnlyEvcsMirrorAck) {
         normalizedMappedValue = this._nwScaleMappedValue(key, id, state.val, state.ack);
-        this.updateValue(key, normalizedMappedValue, state.ts, { q: state.q });
+        this.updateValue(key, normalizedMappedValue, state.ts, { q: state.q, ack: state.ack });
 
         // Bedienzustände der Ladepunkte werden sofort im stateCache sichtbar und
         // lösen einen debouncten zentralen EMS-Tick aus. Das gilt auch für externe
@@ -34969,7 +34967,7 @@ return res.json(out);
       const keepRaw = !(opts && opts.raw === false);
       if (keepRaw) {
         if (!this._nwRawValueCache || typeof this._nwRawValueCache !== 'object') this._nwRawValueCache = {};
-        this._nwRawValueCache[key] = { value: rawValue, ts, ...(opts.q !== undefined ? { q: opts.q } : {}) };
+        this._nwRawValueCache[key] = { value: rawValue, ts, ...(opts.q !== undefined ? { q: opts.q } : {}), ...(opts.ack !== undefined ? { ack: opts.ack } : {}) };
       }
     } catch (_e0) {}
 
@@ -34986,7 +34984,7 @@ return res.json(out);
       value = Math.abs(value);
     }
 
-    this.stateCache[key] = { value, ts, ...(opts.q !== undefined ? { q: opts.q } : {}) };
+    this.stateCache[key] = { value, ts, ...(opts.q !== undefined ? { q: opts.q } : {}), ...(opts.ack !== undefined ? { ack: opts.ack } : {}) };
 
     // The admin overview periodically normalizes scheduler rows for its own cache.
     // Only the original producer observation may reach dashboard clients.

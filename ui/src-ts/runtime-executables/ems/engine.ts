@@ -809,6 +809,7 @@ class EmsEngine {
         // 0/ungültig weiterreichen: sperrt bei Nulleinspeisung den Netzanteil,
         // nicht PV. Weglassen würde die zusätzliche LP-Netzgrenze lösen.
         boostMaxPowerW: wb.boostMaxPowerW ?? null,
+        zeroExportPvOnlySupplement: wb.zeroExportPvOnlySupplement === true,
 
 
         // limits

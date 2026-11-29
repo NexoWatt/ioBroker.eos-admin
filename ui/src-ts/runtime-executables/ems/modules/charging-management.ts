@@ -1686,6 +1686,16 @@ function strictFiniteEvcsNumber(value) {
     return Number.isFinite(n) ? n : null;
 }
 
+/** Physical phase feedback can declare one or three phases, never a rounded or inferred value. */
+function measuredAcPhaseCount(value) {
+    if (value === 1 || value === 3) return value;
+    if (typeof value !== 'string' || value.length > 48) return null;
+    const raw = value.trim().toLowerCase().replace(/[- _]phase/, 'phase').replace(/[- _]mode$/, '');
+    if (['1', '1p', '1.0', '1,0', 'one', 'single', 'einphasig', '1phase', 'onephase', 'singlephase'].includes(raw)) return 1;
+    if (['3', '3p', '3.0', '3,0', 'three', 'dreiphasig', '3phase', '3phases', 'threephase', 'threephases'].includes(raw)) return 3;
+    return null;
+}
+
 /**
  * Erkennt OCPP ausschließlich über eindeutige Objektbaum-Verträge. Ein
  * numerischer Leistungswert allein reicht nicht, weil Modbus/HTTP/MQTT dieselben
@@ -2725,6 +2735,8 @@ class ChargingManagementModule extends BaseModule {
         this._chargingPhaseCooldownUntilMs = new Map();
         this._chargingPhaseSettleUntilMs = new Map();
         this._chargingPhaseAssumedBySafe = new Map();
+        this._chargingPhaseAwaitingFeedback = new Map();
+        this._chargingPhaseStartedAt = Date.now();
         this._zeroExportPhaseAtMaxSince = new Map();
         this._zeroExportPhaseLeaseBySafe = new Map();
         this._chargingPhaseSelectionTsLast = null;
@@ -3268,6 +3280,7 @@ class ChargingManagementModule extends BaseModule {
 
     /** Code-Teil: _mapChargingWallboxesForTsAllocation – Normalisiert die aktuelle Runtime-Wallboxliste für den TypeScript-Allocation-/Write-Plan. */
     _mapChargingWallboxesForTsAllocation(wbList) {
+        const previousPhases = new Map((this._chargingPhaseSelectionTsLast?.wallboxes || []).map(point => [point.safe, point]));
         return (Array.isArray(wbList) ? wbList : []).map(w => ({
             safe: w && w.safe,
             key: w && w.key,
@@ -3306,6 +3319,9 @@ class ChargingManagementModule extends BaseModule {
             zeroExportPhaseProbe: w && w.zeroExportPhaseProbe,
             configuredPhaseCount: w && w.configuredPhaseCount,
             currentPhaseCount: w && w.currentPhaseCount,
+            phaseFeedbackPending: w && w.phaseFeedbackPending,
+            previousUpshiftRequested: previousPhases.get(w?.safe)?.switchDirection === '1p-to-3p',
+            upshiftNeedsIndependentPv: previousPhases.get(w?.safe)?.upshiftNeedsIndependentPv === true,
             targetPhaseCount: w && w.targetPhaseCount,
             allocationPhaseCount: w && w.allocationPhaseCount,
             phaseSwitchRequired: w && w.phaseSwitchRequired,
@@ -3620,7 +3636,7 @@ class ChargingManagementModule extends BaseModule {
             try { await this._queueState(`${w.ch}.phaseMode`, String(d.mode || w.phaseMode || ''), true); } catch { /* ignore */ }
             try { await this._queueState(`${w.ch}.currentPhaseCount`, Number(d.currentPhaseCount || w.currentPhaseCount || 0), true); } catch { /* ignore */ }
             try { await this._queueState(`${w.ch}.targetPhaseCount`, Number(d.targetPhaseCount || w.targetPhaseCount || 0), true); } catch { /* ignore */ }
-            try { await this._queueState(`${w.ch}.phaseSwitchState`, d.switchRequired ? (d.switchCommandAllowed ? 'command-ready' : (d.safetyStopRequired ? 'safe-stop-before-switch' : 'pending')) : 'idle', true); } catch { /* ignore */ }
+            try { await this._queueState(`${w.ch}.phaseSwitchState`, d.reason === 'waiting-for-phase-feedback' ? 'waiting-for-phase-feedback' : d.switchRequired ? (d.switchCommandAllowed ? 'command-ready' : (d.safetyStopRequired ? 'safe-stop-before-switch' : 'pending')) : 'idle', true); } catch { /* ignore */ }
             try { await this._queueState(`${w.ch}.phaseSwitchReason`, String(d.reason || d.blocker || d.warning || ''), true); } catch { /* ignore */ }
             try { await this._queueState(`${w.ch}.phaseCooldownRemainingMs`, Number(d.cooldownRemainingMs || 0), true); } catch { /* ignore */ }
         }
@@ -4037,6 +4053,7 @@ class ChargingManagementModule extends BaseModule {
             const age = this.dp?.getMeasurementAgeMs?.(key) ?? this.dp?.getAgeMs?.(key);
             const actual = this.dp?.getNumberFresh(key, 5000, null);
             if (currentConfig?.storageAssistCustomerAllowed !== true || currentConfig.enabled === false
+                || currentConfig.zeroExportPvOnlySupplement === true
                 || (cfg.storageAssistApply !== 'boostAndAuto' && w.effectiveMode !== 'boost')
                 || (currentMode !== undefined && normalizeWallboxModeOverride(currentMode) !== normalizeWallboxModeOverride(w.userMode))
                 || value(`${w.ch}.userStorageAssistEnabled`) !== true || !Number.isFinite(age) || age < 0 || age > 5000
@@ -4428,6 +4445,20 @@ class ChargingManagementModule extends BaseModule {
                             async () => {
                                 if (w.zeroExportPhaseProbe === true && !isZeroExportGrantValid(
                                     this.adapter, `evcs:${safe}`, String(w.zeroExportProbeLeaseId || ''), Date.now())) return false;
+                                if (w.stopBeforePhaseSwitch !== false || w.zeroExportPhaseProbe === true) {
+                                    // A new measurement can arrive between the stop plan and the relay write.
+                                    const powerKey = `cm.wb.${safe}.pW`;
+                                    const nowMs = Date.now();
+                                    const stamp = this.dp.getVerifiedMeasurementTimestampMs?.(powerKey, nowMs);
+                                    const powerW = this.dp.getNumber(powerKey, null);
+                                    if (!Number.isFinite(stamp) || stamp <= 0 || stamp > nowMs || nowMs - stamp > 5000
+                                        || !Number.isFinite(powerW) || Math.abs(powerW) > w.phaseSwitchSafePowerW) return false;
+                                }
+                                // A timed-out device write may still have switched the contactor. Start
+                                // waiting before dispatch, including partial/uncertain acknowledgements.
+                                if (w.phaseFeedbackId) this._chargingPhaseAwaitingFeedback.set(safe, {
+                                    feedbackId: w.phaseFeedbackId, target: entry.targetPhaseCount, sentAt: Date.now(),
+                                });
                                 let writeResult = false;
                                 if (typeof phaseValue === 'boolean' && this.dp.writeBoolean) {
                                     writeResult = await this.dp.writeBoolean(plannedSetpointKey, phaseValue, false);
@@ -4519,7 +4550,12 @@ class ChargingManagementModule extends BaseModule {
                             // Letzte asynchrone Lücke: Ein inzwischen ungültiger
                             // PV-Anteil darf nicht als zusätzlicher Netzbezug raus.
                             // Sicherer Stopp; der nächste Tick plant die Netzbasis.
-                            if (zeroGridLimited && targetW > gridShareBaseW + livePvCreditW() + liveStorageCreditW() + 1e-6) {
+                            const strictPhaseChanged = targetW > 0 && w.pvOnlySupplement && zeroGridLimited
+                                && w.phaseMode === 'auto-pv' && !!w.phaseSwitchKey
+                                && (this._chargingPhaseAwaitingFeedback.has(safe)
+                                    || !(this.dp.getVerifiedMeasurementTimestampMs?.(`cm.wb.${safe}.phaseFb`, Date.now()) >= this._chargingPhaseStartedAt)
+                                    || measuredAcPhaseCount(this.dp.getRaw(`cm.wb.${safe}.phaseFb`)) !== w.currentPhaseCount);
+                            if (strictPhaseChanged || (zeroGridLimited && targetW > gridShareBaseW + livePvCreditW() + liveStorageCreditW() + 1e-6)) {
                                 targetW = 0; targetA = 0;
                                 setpointTarget.targetW = 0; setpointTarget.targetA = 0;
                             }
@@ -6261,7 +6297,9 @@ class ChargingManagementModule extends BaseModule {
         // Do not publish a fresh 'no protection' verdict before reading the customer
         // choices. A failed/incomplete tick must discard old watts but retain the
         // protection intent conservatively until a complete snapshot replaces it.
-        const pendingProtectedWallboxes = wallboxes.filter(w => w && w.storageAssistCustomerAllowed === true).length;
+        const zeroExportChargingActive = readZeroExportMode(this.adapter).active === true;
+        const pendingProtectedWallboxes = wallboxes.filter(w => w && (w.storageAssistCustomerAllowed === true
+            || (zeroExportChargingActive && w.zeroExportPvOnlySupplement === true))).length;
         publishEvStoragePolicyCaps({ protectedLoadW: 0, protectedWallboxes: 0,
             protectionRequestedWallboxes: pendingProtectedWallboxes,
             protectedUnknownWallboxes: pendingProtectedWallboxes, complete: false,
@@ -6562,7 +6600,7 @@ class ChargingManagementModule extends BaseModule {
             const phaseFeedbackId = String(wb.phaseFeedbackId || wb.phaseFeedbackKey || wb.phaseModeReadId || '').trim();
             const phaseSwitchValue1p = (wb.phaseSwitchValue1p !== undefined && wb.phaseSwitchValue1p !== null && String(wb.phaseSwitchValue1p).trim() !== '') ? wb.phaseSwitchValue1p : 1;
             const phaseSwitchValue3p = (wb.phaseSwitchValue3p !== undefined && wb.phaseSwitchValue3p !== null && String(wb.phaseSwitchValue3p).trim() !== '') ? wb.phaseSwitchValue3p : 3;
-            const stopBeforePhaseSwitch = wb.stopBeforePhaseSwitch !== false;
+            const stopBeforePhaseSwitch = wb.stopBeforePhaseSwitch !== false || (zeroExportChargingActive && phaseMode === 'auto-pv');
             const wbPhaseSwitchUpThresholdW = clamp(num(wb.phaseSwitchUpThresholdW, phaseSwitchUpThresholdW), 0, 1e12);
             const wbPhaseSwitchDownThresholdW = clamp(num(wb.phaseSwitchDownThresholdW, phaseSwitchDownThresholdW), 0, 1e12);
             const wbPhaseSwitchUpStableMs = clamp(num(wb.phaseSwitchUpStableSec, phaseSwitchUpStableMs / 1000), 0, 86400) * 1000;
@@ -6584,8 +6622,11 @@ class ChargingManagementModule extends BaseModule {
             } catch {
                 userStorageAssistEnabled = false;
             }
-            // Keine Installer-Freigabe = normaler Eigenverbrauch; nur die sichtbare Kundenwahl aktiviert protect/assist.
-            const storagePolicy = resolveEvcsStoragePolicy(storageAssistCustomerAllowed, userStorageAssistEnabled, userMode);
+            // Preserve the customer's stored choice for operation outside zero export.
+            const pvOnlySupplement = zeroExportChargingActive && wb.zeroExportPvOnlySupplement === true;
+            const storagePolicy = pvOnlySupplement
+                ? { mode: 'protect', assistRequested: false, protectionRequested: true }
+                : resolveEvcsStoragePolicy(storageAssistCustomerAllowed, userStorageAssistEnabled, userMode);
             const storageAssistRequested = storagePolicy.assistRequested;
             const storageProtectionRequested = storagePolicy.protectionRequested;
             try {
@@ -6843,18 +6884,19 @@ class ChargingManagementModule extends BaseModule {
             const ocppChargeLimitReason = ocppChargeLimitReasonRaw === null || ocppChargeLimitReasonRaw === undefined ? '' : String(ocppChargeLimitReasonRaw);
             const ocppChargeLimitClamped = ocppChargeLimitClampedId ? toBool(ocppChargeLimitClampedRaw) : null;
 
-            const normalizePhaseFeedbackRuntime = (value) => {
-                const raw = String(value ?? '').trim().toLowerCase();
-                if (!raw) return null;
-                if (raw === '1' || raw === '1p' || raw === 'one' || raw.includes('1-phase') || raw.includes('single')) return 1;
-                if (raw === '3' || raw === '3p' || raw === 'three' || raw.includes('3-phase')) return 3;
-                const n = Number(raw.replace(',', '.'));
-                if (Number.isFinite(n)) return Math.round(n) === 1 ? 1 : (Math.round(n) === 3 ? 3 : null);
-                return null;
-            };
             const phaseFeedbackRaw = (phaseFeedbackId && this.dp) ? this.dp.getRaw(`cm.wb.${safe}.phaseFb`) : null;
-            const feedbackPhaseCount = normalizePhaseFeedbackRuntime(phaseFeedbackRaw);
+            const feedbackPhaseCount = measuredAcPhaseCount(phaseFeedbackRaw);
+            const phaseFeedbackStamp = phaseFeedbackId && this.dp?.getVerifiedMeasurementTimestampMs?.(`cm.wb.${safe}.phaseFb`, now);
+            const waitingPhase = this._chargingPhaseAwaitingFeedback.get(safe);
+            if (waitingPhase && (waitingPhase.feedbackId !== phaseFeedbackId || (feedbackPhaseCount === waitingPhase.target
+                && Number.isFinite(phaseFeedbackStamp) && phaseFeedbackStamp >= waitingPhase.sentAt && phaseFeedbackStamp <= now))) {
+                this._chargingPhaseAwaitingFeedback.delete(safe);
+            }
             const assumedPhaseCount = this._chargingPhaseAssumedBySafe && this._chargingPhaseAssumedBySafe.has(safe) ? this._chargingPhaseAssumedBySafe.get(safe) : null;
+            // A restart loses in-flight commands, including a possible 1p -> 3p write.
+            // With a strict customer grid cap, an old 1p state cannot justify 16 A.
+            const needsStartupPhaseFeedback = pvOnlySupplement && boostMaxPowerW !== null && phaseMode === 'auto-pv' && !!phaseSwitchId
+                && (!(phaseFeedbackStamp >= this._chargingPhaseStartedAt) || !feedbackPhaseCount);
             const currentPhaseCount = chargerType === 'AC'
                 ? (feedbackPhaseCount === 1 || feedbackPhaseCount === 3 ? feedbackPhaseCount : ((assumedPhaseCount === 1 || assumedPhaseCount === 3) ? assumedPhaseCount : phases))
                 : 1;
@@ -8068,9 +8110,11 @@ class ChargingManagementModule extends BaseModule {
                 configuredPhaseCount: phases,
                 zeroExportThreePhaseMinW: acThreePhaseLimits ? acThreePhaseLimits.minPowerW : 0,
                 zeroExportThreePhaseMaxW: acThreePhaseLimits ? acThreePhaseLimits.maxPowerW : 0,
+                phaseFeedbackId,
+                phaseFeedbackPending: !!needsStartupPhaseFeedback || this._chargingPhaseAwaitingFeedback.has(safe),
                 phaseFeedbackFresh: !!phaseFeedbackId && (feedbackPhaseCount === 1 || feedbackPhaseCount === 3)
-                    && Number.isFinite(this.dp.getAgeMs(`cm.wb.${safe}.phaseFb`))
-                    && this.dp.getAgeMs(`cm.wb.${safe}.phaseFb`) <= wbMeterStaleTimeoutMs,
+                    && Number.isFinite(phaseFeedbackStamp) && phaseFeedbackStamp > 0 && phaseFeedbackStamp <= now
+                    && now - phaseFeedbackStamp <= wbMeterStaleTimeoutMs,
                 currentPhaseCount,
                 targetPhaseCount: currentPhaseCount,
                 allocationPhaseCount: effectiveRuntimePhaseCount,
@@ -8086,6 +8130,7 @@ class ChargingManagementModule extends BaseModule {
                 phaseSwitchCooldownMs: wbPhaseSwitchCooldownMs,
                 phaseSwitchSettleMs: wbPhaseSwitchSettleMs,
                 storageAssistCustomerAllowed,
+                pvOnlySupplement,
                 userStorageAssistEnabled,
                 storageAssistRequested,
                 storageProtectionRequested,
@@ -8533,7 +8578,6 @@ class ChargingManagementModule extends BaseModule {
             }
         };
 
-        const zeroExportChargingActive = readZeroExportMode(this.adapter).active === true;
         // Der nächste Core-Zyklus liest diese ORIGINALEN Leistungsmesswerte.
         // Für PV-Rekonstruktion braucht er die volle Aufnahme, auch im Boost:
         // Der Netzanteil wird bereits einmal über den signierten NVP abgezogen.
@@ -10040,7 +10084,8 @@ if (components.length) {
             for (const w of wbList) {
                 const effectiveStorageAssist = !!(storageAssistAcceptedW > 0 && w.storageAssistRequested === true);
                 let storageReason = '';
-                if (!w.storageAssistCustomerAllowed) storageReason = 'normal-self-consumption';
+                if (w.pvOnlySupplement) storageReason = 'zero-export-pv-only';
+                else if (!w.storageAssistCustomerAllowed) storageReason = 'normal-self-consumption';
                 else if (w.storageProtectionRequested) storageReason = 'storage-protected';
                 else if (!w.userStorageAssistEnabled) storageReason = 'normal-self-consumption';
                 else if (effectiveStorageAssist) storageReason = 'accepted';
@@ -12714,6 +12759,8 @@ if (components.length) {
                 pvPureAvailableW: pvCapW,
                 pvPhysicalAvailableW: pvPhysicalCapW,
                 stablePvAvailableW: phaseStablePhysicalPvW,
+                zeroExportConfirmedPhysicalPvW: pvPhysicalCapW,
+                zeroExportConfirmedPurePvW: pvCapW,
                 stablePvPureAvailableW: phaseStablePurePvW,
                 stablePvPhysicalAvailableW: phaseStablePhysicalPvW,
                 budgetW,

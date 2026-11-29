@@ -36,7 +36,7 @@
  * - Der nächste Schritt ist pro Modul echte Typisierung statt pauschalem No-Check.
  * - Fachliche Kommentare markieren die Abschnitte, die später einzeln migriert werden.
  *
- * Original-Hash: 419a7d80425c60f9b883c5668216d7917c4e63af92b01fe9eafa6f7c013c540e
+ * Original-Hash: f5012c920c6e2c4836221d8c5dba33578447e55ee989ba59d8d75ee617a8b881
  */
 
 /**
@@ -228,7 +228,7 @@ type HeatingRodShadowCompareResult = {
  */
 
 const { BaseModule } = require('./base');
-const { readZeroExportMode, requestZeroExportProbe, isZeroExportGrantValid, collectZeroExportSample } = require('../services/zero-export-pv-coordinator');
+const { readZeroExportMode, requestZeroExportProbe, isZeroExportGrantValid, collectZeroExportSample, readVerifiedPower } = require('../services/zero-export-pv-coordinator');
 
 
 /**
@@ -2217,20 +2217,10 @@ class HeatingRodControlModule extends BaseModule {
      * (z. B. offener Thermostat). Ohne überprüfbare Frische keine neue Testlast.
      */
     _readZeroExportActualW(d: HeatingRodRuntimeDevice, staleMs: number): number | null {
-        if (!(this.dp && d.pWKey && this.dp.getEntry && this.dp.getEntry(d.pWKey))) return null;
         try {
-            // Heartbeat/Liveness darf alte Messwerte nicht verjüngen. Die
-            // Prüflast verlangt das Alter der ursprünglichen Leistungsmessung.
-            if (typeof this.dp.getMeasurementAgeMs !== 'function') return null;
-            const ageMs = this.dp.getMeasurementAgeMs(d.pWKey);
             const maxAgeMs = Math.min(5000, Math.max(0, Number(staleMs) || 0));
-            if (typeof ageMs !== 'number' || !Number.isFinite(ageMs) || ageMs < 0 || ageMs > maxAgeMs) return null;
-            if (typeof this.dp.getNumberFresh === 'function') {
-                const value = this.dp.getNumberFresh(d.pWKey, maxAgeMs, null);
-                return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null;
-            }
-            const value = this.dp.getNumber(d.pWKey, null);
-            return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null;
+            const sample = d.pWKey && readVerifiedPower(this.dp, d.pWKey, Date.now(), maxAgeMs);
+            return sample && sample.value >= 0 ? sample.value : null;
         } catch (_e) {
             return null;
         }
@@ -2278,8 +2268,13 @@ class HeatingRodControlModule extends BaseModule {
         };
         const baseStage = stageForBudget(baseW);
         const nextStage = Math.min(wiredMaxStage, this._nextPhysicalStageAbove(d, baseStage));
-        const nextW = nextStage > baseStage ? stagePower(nextStage) : baseW;
         const gateCfg = pvBase && pvBase.gateCfg || this._getBudgetGateCfg();
+        // A central probe starts its observation deadline immediately. Request
+        // the next relay only when local step timing would actually allow it.
+        // Keep confirming the running stage during its configured dwell time.
+        const canStepUp = this._budgetStageStepUpReady(st, gateCfg, now);
+        const requestStage = canStepUp ? nextStage : Math.min(nextStage, currentStage);
+        const nextW = requestStage > baseStage ? stagePower(requestStage) : baseW;
         const cooldownMs = Math.max(Number(d.minOffSec) || 0,
             currentStage <= 0 ? Number(gateCfg.cooldownAfterOffSec) || 0 : 0) * 1000;
         const localCooldown = st.lastDecreaseMs > 0 && now - st.lastDecreaseMs < cooldownMs;
@@ -2590,13 +2585,17 @@ class HeatingRodControlModule extends BaseModule {
 
         const nextPhysical = this._nextPhysicalStageAbove(d, base);
         if (nextPhysical > base) target = Math.min(target, nextPhysical);
-        const waitMs = Math.max(0, Math.round(num(cfg.stageUpDelaySec, 10) * 1000));
-        const lastUp = Math.max(num(st.budgetLastStepUpMs, 0), num(st.lastIncreaseMs, 0));
-        if (waitMs > 0 && lastUp > 0 && (now - lastUp) < waitMs) return base;
+        if (!this._budgetStageStepUpReady(st, cfg, now)) return base;
 
         st.budgetLastStepUpMs = now;
         this._stageCtl.set(d.id, st);
         return target;
+    }
+
+    _budgetStageStepUpReady(st: { budgetLastStepUpMs?: number; lastIncreaseMs?: number }, cfg: { stageUpDelaySec?: number }, now: number): boolean {
+        const waitMs = Math.max(0, Math.round(num(cfg.stageUpDelaySec, 10) * 1000));
+        const lastUp = Math.max(num(st.budgetLastStepUpMs, 0), num(st.lastIncreaseMs, 0));
+        return !waitMs || !lastUp || now - lastUp >= waitMs;
     }
 
     /**

@@ -1,0 +1,241 @@
+{
+  "version": "9.0.43",
+  "results": {
+    "node22-tests-final": {
+      "tests": 3135,
+      "pass": 3133,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 2
+    },
+    "node24-tests-final": {
+      "tests": 3135,
+      "pass": 3133,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 2
+    }
+  },
+  "files": [
+    {
+      "file": "build-comparison.json",
+      "deliveredSha256": "fad90eb96022e9a71792af79e3e9fd038effbf437e9ef9f356e53c6c3b2117b5",
+      "bytes": 2551
+    },
+    {
+      "file": "ems-app-tests.json",
+      "deliveredSha256": "643b98d2e5293ad4451f89a57e63cd9ea24d5d94886fecc472460880fbc0034b",
+      "bytes": 8796
+    },
+    {
+      "file": "ems-arbitrage.log",
+      "deliveredSha256": "6d1d6554d509e6cca137976daadb39a180e516490fa21cf6e8996b0883d49a94",
+      "bytes": 6666
+    },
+    {
+      "file": "ems-dashboard.log",
+      "deliveredSha256": "e9f0d74c7c8ae13115f76537906e2150361719b446dec130a9ce2a56c97c7d23",
+      "bytes": 4793
+    },
+    {
+      "file": "ems-ems-apps.log",
+      "deliveredSha256": "fad99b101b6e86b6e5edd00065a57a2bd01553d0dd164a6fa1b699b106892071",
+      "bytes": 9643
+    },
+    {
+      "file": "ems-regulation.log",
+      "deliveredSha256": "676608abbf31cbce467af93738f4a34ed7c500c0d8dd9cc051f57b3f32ddc4fe",
+      "bytes": 1123
+    },
+    {
+      "file": "ems-verify-heating-rod-central-zero-export.log",
+      "deliveredSha256": "b47e3b03416357d954fbced6a60d9bb5bf1be3819416f9c832c45729b54b4b92",
+      "bytes": 126
+    },
+    {
+      "file": "ems-verify-heating-rod-zero-export-budget.log",
+      "deliveredSha256": "179b93495bdc2cf0240517b2cb6fd015d368cd739bb3b91c31c27b0c1159798b",
+      "bytes": 140
+    },
+    {
+      "file": "ems-verify-heating-rod-zero-export-tariff.log",
+      "deliveredSha256": "70e1b8a0472d141b1a36b6f7a1c6303ba85f6d8905ff17936f331e20d9201ec0",
+      "bytes": 194
+    },
+    {
+      "file": "ems-verify-nvp-coordinator-storage-pv.log",
+      "deliveredSha256": "b33d34ba72f3255ba93eeb51dae6fee3c8118e6c1141292d63f635b247c54a29",
+      "bytes": 153
+    },
+    {
+      "file": "ems-verify-rc79-import-soft-hard-zero-export-feedforward.log",
+      "deliveredSha256": "50926a3fb42a94e69fce9b22f9c3ecd92d201daadefdb92817c91513077c7fb2",
+      "bytes": 175
+    },
+    {
+      "file": "ems-verify-safety-envelope-final-write.log",
+      "deliveredSha256": "14eb6f3133598087fa9908f8d4c0860ce87040133c95d97a909e3ec27069cbe0",
+      "bytes": 153
+    },
+    {
+      "file": "ems-verify-stable-1.0.20-storage-grid-share.log",
+      "deliveredSha256": "23985c3bf25f74db4ba90a2062e1011cd78d6c9bf7e8a7170d8f1c93b9685367",
+      "bytes": 131
+    },
+    {
+      "file": "ems-verify-tariff-freshness-safety.log",
+      "deliveredSha256": "f365ccf96e5ef3564ab7ff9626b4f9f504b64e31896b57ebe876ae882a726a37",
+      "bytes": 169
+    },
+    {
+      "file": "ems-verify-tariff-storage-status-truth.log",
+      "deliveredSha256": "10a37ffe78990252c713b48075d5e707acde05610ccce337b5a619a69fe90131",
+      "bytes": 181
+    },
+    {
+      "file": "ems-verify-zero-export-appcenter.log",
+      "deliveredSha256": "e02371bef81ffc1956aac42b3dd11a0ca0f9f3e83bf862d3617eba7afe35ea4c",
+      "bytes": 169
+    },
+    {
+      "file": "ems-verify-zero-export-charging.log",
+      "deliveredSha256": "2ebb340c9651235185ca9e4e5cc5dc2b0f492fefe4839e07f43ae7426579fa0e",
+      "bytes": 171
+    },
+    {
+      "file": "ems-verify-zero-export-commissioning.log",
+      "deliveredSha256": "fe12dfb0e99a7fc43f513ab128b82ea17cd8ddcc54a540f1690fade01723a39d",
+      "bytes": 118
+    },
+    {
+      "file": "ems-verify-zero-export-core.log",
+      "deliveredSha256": "4ce29a35637cac2a49d13cd5f38933a5ab92d53b06a700d6f7f4f64ff1b6c766",
+      "bytes": 129
+    },
+    {
+      "file": "ems-verify-zero-export-fast-path.log",
+      "deliveredSha256": "af0a9d785883cabeef6a57559dead4c5a9cef9009e79c6e96940b56fa5028c0e",
+      "bytes": 99
+    },
+    {
+      "file": "ems-verify-zero-export-inverter-mapping.log",
+      "deliveredSha256": "6faac5dd13a0a3bdc33dfcc23f54d48f817c76a0b21e89673429b66f8da1462a",
+      "bytes": 112
+    },
+    {
+      "file": "ems-verify-zero-export-pv-coordinator.log",
+      "deliveredSha256": "04a785522499975113a97d9f76881725933626136b18457991c5d92e290295fc",
+      "bytes": 5034
+    },
+    {
+      "file": "ems-verify-zero-export-sink-ack-history.log",
+      "deliveredSha256": "c3c8a5161b2cdd182ee9e7b9696f122854c22991c5a5c36230e917e543d31844",
+      "bytes": 112
+    },
+    {
+      "file": "ems-verify-zero-export-sink-priority.log",
+      "deliveredSha256": "78f9e946de4ce6ead626e395cbbb98a7f1ce224e39af84408df82c4860df66ad",
+      "bytes": 183
+    },
+    {
+      "file": "ems-verify-zero-export-storage-credit.log",
+      "deliveredSha256": "ffb238f954b05333b5fb4b54462bd84403e15533ef378c93c373dd8c6af49167",
+      "bytes": 111
+    },
+    {
+      "file": "ems-verify-zero-export-storage-probe.log",
+      "deliveredSha256": "b8a9bf0fea87b5efaf7e95a56aadaaa4fc8979eceb2bb33066885129832630b0",
+      "bytes": 130
+    },
+    {
+      "file": "heating-rod-zero-export-proof.json",
+      "deliveredSha256": "95879b619bda636023d09f4ae2fc331f8f238463043c9f8d90566ea1b15630d3",
+      "bytes": 3567
+    },
+    {
+      "file": "installer-pv.json",
+      "deliveredSha256": "7aec436e575b0c62249c987edee3415132f1b0e289f94b8b15bf587efc1d79c4",
+      "bytes": 450
+    },
+    {
+      "file": "linux-matrix-summary.json",
+      "deliveredSha256": "3172836a074b8969d82f7ebfe47fc6c89d59aea509f5bcb7999a433a4c0d7b02",
+      "bytes": 2810
+    },
+    {
+      "file": "node22-build.log",
+      "deliveredSha256": "dae511f86b0a16eeaae73309bf105796211ef0ad193b1e9b75a76b52701d4ba8",
+      "bytes": 21232
+    },
+    {
+      "file": "node22-lint.log",
+      "deliveredSha256": "c714f0c9a03e4a83f237b09b8a6cbea1865b46bad7b94f4c40462d67cd8cc02f",
+      "bytes": 9387
+    },
+    {
+      "file": "node22-tests-final.log",
+      "deliveredSha256": "dd799575d8571ebc640bc2a62f4f5f539fe9d145a817b2e2e05f89198d88bada",
+      "bytes": 789290
+    },
+    {
+      "file": "node22-typecheck.log",
+      "deliveredSha256": "df41723269a36f3bbfa9e6a61b3ba6d5346e00f2c80944cd0ecf42d75ccd5a2a",
+      "bytes": 2933
+    },
+    {
+      "file": "node22-version.log",
+      "deliveredSha256": "2266957ed9a639bd7264d714bfa798a961510bf2e50695c668ab8fc0c3f4e906",
+      "bytes": 9
+    },
+    {
+      "file": "node24-build.log",
+      "deliveredSha256": "e2cfcb7d10cf6e6580b81c8f634d7cc9f3f29a1be4fe1052b9d9c194c52d4a61",
+      "bytes": 21221
+    },
+    {
+      "file": "node24-lint.log",
+      "deliveredSha256": "df2e52a59f4c4826166622758e269546fe8f7bf2cac001089172ffceb8bc210c",
+      "bytes": 9387
+    },
+    {
+      "file": "node24-tests-final.log",
+      "deliveredSha256": "56a31279869caa609a5ad856c2feac27f9c39384ece217152525021b2ff6decf",
+      "bytes": 342102
+    },
+    {
+      "file": "node24-typecheck.log",
+      "deliveredSha256": "cc3d3db177fdef05df78bbf2572a23c7aecf285121e8c3c7163cfe948119fa66",
+      "bytes": 2933
+    },
+    {
+      "file": "node24-version.log",
+      "deliveredSha256": "249baf635bb43877fcb9422efa1a4904b702d0ddf14d3949b7cd0950d5229c81",
+      "bytes": 9
+    },
+    {
+      "file": "npm-runtime-audit.json",
+      "deliveredSha256": "9a38535e223aa382d0eca300ff5e8f53897b15bf06adc1c92ea32fddcfa551b6",
+      "bytes": 1620
+    },
+    {
+      "file": "profile-dependencies.json",
+      "deliveredSha256": "86b0dbb1b482d748bac8e4b7e60e0543ef1329c3ffea495bb36eba22e5874d97",
+      "bytes": 1355
+    },
+    {
+      "file": "registry-check.json",
+      "deliveredSha256": "ccbb71a704dbe5f6431ea40ff3335a4756b38e803155608a9e1bfb44415824a8",
+      "bytes": 216
+    },
+    {
+      "file": "test-inputs-verified.json",
+      "deliveredSha256": "1607965a2ff838add18bbd5d432ef0d6b6a6c80a0736d84a85dfda3b253d48cb",
+      "bytes": 158
+    },
+    {
+      "file": "zero-export-regression.log",
+      "deliveredSha256": "0f688fafea418d8bca48d717764c343729162d1635f5b409c97c7d1f8bbd24ab",
+      "bytes": 1139
+    }
+  ]
+}

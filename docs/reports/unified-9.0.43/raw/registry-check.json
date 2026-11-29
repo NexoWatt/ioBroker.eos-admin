@@ -1,0 +1,11 @@
+{
+  "package": "iobroker.eos-admin",
+  "candidate": "9.0.43",
+  "exists": false,
+  "tags": {
+    "rc": "7.9.87-rc.3",
+    "latest": "8.0.2",
+    "next": "9.0.40"
+  },
+  "checkedUtc": "2026-11-29T15:52:44.4741188Z"
+}

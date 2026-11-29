@@ -1,0 +1,38 @@
+{
+  "22": {
+    "package-lock.json": {
+      "lockedEntries": 929,
+      "installedLockSha256": "27b3a3c2a8617bc63904a484fa6812ae2ff10a05e4731cb46875a43a63be7f32"
+    },
+    "src-admin/package-lock.json": {
+      "lockedEntries": 583,
+      "installedLockSha256": "94cc1ce013cb26fbd280e970c777e2e117b44ea4ec44cd87f3c6c1ea59d53d1c"
+    },
+    "ui/package-lock.json": {
+      "lockedEntries": 372,
+      "installedLockSha256": "01b803cde01a2a556167796e6329f8f73df075cd89d83112d29cc1ef71cfe088"
+    },
+    "ui/src-admin-tab/package-lock.json": {
+      "lockedEntries": 128,
+      "installedLockSha256": "f7eb50240b5ade2b051abd755d2b0960618c7d95c7a08e25828e714abd58d723"
+    }
+  },
+  "24": {
+    "package-lock.json": {
+      "lockedEntries": 929,
+      "installedLockSha256": "27b3a3c2a8617bc63904a484fa6812ae2ff10a05e4731cb46875a43a63be7f32"
+    },
+    "src-admin/package-lock.json": {
+      "lockedEntries": 583,
+      "installedLockSha256": "94cc1ce013cb26fbd280e970c777e2e117b44ea4ec44cd87f3c6c1ea59d53d1c"
+    },
+    "ui/package-lock.json": {
+      "lockedEntries": 372,
+      "installedLockSha256": "01b803cde01a2a556167796e6329f8f73df075cd89d83112d29cc1ef71cfe088"
+    },
+    "ui/src-admin-tab/package-lock.json": {
+      "lockedEntries": 128,
+      "installedLockSha256": "f7eb50240b5ade2b051abd755d2b0960618c7d95c7a08e25828e714abd58d723"
+    }
+  }
+}

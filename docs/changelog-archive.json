@@ -1,4 +1,8 @@
 {
+  "9.0.23": {
+    "en": "Separate supervised module and UI/EMS processes; automatic native OCPP station assignment, connection-bound profile feedback and process diagnostics.",
+    "de": "Getrennte überwachte Modul- und UI/EMS-Prozesse; automatische native OCPP-Stationszuordnung, verbindungsgebundene Sollwertrückmeldung und Prozessdiagnose."
+  },
   "9.0.22": {
     "de": "Energiefluss-Bilanz und Messwertalter korrigiert, Tarifstatus wiederhergestellt und Tarif-Namespace für gemeinsamen EOS-Adapter korrigiert. PostgreSQL für ausdrücklich eingerichtete Neuanlagen, geprüfte Sicherungsabdeckung und normale EMS-Bediendatenpunkte. InfluxDB-Bestand bleibt erhalten. Kontrollierter Teststand.",
     "en": "Correct energy-flow balance and measurement freshness; restore tariff status and fix tariff namespace in unified EOS. PostgreSQL for explicitly commissioned new sites, checked backup coverage and normal EMS operating datapoints. Existing InfluxDB retained. Controlled test release."

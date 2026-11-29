@@ -102,15 +102,21 @@ etwa 1,38 kW bei 1p bzw. 4,14 kW bei 3p; Geräteschritte können höhere Minima 
 Verbraucher höchstens diesen Netzanteil nutzen darf. Zugeordnete PV darf die
 Gesamtladung darüber anheben. Freigegebene, bestätigte Speicherunterstützung zählt
 separat. Bei aktiver Nulleinspeisung gilt die Netzanteilgrenze auch für Auto und
-Min+PV und hebt kein Anlagen- oder Phasenlimit auf.
+Min+PV und hebt kein Anlagen- oder Phasenlimit auf. Für Kunden, die oberhalb
+dieser Netzgrenze ausschließlich PV nutzen dürfen, ab EOS Admin 9.0.43 am
+Ladepunkt **Bei Nulleinspeisung nur PV als zusätzliche Ladeleistung zulassen**
+aktivieren. Diese Installateurwahl hat bei aktiver Nulleinspeisung auch in Boost,
+Tarif- und Zielzeitladung Vorrang vor einer gespeicherten Speicher-Mitnutzung.
+[Beispielanlage mit 3.700 W Netzanteil](../../docs/start/START_HIER_9.0.43.md)
 
 **Speicher:** globale Freigaben, SoC-Grenzen und Kundenauswahl „Schützen“ oder
 „Mitnutzen“ beachten. Mitnutzen allein garantiert keine Leistung; die Entladung
 muss freigegeben und gemessen sein. Reines PV-Laden rechnet Batterieenergie
 weiterhin nicht als PV.
 
-**Heizstab:** Stufen oder Leistungssteuerung, Istleistung, Temperaturmessung und
-Temperaturgrenzen prüfen. Nur freigegebene Verbraucher nehmen an der Automatik
+**Heizstab:** Stufenleistungen, Leistungsrückmeldung, Stufenabstand und den
+unabhängigen Gerätethermostaten prüfen. Ein öffnender Thermostat kann die Aufnahme
+selbst bei eingeschaltetem Relais unterbrechen. Nur freigegebene Verbraucher nehmen an der Automatik
 teil. Netz-, Temperatur- und Speicherschutz bleiben vorrangig.
 
 ## 6. Optionale Command-States

@@ -31,6 +31,7 @@ function read(rel) {
 }
 
 function makeGridRuntime({ pvActualW = 20000, initialLimitW = null } = {}) {
+  const pvSampleTs = Date.now();
   const states = new Map();
   const writes = [];
   const adapter = {
@@ -58,6 +59,7 @@ function makeGridRuntime({ pvActualW = 20000, initialLimitW = null } = {}) {
       const objectId = row?.[field];
       return objectId ? { objectId, dataType: 'number', direction: 'out' } : null;
     },
+    getVerifiedMeasurementTimestampMs(key) { return key === 'ps.pvW' ? pvSampleTs : null; },
     getNumberFresh(key, _maxAgeMs, fallback = null) {
       if (key === 'ps.pvW') return pvActualW;
       return fallback;
@@ -273,7 +275,11 @@ function makeGridRuntime({ pvActualW = 20000, initialLimitW = null } = {}) {
     assert(!safety.includes('gridImportLimitW_planning'));
   }
 
-  assert(read('src-ts/runtime-executables/www/sw.ts').match(/const CACHE_NAME = 'nexowatt-cache-v\d+'/));
+  // The unified authenticated UI retires obsolete offline versions when activated.
+  const worker = read('src-ts/runtime-executables/www/sw.ts');
+  assert(worker.includes("key.startsWith('nexowatt-cache-')") && worker.includes('caches.delete(key)'));
+  assert(worker.includes('self.registration.unregister()'));
+  assert.doesNotMatch(worker, /addEventListener\(['"]fetch['"]/);
   console.log('[RC79] OK: Import Soft-/Hard-Limit, signierter NVP, 0-Einspeise-PV-Feed-forward, Speicher-Konfliktschutz, AppCenter-Platzierung und Cold-Start-Objektinitialisierung geprueft.');
 })().catch((error) => {
   console.error('[RC79] ERROR:', error && error.stack ? error.stack : error);

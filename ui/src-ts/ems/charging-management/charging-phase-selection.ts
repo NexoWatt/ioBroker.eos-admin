@@ -52,6 +52,9 @@ export interface ChargingPhaseWallboxInput {
   phases?: unknown;
   currentPhaseCount?: unknown;
   phaseFeedback?: unknown;
+  phaseFeedbackPending?: boolean;
+  previousUpshiftRequested?: boolean;
+  upshiftNeedsIndependentPv?: boolean;
   phaseSwitchKey?: unknown;
   supportsPhaseSwitch?: unknown;
   phaseSwitchValue1p?: unknown;
@@ -87,6 +90,8 @@ export interface ChargingPhaseSelectionInput {
   pvAvailableW?: unknown;
   pvPureAvailableW?: unknown;
   pvPhysicalAvailableW?: unknown;
+  zeroExportConfirmedPhysicalPvW?: number;
+  zeroExportConfirmedPurePvW?: number;
   stablePvAvailableW?: unknown;
   stablePvPureAvailableW?: unknown;
   stablePvPhysicalAvailableW?: unknown;
@@ -136,6 +141,7 @@ export interface ChargingPhaseWallboxDecision {
   lowSinceMs: number;
   nextHighSinceMs: number;
   nextLowSinceMs: number;
+  upshiftNeedsIndependentPv: boolean;
   stableAbove3p: boolean;
   stableBelow1p: boolean;
   stableBudgetW: number;
@@ -330,12 +336,18 @@ export function buildChargingPhaseSelectionPlan(input: ChargingPhaseSelectionInp
     const effectiveMinA = Math.ceil((rawMinA - 1e-9) / stepA) * stepA;
     const minPower1pW = Math.round(voltageV * effectiveMinA);
     const minPower3pW = Math.round(3 * voltageV * effectiveMinA);
+    let budgetWithoutCurrentChargeW = wallboxStableBudgetW;
     if (gridLimited) {
       // Phasenwahl nach Netzanteil PLUS stabiler PV, nicht nach einem falschen
       // Gesamt-Boost-Cap. Wolken umgehen weder Stabilitätszeiten noch Cooldown.
-      const stablePvW = effectiveStableBudgetW(input, effectiveMode === 'pv' ? 'pv' : 'minpv');
+      // The core has verified this actual PV share. Use the point's dwell
+      // timer below; a separate local surplus estimate can be absent on a
+      // load-following inverter even when the core meters prove delivery.
+      const confirmedPvW = effectiveMode === 'pv' ? input.zeroExportConfirmedPurePvW : input.zeroExportConfirmedPhysicalPvW;
+      const stablePvW = Math.max(0, finiteOrNull(confirmedPvW) ?? effectiveStableBudgetW(input, effectiveMode === 'pv' ? 'pv' : 'minpv'));
       const baseW = effectiveMode === 'pv' ? 0 : effectiveMode === 'minpv' ? Math.min(gridCapW, minPower3pW) : gridCapW;
       wallboxStableBudgetW = Math.min(nonNegative(input.budgetW), baseW + stablePvW);
+      budgetWithoutCurrentChargeW = Math.min(nonNegative(input.budgetW), baseW + Math.max(0, stablePvW - actualPowerW));
       // Die zentrale Runtime bestätigt den gemessenen Speicheranteil frisch und
       // reserviert ihn genau einmal. Er darf eine bereits tatsächlich laufende
       // 3p-Ladung halten, wenn die gesamte 3p-Mindestleistung gedeckt bleibt.
@@ -350,6 +362,12 @@ export function buildChargingPhaseSelectionPlan(input: ChargingPhaseSelectionInp
       }
     }
     const upW = Math.max(minPower3pW, nonNegative(wb.switchUpThresholdW, globalUpW) || globalUpW);
+    // A tracking inverter may withdraw all EV-related generation during
+    // the mandatory stop. Resume 1p and do not interrupt it repeatedly.
+    // Retry only once delivered PV beyond the existing charge covers the
+    // 3p threshold, or the authorized grid share covers it on its own.
+    const upshiftNeedsIndependentPv = gridLimited && current === 1 && budgetWithoutCurrentChargeW < upW
+      && (wb.upshiftNeedsIndependentPv === true || (wb.previousUpshiftRequested === true && wallboxStableBudgetW < upW));
     const downCandidate = nonNegative(wb.switchDownThresholdW, globalDownW) || globalDownW;
     const downW = Math.min(downCandidate, Math.max(0, upW - 200));
     const upMs = nonNegative(wb.switchUpStableMs, globalUpMs) || globalUpMs;
@@ -367,8 +385,9 @@ export function buildChargingPhaseSelectionPlan(input: ChargingPhaseSelectionInp
     const phaseSwitchKey = str(wb.phaseSwitchKey);
     const stopBefore = boolValue(wb.stopBeforePhaseSwitch, true);
     const onePhaseLine = str(wb.onePhaseLine, 'L1').toUpperCase();
-    let nextHighSinceMs = wallboxStableBudgetW >= upW ? (highSince > 0 ? highSince : now) : 0;
-    let nextLowSinceMs = wallboxStableBudgetW <= downW ? (lowSince > 0 ? lowSince : now) : 0;
+    let nextHighSinceMs = !upshiftNeedsIndependentPv && wallboxStableBudgetW >= upW ? (highSince > 0 ? highSince : now) : 0;
+    const belowDownshift = wallboxStableBudgetW <= downW || (gridLimited && wallboxStableBudgetW < minPower3pW);
+    let nextLowSinceMs = belowDownshift ? (lowSince > 0 ? lowSince : now) : 0;
     if (!phaseAutoEnabled || mode !== 'auto-pv' || chargerType !== 'ac') {
       nextHighSinceMs = 0;
       nextLowSinceMs = 0;
@@ -405,6 +424,9 @@ export function buildChargingPhaseSelectionPlan(input: ChargingPhaseSelectionInp
           reason = 'stale-meter-blocks-phase-upshift';
           warning = reason;
         }
+      } else if (upshiftNeedsIndependentPv) {
+        target = 1;
+        reason = 'keep-1p-until-pv-survives-stop';
       } else if (current === 1 && boolValue(wb.zeroExportPhaseProbe, false)
         && nonNegative(wb.zeroExportProbeValidUntil) > now && effectiveMode === 'pv') {
         target = 3;
@@ -442,8 +464,9 @@ export function buildChargingPhaseSelectionPlan(input: ChargingPhaseSelectionInp
       reason = blocker;
       safetyStopRequired = false;
     } else if (switchRequired) {
-      const needsStop = stopBefore && (charging || actualPowerW > safePowerW);
-      safetyStopRequired = stopBefore;
+      const requireStop = stopBefore || wb.zeroExportPhaseProbe === true;
+      const needsStop = requireStop && (charging || actualPowerW > safePowerW);
+      safetyStopRequired = requireStop;
       switchCommandAllowed = !needsStop;
       if (needsStop) reason = `stop-before-phase-switch:${direction}`;
       else reason = `phase-switch-command-ready:${direction}`;
@@ -456,6 +479,14 @@ export function buildChargingPhaseSelectionPlan(input: ChargingPhaseSelectionInp
       switchCommandAllowed = false;
       safetyStopRequired = true;
       reason = 'phase-switch-settling';
+    }
+    if (chargerType === 'ac' && wb.phaseFeedbackPending === true) {
+      target = current;
+      switchRequired = false;
+      switchAllowed = false;
+      switchCommandAllowed = false;
+      safetyStopRequired = true;
+      reason = 'waiting-for-phase-feedback';
     }
 
     const allocationPhaseCount = switchRequired ? current : target;
@@ -489,6 +520,7 @@ export function buildChargingPhaseSelectionPlan(input: ChargingPhaseSelectionInp
       lowSinceMs: lowSince,
       nextHighSinceMs,
       nextLowSinceMs,
+      upshiftNeedsIndependentPv,
       stableAbove3p,
       stableBelow1p,
       stableBudgetW: wallboxStableBudgetW,

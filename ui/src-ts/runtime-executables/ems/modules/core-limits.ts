@@ -75,7 +75,7 @@ const { readFlowMeasurement } = require('../../lib/flow-measurement');
 
 
 const { BaseModule } = require('./base');
-const { readZeroExportMode, measuredFlexibleLoadW, collectZeroExportSample, updateZeroExportProbe, unconfirmedZeroExportW } = require('../services/zero-export-pv-coordinator');
+const { readVerifiedPower, readZeroExportMode, measuredFlexibleLoadW, collectZeroExportSample, updateZeroExportProbe, unconfirmedZeroExportW } = require('../services/zero-export-pv-coordinator');
 const { normalizePvSurplusPriority, buildPvSurplusAllocation } = require('../services/pv-surplus-allocation');
 const { resolveCurrentNvpSnapshot } = require('../services/measurement-freshness');
 const { resolveStorageOperatingPolicy } = require('../services/storage-self-consumption-policy');
@@ -1454,7 +1454,7 @@ class CoreLimitsModule extends BaseModule {
         if (this.dp) {
             for (const key of ['ps.pvW', 'cm.pvPowerW']) {
                 try {
-                    push(key, this.dp.getNumberFresh(String(key), maxAgeMs, null), 'dp-registry');
+                    push(key, readVerifiedPower(this.dp, key, Date.now(), maxAgeMs)?.value, 'dp-registry');
                 } catch (_e) {}
             }
         }

@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/lib/flow-measurement.ts
- * Quell-Hash: sha256:db2712142e024764743ab3a0f856605691fb4e53cb6b612023e135a1e60e0035
+ * Quell-Hash: sha256:e1cd6fab444db37f1df676d9fe1d065afa24feaeb19972d0cd6faab74afbdf41
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -47,10 +47,12 @@ function readFlowMeasurement(cache, key, now, maxAgeMs) {
     const value = finite(ownData(record, 'value'));
     const timestamp = finite(ownData(record, 'ts'));
     const quality = ownData(record, 'q');
+    const acknowledgement = record && typeof record === 'object' ? Object.getOwnPropertyDescriptor(record, 'ack') : undefined;
     // A quality getter is invalid, even when it would return zero.
     const qualityDescriptor = record && typeof record === 'object' ? Object.getOwnPropertyDescriptor(record, 'q') : undefined;
     if (value === null || timestamp === null || timestamp <= 0 || timestamp > now
         || !Number.isFinite(now) || !Number.isFinite(maxAgeMs) || maxAgeMs <= 0 || now - timestamp > maxAgeMs
+        || (acknowledgement && (!('value' in acknowledgement) || acknowledgement.value !== true))
         || (qualityDescriptor && !('value' in qualityDescriptor)) || (quality !== undefined && quality !== 0))
         return null;
     return { value, ts: timestamp };

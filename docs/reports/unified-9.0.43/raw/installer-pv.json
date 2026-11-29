@@ -1,0 +1,20 @@
+{
+  "browser": "Chrome/158.0.8127.88",
+  "checks": [
+    {
+      "enabled": true,
+      "gridW": 3700,
+      "http": 200,
+      "keptUnrelatedSettings": true,
+      "reloadedByNewRuntime": true
+    },
+    {
+      "enabled": false,
+      "gridW": 0,
+      "http": 200,
+      "keptUnrelatedSettings": true,
+      "reloadedByNewRuntime": true
+    }
+  ],
+  "scope": "Installer UI, HTTP, persisted configuration, new simulated runtime. No hardware IO."
+}

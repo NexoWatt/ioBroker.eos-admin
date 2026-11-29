@@ -24,7 +24,7 @@
  * - Der nächste Schritt ist pro Modul echte Typisierung statt pauschalem No-Check.
  * - Fachliche Kommentare markieren die Abschnitte, die später einzeln migriert werden.
  *
- * Original-Hash: 8e21eb2475c20ff18c1d10cd37f6cfef459f621d96ed932fbab2aedbd01028f5
+ * Original-Hash: 813b6d047487b42124a18e40bf111391872721698eec3a551a842acdce5772c6
  */
 
 /**
@@ -115,10 +115,10 @@ function makeModule() {
         },
       },
     },
-    stateCache: { pvPower: { value: 2000, ts: Date.now() } },
+    stateCache: { pvPower: { value: 2000, ts: Date.now(), ack: true, q: 0 } },
     _nvpFreshnessSnapshot: { usable: true, netW: 0, ts: Date.now(), measurementAgeMs: 0 },
     _nwGetStorageControlAuthority: () => ({ selectedTopology: 'single', writerActive: true }),
-    _nwResolveBatteryFlowFromCache: () => ({ chargeW: 0, dischargeW: 0, src: 'batterySigned', derived: false, staleMs: { batteryPower: 0 } }),
+    _nwResolveBatteryFlowFromCache: ({ now }) => ({ chargeW: 0, dischargeW: 0, src: 'batterySigned', observedAt: now, derived: false, staleMs: { batteryPower: 0 } }),
     _pvForecast: { valid: true, ts: Date.now(), ageMs: 1000, peakWNext24h: 12000, powerNowW: 12000, kwhNext6h: 6, kwhNext12h: 8, kwhNext24h: 12 },
     _heaterTestPowerW: 0,
     log: { warn() {}, info() {}, debug() {}, error() {} },
@@ -127,6 +127,7 @@ function makeModule() {
     getEntry: key => key === 'rod.power' ? { objectId: 'test.rod.power' } : null,
     getNumberFresh: key => key === 'rod.power' ? adapter._heaterTestPowerW : null,
     getMeasurementAgeMs: key => key === 'rod.power' ? 0 : null,
+    getVerifiedMeasurementTimestampMs: (key, now) => key === 'rod.power' ? now : null,
   };
   const mod = new HeatingRodControlModule(adapter, dp);
   return mod;

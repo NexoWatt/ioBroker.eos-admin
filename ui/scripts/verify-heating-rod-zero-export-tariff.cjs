@@ -76,6 +76,7 @@ function fixture() {
   const dp = {
     getEntry: key => records[key] || null,
     getMeasurementAgeMs: key => records[key] ? Date.now() - records[key].ts : null,
+    getVerifiedMeasurementTimestampMs: key => records[key]?.ts ?? null,
     getAgeMs: key => records[key] ? Date.now() - records[key].ts : null,
     isStale: (key, maxAge) => !records[key] || Date.now() - records[key].ts > maxAge,
     getNumber: (key, fallback = null) => records[key] && typeof records[key].val === 'number'

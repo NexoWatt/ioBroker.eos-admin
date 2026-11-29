@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/ems/modules/core-limits.ts
- * Quell-Hash: sha256:8cfc36ca57999179b9e1695765fbd1e6e35eef0fc146d3b310fff381482736b8
+ * Quell-Hash: sha256:a5fb9469616aa85504c3f369058f03cc3288b648c1f12dd5d221202365a661a2
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -91,7 +91,7 @@ const { readFlowMeasurement } = require('../../lib/flow-measurement');
 
 
 const { BaseModule } = require('./base');
-const { readZeroExportMode, measuredFlexibleLoadW, collectZeroExportSample, updateZeroExportProbe, unconfirmedZeroExportW } = require('../services/zero-export-pv-coordinator');
+const { readVerifiedPower, readZeroExportMode, measuredFlexibleLoadW, collectZeroExportSample, updateZeroExportProbe, unconfirmedZeroExportW } = require('../services/zero-export-pv-coordinator');
 const { normalizePvSurplusPriority, buildPvSurplusAllocation } = require('../services/pv-surplus-allocation');
 const { resolveCurrentNvpSnapshot } = require('../services/measurement-freshness');
 const { resolveStorageOperatingPolicy } = require('../services/storage-self-consumption-policy');
@@ -1470,7 +1470,7 @@ class CoreLimitsModule extends BaseModule {
         if (this.dp) {
             for (const key of ['ps.pvW', 'cm.pvPowerW']) {
                 try {
-                    push(key, this.dp.getNumberFresh(String(key), maxAgeMs, null), 'dp-registry');
+                    push(key, readVerifiedPower(this.dp, key, Date.now(), maxAgeMs)?.value, 'dp-registry');
                 } catch (_e) {}
             }
         }

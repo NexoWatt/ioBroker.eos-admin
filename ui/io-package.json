@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "nexowatt-ui",
-    "version": "9.0.42",
+    "version": "9.0.43",
     "news": {
+      "9.0.43": {
+        "en": "Coordinate staged heating and PV charging under zero export. Allow PV-only charging power above a configured grid allowance.",
+        "de": "Heizstufen und PV-Laden bei Nulleinspeisung koordinieren. Zusätzliche Ladeleistung oberhalb des Netzanteils auf PV begrenzen."
+      },
       "9.0.42": {
         "en": "Configure the storage farm minimum state of charge and save MultiUse self-consumption limits from 0 to 100 percent.",
         "de": "Eigenverbrauch mit MultiUse von 0 bis 100 Prozent speichern und den Mindest-SoC der Speicherfarm separat einstellen."

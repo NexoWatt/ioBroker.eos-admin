@@ -38,7 +38,7 @@ function fixture({ initialStage = 0, owned = false } = {}) {
   const writes = [];
   const states = new Map();
   const records = {};
-  const rec = (key, val) => { records[key] = { val, ts: clock, objectId: `fixture.${key}` }; };
+  const rec = (key, val) => { records[key] = { val, ts: clock, ack: true, q: 0, objectId: `fixture.${key}` }; };
   rec('grid.powerW', 0); rec('pvPower', 9000); rec('batteryPower', 0); rec('storageSoc', 100);
   rec('rod.power', initialStage * 2000); rec('rod.enabled', true); rec('rod.mode', 'pvAuto');
   for (let i = 1; i <= 3; i++) { rec(`rod.write${i}`, i <= initialStage); rec(`rod.read${i}`, i <= initialStage); }
@@ -47,7 +47,8 @@ function fixture({ initialStage = 0, owned = false } = {}) {
   const budget = { peek: () => snapshot,
     getPvGrant: () => ({ grantW: snapshot.remainingPvW }),
     getTotalGrant: () => ({ grantW: snapshot.remainingTotalW }), reserve() {} };
-  const behavior = { fail: false, lag: false, missingReadback: false, afterWrite: null, balancePv: false, failPendingWrites: 0, pendingAttempts: 0 };
+  const behavior = { fail: false, lag: false, missingReadback: false, afterWrite: null, balancePv: false, thermostatClosed: true,
+    failPendingWrites: 0, pendingAttempts: 0 };
   const writeRelay = async (key, value) => {
     assert.match(key, /^rod\.write[123]$/);
     writes.push({ key, value: !!value, ts: clock });
@@ -59,7 +60,8 @@ function fixture({ initialStage = 0, owned = false } = {}) {
     if (!behavior.lag) {
       const read = key.replace('write', 'read');
       records[read].val = !!value; records[read].ts = clock;
-      records['rod.power'].val = [1, 2, 3].filter(i => records[`rod.read${i}`].val === true).length * 2000;
+      records['rod.power'].val = behavior.thermostatClosed
+        ? [1, 2, 3].filter(i => records[`rod.read${i}`].val === true).length * 2000 : 0;
       records['rod.power'].ts = clock;
       if (behavior.balancePv) records.batteryPower.val = -Math.max(0, records.pvPower.val - 3000 - records['rod.power'].val);
     }
@@ -69,6 +71,7 @@ function fixture({ initialStage = 0, owned = false } = {}) {
   const dp = {
     getEntry: key => behavior.missingReadback && /^rod\.read/.test(key) ? null : records[key] || null,
     getMeasurementAgeMs: key => records[key] ? clock - records[key].ts : null,
+    getVerifiedMeasurementTimestampMs: key => records[key]?.ack === true && records[key].q === 0 ? records[key].ts : null,
     getAgeMs: key => records[key] ? clock - records[key].ts : null,
     isStale: (key, maxAge) => !records[key] || clock - records[key].ts > maxAge || clock < records[key].ts,
     getNumber: (key, fallback = null) => typeof records[key]?.val === 'number' && Number.isFinite(records[key].val) ? records[key].val : fallback,
@@ -78,7 +81,7 @@ function fixture({ initialStage = 0, owned = false } = {}) {
     writeBoolean: writeRelay, lastWriteByObjectId: new Map(),
   };
   const adapter = { namespace: 'nexowatt-ui.0', stateCache: {}, _emsBudget: budget,
-    _nwResolveBatteryFlowFromCache: () => ({ derived: false, src: 'batteryPower', staleMs: { batteryPower: clock - records.batteryPower.ts },
+    _nwResolveBatteryFlowFromCache: () => ({ derived: false, src: 'batteryPower', observedAt: records.batteryPower.ts, staleMs: { batteryPower: clock - records.batteryPower.ts },
       chargeW: Math.max(0, -records.batteryPower.val), dischargeW: Math.max(0, records.batteryPower.val) }),
     config: { enableHeatingRodControl: true, enableStorageControl: true, datapoints: { batteryPower: 'fixture.batteryPower', pvPower: 'fixture.pvPower' },
       gridConstraints: { zeroExportEnabled: true, exportLimitMaxFeedInW: 0 },
@@ -108,13 +111,11 @@ function fixture({ initialStage = 0, owned = false } = {}) {
   if (owned) { controller._setStageCtlTarget(device.id, initialStage, initialStage); controller._markAutoOwnership(device, true, initialStage, 'pvAuto'); }
   const refresh = () => {
     snapshot.ts = clock;
-    adapter.stateCache.pvPower = { value: records.pvPower.val, ts: clock };
+    adapter.stateCache.pvPower = { value: records.pvPower.val, ts: clock, ack: true, q: 0 };
     adapter._nvpFreshnessSnapshot = { usable: true, netW: records['grid.powerW'].val, ts: clock, measurementAgeMs: 0 };
     adapter._emsSafetyEnvelope = { valid: true, expiresAt: clock + 5000 };
     for (const record of Object.values(records)) record.ts = clock;
-    coordinator.updateZeroExportProbe(adapter, { now: clock, gridW: records['grid.powerW'].val, gridFresh: true,
-      pvW: records.pvPower.val, pvFresh: true, storageFresh: true,
-      storageDischargeW: Math.max(0, records.batteryPower.val), safetyReady: true });
+    coordinator.updateZeroExportProbe(adapter, coordinator.collectZeroExportSample(adapter, dp, snapshot, clock));
   };
   const tick = async (advance = 0) => { clock += advance; refresh(); await controller.tick(); };
   const state = suffix => states.get(`heatingRod.devices.rod1.${suffix}`)?.val;
@@ -124,6 +125,94 @@ function fixture({ initialStage = 0, owned = false } = {}) {
 
 async function main() {
   let checks = 0;
+  time(12);
+  const curtailed = fixture();
+  curtailed.adapter.config.heatingRod.stageUpDelaySec = 60;
+  let availablePvW = 7400;
+  const homeW = 1400;
+  // The inverter delivers only power being consumed. Irradiance alone never
+  // creates a grant. The extra PV arrives after a real relay closes.
+  async function plantTick() {
+    const load = curtailed.behavior.thermostatClosed ? curtailed.stage() * 2000 : 0;
+    const pv = Math.min(availablePvW, homeW + load);
+    curtailed.records['rod.power'].val = load;
+    curtailed.records.pvPower.val = pv;
+    const grid = homeW + load - pv;
+    curtailed.records['grid.powerW'].val = grid;
+    curtailed.snapshot.remainingPvW = Math.max(0, load - grid - coordinator.unconfirmedZeroExportW(curtailed.adapter));
+    await curtailed.tick(1000);
+    return grid;
+  }
+  const initialTime = clock;
+  const activated = new Map();
+  const probes = [];
+  for (let second = 0; second < 155; second++) {
+    await plantTick();
+    const stage = curtailed.stage();
+    const reason = curtailed.adapter._zeroExportPvCoordinator.snapshot().reason;
+    if (probes.at(-1)?.reason !== reason) probes.push({ second, stage, reason });
+    if (stage && !activated.has(stage)) activated.set(stage, clock - initialTime);
+  }
+  assert.deepEqual([...activated.keys()], [1, 2, 3], 'curtailed inverter and 60 s interval must deliver all three confirmed stages: ' + JSON.stringify(probes));
+  assert.ok(activated.get(2) - activated.get(1) >= 60000);
+  assert.ok(activated.get(3) - activated.get(2) >= 60000);
+  availablePvW = homeW;
+  await plantTick();
+  assert.equal(curtailed.stage(), 0, 'cloud-induced import stops the owned relays despite the minimum run time');
+  assert.equal(curtailed.records['rod.power'].val, 0);
+  // The thermostat independently interrupts heater current even with a closed relay.
+  // Missing demand must end the controlled test without a second relay or a retry storm.
+  availablePvW = 7400;
+  curtailed.behavior.thermostatClosed = false;
+  clock += 301000;
+  const beforeThermostat = curtailed.writes.length;
+  for (let second = 0; second < 40; second++) await plantTick();
+  const attempted = curtailed.writes.slice(beforeThermostat).filter(write => write.value);
+  assert.ok(attempted.some(write => write.key === 'rod.write1'), 'the open thermostat was tested under load');
+  assert.ok(attempted.every(write => write.key === 'rod.write1'), 'a relay ACK is not real electrical demand');
+  assert.equal(curtailed.stage(), 0);
+  assert.equal(curtailed.adapter._zeroExportPvCoordinator.snapshot().reason, 'no-consumer-response');
+  assert.equal(curtailed.records['rod.power'].val, 0);
+  clock += 301000;
+  curtailed.behavior.thermostatClosed = true;
+  curtailed.records['rod.power'].q = 0x80;
+  for (let second = 0; second < 6; second++) await plantTick();
+  assert.equal(curtailed.stage(), 0, 'bad measurement quality blocks a new probe');
+  curtailed.records['rod.power'].q = 0;
+  curtailed.records['rod.power'].ack = false;
+  for (let second = 0; second < 6; second++) await plantTick();
+  assert.equal(curtailed.stage(), 0, 'a command is not a measured wattage');
+  curtailed.records['rod.power'].ack = true;
+  for (let second = 0; second < 10; second++) await plantTick();
+  assert.equal(curtailed.stage(), 1);
+  curtailed.records['rod.enabled'].val = false;
+  await plantTick();
+  assert.equal(curtailed.stage(), 0, 'operator disable overrides PV probe and minimum on time');
+  curtailed.records['rod.enabled'].val = true;
+  clock += 301000;
+  let seconds = 0;
+  while (curtailed.stage() === 0 && ++seconds <= 10) await plantTick();
+  assert.equal(curtailed.stage(), 1);
+  curtailed.records['rod.power'].ack = false;
+  await plantTick();
+  assert.equal(curtailed.stage(), 0, 'a lost device measurement revokes the active test load');
+  curtailed.records['rod.power'].ack = true;
+  clock += 301000;
+  availablePvW = homeW;
+  let netWh = 0;
+  const noResponseWrites = curtailed.writes.length;
+  for (let second = 0; second < 45; second++) {
+    netWh += (await plantTick()) / 3600;
+  }
+  assert.equal(curtailed.stage(), 0, 'the inverter did not follow the trial load');
+  assert.ok(netWh > 0 && netWh <= 2000 / 3600, 'default hard import stops the 2 kW probe after at most one sample');
+  assert.equal(curtailed.writes.slice(noResponseWrites).filter(write => write.value).length, 1, 'no repeated grid heating');
+  availablePvW = 0;
+  clock += 301000;
+  const beforeDark = curtailed.writes.length;
+  for (let second = 0; second < 10; second++) await plantTick();
+  assert.ok(curtailed.writes.slice(beforeDark).every(write => !write.value), 'no probe without PV');
+  checks++;
   time(19, 59);
   const night = fixture({ initialStage: 3, owned: true });
   const ctl = night.controller._stageCtl.get('rod1');
@@ -275,6 +364,6 @@ async function main() {
     assert.equal(boundary.state('targetStage'), 0);
   } checks++;
 
-  console.log(`[heating-rod-night-ramp:${runtimeMode ? 'runtime' : 'source'}] PASS: ${checks} echte Tick-/Verlaufsgruppen; Nacht, OFF-Fehler, Restart, fehlendes/widersprüchliches Readback, Manual/Boost, Regelung AUS, Morgenrampe, Defizit/Batterie, asynchrone Nachtgrenze.`);
+  console.log(`[heating-rod-night-ramp:${runtimeMode ? 'runtime' : 'source'}] PASS: ${checks} echte Tick-/Verlaufsgruppen; abgeregelte PV (Stufen EIN nach ${[...activated.values()].join('/')} ms, erfolglose Probe ${netWh.toFixed(3)} Wh), Thermostat, Messfehler, Nacht, OFF-Fehler, Restart, Manual/Boost, Regelung AUS, Morgenrampe und Defizit.`);
 }
 main().catch(error => { console.error(error); process.exitCode = 1; }).finally(() => { Date.now = realNow; });

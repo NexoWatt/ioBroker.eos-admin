@@ -27,7 +27,7 @@ loaded.paths = Module._nodeModulePaths(path.dirname(source));
 loaded._compile(fs.readFileSync(source, 'utf8'), source);
 const {
   ZeroExportPvCoordinator, readZeroExportMode, updateZeroExportProbe, requestZeroExportProbe,
-  collectZeroExportSample, unconfirmedZeroExportW,
+  collectZeroExportSample, unconfirmedZeroExportW, isZeroExportGrantValid,
 } = loaded.exports;
 
 let passed = 0;
@@ -365,6 +365,15 @@ function confirmMargin(site, marginW = 80, demand = {}) {
   return result;
 }
 
+test('a reduction in the shared import bias immediately invalidates an outstanding operating margin', () => {
+  const site = new Site();
+  const grant = confirmMargin(site);
+  const adapter = { config: { gridConstraints: { zeroExportEnabled: true, zeroExportBiasW: 80 } }, _zeroExportPvCoordinator: site.c };
+  assert.equal(isZeroExportGrantValid(adapter, 'ev:1', grant.leaseId, site.now), true);
+  adapter.config.gridConstraints.zeroExportBiasW = 0;
+  assert.equal(isZeroExportGrantValid(adapter, 'ev:1', grant.leaseId, site.now), false);
+});
+
 test('80 W Importbias: bestätigte 1.380-W-Mindestlast bleibt bei 1.300 W PV stabil', () => {
   const site = new Site();
   confirmMargin(site);
@@ -526,7 +535,7 @@ function measuredSite() {
   const now = 100000;
   return { now, adapter: {
     config: { datapoints: { pvPower: 'inverter.power' } },
-    stateCache: { pvPower: { value: 2000, ts: now } },
+    stateCache: { pvPower: { value: 2000, ts: now, ack: true } },
     _nvpFreshnessSnapshot: { usable: true, netW: 0, ts: now, measurementAgeMs: 100 },
     _emsSafetyEnvelope: { valid: true, forceZero: false, emergencyStop: false, expiresAt: now + 5000 },
   } };
@@ -583,7 +592,7 @@ test('Quellenprüfung: aktive Batterie verlangt echten gerichteten Leistungsnach
   });
   assert.equal(collectZeroExportSample(adapter, null, {}, now).storageFresh, false);
   adapter._nwResolveBatteryFlowFromCache = () => ({
-    src: 'batteryPower', derived: false, dischargeW: 400, staleMs: { batteryPower: 0 },
+    src: 'batteryPower', derived: false, dischargeW: 400, observedAt: now, staleMs: { batteryPower: 0 },
   });
   const measured = collectZeroExportSample(adapter, null, {}, now);
   assert.equal(measured.storageFresh, true);
@@ -603,7 +612,7 @@ test('Quellenprüfung: Speicherfarm-Netto-Laden darf Entladung eines zweiten Spe
   const { adapter, now } = measuredSite();
   adapter._nwGetStorageControlAuthority = () => ({ selectedTopology: 'farm' });
   adapter._nwResolveBatteryFlowFromCache = () => ({
-    src: 'storageFarmNet', chargeW: 1000, dischargeW: 0, grossDischargeW: 600,
+    src: 'storageFarmNet', chargeW: 1000, dischargeW: 0, grossDischargeW: 600, observedAt: now,
     staleMs: { farmPower: 0, farmCharge: 0, farmDischarge: 0 },
   });
   const sample = collectZeroExportSample(adapter, null, {}, now);

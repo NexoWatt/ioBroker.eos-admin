@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/ems/engine.ts
- * Quell-Hash: sha256:13b39199ea3df086d178b588aebbd260858cd4bf33d3df15fd2c55968a91144a
+ * Quell-Hash: sha256:4d202e09996b5fe17289b85857d4a58cb9f512844fa732c15162d66603f5ce48
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -782,6 +782,7 @@ class EmsEngine {
                 // 0/ungültig weiterreichen: sperrt bei Nulleinspeisung den Netzanteil,
                 // nicht PV. Weglassen würde die zusätzliche LP-Netzgrenze lösen.
                 boostMaxPowerW: wb.boostMaxPowerW ?? null,
+                zeroExportPvOnlySupplement: wb.zeroExportPvOnlySupplement === true,
                 // limits
                 ...(minA > 0 ? { minA } : {}),
                 ...(maxA > 0 ? { maxA } : {}),

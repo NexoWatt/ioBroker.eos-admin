@@ -96,7 +96,7 @@ function harness(options = {}) {
     ? plant.dischargeAllowed : getBoolean(key, fallback);
   h.adapter._nwGetStorageControlAuthority = () => ({ selectedTopology: 'farm', writerActive: true });
   h.adapter._nwResolveBatteryFlowFromCache = () => ({
-    src: 'storageFarmNet', derived: false, signedW: plant.batteryW,
+    src: 'storageFarmNet', derived: false, signedW: plant.batteryW, observedAt: clock - plant.storageAgeMs,
     chargeW: Math.max(0, -plant.batteryW), dischargeW: Math.max(0, plant.batteryW),
     grossChargeW: Math.max(0, -plant.batteryW), grossDischargeW: Math.max(0, plant.batteryW),
     staleMs: { farmPower: plant.storageAgeMs, farmCharge: plant.storageAgeMs,
@@ -185,6 +185,21 @@ async function main() {
         assert(out.targetPowerW >= 1000, `${userMode}: erlaubter Netzbezug muss ohne PV laufen`);
         assert(out.targetPowerW <= (userMode === 'boost' ? 3700 : 1000), JSON.stringify(out));
       });
+    }
+
+    // The installer may dedicate the LP to grid + PV even when the user had
+    // enabled battery assistance. Keep that preference for other operating conditions.
+    for (const userMode of ['boost', 'auto', 'minpv', 'pv']) {
+      await check({ userMode, tariffState: 'guenstig', wallbox: { zeroExportPvOnlySupplement: true } },
+        async ({ settle, h }) => {
+          const out = await settle();
+          assert(out.targetPowerW <= (userMode === 'pv' ? 0 : 3700), userMode + ': battery must not increase the target');
+          assert.equal(h.localStates.get(base + 'userStorageAssistEnabled'), true);
+          assert.equal(h.localStates.get(base + 'storageProtectionRequested'), true);
+          assert.equal(h.localStates.get(base + 'zeroExportStorageCreditW'), 0);
+          assert.equal(h.localStates.get(base + 'storageAssistBlockedReason'), 'zero-export-pv-only');
+          assert.equal(h.adapter._emsCaps.evcsStoragePolicy.protectedLoadW, 6000);
+        });
     }
 
     await check({}, async ({ settle, h }) => {
@@ -290,11 +305,8 @@ async function main() {
         if (kind === 'thermal') {
           h.adapter.config.thermal = { devices: [{ enabled: true, slot: 3 }] };
           h.adapter._zeroExportPvOwnedThermal = { c3: { owned: true, ts: clock } };
-          h.dp.entries.set('th.c3.pW', { objectId: 'test.thermal.actualW' });
-          const getFresh = h.dp.getNumberFresh.bind(h.dp);
-          const getAge = h.dp.getMeasurementAgeMs.bind(h.dp);
-          h.dp.getNumberFresh = (key, age, fallback) => key === 'th.c3.pW' ? 3000 : getFresh(key, age, fallback);
-          h.dp.getMeasurementAgeMs = key => key === 'th.c3.pW' ? 0 : getAge(key);
+          h.setObject('test.thermal.actualW', 3000, clock);
+          await h.dp.upsert({ key: 'th.c3.pW', objectId: 'test.thermal.actualW', direction: 'in' });
           const out = await tick();
           assert(out.targetPowerW > 3700 && out.targetPowerW <= 5600,
             'Direkte frische 3-kW-Wärmemessung darf die bereits physische Last aus der Zusatzreservierung lösen');
@@ -353,7 +365,7 @@ async function main() {
 
     // Writer-Grenze erneut prüfen: Akzeptanz, Kundenschalter, Reserve oder
     // Messnachweis können nach der Allokation vor dem Fremdschreiben entfallen.
-    for (const revoke of ['sample', 'accepted', 'effective', 'customer', 'soc', 'discharge', 'mode', 'installer']) {
+    for (const revoke of ['sample', 'accepted', 'effective', 'customer', 'soc', 'discharge', 'mode', 'installer', 'pv-only']) {
       await check({}, async ({ settle, tick, h, plant }) => {
         assert((await settle()).targetPowerW > 3700);
         const execute = h.module._executeChargingTsSetpointPlan;
@@ -369,6 +381,7 @@ async function main() {
           if (revoke === 'soc') h.setLocal('storageFarm.totalSocOnline', 20);
           if (revoke === 'discharge') plant.dischargeAllowed = false;
           if (revoke === 'mode') h.setLocal(`${base}userMode`, 'pv');
+          if (revoke === 'pv-only') h.wallbox.zeroExportPvOnlySupplement = true;
           if (revoke === 'installer') h.wallbox.storageAssistCustomerAllowed = false;
           return execute.apply(this, args);
         };

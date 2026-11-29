@@ -166,6 +166,17 @@ test('an existing active manual monitor does not gain its first writer from disc
     assert.equal(commissioned.patch.settingsConfig.evcsList[0].ocppDiscovery.code, 'MAPPED');
 });
 
+test('the installer PV-only supplement and zero grid limit survive discovery and reach the charging controller', async t => {
+    const h = await runtimeFixture(t, { evcsCount: 1, evcsList: [{ enabled: true, powerId: `${root}.measurements.powerW`,
+        boostMaxPowerW: 0, zeroExportPvOnlySupplement: true, maxPowerW: 11000, minPowerW: 1400 }] });
+    await h.a.reconcileOcppDiscovery(inventory().stations());
+    const built = EmsEngine.prototype._buildChargingConfig.call({ adapter: h.a }).chargingCfg.wallboxes[0];
+    for (const row of [h.persisted().settingsConfig.evcsList[0], h.a.evcsList[0], built]) {
+        assert.equal(row.zeroExportPvOnlySupplement, true);
+        assert.equal(row.boostMaxPowerW, 0);
+    }
+});
+
 test('existing manual monitor crosses real normalization, engine and CM tick without inferred hardware commands', async t => {
     const h = await runtimeFixture(t, { evcsCount: 1, evcsList: [{ enabled: true, powerId: `${root}.measurements.powerW`,
         maxPowerW: 11000, minPowerW: 1400 }] });

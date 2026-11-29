@@ -45,7 +45,7 @@ function fixture(Klass = HeatingRodControlModule) {
     _nwResolveBatteryFlowFromCache(opts) {
       meter.lastOptions = opts;
       return { chargeW: 0, dischargeW: meter.dischargeW, grossDischargeW: meter.grossDischargeW ?? meter.dischargeW,
-        derived: meter.flowDerived, src: meter.flowSrc,
+        derived: meter.flowDerived, src: meter.flowSrc, observedAt: now - meter.batteryAgeMs,
         staleMs: { batteryPower: meter.batteryAgeMs, farmPower: meter.batteryAgeMs,
           farmCharge: meter.batteryAgeMs, farmDischarge: meter.batteryAgeMs } };
     },
@@ -53,13 +53,14 @@ function fixture(Klass = HeatingRodControlModule) {
   const dp = {
     getEntry: key => key === 'rod.power' ? { objectId: 'test.rod.power' } : null,
     getMeasurementAgeMs: key => key === 'rod.power' ? meter.ageMs : null,
+    getVerifiedMeasurementTimestampMs: key => key === 'rod.power' && Number.isFinite(meter.ageMs) ? now - meter.ageMs : null,
     getNumberFresh: key => key === 'rod.power' ? meter.actualW : null,
   };
   const mod = new Klass(adapter, dp);
   const device = { id: 'rod', enabled: true, stageCount: 3, wiredStages: 3, maxPowerW: 4500, pWKey: 'rod.power',
     stages: [1, 2, 3].map(index => ({ index, powerW: 1500, writeKey: `rod.s${index}` })) };
   function refresh() {
-    adapter.stateCache.pvPower = { value: meter.pvW, ts: now };
+    adapter.stateCache.pvPower = { value: meter.pvW, ts: now, ack: true, q: 0 };
     adapter._nvpFreshnessSnapshot = { usable: true, netW: 0, ts: now, measurementAgeMs: 0 };
     adapter._pvForecast = { ts: now, ageMs: 1000, valid: false,
       peakWNext24h: 12000, powerNowW: 9000, kwhNext6h: 6, kwhNext12h: 8, kwhNext24h: 12 };

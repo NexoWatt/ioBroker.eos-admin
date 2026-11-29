@@ -26,10 +26,12 @@ export function readFlowMeasurement(cache: unknown, key: string, now: number, ma
     const value = finite(ownData(record, 'value'));
     const timestamp = finite(ownData(record, 'ts'));
     const quality = ownData(record, 'q');
+    const acknowledgement = record && typeof record === 'object' ? Object.getOwnPropertyDescriptor(record, 'ack') : undefined;
     // A quality getter is invalid, even when it would return zero.
     const qualityDescriptor = record && typeof record === 'object' ? Object.getOwnPropertyDescriptor(record, 'q') : undefined;
     if (value === null || timestamp === null || timestamp <= 0 || timestamp > now
         || !Number.isFinite(now) || !Number.isFinite(maxAgeMs) || maxAgeMs <= 0 || now - timestamp > maxAgeMs
+        || (acknowledgement && (!('value' in acknowledgement) || acknowledgement.value !== true))
         || (qualityDescriptor && !('value' in qualityDescriptor)) || (quality !== undefined && quality !== 0)) return null;
     return { value, ts: timestamp };
 }

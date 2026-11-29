@@ -102,6 +102,26 @@ Geräteregler geschrieben; es entsteht kein zweiter Hardware-Writer.
   Phasenrückmeldung, stabil erreichte einphasige Maximalleistung sowie
   abgelaufene Sperrzeiten. Prüfwatt werden nicht als stabile PV-Leistung
   ausgegeben. Keine Umschaltung unter Last.
+
+  Bei einem Ladepunkt mit 3,7 kW Netzanteil und 230 V sind einphasig 16 A
+  (3,68 kW) möglich. Dreiphasig brauchen schon 6 A insgesamt 4,14 kW.
+  Der Regler berücksichtigt für die Phasenwahl die vom EMS gemessene und
+  zugeteilte PV-Leistung sowie die eingestellten Stabilitätszeiten. Für das
+  tatsächliche Schalten muss der Leistungszähler den Stillstand innerhalb der
+  letzten fünf Sekunden bestätigt haben. Bei einer zugeordneten
+  Phasenrückmeldung wartet der Regler nach dem Schaltauftrag auf die bestätigte
+  Zielphase und die Einschwingzeit. Für die strenge Einstellung mit zusätzlicher
+  Leistung nur aus PV braucht die automatische Phasenumschaltung auch nach
+  einem Prozessneustart eine bestätigte Phasenmessung aus dem laufenden Betrieb.
+
+  Wenn der Wechselrichter während des Umschaltstopps auf den Hausverbrauch
+  zurückregelt und das verbleibende Budget für drei Phasen nicht reicht,
+  setzt der Ladepunkt die mögliche einphasige Ladung fort. Ein weiterer
+  Umschaltversuch wartet auf gemessene Leistung, die auch zusätzlich zur
+  laufenden Ladung die konfigurierte Hochschaltschwelle deckt. Nach einem
+  dauerhaften Leistungsabfall unter das dreiphasige Minimum greift die
+  Rückschaltwartezeit auch dann, wenn das Budget noch über der konfigurierten
+  unteren Schaltschwelle liegt.
 - **Heizstäbe:** Die zentrale Strategie ersetzt bei aktiver Nulleinspeisung die
   unabhängigen älteren Forecast-Proben. Nur vollständige physisch mögliche
   Stufen werden freigegeben. Doppelte Relaiszuordnung erzeugt keine zusätzliche

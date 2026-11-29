@@ -1,0 +1,284 @@
+{
+  "node": "v24.22.1",
+  "suiteCount": 24,
+  "suites": [
+    {
+      "name": "verify-zero-export-appcenter",
+      "dir": "ui",
+      "command": [
+        "node",
+        "scripts/verify-zero-export-appcenter.cjs"
+      ],
+      "exit": 0,
+      "logSha256": "e02371bef81ffc1956aac42b3dd11a0ca0f9f3e83bf862d3617eba7afe35ea4c",
+      "logFile": "ems-verify-zero-export-appcenter.log"
+    },
+    {
+      "name": "verify-zero-export-commissioning",
+      "dir": "ui",
+      "command": [
+        "node",
+        "scripts/verify-zero-export-commissioning.js"
+      ],
+      "exit": 0,
+      "logSha256": "fe12dfb0e99a7fc43f513ab128b82ea17cd8ddcc54a540f1690fade01723a39d",
+      "logFile": "ems-verify-zero-export-commissioning.log"
+    },
+    {
+      "name": "verify-zero-export-fast-path",
+      "dir": "ui",
+      "command": [
+        "node",
+        "scripts/verify-zero-export-fast-path.js"
+      ],
+      "exit": 0,
+      "logSha256": "af0a9d785883cabeef6a57559dead4c5a9cef9009e79c6e96940b56fa5028c0e",
+      "logFile": "ems-verify-zero-export-fast-path.log"
+    },
+    {
+      "name": "verify-zero-export-inverter-mapping",
+      "dir": "ui",
+      "command": [
+        "node",
+        "scripts/verify-zero-export-inverter-mapping.cjs"
+      ],
+      "exit": 0,
+      "logSha256": "6faac5dd13a0a3bdc33dfcc23f54d48f817c76a0b21e89673429b66f8da1462a",
+      "logFile": "ems-verify-zero-export-inverter-mapping.log"
+    },
+    {
+      "name": "verify-zero-export-sink-priority",
+      "dir": "ui",
+      "command": [
+        "node",
+        "scripts/verify-zero-export-sink-priority.js"
+      ],
+      "exit": 0,
+      "logSha256": "78f9e946de4ce6ead626e395cbbb98a7f1ce224e39af84408df82c4860df66ad",
+      "logFile": "ems-verify-zero-export-sink-priority.log"
+    },
+    {
+      "name": "verify-zero-export-sink-ack-history",
+      "dir": "ui",
+      "command": [
+        "node",
+        "scripts/verify-zero-export-sink-ack-history.js"
+      ],
+      "exit": 0,
+      "logSha256": "c3c8a5161b2cdd182ee9e7b9696f122854c22991c5a5c36230e917e543d31844",
+      "logFile": "ems-verify-zero-export-sink-ack-history.log"
+    },
+    {
+      "name": "verify-zero-export-storage-credit",
+      "dir": "ui",
+      "command": [
+        "node",
+        "scripts/verify-zero-export-storage-credit.cjs"
+      ],
+      "exit": 0,
+      "logSha256": "ffb238f954b05333b5fb4b54462bd84403e15533ef378c93c373dd8c6af49167",
+      "logFile": "ems-verify-zero-export-storage-credit.log"
+    },
+    {
+      "name": "verify-zero-export-storage-probe",
+      "dir": "ui",
+      "command": [
+        "node",
+        "scripts/verify-zero-export-storage-probe.cjs"
+      ],
+      "exit": 0,
+      "logSha256": "b8a9bf0fea87b5efaf7e95a56aadaaa4fc8979eceb2bb33066885129832630b0",
+      "logFile": "ems-verify-zero-export-storage-probe.log"
+    },
+    {
+      "name": "verify-zero-export-core",
+      "dir": "ui",
+      "command": [
+        "node",
+        "scripts/verify-zero-export-core.cjs"
+      ],
+      "exit": 0,
+      "logSha256": "4ce29a35637cac2a49d13cd5f38933a5ab92d53b06a700d6f7f4f64ff1b6c766",
+      "logFile": "ems-verify-zero-export-core.log"
+    },
+    {
+      "name": "verify-zero-export-pv-coordinator",
+      "dir": "ui",
+      "command": [
+        "node",
+        "scripts/verify-zero-export-pv-coordinator.cjs"
+      ],
+      "exit": 0,
+      "logSha256": "04a785522499975113a97d9f76881725933626136b18457991c5d92e290295fc",
+      "logFile": "ems-verify-zero-export-pv-coordinator.log"
+    },
+    {
+      "name": "verify-rc79-import-soft-hard-zero-export-feedforward",
+      "dir": "ui",
+      "command": [
+        "node",
+        "scripts/verify-rc79-import-soft-hard-zero-export-feedforward.cjs"
+      ],
+      "exit": 0,
+      "logSha256": "50926a3fb42a94e69fce9b22f9c3ecd92d201daadefdb92817c91513077c7fb2",
+      "logFile": "ems-verify-rc79-import-soft-hard-zero-export-feedforward.log"
+    },
+    {
+      "name": "verify-zero-export-charging",
+      "dir": "ui",
+      "command": [
+        "node",
+        "scripts/verify-zero-export-charging.cjs"
+      ],
+      "exit": 0,
+      "logSha256": "2ebb340c9651235185ca9e4e5cc5dc2b0f492fefe4839e07f43ae7426579fa0e",
+      "logFile": "ems-verify-zero-export-charging.log"
+    },
+    {
+      "name": "verify-stable-1.0.20-storage-grid-share",
+      "dir": "ui",
+      "command": [
+        "node",
+        "scripts/verify-stable-1.0.20-storage-grid-share.cjs"
+      ],
+      "exit": 0,
+      "logSha256": "23985c3bf25f74db4ba90a2062e1011cd78d6c9bf7e8a7170d8f1c93b9685367",
+      "logFile": "ems-verify-stable-1.0.20-storage-grid-share.log"
+    },
+    {
+      "name": "verify-heating-rod-zero-export-tariff",
+      "dir": "ui",
+      "command": [
+        "node",
+        "scripts/verify-heating-rod-zero-export-tariff.cjs"
+      ],
+      "exit": 0,
+      "logSha256": "70e1b8a0472d141b1a36b6f7a1c6303ba85f6d8905ff17936f331e20d9201ec0",
+      "logFile": "ems-verify-heating-rod-zero-export-tariff.log"
+    },
+    {
+      "name": "verify-heating-rod-central-zero-export",
+      "dir": "ui",
+      "command": [
+        "node",
+        "scripts/verify-heating-rod-central-zero-export.js"
+      ],
+      "exit": 0,
+      "logSha256": "b47e3b03416357d954fbced6a60d9bb5bf1be3819416f9c832c45729b54b4b92",
+      "logFile": "ems-verify-heating-rod-central-zero-export.log"
+    },
+    {
+      "name": "verify-heating-rod-zero-export-budget",
+      "dir": "ui",
+      "command": [
+        "node",
+        "scripts/verify-heating-rod-zero-export-budget.js"
+      ],
+      "exit": 0,
+      "logSha256": "179b93495bdc2cf0240517b2cb6fd015d368cd739bb3b91c31c27b0c1159798b",
+      "logFile": "ems-verify-heating-rod-zero-export-budget.log"
+    },
+    {
+      "name": "verify-safety-envelope-final-write",
+      "dir": "ui",
+      "command": [
+        "node",
+        "scripts/verify-safety-envelope-final-write.js"
+      ],
+      "exit": 0,
+      "logSha256": "14eb6f3133598087fa9908f8d4c0860ce87040133c95d97a909e3ec27069cbe0",
+      "logFile": "ems-verify-safety-envelope-final-write.log"
+    },
+    {
+      "name": "verify-tariff-freshness-safety",
+      "dir": "ui",
+      "command": [
+        "node",
+        "scripts/verify-tariff-freshness-safety.js"
+      ],
+      "exit": 0,
+      "logSha256": "f365ccf96e5ef3564ab7ff9626b4f9f504b64e31896b57ebe876ae882a726a37",
+      "logFile": "ems-verify-tariff-freshness-safety.log"
+    },
+    {
+      "name": "verify-tariff-storage-status-truth",
+      "dir": "ui",
+      "command": [
+        "node",
+        "scripts/verify-tariff-storage-status-truth.js"
+      ],
+      "exit": 0,
+      "logSha256": "10a37ffe78990252c713b48075d5e707acde05610ccce337b5a619a69fe90131",
+      "logFile": "ems-verify-tariff-storage-status-truth.log"
+    },
+    {
+      "name": "verify-nvp-coordinator-storage-pv",
+      "dir": "ui",
+      "command": [
+        "node",
+        "scripts/verify-nvp-coordinator-storage-pv.js"
+      ],
+      "exit": 0,
+      "logSha256": "b33d34ba72f3255ba93eeb51dae6fee3c8118e6c1141292d63f635b247c54a29",
+      "logFile": "ems-verify-nvp-coordinator-storage-pv.log"
+    },
+    {
+      "name": "ems-apps",
+      "dir": ".",
+      "command": [
+        "node",
+        "--test",
+        "ui/test/dynamic-grid-pv.test.cjs",
+        "test/eos-mira-thermal.test.cjs",
+        "test/eos-storagefarm-controller-dispatch.test.cjs",
+        "test/eos-customer-tariff-consumer.test.cjs",
+        "test/eos-nvp-933-safety.test.cjs",
+        "test/eos-core-pv-input-integrity.test.cjs"
+      ],
+      "exit": 0,
+      "logSha256": "fad99b101b6e86b6e5edd00065a57a2bd01553d0dd164a6fa1b699b106892071",
+      "logFile": "ems-ems-apps.log"
+    },
+    {
+      "name": "arbitrage",
+      "dir": "ui",
+      "command": [
+        "node",
+        "--test",
+        "test/arbitrage-control.test.cjs",
+        "test/arbitrage-writer-integration.test.cjs",
+        "test/dynamic-grid-ownership.test.cjs",
+        "test/dynamic-grid-runtime.test.cjs"
+      ],
+      "exit": 0,
+      "logSha256": "6d1d6554d509e6cca137976daadb39a180e516490fa21cf6e8996b0883d49a94",
+      "logFile": "ems-arbitrage.log"
+    },
+    {
+      "name": "dashboard",
+      "dir": ".",
+      "command": [
+        "node",
+        "--test",
+        "test/eos-derived-flow-integrity.test.cjs",
+        "test/eos-energyflow-cadence.test.cjs"
+      ],
+      "exit": 0,
+      "logSha256": "e9f0d74c7c8ae13115f76537906e2150361719b446dec130a9ce2a56c97c7d23",
+      "logFile": "ems-dashboard.log"
+    },
+    {
+      "name": "regulation",
+      "dir": ".",
+      "command": [
+        "node",
+        "--test",
+        "test/eos-charging-zero-export-consumers.test.cjs",
+        "test/eos-charging-zero-export-phases.test.cjs"
+      ],
+      "exit": 0,
+      "logSha256": "676608abbf31cbce467af93738f4a34ed7c500c0d8dd9cc051f57b3f32ddc4fe",
+      "logFile": "ems-regulation.log"
+    }
+  ]
+}

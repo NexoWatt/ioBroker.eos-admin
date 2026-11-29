@@ -24,7 +24,7 @@
  * - Der nächste Schritt ist pro Modul echte Typisierung statt pauschalem No-Check.
  * - Fachliche Kommentare markieren die Abschnitte, die später einzeln migriert werden.
  *
- * Original-Hash: c4d15666ab29ef3093177c52467e60510133ee86cfc68e0c08c5491fd0bf229e
+ * Original-Hash: 57b43036db44a44f9a1f7ff04477c71f26d85d90784dca3a827256064694fd18
  */
 
 /**
@@ -62,6 +62,7 @@ loaded.filename = runtimeFile;
 loaded.paths = Module._nodeModulePaths(path.dirname(runtimeFile));
 const normalRequire = Module.createRequire(runtimeFile);
 const coordinator = {
+  readVerifiedPower: normalRequire('../services/zero-export-pv-coordinator').readVerifiedPower,
   readZeroExportMode: adapter => adapter._zeroMode || { enabled: false, active: false, reason: 'off' },
   isZeroExportGrantValid: (adapter, _key, leaseId) => adapter._zeroMode.active === true && adapter._grantStillValid === true && leaseId === 'live-test-grant',
   requestZeroExportProbe(adapter, request) {
@@ -165,17 +166,17 @@ for (const variant of ['partial', 'total-cap']) {
   assert.equal(mod._readZeroExportActualW(device, 5000), null);
   mod.dp.getNumberFresh = () => 0;
   assert.equal(mod._readZeroExportActualW(device, 5000), null, 'Ohne Alter der Originalmessung ist ein Fresh-Getter kein Nachweis');
-  mod.dp.getMeasurementAgeMs = () => 0;
+  mod.dp.getVerifiedMeasurementTimestampMs = (_key, now) => now;
   assert.equal(mod._readZeroExportActualW(device, 5000), 0, 'Frische 0 W ist ein Messwert');
-  mod.dp.getMeasurementAgeMs = () => 6000;
+  mod.dp.getVerifiedMeasurementTimestampMs = (_key, now) => now - 6000;
   mod.dp.isStale = () => false;
   mod.dp.getAgeMs = () => 0;
   assert.equal(mod._readZeroExportActualW(device, 5000), null, 'Frischer Heartbeat darf eine 6s alte Leistung nicht bestätigen');
-  for (const invalidAge of [NaN, Infinity, -1, null]) {
-    mod.dp.getMeasurementAgeMs = () => invalidAge;
+  for (const invalidTs of [NaN, Infinity, -1, null, Date.now() + 6000]) {
+    mod.dp.getVerifiedMeasurementTimestampMs = () => invalidTs;
     assert.equal(mod._readZeroExportActualW(device, 5000), null);
   }
-  mod.dp.getMeasurementAgeMs = () => 0;
+  mod.dp.getVerifiedMeasurementTimestampMs = (_key, now) => now;
   mod.dp.getNumberFresh = () => null;
   assert.equal(mod._readZeroExportActualW(device, 5000), null);
 }

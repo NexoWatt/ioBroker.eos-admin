@@ -56,10 +56,10 @@ function makeModule() {
         },
       },
     },
-    stateCache: { pvPower: { value: 2000, ts: Date.now() } },
+    stateCache: { pvPower: { value: 2000, ts: Date.now(), ack: true, q: 0 } },
     _nvpFreshnessSnapshot: { usable: true, netW: 0, ts: Date.now(), measurementAgeMs: 0 },
     _nwGetStorageControlAuthority: () => ({ selectedTopology: 'single', writerActive: true }),
-    _nwResolveBatteryFlowFromCache: () => ({ chargeW: 0, dischargeW: 0, src: 'batterySigned', derived: false, staleMs: { batteryPower: 0 } }),
+    _nwResolveBatteryFlowFromCache: ({ now }) => ({ chargeW: 0, dischargeW: 0, src: 'batterySigned', observedAt: now, derived: false, staleMs: { batteryPower: 0 } }),
     _pvForecast: { valid: true, ts: Date.now(), ageMs: 1000, peakWNext24h: 12000, powerNowW: 12000, kwhNext6h: 6, kwhNext12h: 8, kwhNext24h: 12 },
     _heaterTestPowerW: 0,
     log: { warn() {}, info() {}, debug() {}, error() {} },
@@ -68,6 +68,7 @@ function makeModule() {
     getEntry: key => key === 'rod.power' ? { objectId: 'test.rod.power' } : null,
     getNumberFresh: key => key === 'rod.power' ? adapter._heaterTestPowerW : null,
     getMeasurementAgeMs: key => key === 'rod.power' ? 0 : null,
+    getVerifiedMeasurementTimestampMs: (key, now) => key === 'rod.power' ? now : null,
   };
   const mod = new HeatingRodControlModule(adapter, dp);
   return mod;

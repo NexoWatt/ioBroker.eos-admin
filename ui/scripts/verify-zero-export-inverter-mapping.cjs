@@ -25,6 +25,7 @@ function config(rows, extra = {}) {
 }
 
 function runtime(cfg, options = {}) {
+  const pvSampleTs = Date.now();
   const writes = [];
   const entries = new Map();
   const states = new Map();
@@ -56,6 +57,7 @@ function runtime(cfg, options = {}) {
   const dp = {
     getEntry: key => entries.get(key),
     getNumber: (_key, fallback) => fallback,
+    getVerifiedMeasurementTimestampMs: key => key === 'ps.pvW' ? pvSampleTs : null,
     getNumberFresh: (key, _age, fallback) => key === 'ps.pvW' ? 20000 : fallback,
     getBoolean: (key, fallback) => key === 'pv.evu.relay0' ? options.evuStop === true : fallback,
     async writeNumber(key, value) {

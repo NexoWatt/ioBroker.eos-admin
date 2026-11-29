@@ -19,6 +19,7 @@ const roots = ['docs/start/START_HIER_9.0.38.md', 'docs/reports/unified-9.0.38',
     'docs/reports/unified-9.0.39', 'nexowatt-eos-admin-repository-entry-v9-0-39.json',
     'docs/start/START_HIER_9.0.40.md', 'docs/reports/unified-9.0.40', 'nexowatt-eos-admin-repository-entry-v9-0-40.json',
     'docs/start/START_HIER_9.0.41.md', 'docs/reports/unified-9.0.41', 'docs/reports/adapterpruefung-2026-11-28', 'nexowatt-eos-admin-repository-entry-v9-0-41.json',
+    'docs/reports/unified-9.0.43', 'nexowatt-eos-admin-repository-entry-v9-0-43.json',
     'docs/reports/unified-9.0.42', 'nexowatt-eos-admin-repository-entry-v9-0-42.json',
     'ui/docs/STATES_AND_DATAPOINTS_DE.md', 'docs/reports/EMS_ZIELLADEN_2026-11-28.md',
     'docs/reports/unified-9.0.0-alpha.1', 'docs/reports/unified-9.0.1', 'docs/reports/unified-9.0.2', 'docs/reports/unified-9.0.3', 'docs/reports/unified-9.0.4', 'docs/reports/unified-9.0.5', 'docs/reports/unified-9.0.6', 'docs/reports/unified-9.0.7', 'docs/reports/unified-9.0.8', 'docs/reports/unified-9.0.9', 'docs/reports/unified-9.0.10', 'docs/reports/unified-9.0.11', 'docs/reports/unified-9.0.12', 'docs/reports/unified-9.0.13', 'docs/reports/unified-9.0.14', 'docs/reports/unified-9.0.15', 'docs/reports/unified-9.0.16', 'docs/reports/unified-9.0.17', 'docs/reports/unified-9.0.18', 'docs/reports/unified-9.0.19', 'docs/reports/unified-9.0.20','docs/reports/unified-9.0.21', 'docs/reports/unified-9.0.22', 'tools/system', 'tsconfig.eos-history-backup-scope.json', 'tsconfig.eos-postgres-system.json', 'release-manifests/unified'];

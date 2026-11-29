@@ -258,6 +258,11 @@ function makeHarness(options = {}) {
       return meta ? Math.max(0, Date.now() - meta.ts) : Number.POSITIVE_INFINITY;
     },
     getMeasurementAgeMs(key) { return this.getAgeMs(key); },
+    getVerifiedMeasurementTimestampMs(key, now = Date.now()) {
+      const entry = entries.get(key);
+      const meta = entry && objectMeta.get(entry.objectId);
+      return meta?.ack === true && !meta.q && meta.ts > 0 && meta.ts <= now ? meta.ts : null;
+    },
     getConnectionStatus(key) {
       if (!values.has(key)) return null;
       return !!values.get(key);

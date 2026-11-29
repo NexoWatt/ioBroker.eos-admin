@@ -24,7 +24,7 @@
  * - Der nächste Schritt ist pro Modul echte Typisierung statt pauschalem No-Check.
  * - Fachliche Kommentare markieren die Abschnitte, die später einzeln migriert werden.
  *
- * Original-Hash: 497f6537b3284bbcc0791f223d4d05e342a22caa3ce81547ecb740d99b320b76
+ * Original-Hash: 8eeb519044336770f90690d20641c187b1e6174e872f78f2b02acb84a5a4f25a
  */
 
 /**
@@ -328,6 +328,11 @@ function makeHarness(options = {}) {
       return meta ? Math.max(0, Date.now() - meta.ts) : Number.POSITIVE_INFINITY;
     },
     getMeasurementAgeMs(key) { return this.getAgeMs(key); },
+    getVerifiedMeasurementTimestampMs(key, now = Date.now()) {
+      const entry = entries.get(key);
+      const meta = entry && objectMeta.get(entry.objectId);
+      return meta?.ack === true && !meta.q && meta.ts > 0 && meta.ts <= now ? meta.ts : null;
+    },
     getConnectionStatus(key) {
       if (!values.has(key)) return null;
       return !!values.get(key);
