@@ -74,6 +74,10 @@ Peak-Shaving liefern Bedingungen; daraus darf kein unabhängiger zweiter Schreib
 auf dieselbe Hardware entstehen. Die [SOC-/NVP-Policy](../src-ts/runtime-executables/ems/services/storage-self-consumption-policy.ts)
 trennt Standalone-Ziele, Farm-Ziele und aktivierte MultiUse-Vorgaben.
 
+Für die Speicherregelung gilt das Messalter des gewählten Netzzählers. Fällt der zentrale NVP-Snapshot aus, kommen die bestätigte Netzleistungsmessung oder der konfigurierte Zähler der Lastspitzenkappung infrage. Eine aktuelle Störmeldung des zentralen NVP sperrt die Regelung auch dann, wenn ein älterer Einzelwert vorliegt. Der abgeleitete Diagnosewert `peakShaving.control.effectivePowerW` kann über einen Messausfall hinweg gespeichert bleiben. Er dient deshalb ausschließlich der Auswertung der Lastspitzenkappung. Die angezeigte Netzleistung und ihr Alter beziehen sich auf dieselbe Messung.
+
+Die Speicheranforderung eines Ladepunkts gilt nur für die laufende EMS-Instanz. Das Lademanagement erneuert sie nach einem abgeschlossenen aktiven Regelzyklus auch bei konstantem Leistungsbedarf. Die Speicherregelung prüft das Alter anhand des Zyklusbeginns. Nach Neustart, Abbruch oder Ablauf können gespeicherte Diagnosewerte keine Wallboxunterstützung auslösen. Eigenverbrauch und konfigurierte SoC-Grenzen wirken weiterhin unabhängig davon.
+
 [Core-Limits](../src-ts/runtime-executables/ems/modules/core-limits.ts) und
 [Safety-Envelope](../src-ts/runtime-executables/ems/services/safety-envelope.ts)
 verknüpfen Messbasis, Netzgrenzen und bereits berücksichtigte Anforderungen.

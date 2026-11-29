@@ -38,6 +38,10 @@ function clamp(value, minValue, maxValue, fallback = minValue) {
     return Math.max(minValue, Math.min(maxValue, safe));
 }
 
+function optionalTarget(value, maximum = Infinity) {
+    return Number.isFinite(value) ? Math.min(maximum, Math.max(0, value)) : null;
+}
+
 function normalizeStrategyAutoSource(raw) {
     const value = text(raw).toLowerCase();
     return ['strategy', 'operatingstrategies', 'operating-strategies', 'eos-strategy', 'betriebsstrategie'].includes(value)
@@ -103,9 +107,11 @@ function findResourceLink(adapter, sourceIds) {
     const cfg = getOperatingStrategyConfig(adapter);
     const links = Array.isArray(cfg.resourceLinks) ? cfg.resourceLinks : [];
     const runtime = getOperatingStrategyRuntime(adapter);
-    const aliases = new Set(resolveCanonicalIds(runtime, sourceIds));
-    normalizeSourceAliases(sourceIds).forEach((id) => aliases.add(id));
-    return links.find((entry) => aliases.has(text(entry && entry.sourceId))) || null;
+    for (const id of deviceSourceIds(runtime, sourceIds)) {
+        const link = links.find((entry) => entry && entry.sourceId === id);
+        if (link) return link;
+    }
+    return null;
 }
 
 function isLinkLiveEligible(link) {
@@ -118,12 +124,27 @@ function isLinkLiveEligible(link) {
 }
 
 function isRuntimeRequestFresh(request, now = Date.now()) {
-    if (!request || typeof request !== 'object') return false;
-    const issuedAt = num(request.issuedAt ?? request.createdAt, 0);
-    const expiresAt = num(request.expiresAt, 0);
-    if (!(expiresAt > now)) return false;
-    if (issuedAt > 0 && issuedAt > now + 5000) return false;
-    return request.selected === true;
+    if (request?.selected !== true || !Number.isFinite(now)) return false;
+    const issuedAt = request.issuedAt ?? request.createdAt;
+    const expiresAt = request.expiresAt;
+    return Number.isSafeInteger(issuedAt) && issuedAt > 0 && issuedAt <= now + 5000
+        && Number.isSafeInteger(expiresAt) && expiresAt > now && expiresAt > issuedAt
+        && expiresAt - issuedAt <= 60000;
+}
+
+// Ein Regler übergibt zuerst seine Geräte-ID, danach mögliche Anzeigenamen.
+// Ein frei gewählter Name kann auch die gültige ID eines anderen Geräts sein.
+function deviceSourceIds(runtime, sourceIds) {
+    const names = normalizeSourceAliases(sourceIds);
+    if (!names.length) return [];
+    const mapping = runtime?.resourceAliases || {};
+    const canonical = Object.hasOwn(mapping, names[0]) ? mapping[names[0]] : names[0];
+    return [...new Set([canonical, names[0], ...names.slice(1).filter(name => mapping[name] === canonical)])];
+}
+
+function currentControlPermitted(adapter) {
+    const cfg = getOperatingStrategyConfig(adapter);
+    return cfg.autoImportExisting !== false && isOperatingStrategiesLiveConfig(cfg, operatingStrategiesAppActive(adapter));
 }
 
 function resolveCanonicalIds(runtime, sourceIds) {
@@ -150,7 +171,7 @@ function getOperatingStrategyRequest(adapter, sourceIds, now = Date.now(), optio
         ? runtime.requestsByResource
         : {};
     let request = null;
-    for (const id of resolveCanonicalIds(runtime, sourceIds)) {
+    for (const id of deviceSourceIds(runtime, sourceIds)) {
         if (requests[id]) {
             request = requests[id];
             break;
@@ -158,7 +179,7 @@ function getOperatingStrategyRequest(adapter, sourceIds, now = Date.now(), optio
     }
     if (!isRuntimeRequestFresh(request, now)) return null;
     if (options.requireControlEligible !== false) {
-        if (runtime.activeControl !== true || request.controlEligible !== true) return null;
+        if (runtime.activeControl !== true || request.controlEligible !== true || !currentControlPermitted(adapter)) return null;
     }
     return request;
 }
@@ -173,7 +194,8 @@ function runtimeUnavailableReason(adapter, sourceIds, now = Date.now()) {
     const decisions = runtime.decisionsByResource && typeof runtime.decisionsByResource === 'object'
         ? runtime.decisionsByResource
         : {};
-    for (const id of resolveCanonicalIds(runtime, sourceIds)) {
+    for (const id of deviceSourceIds(runtime, sourceIds)) {
+        if (runtime.requestsByResource?.[id] && !isRuntimeRequestFresh(runtime.requestsByResource[id], now)) return 'strategy-request-expired-or-invalid';
         const decision = decisions[id];
         if (decision && typeof decision === 'object') return text(decision.reason || decision.headline || decision.status, 'no-active-request');
     }
@@ -216,6 +238,7 @@ function resolveChargingStrategyOverlay(adapter, sourceIds, options = {}) {
     if (userMode !== 'auto') return { ...base, reason: 'charging-mode-not-auto' };
     if (linkAutoSource !== 'strategy') return { ...base, reason: 'strategy-link-auto-source-standard' };
     if (userAutoSource !== 'strategy') return { ...base, reason: 'charging-auto-source-standard' };
+    if (!currentControlPermitted(adapter)) return { ...base, reason: 'strategy-control-disabled' };
     if (!isLinkLiveEligible(link)) return { ...base, reason: 'resource-not-live-commissioned' };
 
     const request = getOperatingStrategyRequest(adapter, aliases, now);
@@ -224,19 +247,24 @@ function resolveChargingStrategyOverlay(adapter, sourceIds, options = {}) {
         return { ...base, fallbackPause: fallback === 'pause', action: fallback === 'pause' ? 'pause' : 'standard', reason };
     }
 
-    const targetPowerW = Math.max(0, num(request.requestedPowerW ?? request.targetPowerW, 0));
+    const action = text(request.action, 'target-power');
+    const releaseWithoutTarget = action === 'on' || action === 'release';
+    const targetPowerW = optionalTarget(request.requestedPowerW ?? request.targetPowerW) ?? (releaseWithoutTarget ? null : 0);
     const minPowerW = Math.max(0, num(request.minPowerW, 0));
-    const maxPowerW = Math.max(targetPowerW, num(request.maxPowerW, targetPowerW));
+    const deviceMaxW = optionalTarget(request.maxPowerW);
+    // Der Planer verwendet 0 für eine unbekannte Geräteleistung. Ein echtes
+    // Null-Soll bleibt über targetPowerW wirksam.
+    const maxPowerW = deviceMaxW > 0 ? deviceMaxW : targetPowerW;
     return {
         ...base,
         active: true,
         request,
-        action: text(request.action, 'target-power'),
+        action,
         targetPowerW,
         minPowerW,
         maxPowerW,
-        targetSocPct: Number.isFinite(Number(request.targetSocPct)) ? clamp(request.targetSocPct, 0, 100) : null,
-        targetEnergyKWh: Number.isFinite(Number(request.targetEnergyKWh)) ? Math.max(0, Number(request.targetEnergyKWh)) : null,
+        targetSocPct: optionalTarget(request.targetSocPct, 100),
+        targetEnergyKWh: optionalTarget(request.targetEnergyKWh),
         deadline: Math.max(0, num(request.deadline, 0)),
         requirement: ['must', 'should', 'can'].includes(text(request.requirement || request.className, 'should').toLowerCase()) ? text(request.requirement || request.className, 'should').toLowerCase() : 'should',
         priority: clamp(request.priority, 0, 100),
@@ -261,6 +289,7 @@ function resolveStorageStrategyOverlay(adapter, sourceIds, options = {}) {
         request: null,
         reason: '',
     };
+    if (!currentControlPermitted(adapter)) return { ...base, reason: 'strategy-control-disabled' };
     if (!runtime || runtime.activeControl !== true) {
         return { ...base, reason: runtimeUnavailableReason(adapter, aliases, now) };
     }
@@ -271,7 +300,7 @@ function resolveStorageStrategyOverlay(adapter, sourceIds, options = {}) {
     for (const id of resolveCanonicalIds(runtime, aliases)) {
         const candidate = overlays[id];
         if (!candidate || typeof candidate !== 'object') continue;
-        if (num(candidate.expiresAt, 0) <= now || candidate.controlEligible !== true) continue;
+        if (!isRuntimeRequestFresh(candidate, now) || candidate.controlEligible !== true || !Number.isFinite(candidate.minSocPct)) continue;
         // Jede Farm-Ressource besitzt ihre eigene Inbetriebnahmefreigabe. Eine
         // inaktive erste Ressource darf daher eine später freigegebene Ressource
         // nicht blockieren. Nur der Link der konkreten Overlay-Ressource zählt.
@@ -318,6 +347,7 @@ function resolveThermalStrategyOverlay(adapter, sourceIds, options = {}) {
         reason: '',
     };
     if (effectiveMode !== 'pvauto') return { ...base, reason: 'thermal-mode-not-auto' };
+    if (!currentControlPermitted(adapter)) return { ...base, reason: 'strategy-control-disabled' };
     if (!isLinkLiveEligible(link)) return { ...base, reason: 'resource-not-live-commissioned' };
     const request = getOperatingStrategyRequest(adapter, aliases, now);
     if (!request) {
@@ -330,14 +360,16 @@ function resolveThermalStrategyOverlay(adapter, sourceIds, options = {}) {
     }
     const action = text(request.action, 'standard');
     const safetyRelease = text(request.status) === 'safety' && (action === 'release' || action === 'on');
+    const cheapGridAllowed = request.energySourcePolicy === 'cheap-grid'
+        && getOperatingStrategyRuntime(adapter)?.systemState?.cheapTariff === true;
     return {
         ...base,
         active: true,
         request,
         action,
-        requestedPowerW: Number.isFinite(Number(request.requestedPowerW)) ? Math.max(0, Number(request.requestedPowerW)) : null,
+        requestedPowerW: optionalTarget(request.requestedPowerW),
         safetyRelease,
-        allowGridImport: safetyRelease || request.energySourcePolicy === 'grid-allowed' || request.energySourcePolicy === 'cheap-grid',
+        allowGridImport: safetyRelease || request.energySourcePolicy === 'grid-allowed' || cheapGridAllowed,
         reason: text(request.reason || request.name, 'strategy-request-active'),
     };
 }
@@ -362,6 +394,7 @@ function resolveHeatingRodStrategyOverlay(adapter, sourceIds, options = {}) {
         reason: '',
     };
     if (effectiveMode !== 'pvauto') return { ...base, reason: 'heating-rod-mode-not-auto' };
+    if (!currentControlPermitted(adapter)) return { ...base, reason: 'strategy-control-disabled' };
     if (!isLinkLiveEligible(link)) return { ...base, reason: 'resource-not-live-commissioned' };
     const request = getOperatingStrategyRequest(adapter, aliases, now);
     if (!request) {
@@ -373,13 +406,12 @@ function resolveHeatingRodStrategyOverlay(adapter, sourceIds, options = {}) {
         };
     }
     const action = text(request.action, 'standard');
-    const requestedPowerW = Number(request.requestedPowerW ?? request.targetPowerW);
     return {
         ...base,
         active: true,
         request,
         action,
-        maxPowerW: Number.isFinite(requestedPowerW) ? Math.max(0, requestedPowerW) : null,
+        maxPowerW: optionalTarget(request.requestedPowerW ?? request.targetPowerW),
         reason: text(request.reason || request.name, 'strategy-request-active'),
     };
 }

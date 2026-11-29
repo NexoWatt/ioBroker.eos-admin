@@ -4,11 +4,16 @@
  * Use, modification or distribution without express written permission is prohibited.
  */
 // @runtime-transpile
-/** Validates adapter feedback, never substitutes a local command acknowledgement for a station response. */
+/**
+ * NexoWatt Quellcode-Erklärung (DE)
+ * Aufgabe: Prüft die Profilantwort einer OCPP-Station und die Freigabefrist des zuständigen Prozesses.
+ * Daten und Wirkung: Prüft Leistungsgrenzen in Watt, Sitzung, Einheiten und Quellzeitstempel. Ungültige Rückmeldungen liefern keine bestätigte Ladegrenze.
+ * Bei Änderungen: Atomaren Stationsstatus und ältere Rückmeldeformate einschließlich Nullprofil und unbestätigter Einzelzustände im Lademanagement testen.
+ */
 type RecordValue = Record<string, unknown>;
 export interface OcppFeedbackInput {
     atomic?: unknown; session?: unknown; requested?: unknown; appliedW?: unknown; valid?: unknown;
-    legacyApplied?: unknown; legacyUnit?: unknown; command?: unknown; commandAt?: unknown;
+    legacyApplied?: unknown; legacyUnit?: unknown; configuredUnit?: unknown; command?: unknown; commandAt?: unknown;
     success?: unknown; error?: unknown; reason?: unknown; connected?: unknown; alive?: unknown;
     now: number; maxAgeMs?: number;
 }
@@ -21,6 +26,10 @@ function record(value: unknown): value is RecordValue {
 }
 function finite(value: unknown): value is number { return typeof value === 'number' && Number.isFinite(value); }
 function power(value: unknown): value is number { return finite(value) && value >= 0 && value <= 1e9; }
+/** Allow one watt of rounding on a positive ceiling. An accepted stop must report exactly zero. */
+function appliedLimitFitsRequest(requestedW: number, appliedW: number): boolean {
+    return requestedW === 0 ? appliedW === 0 : appliedW <= requestedW + 1;
+}
 function code(value: unknown): string { return typeof value === 'string' && /^[A-Za-z0-9_.:-]{0,160}$/.test(value) ? value : ''; }
 function timestamp(state: RecordValue): number {
     const value = Object.hasOwn(state, 'sourceTs') ? state.sourceTs : state.ts;
@@ -34,6 +43,16 @@ function state(value: unknown, now: number, maxAgeMs: number): RecordValue | nul
 /** Event-based connection flags may be unchanged, but must retain valid source metadata. */
 export function ocppConnectionConfirmed(value: unknown, now: number): boolean {
     return state(value, now, Infinity)?.val === true;
+}
+
+/** 0.4.0 interprets the input as chargeLimitType. 0.4.2 and 0.4.3 always take watts. */
+export function legacyOcppUnitIsWatt(value: unknown, now: number): boolean {
+    return state(value, now, Infinity)?.val === 'W';
+}
+
+export function ocppAliveSince(value: unknown, now: number): number {
+    const alive = state(value, now, Infinity);
+    return alive?.val === true && finite(alive.lc) && alive.lc > 0 && alive.lc <= timestamp(alive) ? alive.lc : 0;
 }
 /** Hosted workers heartbeat independently; a live Admin parent cannot authorize charging. */
 export function resolveOcppRuntimeAlive(input: { hostedNamespace: boolean; marker: unknown; runtimeAlive: unknown; now: number }): {
@@ -77,7 +96,7 @@ export function resolveOcppLimitFeedback(input: OcppFeedbackInput): OcppLimitFee
         if (parsed.valid !== true) return invalid(code(parsed.error) || 'OCPP_PROFILE_UNCONFIRMED');
         if (!power(parsed.requestedW) || !power(parsed.appliedW) || !finite(parsed.appliedAtMs) ||
             parsed.appliedAtMs < timestamp(session) || parsed.appliedAtMs > parsed.updatedAtMs ||
-            parsed.appliedW > parsed.requestedW + 1 || (parsed.requestedW === 0 && parsed.appliedW !== 0)) return invalid('OCPP_FEEDBACK_INVALID');
+            !appliedLimitFitsRequest(parsed.requestedW, parsed.appliedW)) return invalid('OCPP_FEEDBACK_INVALID');
         return { valid: true, contract, requestedW: parsed.requestedW, appliedW: parsed.appliedW,
             commandAtMs: parsed.appliedAtMs, reason: code(parsed.reason), error: '' };
     }
@@ -88,16 +107,23 @@ export function resolveOcppLimitFeedback(input: OcppFeedbackInput): OcppLimitFee
         const valid = state(input.valid, now, maxAge);
         // 0.4.2 publishes valid last. A partially updated tuple is not confirmed.
         if (!valid || valid.val !== true || timestamp(valid) < timestamp(requested) || timestamp(valid) < timestamp(applied)) return invalid('OCPP_PROFILE_UNCONFIRMED');
-        if (applied.val > requested.val + 1 || (requested.val === 0 && applied.val !== 0)) return invalid('OCPP_FEEDBACK_INVALID');
+        if (!appliedLimitFitsRequest(requested.val, applied.val)) return invalid('OCPP_FEEDBACK_INVALID');
         return { valid: true, contract, requestedW: requested.val, appliedW: applied.val,
             commandAtMs: timestamp(applied), reason: code(state(input.reason, now, maxAge)?.val), error: '' };
     }
     const success = state(input.success, now, maxAge);
     const command = state(input.command, now, maxAge);
     const commandAt = time(state(input.commandAt, now, maxAge)?.val);
-    const unit = state(input.legacyUnit, now, Infinity)?.val;
-    if ((unit !== undefined && unit !== '' && unit !== 'W') || command?.val !== 'SetChargingProfile' || success?.val !== true ||
+    // 0.4.0 omits the applied unit and reports the raw value in its configured wire unit.
+    const unit = input.legacyUnit ?? input.configuredUnit;
+    if ((unit != null || Object.hasOwn(input, 'configuredUnit')) && !legacyOcppUnitIsWatt(unit, now)) return invalid('OCPP_LEGACY_FEEDBACK_UNCONFIRMED');
+    if (input.legacyUnit == null && record(input.configuredUnit)) {
+        const changed = input.configuredUnit.lc ?? timestamp(input.configuredUnit);
+        if (!finite(changed) || changed <= 0 || changed > commandAt) return invalid('OCPP_LEGACY_FEEDBACK_UNCONFIRMED');
+    }
+    if (command?.val !== 'SetChargingProfile' || success?.val !== true ||
         commandAt <= 0 || commandAt > now || now - commandAt > maxAge || state(input.error, now, maxAge)?.val) return invalid('OCPP_LEGACY_FEEDBACK_UNCONFIRMED');
+    if (!appliedLimitFitsRequest(requested.val, applied.val)) return invalid('OCPP_FEEDBACK_INVALID');
     return { valid: true, contract, requestedW: requested.val, appliedW: applied.val, commandAtMs: commandAt,
         reason: code(state(input.reason, now, maxAge)?.val), error: '' };
 }

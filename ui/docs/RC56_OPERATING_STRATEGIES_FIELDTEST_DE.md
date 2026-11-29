@@ -187,6 +187,10 @@ Für Ladepunkte stehen insbesondere zur Verfügung:
 
 Ein alter Sollwert bleibt nicht unbegrenzt aktiv.
 
+Wird die App deaktiviert oder die Anlagenfreigabe entzogen, prüft der Geräteregler die aktuelle Freigabe beim nächsten Zugriff. Ein noch gültiger alter Plan kann die Übergabe nicht verlängern. Bei weiterhin aktiver Strategie greift nach Ablauf einer Anforderung der gewählte Rückfall. Ein Freigabewunsch ohne Leistungswert überlässt der Geräteautomatik die Leistung. Ein ausdrückliches Limit von 0 W stoppt die Ladeanforderung.
+
+Leere optionale Messwertfelder verwenden die Zuordnung aus der Geräte-App. Der Installer zeigt deren Datenpunkt als Hinweis. Ein ausdrücklich für ein Gerät eingetragener Datenpunkt bleibt auch bei Messausfall dessen ausgewählte Quelle. Für Leistungs- und Energiebedingungen rechnet EOS die deklarierte Einheit in Watt beziehungsweise Kilowattstunden um. Ein Strompreis mit EUR/kWh, ct/kWh oder EUR/MWh wird für Regeln in ct/kWh verglichen. Bei Quellen ohne Einheit gelten W, kWh und ct/kWh.
+
 ## Kundenbeispiel
 
 Eine mögliche Kaskade lautet:

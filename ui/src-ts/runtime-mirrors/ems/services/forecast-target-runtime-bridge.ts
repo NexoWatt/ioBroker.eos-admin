@@ -24,7 +24,7 @@
  * - Der nächste Schritt ist pro Modul echte Typisierung statt pauschalem No-Check.
  * - Fachliche Kommentare markieren die Abschnitte, die später einzeln migriert werden.
  *
- * Original-Hash: e2b992c3dce559e9b5bcc85d573d24ef0d61d28ab75d1e735f8895921675ab15
+ * Original-Hash: b667dcba0d9b816a4fc6ada48aafa5d3736d35ef8e95013ae0140e513bb713ed
  */
 
 /**
@@ -45,7 +45,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/ems/services/forecast-target-runtime-bridge.ts
- * Quell-Hash: sha256:b3fa680266f755dea6a6618d356da16e711836d7fedf4fb3d8a8636699d4e793
+ * Quell-Hash: sha256:81f9033ce859f525bad2559e782f19b57f74c8e43f981824c8c28b4258899d50
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -329,17 +329,24 @@ function applyGoalPlan(input) {
         return { targetW: 0, targetA: 0, reasonHint: 'no-setpoint' };
     if (action !== 'charge')
         return { targetW: 0, targetA: 0, reasonHint: 'budget' };
-    if (String(input.effectiveMode || '') === 'pv' && String(plan.source || '') !== 'pv') {
-        return { targetW: 0, targetA: 0, reasonHint: 'no-setpoint' };
+    let pvLimitW = Number.POSITIVE_INFINITY;
+    if (input.effectiveMode === 'pv' && plan.source !== 'pv') {
+        // A mixed slot can retain this connector's own PV share while grid is
+        // blocked. Only the ordinary live PV allocation may supply this power.
+        if (plan.source !== 'mixed' || !Number.isFinite(input.availablePvW) || !Number.isFinite(plan.plannedNowPvW)) {
+            return { targetW: 0, targetA: 0, reasonHint: 'no-setpoint' };
+        }
+        pvLimitW = Math.max(0, Math.min(input.availablePvW, plan.plannedNowPvW, finite(input.targetW, 0)));
     }
     const maxPowerW = Math.max(0, finite(input.maxPowerW, 0));
     const minPowerW = Math.max(0, finite(input.minPowerW, 0));
     const requestedW = Math.min(maxPowerW, Math.max(minPowerW, finite(plan.plannedNowW, 0)));
-    const hardCapW = Math.max(0, Math.min(finite(input.totalAvailableW, Number.POSITIVE_INFINITY), finite(input.stationAvailableW, Number.POSITIVE_INFINITY), maxPowerW || Number.POSITIVE_INFINITY));
+    const hardCapW = Math.max(0, Math.min(finite(input.totalAvailableW, Number.POSITIVE_INFINITY), finite(input.stationAvailableW, Number.POSITIVE_INFINITY), pvLimitW, maxPowerW || Number.POSITIVE_INFINITY));
     const targetW = Math.min(requestedW, hardCapW);
     if (targetW <= 0)
         return { targetW: 0, targetA: 0, reasonHint: 'budget' };
-    if (minPowerW > 0 && targetW + 1 < minPowerW)
+    const roundingToleranceW = Number.isFinite(pvLimitW) ? 0 : 1;
+    if (minPowerW > 0 && targetW + roundingToleranceW < minPowerW)
         return { targetW: 0, targetA: 0, reasonHint: 'below-min' };
     return { targetW, targetA: 0, reasonHint: 'allocated' };
 }
@@ -370,13 +377,16 @@ function applyStrategyOverlay(input) {
     }
     if (strategy.active !== true)
         return { targetW, targetA, reasonHint: null };
-    const requestedCapW = finite(strategy.targetPowerW, Number.NaN);
-    const maxCapW = finite(strategy.maxPowerW, Number.NaN);
+    // Ein Freigabewunsch kann ohne numerischen Sollwert eintreffen.
+    const requestedCapW = typeof strategy.targetPowerW === 'number' ? strategy.targetPowerW : Number.NaN;
+    const maxCapW = typeof strategy.maxPowerW === 'number' ? strategy.maxPowerW : Number.NaN;
     let capW = Number.isFinite(requestedCapW) ? Math.max(0, requestedCapW) : null;
     if (Number.isFinite(maxCapW) && maxCapW >= 0)
         capW = capW === null ? maxCapW : Math.min(capW, maxCapW);
     if (capW === null)
         return { targetW, targetA, reasonHint: null };
+    if (capW === 0)
+        return { targetW: 0, targetA: 0, reasonHint: 'no-setpoint' };
     const minPowerW = Math.max(0, finite(input.minPowerW, 0));
     if (capW > 0 && minPowerW > 0 && capW + 1 < minPowerW)
         return { targetW: 0, targetA: 0, reasonHint: 'below-min' };

@@ -24,7 +24,7 @@
  * - Der nächste Schritt ist pro Modul echte Typisierung statt pauschalem No-Check.
  * - Fachliche Kommentare markieren die Abschnitte, die später einzeln migriert werden.
  *
- * Original-Hash: ae3cf2137888b00c49203df590eb6901886751e59273b0c91f232e4e0a7beba6
+ * Original-Hash: 93c485f0d3ab00a607e7fea2d3181ecb46aa465ddfa2efb0af88810c33c7d93d
  */
 
 /**
@@ -45,7 +45,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/ems/modules/storage-control.ts
- * Quell-Hash: sha256:b9fac4a7bc07981e3690b175bab60290201fa8c6d4c8bdcdd016577f455c22ea
+ * Quell-Hash: sha256:5c36967e090fafe156b1e2cbe8b246919c23fb181ea7cf97687649eb1d0487f2
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -121,7 +121,7 @@ const { resolveStorageStrategyOverlay } = require('../services/operating-strateg
 const { resolveSplitBatteryFeedback } = require('../services/storage-override-bridge');
 const { decideStorageZeroWrite } = require('../services/storage-zero-write-policy');
 const { estimateAsyncStorageFeedback } = require('../services/storage-async-feedback-anchor');
-const { readZeroExportMode, requestZeroExportProbe, isZeroExportGrantValid } = require('../services/zero-export-pv-coordinator');
+const { readVerifiedPower, readZeroExportMode, requestZeroExportProbe, isZeroExportGrantValid } = require('../services/zero-export-pv-coordinator');
 const {
     resolveStorageOperatingPolicy,
     resolveNvpBandTarget,
@@ -161,6 +161,17 @@ function strictFiniteNumber(value, fallback = null) {
     if (typeof value !== 'number' && typeof value !== 'string') return fallback;
     const parsed = Number(value);
     return Number.isFinite(parsed) ? parsed : fallback;
+}
+
+/** Signierte Netzleistung in W und Zeit des gewählten Zählers. Ein Diagnose-Update ist kein Zählersample. */
+function readStorageGridMeasurement(dp, key, now, maxAgeMs) {
+    if (typeof dp?.getNumberFresh !== 'function' || dp.getConnectionStatus?.(key) === false) return null;
+    if (typeof dp.getVerifiedMeasurementTimestampMs === 'function') return readVerifiedPower(dp, key, now, maxAgeMs);
+    // Ältere Registries liefern nur Wert und Alter. Eine verfügbare Quittierungsprüfung hat immer Vorrang.
+    const value = dp.getNumberFresh(key, maxAgeMs, null);
+    const age = typeof dp.getMeasurementAgeMs === 'function' ? dp.getMeasurementAgeMs(key) : dp.getAgeMs?.(key);
+    return Number.isFinite(value) && Number.isFinite(age) && age >= 0 && age <= maxAgeMs
+        ? { value, ts: now - age } : null;
 }
 
 /**
@@ -2062,34 +2073,24 @@ class SpeicherRegelungModule extends BaseModule {
 
         const centralNvp = resolveCurrentNvpSnapshot(this.adapter && this.adapter._nvpFreshnessSnapshot, now, Math.max(staleMs, 10000));
         const centralNvpCurrent = centralNvp.current;
-        let gridW = centralNvpCurrent ? (centralNvp.usable ? centralNvp.netW : null) : (this.dp ? this.dp.getNumberFresh('grid.powerW', staleMs, null) : null);
-        let gridRawW = centralNvpCurrent ? (centralNvp.usable ? centralNvp.netW : null) : (this.dp ? this.dp.getNumberFresh('grid.powerRawW', staleMs, null) : null);
-
-        if (!centralNvpCurrent) {
-            if (typeof gridRawW !== 'number' && this.dp) gridRawW = this.dp.getNumberFresh('ps.gridPowerW', staleMs, null);
-            if (typeof gridW !== 'number') {
-                const eff = await this._readOwnNumber('peakShaving.control.effectivePowerW');
-                if (typeof eff === 'number') gridW = eff;
+        let rawGridSample = null;
+        let filteredGridSample = null;
+        if (centralNvpCurrent) {
+            if (centralNvp.usable && centralNvp.measurementAgeMs <= staleMs) {
+                rawGridSample = { value: centralNvp.netW, ts: now - centralNvp.measurementAgeMs };
             }
-            if (typeof gridW !== 'number' && typeof gridRawW === 'number') gridW = gridRawW;
+        } else {
+            rawGridSample = readStorageGridMeasurement(this.dp, 'grid.powerRawW', now, staleMs)
+                ?? readStorageGridMeasurement(this.dp, 'ps.gridPowerW', now, staleMs);
+            filteredGridSample = readStorageGridMeasurement(this.dp, 'grid.powerW', now, staleMs);
         }
-
-        // Fuer die geschlossene NVP-Regelung brauchen wir nicht nur "irgendein"
-        // Alter der Netzleistung, sondern getrennt das Alter des gefilterten und
-        // des RAW-Werts. Nur so koennen Batterie-Istleistung und NVP-Messung auf
-        // zeitliche Plausibilitaet geprueft werden. Asynchrone Werte sind eine
-        // Hauptursache fuer wechselnde Lade-/Entlade-Sollwerte.
-        const gridFilteredAge = centralNvpCurrent
-            ? (typeof centralNvp.measurementAgeMs === 'number' && Number.isFinite(centralNvp.measurementAgeMs) ? centralNvp.measurementAgeMs : Number.POSITIVE_INFINITY)
-            : (this.dp && this.dp.getEntry('grid.powerW') ? this.dp.getAgeMs('grid.powerW') : null);
-        const gridRawAge = centralNvpCurrent
-            ? gridFilteredAge
-            : (this.dp
-                ? (this.dp.getEntry('grid.powerRawW')
-                    ? this.dp.getAgeMs('grid.powerRawW')
-                    : (this.dp.getEntry('ps.gridPowerW') ? this.dp.getAgeMs('ps.gridPowerW') : null))
-                : null);
-        const gridAge = (typeof gridFilteredAge === 'number') ? gridFilteredAge : gridRawAge;
+        const controlSample = filteredGridSample ?? rawGridSample;
+        const feedbackSample = rawGridSample ?? filteredGridSample;
+        const gridW = controlSample?.value ?? null;
+        const gridRawW = rawGridSample?.value ?? null;
+        const gridAge = feedbackSample ? now - feedbackSample.ts : null;
+        this._latestNvpRawW = feedbackSample?.value ?? null;
+        this._latestNvpSampleTs = feedbackSample?.ts ?? null;
 
         // SoC fuer Reserve: Die ausgewaehlte Topologie ist exklusiv. Bei Farm-
         // Steuerung gibt es keinen stillen Rueckfall auf einen alten Einzel-SoC.
@@ -2810,8 +2811,6 @@ class SpeicherRegelungModule extends BaseModule {
         const exportW = Math.max(0, -gridW); // negative Netzleistung = Einspeisung (geglättet)
         const importW = Math.max(0, gridW);  // positive Netzleistung = Bezug (geglättet)
         const nvpRawW = (typeof gridRawW === 'number') ? gridRawW : gridW; // Import + / Export -
-        this._latestNvpRawW = (typeof nvpRawW === 'number' && Number.isFinite(nvpRawW)) ? Number(nvpRawW) : null;
-        this._latestNvpSampleTs = now;
         const importRawW = Math.max(0, nvpRawW);
         const exportRawW = Math.max(0, -nvpRawW);
 
@@ -2960,7 +2959,7 @@ class SpeicherRegelungModule extends BaseModule {
             staleMs: Math.max(staleMs, num(cfg.balanceFeedForwardMaxAgeMs, staleMs)),
             maxSkewMs: Math.max(0, num(cfg.balanceFeedForwardMaxSkewMs, 15000)),
             rawNvpW: nvpRawW,
-            nvpAgeMs: (typeof gridRawAge === 'number') ? gridRawAge : gridAge,
+            nvpAgeMs: gridAge,
             targetNvpW,
             protectedEvcsLoadW: evcsStorageProtectedLoadW,
             coupling: storageCoupling,
@@ -3040,7 +3039,7 @@ class SpeicherRegelungModule extends BaseModule {
                 staleMs,
                 gridW,
                 gridRawW,
-                gridAgeMs: (typeof gridRawAge === 'number') ? gridRawAge : gridAge,
+                gridAgeMs: gridAge,
                 targetGridImportW: activeStorageNvpTargetW,
                 importThresholdW: activeStorageNvpHysteresisW,
                 protectedEvcsLoadW: evcsStorageProtectedLoadW,
@@ -3301,7 +3300,9 @@ if (typeof soc === 'number') {
             // Reserve oder Herstellergrenze absenken.
             selfMinSoc = Math.max(selfMinSoc, clamp(Number(strategyStorageOverlay.minSocPct), 0, 100));
         }
-        const selfMaxSoc = clamp(num(storageOperatingPolicy.self.maxSocPct, 100), selfMinSoc, 100);
+        // A farm discharge floor must never raise an existing charging ceiling.
+        const selfMaxSoc = clamp(num(storageOperatingPolicy.self.maxSocPct, 100),
+            storageOperatingPolicy.source === 'storageFarm.selfMinSocPct' ? 0 : selfMinSoc, 100);
 
         // Alte Gateway-EV-Prioritaets-/PV-Block-Caps werden durch den neuen Modus
         // nicht mehr aktiviert. Flexible Verbraucher bleiben in der Standardlogik.
@@ -3584,9 +3585,14 @@ if (typeof soc === 'number') {
         // Ladepark-/Komfortentladung aus alten States starten.
         const evcsStorageAssistPolicyAllowed = !!multiUsePolicyActive;
         if (targetW === 0 && !feneconAcMode) {
-            const assistW = await this._readOwnNumber('chargingManagement.control.storageAssistW');
-            evcsAssistReqW = (typeof assistW === 'number' && Number.isFinite(assistW)) ? assistW : 0;
-            if (typeof assistW === 'number' && assistW > 0) {
+            // Der persistierte Diagnosewert kann nach Neustart stundenalt sein. Nur ein
+            // abgeschlossener Ladezyklus derselben Laufzeit darf Unterstützung anfordern.
+            const liveRequest = this.adapter._evcsStorageAssistSession?.request;
+            const ageMs = Date.now() - liveRequest?.sampledAt;
+            const assistW = Number.isFinite(liveRequest?.sampledAt) && ageMs >= 0 && ageMs <= protectedEvcsMaxAgeMs
+                && Number.isFinite(liveRequest.watts) && liveRequest.watts > 0 ? liveRequest.watts : 0;
+            evcsAssistReqW = assistW;
+            if (assistW > 0) {
                 if (!evcsStorageAssistPolicyAllowed) {
                     targetW = 0;
                     reason = 'EVCS-Unterstützung blockiert (MultiUse nicht aktiv; Speicherregelung = Eigenverbrauch pur)';
@@ -3799,64 +3805,8 @@ if (typeof soc === 'number') {
 						
 						      // Erwartbar speicherbare PV‑kWh (konservativ)
 						      // Saisonfaktor (Quartale) – optional über VIS-Settings
-						      let pvSeasonEnabled = false;
-						      let pvSeasonQuarter = null;
-						      let pvSeasonFactor = 1;
-
-						      // KI-Automatik: passt den Faktor anhand PV-Forecast (Stärke) an,
-						      // damit Kunden keine Quartalswerte manuell pflegen müssen.
-						      let pvSeasonAiEnabled = false;
-						      let pvSeasonAiUsed = false;
-						      let pvSeasonBaseFactor = 1;
-						      let pvSeasonAiReason = '';
-						      try {
-						        if (this.dp) {
-						          const kEn = 'vis.settings.tariffPvSeasonEnabled';
-						          const en = this.dp.getBoolean(kEn, false);
-						          const ageEn = this.dp.getAgeMs(kEn);
-						          if (en && (ageEn === null || ageEn <= staleMs)) {
-						            pvSeasonEnabled = true;
-						            const month = new Date(now).getMonth(); // 0..11
-						            const q = Math.floor(month / 3) + 1; // 1..4
-						            pvSeasonQuarter = q;
-
-						            // Basisfaktor (manuell) je Quartal
-						            const kF = `vis.settings.tariffPvSeasonQ${q}Factor`;
-						            const ageF = this.dp.getAgeMs(kF);
-						            const fRaw = this.dp.getNumber(kF, 1);
-						            if ((ageF === null || ageF <= staleMs) && Number.isFinite(fRaw) && fRaw >= 0) {
-						              pvSeasonBaseFactor = clamp(fRaw, 0, 2);
-						            } else {
-						              pvSeasonBaseFactor = 1;
-						            }
-
-						            // KI-Automatik ist immer aktiv (Standard).
-						            // Manuelle Quartalsfaktoren bleiben optional als Basiswert (Feintuning).
-						            pvSeasonAiEnabled = true;
-
-						            // PV-Stärke aus Forecast ableiten:
-						            // - Wenn Kapazität bekannt: Verhältnis PV-kWh / Cap-kWh
-						            // - Sonst: heuristische Normierung (12 kWh ≈ "voll" in vielen Haushalten)
-						            const pvKwh = Math.max(0, Number(pvChargePotentialKWh) || 0);
-						            const capRef = (typeof capKWh === 'number' && Number.isFinite(capKWh) && capKWh > 0) ? capKWh : 12;
-						            const pvScore = clamp(pvKwh / capRef, 0, 1); // 0..1
-						            const adj = clamp(0.85 + 0.30 * pvScore, 0.75, 1.20); // 0.75..1.20
-						            const fAuto = clamp(pvSeasonBaseFactor * adj, 0, 2);
-
-						            pvSeasonFactor = fAuto;
-						            pvSeasonAiUsed = true;
-						            pvSeasonAiReason = `KI: Q${q} Basis ${pvSeasonBaseFactor.toFixed(2)} * Adj ${adj.toFixed(2)} (PV ${pvKwh.toFixed(1)} kWh, Ref ${capRef.toFixed(1)} kWh)`;
-						          }
-						        }
-						      } catch (_e) {
-						        pvSeasonEnabled = false;
-						        pvSeasonQuarter = null;
-						        pvSeasonFactor = 1;
-						        pvSeasonAiEnabled = false;
-						        pvSeasonAiUsed = false;
-						        pvSeasonBaseFactor = 1;
-						        pvSeasonAiReason = '';
-						      }
+						      const { pvSeasonEnabled, pvSeasonQuarter, pvSeasonFactor, pvSeasonAiEnabled,
+						        pvSeasonAiUsed, pvSeasonBaseFactor, pvSeasonAiReason } = resolveStoragePvSeason(this.dp, now, pvChargePotentialKWh, capKWh);
 
 						      const pvStorableKWh = pvChargePotentialKWh * captureFactor * confidence * pvSeasonFactor;
 						      // Kapazität: wenn unbekannt, grob aus Tarif‑Ladeleistung schätzen (Fallback)
@@ -4012,7 +3962,7 @@ if (typeof soc === 'number') {
 						const balance = this._buildActualAwareNvpBalance({
 							rawNvpW: nvpRawW,
 							fallbackNvpW: nvpCtrlW,
-							nvpAgeMs: (typeof gridRawAge === 'number') ? gridRawAge : gridAge,
+							nvpAgeMs: gridAge,
 							targetNvpW: targetImportW,
 							deadbandW,
 							batteryPowerW: nvpBalanceBatteryPowerW,
@@ -4257,7 +4207,7 @@ if (targetW === 0 && selfDischargeEnabled) {
     const balance = this._buildActualAwareNvpBalance({
         rawNvpW: nvpRawW,
         fallbackNvpW: nvpCtrlW,
-        nvpAgeMs: (typeof gridRawAge === 'number') ? gridRawAge : gridAge,
+        nvpAgeMs: gridAge,
         targetNvpW: desiredNvpW,
         deadbandW,
         batteryPowerW: nvpBalanceBatteryPowerW,
@@ -4426,7 +4376,20 @@ if (targetW === 0 && selfDischargeEnabled) {
             reason = `Eigenverbrauch: Entladen blockiert (Reserve wird bis ${reserveTarget}% aufgefuellt)`;
             source = 'reserve';
         } else if (!socOk && typeof soc === 'number') {
-            reason = `Eigenverbrauch: Entladen blockiert (SoC ${Math.round(soc * 10) / 10}% <= Min-SoC ${selfMinSoc}%, Policy ${String(storageOperatingPolicy.source || 'unbekannt')})`;
+            let limitSource = 'Speicherregelung';
+            if (strategyStorageOverlay.active && selfMinSoc > storageOperatingPolicy.self.minSocPct) {
+                limitSource = 'Untergrenze der aktiven Betriebsstrategie';
+            } else if (storageOperatingPolicy.multiUseActive) {
+                limitSource = 'aktive MultiUse-Regelung (installerConfig.storageMultiUse)';
+            } else if (storageOperatingPolicy.source === 'storageFarm.selfMinSocPct') {
+                limitSource = 'eingestellter Mindest-SoC der Speicherfarm';
+            } else if (storageOperatingPolicy.source === 'standalone-default-inactive-multiuse') {
+                limitSource = 'Standarduntergrenze der Speicherregelung bei inaktivem MultiUse';
+            }
+            const limitDetail = soc <= selfMinSoc
+                ? `SoC ${soc}% <= Min-SoC ${selfMinSoc}%`
+                : `SoC ${soc}%, Min-SoC ${selfMinSoc}%, Hysterese: Entladefreigabe wieder ab ${Number((selfMinSoc + this._socHystPct).toFixed(10))}%`;
+            reason = `Eigenverbrauch: Entladen blockiert (${limitDetail}, ${limitSource})`;
             source = 'eigenverbrauch';
         }
         if (reason !== 'Keine Aktion') {
@@ -4514,7 +4477,7 @@ if (targetW === 0 && !selfDischargeEnabled && (source === 'idle' || reason === '
                 const pvBalance = this._buildActualAwareNvpBalance({
                     rawNvpW: nvpRawW,
                     fallbackNvpW: (typeof selfNvpStabilizer.controlW === 'number') ? selfNvpStabilizer.controlW : nvpRawW,
-                    nvpAgeMs: (typeof gridRawAge === 'number') ? gridRawAge : gridAge,
+                    nvpAgeMs: gridAge,
                     // Der Zero-Export-Bias wird als etwas hoeherer Zielbezug abgebildet.
                     // Dadurch entsteht mathematisch derselbe Ladeaufschlag, aber in
                     // derselben Istleistung-plus-NVP-Differenz-Regelung wie beim Entladen.
@@ -4786,9 +4749,7 @@ if (targetW === 0 && !selfDischargeEnabled && (source === 'idle' || reason === '
         // Originale Messzeitpunkte; diese Projektion entsteht vor einer möglichen
         // Lease und kann deshalb Telemetrie-/Inbetriebnahme nicht zyklisch sperren.
         const partnerSocTs = measurementTsFor('st.socPct');
-        const partnerGridTs = centralNvpCurrent
-            ? (typeof this.adapter._nvpFreshnessSnapshot?.ts === 'number' && typeof centralNvp.measurementAgeMs === 'number' && Number.isFinite(centralNvp.measurementAgeMs) && centralNvp.measurementAgeMs >= 0 ? Math.round(this.adapter._nvpFreshnessSnapshot.ts - centralNvp.measurementAgeMs) : null)
-            : measurementTsFor(this.dp?.getEntry('grid.powerRawW') ? 'grid.powerRawW' : 'ps.gridPowerW');
+        const partnerGridTs = feedbackSample?.ts ?? null;
         if (!this.adapter._nwPartnerStorageTelemetry) this.adapter._nwPartnerStorageTelemetry = Object.create(null);
         this.adapter._nwPartnerStorageTelemetry.single = { resourceId: 'single', socPct: soc, powerW: battPowerW, gridPowerW: gridRawW,
             socTs: partnerSocTs, powerTs: battPowerSampleTs, gridTs: partnerGridTs,
@@ -5241,7 +5202,7 @@ const _prevRampW = (typeof this._lastTargetW === 'number' && Number.isFinite(thi
             const sungrowBalance = this._buildActualAwareNvpBalance({
                 rawNvpW: nvpNowW,
                 fallbackNvpW: nvpControlForBalanceW,
-                nvpAgeMs: (typeof gridRawAge === 'number') ? gridRawAge : gridAge,
+                nvpAgeMs: gridAge,
                 targetNvpW: targetImportW,
                 deadbandW: nvpDeadbandW,
                 batteryPowerW: nvpBalanceBatteryPowerW,
@@ -5781,27 +5742,8 @@ const _prevRampW = (typeof this._lastTargetW === 'number' && Number.isFinite(thi
             const antiExportNvpUsable = typeof nvpRawW === 'number'
                 && Number.isFinite(nvpRawW)
                 && (!centralNvpCurrent || centralNvp.usable === true)
-                && (!(typeof gridRawAge === 'number' && Number.isFinite(gridRawAge)) || gridRawAge <= staleMs);
-            let antiExportNvpSampleTs = 0;
-            try {
-                const canonicalSnapshot = this.adapter && this.adapter._nvpFreshnessSnapshot
-                    && typeof this.adapter._nvpFreshnessSnapshot === 'object'
-                    ? this.adapter._nvpFreshnessSnapshot
-                    : null;
-                const snapshotTs = canonicalSnapshot && Number.isFinite(Number(canonicalSnapshot.ts))
-                    ? Number(canonicalSnapshot.ts)
-                    : null;
-                const snapshotMeasurementAgeMs = centralNvpCurrent && Number.isFinite(Number(centralNvp.measurementAgeMs))
-                    ? Math.max(0, Number(centralNvp.measurementAgeMs))
-                    : null;
-                if (snapshotTs !== null && snapshotMeasurementAgeMs !== null) {
-                    antiExportNvpSampleTs = Math.max(1, Math.round(snapshotTs - snapshotMeasurementAgeMs));
-                } else if (typeof gridRawAge === 'number' && Number.isFinite(gridRawAge)) {
-                    antiExportNvpSampleTs = Math.max(1, Math.round(now - Math.max(0, gridRawAge)));
-                }
-            } catch {
-                antiExportNvpSampleTs = 0;
-            }
+                && gridAge !== null && gridAge <= staleMs;
+            const antiExportNvpSampleTs = feedbackSample?.ts ?? 0;
 
             const antiExportFeedbackHeld = !!(
                 (storageBalanceFeedback && storageBalanceFeedback.held === true)
@@ -10602,15 +10544,20 @@ const _prevRampW = (typeof this._lastTargetW === 'number' && Number.isFinite(thi
                 const staleMs = Math.max(1000, Math.round(num(cfg.staleTimeoutSec, 15) * 1000));
                 const latestNvpSampleTs = strictFiniteNumber(this._latestNvpSampleTs, null);
                 const latestNvpRawW = strictFiniteNumber(this._latestNvpRawW, null);
-                const nvpSampleAgeMs = latestNvpSampleTs !== null
-                    ? Math.max(0, Date.now() - latestNvpSampleTs)
-                    : Number.POSITIVE_INFINITY;
-                const nvpFallbackW = this.dp && typeof this.dp.getNumberFresh === 'function'
-                    ? strictFiniteNumber(this.dp.getNumberFresh('grid.powerRawW', staleMs, null), null)
-                    : null;
-                const nvpW = nvpSampleAgeMs <= staleMs && latestNvpRawW !== null
-                    ? latestNvpRawW
-                    : nvpFallbackW;
+                const writeNow = Date.now();
+                const centralNvp = resolveCurrentNvpSnapshot(this.adapter._nvpFreshnessSnapshot, writeNow, Math.max(staleMs, 10000));
+                let writeSample = null;
+                if (centralNvp.current) {
+                    if (centralNvp.usable && centralNvp.measurementAgeMs <= staleMs) {
+                        writeSample = { value: centralNvp.netW, ts: writeNow - centralNvp.measurementAgeMs };
+                    }
+                } else if (latestNvpRawW !== null && latestNvpSampleTs > 0 && latestNvpSampleTs <= writeNow && writeNow - latestNvpSampleTs <= staleMs) {
+                    writeSample = { value: latestNvpRawW, ts: latestNvpSampleTs };
+                } else {
+                    writeSample = readStorageGridMeasurement(this.dp, 'grid.powerRawW', writeNow, staleMs);
+                }
+                const nvpW = writeSample?.value ?? null;
+                const nvpSampleAgeMs = writeSample ? writeNow - writeSample.ts : null;
                 // Der native FEMS-NVP-Regler benoetigt zwingend die explizit
                 // zugeordnete AC-seitige ESS-Aktorleistung. Ein generischer
                 // Batterie-/Bilanzwert darf hier nicht als 0-W- oder Feedback-
@@ -11577,6 +11524,47 @@ function num(v, dflt = 0) {
  * Zusammenhang: Teil von EMS-Modul: Regelung, Diagnose oder Beratung; Aufrufstellen und abhängige States/APIs beim Ändern mitprüfen.
  * TypeScript: Parameter, Rückgabewert und verwendete Config-/State-Objekte später explizit typisieren.
  */
+/** Resolve saved operator settings independently of the age of measured PV forecasts. */
+function resolveStoragePvSeason(dp, now, potentialKwh, capacityKwh) {
+    const neutral = {
+        pvSeasonEnabled: false, pvSeasonQuarter: null, pvSeasonFactor: 1, pvSeasonAiEnabled: false,
+        pvSeasonAiUsed: false, pvSeasonBaseFactor: 1, pvSeasonAiReason: '',
+    };
+    const quarter = Math.floor(new Date(now).getMonth() / 3) + 1;
+    let raw, automatic;
+    try {
+        if (!dp || !dp.getBoolean('vis.settings.tariffPvSeasonEnabled', false)) return neutral;
+        raw = dp.getNumber(`vis.settings.tariffPvSeasonQ${quarter}Factor`, 1);
+        automatic = dp.getBoolean('vis.settings.tariffPvSeasonAiEnabled', true);
+    } catch {
+        return { ...neutral, pvSeasonAiReason: 'PV-Saisoneinstellungen nicht verfügbar' };
+    }
+    const base = Number.isFinite(raw) && raw >= 0 ? clamp(raw, 0, 2) : 1;
+    const result = {
+        pvSeasonEnabled: true, pvSeasonQuarter: quarter, pvSeasonBaseFactor: base, pvSeasonFactor: base,
+        pvSeasonAiEnabled: automatic, pvSeasonAiUsed: automatic, pvSeasonAiReason: `Q${quarter}: manueller Basisfaktor ${base.toFixed(2)}`,
+    };
+    if (automatic) {
+        const pv = Math.max(0, Number(potentialKwh) || 0);
+        const capacity = Number.isFinite(capacityKwh) && capacityKwh > 0 ? capacityKwh : 12;
+        const adjustment = clamp(0.85 + 0.30 * clamp(pv / capacity, 0, 1), 0.75, 1.2);
+        result.pvSeasonFactor = clamp(base * adjustment, 0, 2);
+        result.pvSeasonAiReason = `KI: Q${quarter} Basis ${base.toFixed(2)} * Adj ${adjustment.toFixed(2)} (PV ${pv.toFixed(1)} kWh, Ref ${capacity.toFixed(1)} kWh)`;
+    }
+    return result;
+}
+
+/**
+ * Code-Teil: clamp
+ *
+ * Zweck:
+ * Automatisch markierter Funktion-Abschnitt aus der ursprünglichen JavaScript-Datei.
+ * Dieser Kommentar dient als Orientierung für die schrittweise TypeScript-Migration.
+ *
+ * Zusammenhang:
+ * Die produktive Logik liegt aktuell noch in der JS-Datei. Dieser TS-Spiegel zeigt,
+ * welcher konkrete Code-Abschnitt später typisiert, getestet und übernommen werden muss.
+ */
 function clamp(n, min, max) {
     if (!Number.isFinite(n)) return n;
     if (Number.isFinite(min)) n = Math.max(min, n);
@@ -11586,6 +11574,7 @@ function clamp(n, min, max) {
 
 module.exports = {
     SpeicherRegelungModule,
+    resolveStoragePvSeason,
     resolveEvcsProtectedStorageTarget,
     resolveEvcsStorageProtectionSnapshot,
     resolveStorageAntiExportTarget,

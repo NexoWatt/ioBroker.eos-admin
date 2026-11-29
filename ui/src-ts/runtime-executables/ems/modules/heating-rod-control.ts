@@ -3036,6 +3036,42 @@ class HeatingRodControlModule extends BaseModule {
         await this._setStateIfChanged(`heatingRod.devices.${d.id}.writeContractStatus`, String(result.status || ''));
     }
 
+    /** Bewertet nur bestätigte Relaisdaten. Ein unbestimmter Zustand ist weder EIN noch AUS. */
+    _verifiedRelayState(key, now, maxAge, notBeforeMs = 0) {
+        const ts = this.dp?.getVerifiedMeasurementTimestampMs?.(key, now);
+        if (!Number.isFinite(ts) || ts <= notBeforeMs || ts > now || now - ts > maxAge) return null;
+        const raw = this.dp.getRaw(key);
+        if (typeof raw !== 'boolean' && raw !== 0 && raw !== 1
+            && !(typeof raw === 'string' && /^(?:true|false|1|0|on|off|enabled|disabled)$/i.test(raw.trim()))) return null;
+        return this.dp.getBoolean(key, null);
+    }
+
+    /** Prüft den Sollzustand jedes physischen Relais mit bestätigten, aktuellen Werten.
+     * Mehrere virtuelle Stufen können einen Ausgang teilen. Ist ein eigener Rückmeldepunkt
+     * konfiguriert, darf ein Schreibecho diesen Punkt nicht ersetzen. */
+    _stageTargetReadback(d, targetStage) {
+        const expectedOn = this._stageOnSetForTarget(d, targetStage);
+        const relays = new Map();
+        for (const [index, stage] of d.stages.entries()) {
+            if (!stage.writeKey) continue;
+            const id = this._stageActuatorKey(stage, index);
+            if (!relays.has(id)) relays.set(id, { readKeys: new Set(), writeKey: stage.writeKey });
+            if (stage.readKey) relays.get(id).readKeys.add(stage.readKey);
+        }
+        const now = Date.now();
+        const maxAge = clamp(num(this._getCfg().staleTimeoutSec, 15), 1, 3600) * 1000;
+        let complete = relays.size > 0;
+        for (const [id, relay] of relays) {
+            const keys = relay.readKeys.size ? relay.readKeys : [relay.writeKey];
+            for (const key of keys) {
+                const value = this._verifiedRelayState(key, now, maxAge);
+                if (typeof value !== 'boolean') complete = false;
+                else if (value !== expectedOn.has(id)) return false;
+            }
+        }
+        return complete ? true : null;
+    }
+
     /**
      * Code-Teil: Methode `_writeBoolForce`
      * Zweck: schreibt Werte in ioBroker-States, DOM-Felder oder lokale Laufzeitstrukturen.
@@ -3106,8 +3142,7 @@ class HeatingRodControlModule extends BaseModule {
         const manual = options && options.manual === true;
         const owner = String(options && options.owner || '').trim() || this._deviceOwner(d, manual);
         let reason = String(options && options.reason || `Heizstab Stufe ${effectiveStage}`);
-        const requireReadback = d.requireReadback === true && !!(feedback && feedback.anyKnown);
-        const contractCfg = this._contractCfg(d, requireReadback);
+        const contractCfg = this._contractCfg(d, d.requireReadback === true);
         const contractKey = `heatingRod:${d.id}`;
         const now = Date.now();
         let safetyDecision = null;
@@ -3188,8 +3223,8 @@ class HeatingRodControlModule extends BaseModule {
         }
         const forceAllWrites = !!(options && options.force) || safetyForcedStop;
         if (forceAllWrites) this._actuatorContract.release(contractKey);
-        if (!forceAllWrites && feedback && feedback.anyKnown && Number(feedback.currentStage) === effectiveStage) {
-            const confirmed = this._actuatorContract.confirmFromReadback(contractKey, effectiveStage, feedback.currentStage, true, now);
+        if (!forceAllWrites && contractBefore.requested === effectiveStage && this._stageTargetReadback(d, effectiveStage) === true) {
+            const confirmed = this._actuatorContract.confirmFromReadback(contractKey, effectiveStage, effectiveStage, true, now);
             if (confirmed) {
                 await this._publishHeatingContract(d, owner, confirmed);
                 if (!zeroGrantValid()) return stopExpiredZeroGrant();
@@ -3266,9 +3301,8 @@ class HeatingRodControlModule extends BaseModule {
         else if (anyTrue) status = 'applied';
 
         const accepted = !anyFalse;
-        const feedbackAfter = this._readStageFeedback(d, null);
-        const readbackOk = feedbackAfter && feedbackAfter.anyKnown ? Number(feedbackAfter.currentStage) === effectiveStage : null;
-        const contract = this._actuatorContract.complete(contractKey, effectiveStage, accepted, readbackOk, feedbackAfter && feedbackAfter.currentStage, Date.now(), contractCfg);
+        const readbackOk = this._stageTargetReadback(d, effectiveStage);
+        const contract = this._actuatorContract.complete(contractKey, effectiveStage, accepted, readbackOk, readbackOk === true ? effectiveStage : null, Date.now(), contractCfg);
         await this._publishHeatingContract(d, owner, contract);
         if (safetyDecision) commitFlexibleLoadDecision(this.adapter, safetyDecision, accepted || contract.confirmed === true);
         if ((safetyDecision || safetyForcedStop) && !(accepted || contract.confirmed === true) && (requestedStage > 0 || safetyForcedStop)) {
@@ -4856,9 +4890,10 @@ class HeatingRodControlModule extends BaseModule {
     /** Prüft echtes frisches AUS, ohne einen Schreib-DP als Hardwarequittung zu verwenden. */
     _automaticHeatingOffConfirmed(d, acceptedOffWrite = false, notBeforeMs = 0) {
         const staleMs = Math.min(5000, Math.max(1000, num(this._getCfg().staleTimeoutSec, 15) * 1000));
+        const now = nowMs();
         const after = this._readStageFeedback(d, staleMs);
-        const measuredAfter = this._readZeroExportActualW(d, staleMs);
-        const measuredKnown = this._hasMeasuredPowerW(measuredAfter);
+        const measured = d.pWKey ? readVerifiedPower(this.dp, d.pWKey, now, staleMs) : null;
+        const measuredKnown = measured !== null && measured.value >= 0;
         const wiredStages = d.stages.filter(stage => stage.writeKey);
         const allOff = wiredStages.length > 0 && wiredStages.every(stage => {
             // Der gewöhnliche Feedback-Helfer darf auf einen Schreib-DP
@@ -4867,16 +4902,10 @@ class HeatingRodControlModule extends BaseModule {
                 const read = stage.readKey && this.dp.getEntry(stage.readKey);
                 const write = this.dp.getEntry(stage.writeKey);
                 if (!read || stage.readKey === stage.writeKey || (read.objectId && read.objectId === write?.objectId)) return false;
-                const age = this.dp.getMeasurementAgeMs?.(stage.readKey);
-                return typeof age === 'number' && Number.isFinite(age) && age >= 0 && age <= staleMs
-                    && nowMs() - age > notBeforeMs
-                    && this.dp.getBoolean(stage.readKey, null) === false;
+                return this._verifiedRelayState(stage.readKey, now, staleMs, notBeforeMs) === false;
             } catch (_e) { return false; }
         });
-        let powerAgeMs = null;
-        try { powerAgeMs = this.dp?.getMeasurementAgeMs?.(d.pWKey); } catch (_e) { /* Unbekannte Frische bestätigt kein AUS. */ }
-        const powerOff = measuredKnown && measuredAfter <= 50 && typeof powerAgeMs === 'number'
-            && nowMs() - powerAgeMs > notBeforeMs;
+        const powerOff = measuredKnown && measured.value <= 50 && measured.ts > notBeforeMs;
         return (allOff && (!measuredKnown || powerOff))
             || (!after.states.some(value => value === true) && acceptedOffWrite === true && powerOff);
     }
@@ -5128,7 +5157,7 @@ class HeatingRodControlModule extends BaseModule {
             await this._setStateIfChanged(`heatingRod.devices.${d.id}.strategyActive`, strategyOverlay.active === true);
             await this._setStateIfChanged(`heatingRod.devices.${d.id}.strategyFallbackActive`, strategyOverlay.fallbackPause === true);
             await this._setStateIfChanged(`heatingRod.devices.${d.id}.strategyAction`, String(strategyOverlay.action || 'standard'));
-            await this._setStateIfChanged(`heatingRod.devices.${d.id}.strategyMaxPowerW`, Number.isFinite(Number(strategyOverlay.maxPowerW)) ? Math.max(0, Math.round(Number(strategyOverlay.maxPowerW))) : null);
+            await this._setStateIfChanged(`heatingRod.devices.${d.id}.strategyMaxPowerW`, Number.isFinite(strategyOverlay.maxPowerW) ? Math.max(0, Math.round(strategyOverlay.maxPowerW)) : null);
             await this._setStateIfChanged(`heatingRod.devices.${d.id}.strategyReason`, String(strategyOverlay.reason || ''));
             await this._setStateIfChanged(`heatingRod.devices.${d.id}.strategyExpiresAt`, Math.max(0, Math.round(Number(strategyOverlay.request && strategyOverlay.request.expiresAt) || 0)));
 

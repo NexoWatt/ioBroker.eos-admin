@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/www/operating-strategies-appcenter.ts
- * Quell-Hash: sha256:ccefca11bfd4c0c579f19e76aba961d6e3a4e6bd139f8789a753d49b67a7107a
+ * Quell-Hash: sha256:f1df4b19b783e4cb4c993a2ce25123b0274c84cbd27d01c3d63d7f77d78650cd
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -745,12 +745,13 @@
     function existingReadMappingInput(resource, link, key, label) {
         const sourceId = text(resource.sourceId);
         const id = `osLink_${safeId(sourceId, 'resource')}_${key}`;
-        const current = text(record(link.mappings)[key], text(record(resource.nativeMappings)[key]));
+        const current = text(record(link.mappings)[key]);
+        const nativeId = text(record(resource.nativeMappings)[key]);
         return `
       <label class="nw-field nw-os-dp-field">
         <span>${esc(label)}</span>
         <div class="nw-os-dp-row">
-          <input id="${esc(id)}" type="text" value="${esc(current)}" placeholder="Datenpunkt-ID …" data-os-link-map-source="${esc(sourceId)}" data-os-link-map-key="${esc(key)}">
+          <input id="${esc(id)}" type="text" value="${esc(current)}" placeholder="${nativeId ? esc('Aus der Geräte-App: ' + nativeId) : 'Datenpunkt-ID …'}" data-os-link-map-source="${esc(sourceId)}" data-os-link-map-key="${esc(key)}">
           <button type="button" class="nw-btn nw-btn--small" data-browse="${esc(id)}">Auswählen</button>
         </div>
       </label>`;

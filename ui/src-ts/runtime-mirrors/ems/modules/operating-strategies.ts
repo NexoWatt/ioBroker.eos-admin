@@ -24,7 +24,7 @@
  * - Der nächste Schritt ist pro Modul echte Typisierung statt pauschalem No-Check.
  * - Fachliche Kommentare markieren die Abschnitte, die später einzeln migriert werden.
  *
- * Original-Hash: e8062cd72e48e55ac27591e4bef647e839b8ae2f686e019f4cf0ce9090c5e416
+ * Original-Hash: 9dd146fd3b4ab22ffeb26b61d90d11eda9e14cdf9c29ff1d5a5bfd32ec742ede
  */
 
 /**
@@ -45,7 +45,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/ems/modules/operating-strategies.ts
- * Quell-Hash: sha256:012397545df1343f4c2a7060830121b920479d4a16534257b9a4c3dd8e0d7478
+ * Quell-Hash: sha256:2b6cf2658ac6131a39908ed1040a7d01493360c9f90af5e9bf9b0e566a28d1e4
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -78,6 +78,7 @@
 'use strict';
 
 const { BaseModule } = require('./base');
+const { normalizeTariffPrice, tariffPriceUnit } = require('../../lib/tariff-price');
 const {
     isLinkLiveEligible,
     operatingStrategiesAppActive,
@@ -86,6 +87,35 @@ const {
 
 const REQUIREMENT_ORDER = { must: 0, should: 1, can: 2 };
 const SUPPORTED_LIVE_PREFIXES = ['evcs:', 'thermal:', 'heatingRod:', 'storage:', 'storagefarm:'];
+const READING_FIELDS = [
+    ['powerW', 'powerReadId', 'number', 'W'],
+    ['energyKWh', 'energyReadId', 'number', 'kWh'],
+    ['state', 'stateReadId', 'mixed'],
+    ['socPct', 'socReadId', 'number'],
+    ['temperatureC', 'temperatureReadId', 'number'],
+    ['alarm', 'alarmReadId', 'mixed'],
+    ['online', 'onlineReadId', 'mixed'],
+    ['capacityKWh', 'capacityReadId', 'number', 'kWh'],
+    ['forecastEnergyKWh', 'forecastEnergyReadId', 'number', 'kWh'],
+    ['surplusPowerW', 'surplusPowerReadId', 'number', 'W'],
+    ['electricityPriceCtKWh', 'electricityPriceReadId', 'number', 'ct/kWh'],
+];
+
+/** Liest mit den Einheitenfaktoren der Registry. Alte Quellen ohne Einheit
+ * liefern den vereinbarten Zielwert. Eine deklarierte Fremdeinheit ist kein Messwert. */
+function readStrategyNumber(registry, key, unit, raw) {
+    const value = registry.getNumber ? registry.getNumber(key, null) : nullableNumber(raw);
+    if (!Number.isFinite(value)) return null;
+    const source = text(registry.getEntry?.(key)?.unitIn).toLowerCase().replace(/\s+/g, '');
+    if (!source) return value;
+    if (unit === 'W' && !/^[kmg]?w$/.test(source)) return null;
+    if (unit === 'kWh' && !/^[kmg]?wh$/.test(source)) return null;
+    if (unit !== 'ct/kWh') return value;
+    const currency = tariffPriceUnit(source);
+    if (currency === 'auto') return null;
+    const euros = normalizeTariffPrice(value, currency);
+    return euros === null ? null : euros * 100;
+}
 
 /**
  * Code-Teil: record
@@ -442,8 +472,8 @@ class OperatingStrategiesModule extends BaseModule {
     async _setStateIfChanged(id, value) {
         const normalized = typeof value === 'number' && !Number.isFinite(value) ? null : value;
         if (this._stateCache.get(id) === normalized) return;
-        this._stateCache.set(id, normalized); if (this._stateCache.size > 1000) { const __rc85Oldest = this._stateCache.keys().next().value; if (__rc85Oldest !== undefined) this._stateCache.delete(__rc85Oldest); } // RC85_BOUNDED_COLLECTION
         await this.adapter.setStateAsync(id, normalized, true);
+        this._stateCache.set(id, normalized); if (this._stateCache.size > 1000) { const __rc85Oldest = this._stateCache.keys().next().value; if (__rc85Oldest !== undefined) this._stateCache.delete(__rc85Oldest); } // RC85_BOUNDED_COLLECTION
         try { this.adapter.updateValue?.(id, normalized, Date.now()); } catch (_error) {}
     }
 
@@ -814,7 +844,7 @@ class OperatingStrategiesModule extends BaseModule {
         return map;
     }
 
-    async _ensureMappedKey(sourceId, field, objectId, dataType = 'mixed') {
+    async _ensureMappedKey(sourceId, field, objectId, dataType = 'mixed', unit = '') {
         const id = text(objectId);
         if (!id || !this.dp || typeof this.dp.upsert !== 'function') return '';
         const key = `os.${safeId(sourceId)}.${field}`;
@@ -823,6 +853,7 @@ class OperatingStrategiesModule extends BaseModule {
                 key,
                 objectId: id,
                 dataType,
+                unit,
                 direction: 'in',
                 useAliveForStale: false,
             });
@@ -834,23 +865,11 @@ class OperatingStrategiesModule extends BaseModule {
     async _readMappings(sourceId, mappings, staleTimeoutSec) {
         const staleMs = Math.max(1000, clamp(staleTimeoutSec, 1, 86400) * 1000);
         const result = {};
-        const specs = [
-            ['powerW', 'powerReadId', 'number'],
-            ['energyKWh', 'energyReadId', 'number'],
-            ['state', 'stateReadId', 'mixed'],
-            ['socPct', 'socReadId', 'number'],
-            ['temperatureC', 'temperatureReadId', 'number'],
-            ['alarm', 'alarmReadId', 'mixed'],
-            ['online', 'onlineReadId', 'mixed'],
-            ['capacityKWh', 'capacityReadId', 'number'],
-            ['forecastEnergyKWh', 'forecastEnergyReadId', 'number'],
-            ['surplusPowerW', 'surplusPowerReadId', 'number'],
-        ];
         let freshestAgeMs = null;
-        for (const [field, mappingKey, dataType] of specs) {
+        for (const [field, mappingKey, dataType, unit] of READING_FIELDS) {
             const objectId = text(record(mappings)[mappingKey]);
             if (!objectId) continue;
-            const key = await this._ensureMappedKey(sourceId, field, objectId, dataType);
+            const key = await this._ensureMappedKey(sourceId, field, objectId, dataType, unit);
             if (!key) continue;
             const now = Date.now();
             const ts = this.dp.getVerifiedMeasurementTimestampMs?.(key, now);
@@ -859,7 +878,7 @@ class OperatingStrategiesModule extends BaseModule {
             if (field === 'alarm' && text(raw).toLowerCase() === 'fault') result[field] = true;
             else if (field === 'alarm' || field === 'online') result[field] = toBool(raw, null);
             else if (field === 'state') result[field] = raw === null || raw === undefined ? null : String(raw);
-            else result[field] = nullableNumber(raw);
+            else result[field] = raw == null ? null : readStrategyNumber(this.dp, key, unit, raw);
             result[`${field}AgeMs`] = ageMs;
             if (field === 'socPct' && (result[field] < 0 || result[field] > 100)) result[field] = null;
             result[`${field}Fresh`] = result[field] !== null;
@@ -902,8 +921,10 @@ class OperatingStrategiesModule extends BaseModule {
         const mappings = {
             ...record(resource.custom && resource.custom.mappings),
             ...record(resource.nativeMappings),
-            ...record(link && link.mappings),
         };
+        for (const [key, id] of Object.entries(record(link && link.mappings))) {
+            if (typeof id === 'string' && id.trim()) mappings[key] = id.trim();
+        }
         const mapped = await this._readMappings(resource.sourceId, mappings, staleTimeoutSec);
         const state = {
             socPct: mapped.socPct ?? null,
@@ -1053,7 +1074,7 @@ class OperatingStrategiesModule extends BaseModule {
             forecastEnergyReadId: mappings.pvForecastReadId,
             surplusPowerReadId: mappings.pvSurplusReadId,
             powerReadId: mappings.gridPowerReadId,
-            energyReadId: mappings.electricityPriceReadId,
+            electricityPriceReadId: mappings.electricityPriceReadId,
             stateReadId: mappings.cheapTariffReadId,
         }, 300);
         const budget = record(this.adapter && this.adapter._emsBudget);
@@ -1070,7 +1091,7 @@ class OperatingStrategiesModule extends BaseModule {
             ? mapped.surplusPowerW
             : nullableNumber(record(gates.pv).effectiveW);
         const priceEurKWh = nullableNumber(tariff.currentPriceEurKwh);
-        const currentPrice = mapped.energyKWh ?? (priceEurKWh === null ? null : priceEurKWh * 100);
+        const currentPrice = mapped.electricityPriceCtKWh ?? (priceEurKWh === null ? null : priceEurKWh * 100);
         const cheapMapped = mapped.state === null || mapped.state === undefined ? null : toBool(mapped.state, null);
         return {
             outsideTemperatureC: mapped.temperatureC ?? null,
@@ -1639,7 +1660,12 @@ class OperatingStrategiesModule extends BaseModule {
             this._latchesDirty = false;
             const latchObject = {};
             for (const [key, value] of this._thermalLatches.entries()) latchObject[key] = value;
-            await this._setStateIfChanged('operatingStrategies.summary.thermalLatchesJson', JSON.stringify(latchObject));
+            try {
+                await this._setStateIfChanged('operatingStrategies.summary.thermalLatchesJson', JSON.stringify(latchObject));
+            } catch (error) {
+                this._latchesDirty = true;
+                throw error;
+            }
         }
 
         const selectedCount = Object.keys(requestsByResource).length;

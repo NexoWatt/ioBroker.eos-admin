@@ -24,7 +24,7 @@
  * - Der nächste Schritt ist pro Modul echte Typisierung statt pauschalem No-Check.
  * - Fachliche Kommentare markieren die Abschnitte, die später einzeln migriert werden.
  *
- * Original-Hash: 8eeb519044336770f90690d20641c187b1e6174e872f78f2b02acb84a5a4f25a
+ * Original-Hash: 8d9e4ccb9fa76e6331a721fdb6263fc411e83f331ea2603d516e35a1f645165e
  */
 
 /**
@@ -140,6 +140,7 @@ function makeHarness(options = {}) {
   const values = new Map();
   const writes = [];
   const logs = [];
+  const sourceStates = new Map();
 
   const wallbox = makeWallbox(options.wallbox || {});
   const pvW = finite(options.pvW, 0);
@@ -156,6 +157,7 @@ function makeHarness(options = {}) {
   const setObject = (id, val, ts = Date.now()) => {
     objectValues.set(id, val);
     objectMeta.set(id, { ts, lc: ts, ack: true });
+    sourceStates.set(id, { val, ts, sourceTs: ts, lc: ts, ack: true, q: 0 });
   };
 
   const defaultObjects = {
@@ -171,6 +173,9 @@ function makeHarness(options = {}) {
   };
   for (const [id, value] of Object.entries(defaultObjects)) {
     if (id && id !== 'undefined' && value !== null && value !== undefined) setObject(id, value, now);
+  }
+  if (/^ocpp21\.\d+\.[^.]+\.control\.chargeLimit$/.test(wallbox.setPowerWId)) {
+    setObject(wallbox.setPowerWId + 'Type', 'W', now);
   }
   for (const [id, value] of Object.entries(options.objectValues || {})) setObject(id, value, now);
 
@@ -301,6 +306,7 @@ function makeHarness(options = {}) {
 
   const dp = {
     entries,
+    cacheByObjectId: sourceStates,
     lastWriteByObjectId: new Map(),
     async upsert(entry) {
       entries.set(entry.key, entry);

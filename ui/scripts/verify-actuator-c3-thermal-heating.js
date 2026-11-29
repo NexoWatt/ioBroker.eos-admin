@@ -41,6 +41,7 @@ class FakeDp {
     this.adapter = adapter;
     this.entries = new Map();
     this.values = new Map();
+    this.measuredAt = new Map();
     this.objectToKey = new Map();
     this.failWrites = false;
     this.lastWriteByObjectId = new Map();
@@ -49,6 +50,7 @@ class FakeDp {
   add(key, objectId, value = null) { this.entries.set(key, { objectId, invert: false }); this.objectToKey.set(objectId, key); if (value !== null) { this.values.set(key, value); this.adapter.foreign.set(objectId, value); } }
   setByObjectId(id, val) { const key = this.objectToKey.get(id); if (key) this.values.set(key, val); }
   getEntry(key) { return this.entries.get(key) || null; }
+  getVerifiedMeasurementTimestampMs(key) { return this.measuredAt.get(key) ?? null; }
   getBoolean(key, fallback = null) { return this.values.has(key) ? !!this.values.get(key) : fallback; }
   getNumber(key, fallback = null) { const n = Number(this.values.get(key)); return Number.isFinite(n) ? n : fallback; }
   getRaw(key, fallback = null) { return this.values.has(key) ? this.values.get(key) : fallback; }
@@ -86,7 +88,7 @@ class FakeDp {
   hd.add('hr.c1.s1.w', 'device.rod.s1', false); hd.add('hr.c1.s1.r', 'device.rod.s1r', false);
   // Simulate readback relay following write.
   const originalSet = ha.setForeignStateAsync.bind(ha);
-  ha.setForeignStateAsync = async (id, val) => { await originalSet(id, val); if (id === 'device.rod.s1') { hd.values.set('hr.c1.s1.r', !!val); ha.foreign.set('device.rod.s1r', !!val); } return true; };
+  ha.setForeignStateAsync = async (id, val) => { await originalSet(id, val); if (id === 'device.rod.s1') { hd.values.set('hr.c1.s1.r', !!val); hd.measuredAt.set('hr.c1.s1.r', Date.now()); ha.foreign.set('device.rod.s1r', !!val); } return true; };
   const rod = new HeatingRodControlModule(ha, hd);
   const rodDevice = { id:'c1', wiredStages:1, stageCount:1, maxPowerW:3000, requireReadback:true, readbackTimeoutSec:1, retryDelaySec:1, maxRetries:1, faultLockSec:1, stages:[{ powerW:3000, writeKey:'hr.c1.s1.w', readKey:'hr.c1.s1.r', writeId:'device.rod.s1', readId:'device.rod.s1r' }] };
   let feedback = rod._readStageFeedback(rodDevice, null);

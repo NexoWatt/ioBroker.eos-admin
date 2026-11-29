@@ -50,6 +50,10 @@ Der gespeicherte Mindestladestrom je Phase darf 0 sein. Bei der Ausgabe in Amper
 
 `control.chargeLimitStatus` ist die atomare Rückmeldung mit Schema 1, aktuellem `sessionId`, `requestedW`, `appliedW`, `appliedAtMs`, `updatedAtMs`, `valid`, `reason` und `error`. Nur eine passend zur aktuellen Verbindung erhaltene `Accepted`-Antwort bestätigt das Profil. Andere Konfigurationsantworten erzeugen keine Leistungsbestätigung. Zurückgewiesene, abgelaufene oder veraltete Antworten dürfen keine alte gültige Leistungsrückmeldung wiederherstellen.
 
+Bei einem externen OCPP21-Adapter der Version 0.4.0 muss `control.chargeLimitType` für die EOS-Leistungsregelung auf **W** stehen. Diese Version interpretiert den Zahlenwert in der eingestellten Einheit. Bei **A** bleibt eine positive Wattvorgabe gesperrt. Für die anhand des ioBroker-Instanzobjekts erkannten Versionen 0.4.2 und 0.4.3 sendet EOS auch bei A auf der OCPP-Seite die ursprüngliche Wattvorgabe. Diese Adapter übernehmen die Umrechnung selbst. Bei unbekannter Version erlaubt EOS positive Vorgaben nur mit bestätigtem W. Ein Adapterneustart erfordert einen neuen Versionsnachweis.
+
+Bei Einzelrückmeldungen übernimmt EOS die ausdrücklich gemeldete Einheit des angewendeten Limits. Fehlt dieses Feld beim nativen Altadapter, muss seine konfigurierte Watt-Einheit bereits zur Zeit der Profilantwort gegolten haben. Eine unbestätigte Einheit oder eine Rückmeldung oberhalb der Vorgabe lässt das Profil unbestätigt. Für positive Vorgaben gilt 1 W Rundungstoleranz. Ein Sollwert von 0 W bleibt auch bei unklarer Einheit möglich. Seine Bestätigung erfordert genau 0 W in der Profilantwort. Die gemessene Ladeleistung bleibt separat sichtbar.
+
 Der opt-in EOS-Steuerlease bleibt unabhängig vom EMS-Prozess erhalten:
 
 - `info.eosControlLeaseSupported` zeigt die Fähigkeit an.

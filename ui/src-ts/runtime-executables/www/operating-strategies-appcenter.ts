@@ -727,12 +727,13 @@
   function existingReadMappingInput(resource: AnyRecord, link: AnyRecord, key: string, label: string): string {
     const sourceId = text(resource.sourceId);
     const id = `osLink_${safeId(sourceId, 'resource')}_${key}`;
-    const current = text(record(link.mappings)[key], text(record(resource.nativeMappings)[key]));
+    const current = text(record(link.mappings)[key]);
+    const nativeId = text(record(resource.nativeMappings)[key]);
     return `
       <label class="nw-field nw-os-dp-field">
         <span>${esc(label)}</span>
         <div class="nw-os-dp-row">
-          <input id="${esc(id)}" type="text" value="${esc(current)}" placeholder="Datenpunkt-ID …" data-os-link-map-source="${esc(sourceId)}" data-os-link-map-key="${esc(key)}">
+          <input id="${esc(id)}" type="text" value="${esc(current)}" placeholder="${nativeId ? esc('Aus der Geräte-App: ' + nativeId) : 'Datenpunkt-ID …'}" data-os-link-map-source="${esc(sourceId)}" data-os-link-map-key="${esc(key)}">
           <button type="button" class="nw-btn nw-btn--small" data-browse="${esc(id)}">Auswählen</button>
         </div>
       </label>`;

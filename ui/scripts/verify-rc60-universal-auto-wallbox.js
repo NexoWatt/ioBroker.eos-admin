@@ -70,6 +70,7 @@ function makeHarness(options = {}) {
   const values = new Map();
   const writes = [];
   const logs = [];
+  const sourceStates = new Map();
 
   const wallbox = makeWallbox(options.wallbox || {});
   const pvW = finite(options.pvW, 0);
@@ -86,6 +87,7 @@ function makeHarness(options = {}) {
   const setObject = (id, val, ts = Date.now()) => {
     objectValues.set(id, val);
     objectMeta.set(id, { ts, lc: ts, ack: true });
+    sourceStates.set(id, { val, ts, sourceTs: ts, lc: ts, ack: true, q: 0 });
   };
 
   const defaultObjects = {
@@ -101,6 +103,9 @@ function makeHarness(options = {}) {
   };
   for (const [id, value] of Object.entries(defaultObjects)) {
     if (id && id !== 'undefined' && value !== null && value !== undefined) setObject(id, value, now);
+  }
+  if (/^ocpp21\.\d+\.[^.]+\.control\.chargeLimit$/.test(wallbox.setPowerWId)) {
+    setObject(wallbox.setPowerWId + 'Type', 'W', now);
   }
   for (const [id, value] of Object.entries(options.objectValues || {})) setObject(id, value, now);
 
@@ -231,6 +236,7 @@ function makeHarness(options = {}) {
 
   const dp = {
     entries,
+    cacheByObjectId: sourceStates,
     lastWriteByObjectId: new Map(),
     async upsert(entry) {
       entries.set(entry.key, entry);

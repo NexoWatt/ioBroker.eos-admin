@@ -11,6 +11,7 @@ const source = ts.createSourceFile(filename, fs.readFileSync(filename, 'utf8'), 
 const selected = new Map();
 const names = ['_ocppStationIdentityFromDp', '_ocppStationIdentitiesFromRow', '_ocppStationIdentityFromRow', '_ocppStationIdentityFromConnector',
     '_isKnownLegacyNexoWattOcppMapping', '_isEmptyEvcsMappingRow', '_applyOcppConnectorToRow',
+    '_nwNormCat', '_nwGetAlias', '_nwGetWritableAlias', '_nwGetAliasUnit', '_applyNwDeviceToEvcsRow',
     '_updateEvcsField', 'setDirty', 'clearDirty', 'appCenterDraftSnapshot', 'hasAppCenterDraftChanges', 'fetchOcppDiscovery', 'ocppAutoDetect', 'ocppMapExisting', '_ensureSettingsConfig', '_ensureEvcsList', '_clampInt'];
 function visit(node) {
     if (ts.isFunctionDeclaration(node) && node.name && names.includes(node.name.text)) selected.set(node.name.text, node.getText(source));

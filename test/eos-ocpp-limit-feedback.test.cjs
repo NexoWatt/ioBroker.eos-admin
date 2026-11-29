@@ -66,6 +66,37 @@ test('legacy result requires an actual successful profile response in watts', ()
     assert.equal(resolveOcppLimitFeedback({ ...input, success: state(false) }).valid, false);
 });
 
+test('legacy feedback distinguishes a missing unit field from an unusable unit reading', () => {
+    const input = { now, connected: state(true), alive: state(true), requested: state(3700), legacyApplied: state(16),
+        command: state('SetChargingProfile'), commandAt: state(now - 1000), success: state(true) };
+    for (const unit of [state('A', now - 1000, { q: 64 }), state('A', now - 1000, { ack: false }),
+        state('W', now - 1000, { sourceTs: 0 }), state('W', now + 1), state(''), state(null)]) {
+        const result = resolveOcppLimitFeedback({ ...input, legacyUnit: unit });
+        assert.equal(result.valid, false, JSON.stringify(unit));
+        assert.equal(result.appliedW, null);
+    }
+    for (const unit of [undefined, null, state('W', now - 86400000)]) {
+        const result = resolveOcppLimitFeedback({ ...input, legacyUnit: unit, legacyApplied: state(3500) });
+        assert.equal(result.valid, true);
+        assert.equal(result.appliedW, 3500);
+    }
+    for (const configuredUnit of [undefined, state('A'), state('W', now - 20)]) {
+        assert.equal(resolveOcppLimitFeedback({ ...input, configuredUnit }).valid, false);
+    }
+    assert.equal(resolveOcppLimitFeedback({ ...input, configuredUnit: state('W', now - 20, { lc: now - 5000 }) }).valid, true);
+});
+
+test('legacy feedback rejects an applied limit above the request and a positive limit for a stop', () => {
+    const input = { now, connected: state(true), alive: state(true), legacyUnit: state('W'),
+        command: state('SetChargingProfile'), commandAt: state(now - 1000), success: state(true) };
+    for (const [requestedW, appliedW, valid] of [[0, 11000, false], [0, 0.5, false], [3700, 11000, false],
+        [0, 0, true], [3700, 0, true], [3700, 3700, true]]) {
+        const result = resolveOcppLimitFeedback({ ...input, requested: state(requestedW), legacyApplied: state(appliedW) });
+        assert.equal(result.valid, valid, JSON.stringify({ requestedW, appliedW }));
+        assert.equal(result.appliedW, valid ? appliedW : null);
+    }
+});
+
 test('invalid session and future response never become confirmed merely through matching old numeric values', () => {
     for (const extra of [{ appliedValid: false }, { commandAt: now + 1 }]) {
         assert.equal(evaluateOcppCommandConfirmation({ targetW: 0, requestedW: 0, appliedW: 0, lastSuccess: true,

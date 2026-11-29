@@ -24,7 +24,7 @@
  * - Der nächste Schritt ist pro Modul echte Typisierung statt pauschalem No-Check.
  * - Fachliche Kommentare markieren die Abschnitte, die später einzeln migriert werden.
  *
- * Original-Hash: bdaf3e3c49fee37954b0e9675cc617e3396b7c5205e1168aa4b33de6438f3778
+ * Original-Hash: 7f41eed9b809b709350b15b3ea0c3c420887d32a7da8c4ce2b1a5086c515ae7d
  */
 
 /**
@@ -261,6 +261,13 @@ function html() {
       assert.ok(link && link.writeEnabled === true && link.observeOnly === false, `Live-Link fehlt: ${id}`);
     }
     const generic = collected.links.find((row) => row.sourceId === 'flow-consumer:4');
+    const farmMapping = await cdp.eval(`(() => {
+      const field = document.querySelector('[data-os-link-map-source="storagefarm:1"][data-os-link-map-key="socReadId"]');
+      return { value: field.value, hint: field.placeholder };
+    })()`);
+    assert.equal(farmMapping.value, '');
+    assert.match(farmMapping.hint, /farm\.1\.soc/);
+    assert.equal(collected.links.find(row => row.sourceId === 'storagefarm:1').mappings.socReadId, '');
     assert.ok(generic && generic.writeEnabled === false && generic.observeOnly === true);
     const stale = collected.links.find((row) => row.sourceId === 'thermal:2');
     assert.ok(stale && stale.enabled === false && stale.controlMode === 'observe' && stale.writeEnabled === false);

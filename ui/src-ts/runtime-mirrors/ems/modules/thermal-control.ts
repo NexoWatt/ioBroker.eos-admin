@@ -24,7 +24,7 @@
  * - Der nächste Schritt ist pro Modul echte Typisierung statt pauschalem No-Check.
  * - Fachliche Kommentare markieren die Abschnitte, die später einzeln migriert werden.
  *
- * Original-Hash: 21b8e19e8d0c4e6268afa3b2b324b66cb44c5aef1249f8fe70a65439b900025b
+ * Original-Hash: 01d58c1286c9049b45981b87d97681ed56d326bae3d018dced4d3feb11ca2e93
  */
 
 /**
@@ -45,7 +45,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/ems/modules/thermal-control.ts
- * Quell-Hash: sha256:22a3be98230f58eece31013022c5f131d8e066abec396596b0ee8b2eaf687ff2
+ * Quell-Hash: sha256:924a77ddeefa5f65809fd2451bc5bf3e2bd8c4ffd0207e3330d35e26f920f861
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -1136,31 +1136,28 @@ const mk = async (id, name, type, role, unit = undefined) => {
             const entry = key && this.dp && this.dp.getEntry ? this.dp.getEntry(key) : null;
             const id = String(entry && entry.objectId || '').trim();
             if (!id || !this.adapter || typeof this.adapter.getForeignStateAsync !== 'function') return null;
-            const state = await this.adapter.getForeignStateAsync(id);
-            return state && state.val !== undefined ? state.val : null;
+            return await this.adapter.getForeignStateAsync(id);
         } catch (_e) {
             return null;
         }
     }
 
     async _readThermalReadback(d, actType) {
-        if (actType === 'sgready') {
-            return {
-                sg1: await this._readEntryState(d.sg1Key),
-                sg2: await this._readEntryState(d.sg2Key),
-                enable: await this._readEntryState(d.enableKey),
-            };
+        const keys = actType === 'sgready' ? { sg1: d.sg1Key, sg2: d.sg2Key, enable: d.enableKey }
+            : { [actType === 'setpoint' ? 'setpoint' : 'targetW']: d.setWKey, enable: d.enableKey };
+        const maxAgeMs = clamp(num(this._getCfg().staleTimeoutSec, 15), 1, 3600) * 1000;
+        // Für Bestandserfassung und Lastbegrenzung bleibt der zuletzt sichtbare Wert
+        // erhalten. Eine erfolgreiche Stellquittung benötigt aktuelle Gerätezustände.
+        const actual = { verified: {} };
+        for (const [field, key] of Object.entries(keys)) {
+            const state = await this._readEntryState(key);
+            actual[field] = state?.val ?? null;
+            const now = nowMs();
+            actual.verified[field] = state?.ack === true && (state.q === undefined || state.q === 0)
+                && Number.isFinite(state.ts) && state.ts > 0 && state.ts <= now && now - state.ts <= maxAgeMs
+                ? actual[field] : null;
         }
-        if (actType === 'setpoint') {
-            return {
-                setpoint: await this._readEntryState(d.setWKey),
-                enable: await this._readEntryState(d.enableKey),
-            };
-        }
-        return {
-            targetW: await this._readEntryState(d.setWKey),
-            enable: await this._readEntryState(d.enableKey),
-        };
+        return actual;
     }
 
     _isPara14aActive() {
@@ -1384,6 +1381,8 @@ const mk = async (id, name, type, role, unit = undefined) => {
 
     _thermalReadbackMatches(d, actType, target, actual) {
         if (!actual || typeof actual !== 'object') return null;
+        actual = actual.verified;
+        if (!actual) return null;
 /**
  * Code-Teil: boolMatch
  *
@@ -1395,7 +1394,15 @@ const mk = async (id, name, type, role, unit = undefined) => {
  * Die produktive Logik liegt aktuell noch in der JS-Datei. Dieser TS-Spiegel zeigt,
  * welcher konkrete Code-Abschnitt später typisiert, getestet und übernommen werden muss.
  */
-        const boolMatch = (value, expected) => value === null || value === undefined ? null : !!value === !!expected;
+        const boolMatch = (value, expected) => {
+            if (typeof value === 'boolean') return value === expected;
+            if (value === 1 || value === 0) return (value === 1) === expected;
+            if (typeof value !== 'string') return null;
+            const raw = value.trim().toLowerCase();
+            if (['true', '1', 'on', 'enabled'].includes(raw)) return expected;
+            if (['false', '0', 'off', 'disabled'].includes(raw)) return !expected;
+            return null;
+        };
 /**
  * Code-Teil: numMatch
  *
@@ -1408,10 +1415,8 @@ const mk = async (id, name, type, role, unit = undefined) => {
  * welcher konkrete Code-Abschnitt später typisiert, getestet und übernommen werden muss.
  */
         const numMatch = (value, expected) => {
-            if (expected === null || expected === undefined) return null;
-            const a = Number(value); const b = Number(expected);
-            if (!Number.isFinite(a) || !Number.isFinite(b)) return null;
-            return Math.abs(a - b) <= Math.max(1, Math.abs(b) * 0.01);
+            if (!Number.isFinite(value) || !Number.isFinite(expected)) return null;
+            return Math.abs(value - expected) <= Math.max(1, Math.abs(expected) * 0.01);
         };
         const results = [];
         if (actType === 'sgready') {
@@ -1430,9 +1435,8 @@ const mk = async (id, name, type, role, unit = undefined) => {
             if (d.setWKey) results.push(numMatch(actual.targetW, Math.max(0, Number(target && target.targetW) || 0)));
             if (d.enableKey) results.push(boolMatch(actual.enable, Number(target && target.targetW) > 0));
         }
-        const known = results.filter((value) => value !== null);
-        if (!known.length) return null;
-        return known.every((value) => value === true);
+        if (results.includes(false)) return false;
+        return results.length && results.every(value => value === true) ? true : null;
     }
 
     async _publishThermalContract(d, owner, result) {
@@ -1715,7 +1719,24 @@ const mk = async (id, name, type, role, unit = undefined) => {
 
         let appliedTotalW = 0;
         let budgetUsedW = 0;
-        let miraPvReserveW = 0;
+        let dedicatedPvReserveW = 0;
+/**
+ * Code-Teil: availablePvForAutomationW
+ *
+ * Zweck:
+ * Automatisch markierter Arrow-Funktion-Abschnitt aus der ursprünglichen JavaScript-Datei.
+ * Dieser Kommentar dient als Orientierung für die schrittweise TypeScript-Migration.
+ *
+ * Zusammenhang:
+ * Die produktive Logik liegt aktuell noch in der JS-Datei. Dieser TS-Spiegel zeigt,
+ * welcher konkrete Code-Abschnitt später typisiert, getestet und übernommen werden muss.
+ */
+        const availablePvForAutomationW = () => {
+            const availableW = availableForAutomationW();
+            if (pv.source !== 'ems.budget.tariffNegative') return availableW;
+            const grant = this.adapter._emsBudget?.getPvGrant?.({ key: 'thermal', requestedW: Number.MAX_SAFE_INTEGER });
+            return Number.isFinite(grant?.grantW) ? Math.min(availableW, Math.max(0, grant.grantW - dedicatedPvReserveW)) : 0;
+        };
         const ctx = { dp: this.dp, adapter: this.adapter };
         // Der Core darf nur aktuelle PV-Automatiklast in sein PV-Budget
         // zurückrechnen. Dieser Modusnachweis ist getrennt von der direkten
@@ -1783,7 +1804,8 @@ const mk = async (id, name, type, role, unit = undefined) => {
             await this._setStateIfChanged(`thermal.devices.${d.id}.strategyActive`, strategyOverlay.active === true);
             await this._setStateIfChanged(`thermal.devices.${d.id}.strategyFallbackActive`, strategyOverlay.fallbackPause === true);
             await this._setStateIfChanged(`thermal.devices.${d.id}.strategyAction`, String(strategyOverlay.action || 'standard'));
-            await this._setStateIfChanged(`thermal.devices.${d.id}.strategyRequestedPowerW`, Number.isFinite(Number(strategyOverlay.requestedPowerW)) ? Math.max(0, Math.round(Number(strategyOverlay.requestedPowerW))) : null);
+            const strategyPowerW = Number.isFinite(strategyOverlay.requestedPowerW) ? Math.max(0, strategyOverlay.requestedPowerW) : null;
+            await this._setStateIfChanged(`thermal.devices.${d.id}.strategyRequestedPowerW`, strategyPowerW === null ? null : Math.round(strategyPowerW));
             await this._setStateIfChanged(`thermal.devices.${d.id}.strategyReason`, String(strategyOverlay.reason || ''));
             await this._setStateIfChanged(`thermal.devices.${d.id}.strategyFallback`, String(strategyOverlay.fallback || 'standardAuto'));
             await this._setStateIfChanged(`thermal.devices.${d.id}.strategyExpiresAt`, Math.max(0, Math.round(Number(strategyOverlay.request && strategyOverlay.request.expiresAt) || 0)));
@@ -1830,19 +1852,14 @@ const mk = async (id, name, type, role, unit = undefined) => {
                     if (boost) {
                         requestedW = Math.min(d.boostPowerW, d.maxPowerW);
                     } else if (effectiveMode === 'pvAuto') {
-                        let availableW = availableForAutomationW();
-                        if (pv.source === 'ems.budget.tariffNegative') {
-                            // A cheap-import grant alone is not a MIRA surplus request.
-                            const pvGrant = this.adapter._emsBudget?.getPvGrant?.({key: 'thermal', requestedW: availableW});
-                            availableW = Math.min(availableW, Math.max(0, num(pvGrant?.grantW, 0) - miraPvReserveW));
-                        }
+                        const availableW = availablePvForAutomationW();
                         const band = this._computeBandDesiredOn(d.id, availableW, d.startSurplusW, d.stopSurplusW);
                         const action = String(strategyOverlay.action || 'standard').toLowerCase();
                         const pause = strategyOverlay.fallbackPause === true || (strategyOverlay.active && ['pause', 'off', 'disable', 'block'].includes(action));
                         const on = this._hysteresisOnOff(d.id, !pause && band, d.minOnSec, d.minOffSec);
                         requestedW = !pause && on ? Math.min(availableW, d.maxPowerW) : 0;
-                        if (strategyOverlay.active && typeof strategyOverlay.requestedPowerW === 'number') {
-                            requestedW = Math.min(requestedW, Math.max(0, strategyOverlay.requestedPowerW));
+                        if (strategyOverlay.active && strategyPowerW !== null) {
+                            requestedW = Math.min(requestedW, strategyPowerW);
                         }
                     }
                 }
@@ -1851,7 +1868,7 @@ const mk = async (id, name, type, role, unit = undefined) => {
                 const usedW = consumeControlledW(mira.usedW);
                 appliedTotalW += measuredW === null ? 0 : Math.max(0, Math.round(measuredW));
                 budgetUsedW += usedW;
-                if (!boost && !manual && mira.targetW > 0) miraPvReserveW += usedW;
+                if (!boost && !manual && mira.targetW > 0) dedicatedPvReserveW += usedW;
                 await this._setStateIfChanged(`thermal.devices.${d.id}.targetW`, mira.targetW);
                 await this._setStateIfChanged(`thermal.devices.${d.id}.applied`, mira.applied);
                 await this._setStateIfChanged(`thermal.devices.${d.id}.status`, mira.status);
@@ -2147,24 +2164,30 @@ const mk = async (id, name, type, role, unit = undefined) => {
             const startW = Math.max(0, num(d.startSurplusW, 0));
             const stopW = Math.max(0, num(d.stopSurplusW, 0));
 
-            const autoAvailableW = availableForAutomationW();
-            const nativeDesiredOn = this._computeBandDesiredOn(d.id, autoAvailableW, startW, stopW);
             const strategyAction = String(strategyOverlay.action || 'standard').toLowerCase();
             const strategyPause = strategyOverlay.fallbackPause === true
                 || (strategyOverlay.active && ['pause', 'off', 'disable', 'block'].includes(strategyAction));
             const strategyRelease = strategyOverlay.active && ['release', 'on', 'enable'].includes(strategyAction);
-            const strategyDesiredOn = strategyPause ? false : (strategyRelease ? true : nativeDesiredOn);
-            // Die finale Entscheidung läuft weiterhin durch die vorhandenen Geräte-Schutzzeiten.
-            // Auch eine Strategie darf Mindestlauf- und Mindeststillstandszeit nicht umgehen.
-            const requestedOn = this._hysteresisOnOff(d.id, strategyDesiredOn, d.minOnSec, d.minOffSec);
-
             const estimatedLoadW = this._estimatedThermalPowerW(d, measuredW);
             const strategySafetyRelease = strategyRelease && strategyOverlay.safetyRelease === true;
             const strategyGridRelease = strategyRelease && strategyOverlay.allowGridImport === true;
             const strategyReleaseBudget = strategySafetyRelease || strategyGridRelease;
+            const strategyUsesPv = strategyOverlay.active && !strategyReleaseBudget;
+            const autoAvailableW = strategyUsesPv ? availablePvForAutomationW() : availableForAutomationW();
             const binaryBudgetW = strategyReleaseBudget
                 ? (para14aActive ? Math.max(0, para14aRemainingW) : Math.max(autoAvailableW, estimatedLoadW))
                 : autoAvailableW;
+            const nativeDesiredOn = this._computeBandDesiredOn(d.id, autoAvailableW, startW, stopW);
+            let strategyDesiredOn = !strategyPause && (strategyRelease || nativeDesiredOn);
+            if (strategyOverlay.active && (actType === 'sgready' || actType === 'setpoint')) {
+                // Ein Binärgerät kann keine Teilfreigabe in Watt umsetzen. Beim
+                // Anlauf gilt sein konfigurierter Bedarf auch bei kleinem Standbywert.
+                const switchLoadW = Math.max(estimatedLoadW, this._estimatedThermalPowerW(d));
+                if ((strategyUsesPv && switchLoadW > binaryBudgetW) || (strategyPowerW !== null && switchLoadW > strategyPowerW)) {
+                    strategyDesiredOn = false;
+                }
+            }
+            const requestedOn = this._hysteresisOnOff(d.id, strategyDesiredOn, d.minOnSec, d.minOffSec);
             const binaryOn = requestedOn && (!para14aActive || estimatedLoadW <= (binaryBudgetW + 25));
             const para14aBinaryLimited = para14aActive && requestedOn && !binaryOn;
 
@@ -2233,8 +2256,8 @@ const mk = async (id, name, type, role, unit = undefined) => {
                 }
             } else {
                 let requestedPowerW = requestedOn ? Math.max(0, num(d.maxPowerW, 0)) : 0;
-                if (strategyOverlay.active && Number.isFinite(Number(strategyOverlay.requestedPowerW))) {
-                    requestedPowerW = Math.min(requestedPowerW, Math.max(0, Number(strategyOverlay.requestedPowerW)));
+                if (strategyOverlay.active && strategyPowerW !== null) {
+                    requestedPowerW = Math.min(requestedPowerW, strategyPowerW);
                 }
                 const powerBudgetW = strategyReleaseBudget
                     ? (para14aActive ? Math.max(0, para14aRemainingW) : requestedPowerW)
@@ -2266,6 +2289,7 @@ const mk = async (id, name, type, role, unit = undefined) => {
             usedW = consumeControlledW(usedW);
             appliedTotalW += Math.max(0, Math.round(usedW));
             budgetUsedW += Math.max(0, Math.round(usedW));
+            if (strategyUsesPv) dedicatedPvReserveW += usedW;
         }
 
         this.adapter._thermalBudgetUsedW = Math.round(budgetUsedW);
@@ -2283,7 +2307,7 @@ const mk = async (id, name, type, role, unit = undefined) => {
                     priority: 200,
                     requestedW: used,
                     reserveW: used,
-                    pvReserveW: tariffImportPreferred ? Math.min(used, miraPvReserveW) : used,
+                    pvReserveW: tariffImportPreferred ? Math.min(used, dedicatedPvReserveW) : used,
                     pvOnly: !tariffImportPreferred,
                     mode: tariffImportPreferred ? 'tariffNegative' : 'pvAuto',
                 });

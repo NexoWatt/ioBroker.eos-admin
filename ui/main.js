@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/main.ts
- * Quell-Hash: sha256:759e0a5eee312b5c019fe42a9142a7b848ae2b9f8792aa9f47bfee05e6f856d8
+ * Quell-Hash: sha256:86843deffc4fb96712050cd487ef684164a4c3c9e30393c50b62e653201d8873
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -10709,13 +10709,19 @@ class NexoWattVis extends HostedAdapter {
       const idx = Number(m[1]) || 0;
       if (!idx) return;
 
-      const t = Number(tsMs) || Date.now();
-      const pRaw = this.stateCache[`evcs.${idx}.powerW`]?.value;
-      const pW = Math.abs(Number(pRaw) || 0);
-
-      const eRaw = this.stateCache[`evcs.${idx}.energyTotalKwh`]?.value;
-      const eKwh = Number(eRaw);
-      const eFinite = Number.isFinite(eKwh);
+      const t = tsMs;
+      const maxAge = this._nwLiveInputMaxAgeMs();
+      const active = this._evcsActiveSessions?.[idx];
+      if (active && Number.isFinite(t) && active.lastPowerTs > t) return;
+      const power = readFlowMeasurement(this.stateCache, `evcs.${idx}.powerW`, t, maxAge);
+      // Eine Datenlücke trennt die Integrationsintervalle. Erst bestätigte Leistung beendet die Sitzung.
+      if (active && (!power || (Number.isFinite(active.lastPowerTs) && t - active.lastPowerTs > maxAge))) {
+        active.lastPowerTs = null;
+      }
+      if (!power) return;
+      const pW = Math.abs(power.value);
+      const meter = readFlowMeasurement(this.stateCache, `evcs.${idx}.energyTotalKwh`, t, maxAge);
+      const eKwh = meter?.value ?? null;
 
       const prevCharging = !!(this._evcsCharging && this._evcsCharging[idx]);
       const startW = Number(this._evcsChargeStartW || 100) || 100;
@@ -10723,16 +10729,16 @@ class NexoWattVis extends HostedAdapter {
       const chargingNow = prevCharging ? (pW >= stopW) : (pW >= startW);
 
       if (!prevCharging && chargingNow) {
-        this._startEvcsSession(idx, t, pW, eFinite ? eKwh : null);
+        this._startEvcsSession(idx, t, pW, eKwh);
       }
 
       // Update while charging; also update one last time when stopping (to close integration window)
       if (chargingNow || (prevCharging && !chargingNow)) {
-        this._updateEvcsSession(idx, t, pW, eFinite ? eKwh : null);
+        this._updateEvcsSession(idx, t, pW, eKwh);
       }
 
       if (prevCharging && !chargingNow) {
-        this._stopEvcsSession(idx, t, pW, eFinite ? eKwh : null);
+        this._stopEvcsSession(idx, t, pW, eKwh);
       }
 
       if (!this._evcsCharging) this._evcsCharging = {};
@@ -10752,7 +10758,7 @@ class NexoWattVis extends HostedAdapter {
       const wb = (this.evcsList || []).find(w => Number(w.index) === Number(idx));
       const wbName = (wb && wb.name) ? String(wb.name) : (this.stateCache[`evcs.${idx}.name`]?.value ? String(this.stateCache[`evcs.${idx}.name`].value) : `Ladepunkt ${idx}`);
 
-      const rfid = this.normalizeRfidCode(this.stateCache[`evcs.${idx}.rfidLast`]?.value);
+      const rfid = this._nwEvcsSessionRfid(idx);
       const user = this.stateCache[`evcs.${idx}.rfidUser`]?.value ? String(this.stateCache[`evcs.${idx}.rfidUser`].value) : '';
       const authorized = !!this.stateCache[`evcs.${idx}.rfidAuthorized`]?.value;
 
@@ -10762,8 +10768,8 @@ class NexoWattVis extends HostedAdapter {
         startTs: Number(tsMs) || Date.now(),
         endTs: null,
         // meter values if available
-        energyStartKwh: (Number.isFinite(Number(energyTotalKwh)) ? Number(energyTotalKwh) : null),
-        energyEndKwh: (Number.isFinite(Number(energyTotalKwh)) ? Number(energyTotalKwh) : null),
+        energyStartKwh: energyTotalKwh,
+        energyEndKwh: energyTotalKwh,
         // integration fallback
         accWh: 0,
         lastPowerW: Number(pW) || 0,
@@ -10777,6 +10783,13 @@ class NexoWattVis extends HostedAdapter {
 
       this._evcsActiveSessions[idx] = sess;
     } catch (_e) {}
+  }
+  /** Liest eine gültige RFID-Kennung für das Ladeprotokoll. Die Freigabe kommt separat von der RFID-Regelung. */
+  _nwEvcsSessionRfid(idx) {
+    const sample = this.stateCache[`evcs.${idx}.rfidLast`];
+    const value = sample?.value;
+    if ((sample?.q ?? 0) !== 0 || (typeof value !== 'string' && !Number.isFinite(value))) return '';
+    return this.normalizeRfidCandidate(value);
   }
   /**
    * Code-Teil: _updateEvcsSession
@@ -10805,14 +10818,10 @@ class NexoWattVis extends HostedAdapter {
       sess.maxW = Math.max(Number(sess.maxW) || 0, Math.abs(Number(pW) || 0));
 
       // meter energy if available
-      const e = Number(energyTotalKwh);
-      if (Number.isFinite(e)) {
-        if (sess.energyStartKwh === null || sess.energyStartKwh === undefined) sess.energyStartKwh = e;
-        sess.energyEndKwh = e;
-      }
+      if (Number.isFinite(energyTotalKwh)) sess.energyEndKwh = energyTotalKwh;
 
       // capture RFID meta if it arrives slightly later
-      const rfidNow = this.normalizeRfidCode(this.stateCache[`evcs.${idx}.rfidLast`]?.value);
+      const rfidNow = this._nwEvcsSessionRfid(idx);
       const userNow = this.stateCache[`evcs.${idx}.rfidUser`]?.value ? String(this.stateCache[`evcs.${idx}.rfidUser`].value) : '';
       const authNow = !!this.stateCache[`evcs.${idx}.rfidAuthorized`]?.value;
 
@@ -10835,13 +10844,10 @@ class NexoWattVis extends HostedAdapter {
       sess.endTs = endTs;
 
       // Finalize energy
-      let kwh = null;
-      const eStart = Number(sess.energyStartKwh);
-      const eEnd = Number.isFinite(Number(energyTotalKwh)) ? Number(energyTotalKwh) : Number(sess.energyEndKwh);
-      if (Number.isFinite(eStart) && Number.isFinite(eEnd)) {
-        const d = eEnd - eStart;
-        if (Number.isFinite(d) && d >= 0) kwh = d;
-      }
+      const delta = Number.isFinite(sess.energyStartKwh) && Number.isFinite(energyTotalKwh)
+        ? energyTotalKwh - sess.energyStartKwh : null;
+      const metered = Number.isFinite(delta) && delta >= 0;
+      let kwh = metered ? delta : null;
       if (!Number.isFinite(kwh)) {
         const wh = Number(sess.accWh) || 0;
         if (Number.isFinite(wh) && wh >= 0) kwh = wh / 1000;
@@ -10869,7 +10875,7 @@ class NexoWattVis extends HostedAdapter {
         authorized: sess.authorized ? true : false,
         energyKwh: Math.round((Number(kwh) || 0) * 1000) / 1000,
         maxKw: Math.round((Number(maxKw) || 0) * 100) / 100,
-        method: (Number.isFinite(Number(sess.energyStartKwh)) && Number.isFinite(Number(sess.energyEndKwh))) ? 'meter' : 'integrated',
+        method: metered ? 'meter' : 'integrated',
       };
 
       this.appendEvcsSession(entry, endTs);
@@ -21449,8 +21455,8 @@ const _nwDisplayActiveSession = (idx) => {
     const sess = this._evcsActiveSessions && this._evcsActiveSessions[idx];
     if (!sess) return null;
     let kwh = null;
-    const eStart = Number(sess.energyStartKwh);
-    const eEnd = Number(sess.energyEndKwh);
+    const eStart = sess.energyStartKwh;
+    const eEnd = sess.energyEndKwh;
     if (Number.isFinite(eStart) && Number.isFinite(eEnd) && eEnd >= eStart) kwh = eEnd - eStart;
     if (!Number.isFinite(kwh)) kwh = (Number(sess.accWh) || 0) / 1000;
     const startTs = Number(sess.startTs) || 0;
@@ -27436,7 +27442,9 @@ return res.json(out);
     if (evcsEnergyMatch) {
       const idx = Math.max(1, Math.round(Number(evcsEnergyMatch[1]) || 1));
       const wb = Array.isArray(this.evcsList) ? this.evcsList.find((row) => Number(row && row.index) === idx) : null;
-      return normalizeEvcsEnergyTotalKwh(val, { inputIsWh: !!(wb && wb.energyTotalInputIsWh === true) });
+      if (ack === false) return null;
+      const energy = normalizeEvcsEnergyTotalKwh(val, { inputIsWh: !!(wb && wb.energyTotalInputIsWh === true) });
+      return Number.isFinite(energy) ? energy : null;
     }
 
     // Skalierung fuer gemappte Leistungswerte (Power).
@@ -34909,9 +34917,9 @@ return res.json(out);
       }
     
       const mEnergy = key.match(/^evcs\.(\d+)\.energyTotalKwh$/);
-      if (mEnergy) {
+      if (mEnergy && Number.isFinite(value) && Number.isFinite(ts) && ts > 0 && (opts.q ?? 0) === 0) {
         const idx = Number(mEnergy[1]);
-        const total = Number(value) || 0;
+        const total = value;
         const d = new Date(ts || Date.now());
         const dayKey = String(d.getFullYear()) + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
         const baseK = `evcs.${idx}._dayBaseKwh`;

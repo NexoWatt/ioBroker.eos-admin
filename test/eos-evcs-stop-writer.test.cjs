@@ -101,12 +101,14 @@ test('a failed stop is retried, and W-to-kW conversion preserves zero', async ()
     assert.deepEqual(h.writes.filter(w => w.id === setId).map(w => w.val), [5.7, 0, 0]);
 });
 
-// Optional integration against the separately supplied current OCPP21 source.
+// Optional integration against the separately supplied OCPP21 source.
 // Its private contract/normalisation modules are real. Only adapter-core and the
 // server constructor are replaced; onReady/listen is never called.
 test('provided OCPP21 source receives zero unchanged; RPC acceptance remains separate from local ack',
     { skip: !process.env.EOS_TEST_OCPP21_MAIN }, async t => {
         const file = path.resolve(process.env.EOS_TEST_OCPP21_MAIN);
+        const manifest = path.join(path.dirname(file), 'package.json');
+        const splitFeedback = fs.existsSync(manifest) && JSON.parse(fs.readFileSync(manifest, 'utf8')).version === '0.4.2';
         class StubAdapter {
             constructor() {
                 this.namespace = 'ocpp21.0'; this.instance = 0;
@@ -157,20 +159,28 @@ test('provided OCPP21 source receives zero unchanged; RPC acceptance remains sep
             return requireSource(id);
         };
         subject._compile(fs.readFileSync(file, 'utf8'), file);
-        for (const proto of ['ocpp1.6', 'ocpp2.0.1', 'ocpp2.1']) {
-            for (const responseStatus of ['Accepted', 'Rejected']) await t.test(`${proto}: ${responseStatus}`, async () => {
+        const units = splitFeedback ? ['W', 'A'] : ['W'];
+        const stopResponses = units.flatMap(unit => ['Accepted', 'Rejected'].map(responseStatus => ({ unit, responseStatus })));
+        const protocols = ['ocpp1.6', 'ocpp2.0.1', 'ocpp2.1'];
+        const cases = protocols.flatMap(proto => stopResponses.map(response => ({ proto, ...response })));
+        for (const { proto, unit, responseStatus } of cases) {
+            await t.test(`${proto} ${unit}: ${responseStatus}`, async () => {
                 const device = subject.exports({}); const commands = [];
                 assert.equal(typeof device._indexClient, 'function', 'provided source must implement the current OCPP session contract');
                 device._identityStructureReady.add('CP_01'); device._connectorCleanupDone.add('CP_01'); device._aliasDone.add('CP_01');
                 device._stateToRawIdentity.set('CP_01', 'CP_01');
                 const client = { async close() {}, async call(method, payload) {
-                    commands.push({ method, payload: structuredClone(payload) }); return { status: responseStatus };
+                    const initialProfile = method === 'SetChargingProfile' && !commands.some(c => c.method === method);
+                    commands.push({ method, payload: structuredClone(payload) });
+                    return { status: splitFeedback && (initialProfile || method !== 'SetChargingProfile') ? 'Accepted' : responseStatus };
                 } };
                 device._indexClient('CP_01', proto, client, 'CP_01');
                 const entry = device.runtimeIndex.get('CP_01');
-                await entry.sessionPublication; await device._ensureEosLease('CP_01');
-                await device._chargeLimitPublications.get('CP_01');
-                await device.setStateAsync('CP_01.control.chargeLimitType', { val: 'W', ack: true });
+                if (!splitFeedback) {
+                    await entry.sessionPublication; await device._ensureEosLease('CP_01');
+                    await device._chargeLimitPublications.get('CP_01');
+                }
+                await device.setStateAsync('CP_01.control.chargeLimitType', { val: unit, ack: true });
                 await device.setStateAsync('CP_01.control.numberOfPhases', { val: 3, ack: true });
                 await device.setStateAsync('CP_01.measurements.powerW', { val: 5700, ack: true });
                 const h = await fixture({ dispatch: async (id, val, ack) => {
@@ -180,29 +190,49 @@ test('provided OCPP21 source receives zero unchanged; RPC acceptance remains sep
                     await device.setStateAsync(id, { val, ack });
                     return device.onStateChange(id, { ...(await device.getStateAsync(id)) });
                 } });
-                await h.apply(5700); await h.apply(0);
+                const measured = await device.getStateAsync('CP_01.measurements.powerW');
+                await h.apply(5700);
+                // The original 0.4.2 converts the watt command exactly once for AC profiles.
+                // At the adapter's 253 V ceiling, 5700 W permits 7.5 A on 3 phases.
+                const initialLimit = unit === 'A' ? 7.5 : 5700;
+                const initialWatts = unit === 'A' ? 5692.5 : 5700;
+                if (splitFeedback) {
+                    assert.equal((await device.getStateAsync('CP_01.control.appliedChargeLimitW')).val, initialWatts);
+                    assert.equal((await device.getStateAsync('CP_01.control.appliedChargeLimitValid')).val, true);
+                    assert.ok(device.acknowledgements.some(a => a.id === 'CP_01.control.chargeLimit' && a.state.val === 5700 && a.state.ack));
+                }
+                await h.apply(0);
                 const profiles = commands.filter(c => c.method === 'SetChargingProfile');
                 assert.equal(profiles.length, 2);
                 const schedules = profiles.map(c => proto === 'ocpp1.6'
                     ? c.payload.csChargingProfiles.chargingSchedule : c.payload.chargingProfile.chargingSchedule[0]);
-                assert.deepEqual(schedules.map(schedule => schedule.chargingSchedulePeriod[0].limit), [5700, 0]);
-                assert.ok(schedules.every(schedule => schedule.chargingRateUnit === 'W'));
+                assert.deepEqual(schedules.map(schedule => schedule.chargingSchedulePeriod[0].limit), [initialLimit, 0]);
+                assert.ok(schedules.every(schedule => schedule.chargingRateUnit === unit));
                 assert.equal(commands.some(command => command.method === 'ClearChargingProfile'), false,
                     'explicit stop remains a zero ceiling even with the old keepLast setting');
                 assert.ok(device.acknowledgements.some(a => a.id === 'CP_01.control.chargeLimit' && a.state.val === 0 && a.state.ack === true),
                     'local handling acknowledgement does not assert protocol or physical acceptance');
-                const atomicStatus = JSON.parse((await device.getStateAsync('CP_01.control.chargeLimitStatus')).val);
-                assert.equal(atomicStatus.valid, responseStatus === 'Accepted');
                 assert.equal((await device.getStateAsync('CP_01.control.appliedChargeLimitValid')).val, responseStatus === 'Accepted');
-                assert.equal(atomicStatus.sessionId, entry.sessionId);
-                if (responseStatus === 'Rejected') {
-                    assert.equal(atomicStatus.appliedW, null); assert.equal(atomicStatus.error, 'rejected');
-                    assert.ok(device.acknowledgements.some(a => a.id === 'CP_01.control.lastSuccess' && a.state.val === false));
+                if (splitFeedback) {
+                    // 0.4.2 reports separate states; a failed stop invalidates the retained previous value.
+                    const accepted = responseStatus === 'Accepted';
+                    assert.equal((await device.getStateAsync('CP_01.control.lastCommand')).val, 'SetChargingProfile');
+                    assert.equal((await device.getStateAsync('CP_01.control.lastSuccess')).val, accepted);
+                    assert.equal((await device.getStateAsync('CP_01.control.appliedChargeLimitW')).val, accepted ? 0 : initialWatts);
+                    if (!accepted) assert.match((await device.getStateAsync('CP_01.control.lastError')).val, /Rejected/);
                 } else {
-                    assert.equal(atomicStatus.requestedW, 0); assert.equal(atomicStatus.appliedW, 0);
+                    const atomicStatus = JSON.parse((await device.getStateAsync('CP_01.control.chargeLimitStatus')).val);
+                    assert.equal(atomicStatus.valid, responseStatus === 'Accepted');
+                    assert.equal(atomicStatus.sessionId, entry.sessionId);
+                    if (responseStatus === 'Rejected') {
+                        assert.equal(atomicStatus.appliedW, null); assert.equal(atomicStatus.error, 'rejected');
+                        assert.ok(device.acknowledgements.some(a => a.id === 'CP_01.control.lastSuccess' && a.state.val === false));
+                    } else {
+                        assert.equal(atomicStatus.requestedW, 0); assert.equal(atomicStatus.appliedW, 0);
+                    }
                 }
-                assert.equal((await device.getStateAsync('CP_01.measurements.powerW')).val, 5700,
-                    'an accepted profile never fabricates a physical zero-power measurement');
+                assert.deepEqual(await device.getStateAsync('CP_01.measurements.powerW'), measured,
+                    'profile acceptance must preserve the measured 5700 W and timestamp');
             });
         }
     });

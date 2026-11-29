@@ -24,7 +24,7 @@
  * - Der nächste Schritt ist pro Modul echte Typisierung statt pauschalem No-Check.
  * - Fachliche Kommentare markieren die Abschnitte, die später einzeln migriert werden.
  *
- * Original-Hash: f9378aa0a06568f84b65de2df008a0c7d95507a25c1cccbab9b5bcf9cebbc982
+ * Original-Hash: f3015b5d0f15579889de763e9d6d2a8622eda44bd43acb8d3b52a7ba6c20ef4d
  */
 
 /**
@@ -45,7 +45,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/ems/services/evcs-unit-conversion.ts
- * Quell-Hash: sha256:a1d0036ce8b3ab7932710c9761a8f193a220174a516dd248c2423cd5b699d3b0
+ * Quell-Hash: sha256:6123911fa34769969e6a4c04a315bd094d791111699e6ef1da7362bf439f9fc3
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -73,29 +73,18 @@
  */
 'use strict';
 /**
- * Code-Teil: finiteNumber
- *
- * Zweck:
- * Automatisch markierter Funktion-Abschnitt aus der ursprünglichen JavaScript-Datei.
- * Dieser Kommentar dient als Orientierung für die schrittweise TypeScript-Migration.
- *
- * Zusammenhang:
- * Die produktive Logik liegt aktuell noch in der JS-Datei. Dieser TS-Spiegel zeigt,
- * welcher konkrete Code-Abschnitt später typisiert, getestet und übernommen werden muss.
- */
-function finiteNumber(value) {
-    const n = Number(value);
-    return Number.isFinite(n) ? n : null;
-}
-/**
  * Wandelt einen kumulierten Ladeenergie-Zähler in kWh um.
  * Technisch korrekt ist Wh -> kWh (Division durch 1000); Wh kann nicht direkt
  * in kW umgerechnet werden, weil kW eine Leistung und keine Energiemenge ist.
  */
 function normalizeEvcsEnergyTotalKwh(value, options = {}) {
-    const n = finiteNumber(value);
-    if (n === null)
-        return value;
+    if (typeof value !== 'number' && (typeof value !== 'string' || !value.trim()))
+        return null;
+    const n = Number(value);
+    // Legacy callers can display a nonnumeric text. Missing and invalid non-text
+    // inputs never stand for a meter reading, including zero.
+    if (!Number.isFinite(n))
+        return typeof value === 'string' ? value : null;
     return options.inputIsWh === true ? (n / 1000) : n;
 }
 module.exports = {

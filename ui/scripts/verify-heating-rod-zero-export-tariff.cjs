@@ -131,11 +131,15 @@ function fixture() {
 
 /** Setzt eine echte, freigegebene Strategieanforderung; explizite 0 W ist AUS. */
 function setStrategyCap(f, powerW) {
-  f.adapter.config.operatingStrategies = { resourceLinks: [{ sourceId: 'heatingRod:1',
+  const issuedAt = Date.now();
+  f.adapter.config.emsApps = { apps: { operatingStrategies: { installed: true, enabled: true } } };
+  f.adapter.config.operatingStrategies = { enabled: true, mode: 'active', commissioningConfirmed: true,
+    controlTakeoverEnabled: true, writeExecutionEnabled: true, autoControl: { enabled: true, stage: 'active' },
+    resourceLinks: [{ sourceId: 'heatingRod:1',
     enabled: true, controlMode: 'active', commissioningConfirmed: true, writeEnabled: true }] };
   f.adapter._nwOperatingStrategyRuntime = { activeControl: true, requestsByResource: {
-    'heatingRod:1': { selected: true, controlEligible: true, issuedAt: Date.now(),
-      expiresAt: Date.now() + 60000, action: 'standard', requestedPowerW: powerW },
+    'heatingRod:1': { selected: true, controlEligible: true, issuedAt,
+      expiresAt: issuedAt + 60000, action: 'standard', requestedPowerW: powerW },
   } };
 }
 

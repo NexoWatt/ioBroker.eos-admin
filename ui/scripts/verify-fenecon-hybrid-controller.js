@@ -367,6 +367,17 @@ async function testNativeMissingRequiredMeasurementFailsClosed() {
     'native FEMS target must not be written without valid ESS actual feedback');
   assert.equal(adapter._states.get('speicher.regelung.feneconGridSchreibStatus').val, 'ess-actual-missing');
   assert.equal(adapter._states.get('speicher.regelung.schreibStatus').val, 'fenecon-native-input-missing');
+
+  // Inzwischen wieder verfügbare ESS-Daten dürfen eine neue Zählerstörung nicht aufheben.
+  dp.entries['st.feneconEssActualPowerW'] = entry('fems.ess0.ActivePower', -3000);
+  dp.entries['grid.powerRawW'] = entry('meter.grid', 2000);
+  adapter._nvpFreshnessSnapshot = { ts: now(), measurementAgeMs: 10, netW: 2000, usable: false, connected: false };
+  await mod._applyTargetW(-1050, 'meter disconnected before native write', 'self');
+  assert.equal(dp.writes.some(row => row.key === 'st.feneconGridSetpointW'), false);
+  assert.equal(adapter._states.get('speicher.regelung.feneconGridNvpW').val, null);
+  adapter._nvpFreshnessSnapshot = { ts: now(), measurementAgeMs: 10, netW: 2000, usable: true, connected: true };
+  await mod._applyTargetW(-1050, 'meter available again', 'self');
+  assert.ok(dp.writes.some(row => row.key === 'st.feneconGridSetpointW' && row.value === 50));
 }
 
 async function testNativeInvalidLimitsFailClosed() {
@@ -426,11 +437,13 @@ class FarmAdapterStub extends EventEmitter {
     this.config = {};
     this.stateCache = {};
     this.internal = new Map();
+    this.objects = new Map();
     this.foreign = new Map();
     this.writes = [];
     this.log = { debug() {}, info() {}, warn() {}, error() {}, silly() {} };
   }
-  async setObjectNotExistsAsync() {}
+  async getObjectAsync(id) { return this.objects.get(id) ?? null; }
+  async setObjectNotExistsAsync(id, object) { if (!this.objects.has(id)) this.objects.set(id, object); }
   async getStateAsync(id) { return this.internal.get(String(id)) || null; }
   async setStateAsync(id, value, ack) {
     const val = value && typeof value === 'object' && Object.prototype.hasOwnProperty.call(value, 'val') ? value.val : value;

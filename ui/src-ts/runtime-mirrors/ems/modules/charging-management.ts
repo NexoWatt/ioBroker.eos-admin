@@ -24,7 +24,7 @@
  * - Der nächste Schritt ist pro Modul echte Typisierung statt pauschalem No-Check.
  * - Fachliche Kommentare markieren die Abschnitte, die später einzeln migriert werden.
  *
- * Original-Hash: 84ff4e20a446e660a59fdafbeb3968d904497aa20b86fe2d55d384f26e790029
+ * Original-Hash: 8cc92a0f2dceed13eec90eb3483c1ff0c5bc10b5c0460cf657f3e732f3408837
  */
 
 /**
@@ -45,7 +45,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/ems/modules/charging-management.ts
- * Quell-Hash: sha256:6fde5424e137c4eae12bfc45f923e895d0af4c17246642da3cc38a129afd0da3
+ * Quell-Hash: sha256:2047bfc4f0ab6c7833e2c16cfa6ecd18e5342b6f6ee2f7cc7c27f48bd3dd612e
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -76,7 +76,7 @@ const { BaseModule } = require('./base');
 const { tariffPriceNumber, verifiedTariffAgeMs } = require('../../lib/tariff-price');
 const { EMS_CONTROL_FIELDS, checkedEmsControlState } = require('../../lib/ems-control-values');
 const { readFlowMeasurement } = require('../../lib/flow-measurement');
-const { resolveOcppLimitFeedback, resolveOcppRuntimeAlive, ocppConnectionConfirmed, ocppLeaseCapability, OcppControlLeases } = require('../../lib/ocpp-limit-feedback');
+const { resolveOcppLimitFeedback, resolveOcppRuntimeAlive, ocppConnectionConfirmed, ocppAliveSince, legacyOcppUnitIsWatt, ocppLeaseCapability, OcppControlLeases } = require('../../lib/ocpp-limit-feedback');
 const { ocppStationRoot, ocppRootInScope, ocppNamespace } = require('../../lib/ocpp-auto-discovery');
 const { resolveCurrentNvpSnapshot } = require('../services/measurement-freshness');
 const { confirmedZeroExportPvW, measuredFlexibleLoadW, requestZeroExportProbe, requestZeroExportHold, zeroExportEvcsPauseUntil, noteZeroExportEvcsCommand, readZeroExportMode, isZeroExportGrantValid } = require('../services/zero-export-pv-coordinator');
@@ -101,6 +101,7 @@ const {
     resolveChargingStrategyOverlay,
 } = require('../services/operating-strategy-runtime');
 const { buildRuntimeGoalPlanMap, goalPlanStateRows, resolvePlanEffectiveMode, applyGoalPlan, applyStrategyOverlay, resolveGoalCommandStatus, resolveZeroExportChargingPolicy, runtimeChargingMaximumW } = require('../services/forecast-target-runtime-bridge');
+const { deadlineChargingCapacityW } = require('../services/forecast-aware-target-planner');
 
 /**
  * Estimates the power the currently eligible EVCS fleet would request before
@@ -1213,15 +1214,25 @@ function resolveChargingPvBudgetControl({
         : null;
 
     const unverifiedStorage = rt?.raw?.pvBudgetPhysicalSource === 'storage-flow-unverified';
-    if (fresh && pvGate && !unverifiedStorage) {
-        const gateEffectiveW = Math.max(0, Number(pvGate.effectiveW) || 0);
-        const allocationTotalW = allocation && Number.isFinite(Number(allocation.totalW))
-            ? Math.max(0, Math.min(gateEffectiveW, Number(allocation.totalW)))
-            : gateEffectiveW;
-        const allocationCapW = allocation && Number.isFinite(Number(allocation.evcsCapW))
-            ? Math.max(0, Number(allocation.evcsCapW))
-            : allocationTotalW;
-        const allocationLimitedW = Math.max(0, Math.min(allocationTotalW, allocationCapW));
+/**
+ * Code-Teil: nonnegativeWatts
+ *
+ * Zweck:
+ * Automatisch markierter Arrow-Funktion-Abschnitt aus der ursprünglichen JavaScript-Datei.
+ * Dieser Kommentar dient als Orientierung für die schrittweise TypeScript-Migration.
+ *
+ * Zusammenhang:
+ * Die produktive Logik liegt aktuell noch in der JS-Datei. Dieser TS-Spiegel zeigt,
+ * welcher konkrete Code-Abschnitt später typisiert, getestet und übernommen werden muss.
+ */
+    const nonnegativeWatts = value => Number.isFinite(value) && value >= 0;
+    const validGrant = pvGate && nonnegativeWatts(pvGate.effectiveW)
+        && (pvGate.rawW === undefined || (nonnegativeWatts(pvGate.rawW) && pvGate.effectiveW <= pvGate.rawW))
+        && (!allocation || (nonnegativeWatts(allocation.totalW) && nonnegativeWatts(allocation.evcsCapW)));
+    if (fresh && validGrant && !unverifiedStorage) {
+        const gateEffectiveW = pvGate.effectiveW;
+        const allocationTotalW = allocation ? Math.min(gateEffectiveW, allocation.totalW) : gateEffectiveW;
+        const allocationLimitedW = allocation ? Math.min(allocationTotalW, allocation.evcsCapW) : allocationTotalW;
 
         // Zwei zentrale PV-Grants sind absichtlich getrennt:
         // - physicalGrantW: gesamtes aktuell physikalisch verfuegbares PV-Budget.
@@ -1283,7 +1294,8 @@ function resolveChargingPvBudgetControl({
         blocked: true,
         source: !rt ? 'central-ems-budget-missing'
             : !fresh ? 'central-ems-budget-stale-blocked'
-            : unverifiedStorage ? 'storage-flow-unverified' : 'central-ems-budget-missing-pv-gate',
+            : unverifiedStorage ? 'storage-flow-unverified'
+            : pvGate ? 'central-ems-budget-invalid-pv-grant' : 'central-ems-budget-missing-pv-gate',
         ageMs,
         rawW: 0,
         totalW: 0,
@@ -1781,6 +1793,16 @@ function strictFiniteEvcsNumber(value) {
     if (typeof value === 'string' && value.trim() === '') return null;
     const n = Number(value);
     return Number.isFinite(n) ? n : null;
+}
+
+/** Physical phase feedback can declare one or three phases, never a rounded or inferred value. */
+function measuredAcPhaseCount(value) {
+    if (value === 1 || value === 3) return value;
+    if (typeof value !== 'string' || value.length > 48) return null;
+    const raw = value.trim().toLowerCase().replace(/[- _]phase/, 'phase').replace(/[- _]mode$/, '');
+    if (['1', '1p', '1.0', '1,0', 'one', 'single', 'einphasig', '1phase', 'onephase', 'singlephase'].includes(raw)) return 1;
+    if (['3', '3p', '3.0', '3,0', 'three', 'dreiphasig', '3phase', '3phases', 'threephase', 'threephases'].includes(raw)) return 3;
+    return null;
 }
 
 /**
@@ -2783,6 +2805,9 @@ class ChargingManagementModule extends BaseModule {
     /** Code-Teil: constructor – Bereitet eine Instanz vor, legt interne Felder an und verbindet spätere Methoden mit dem Objektzustand. */
     constructor(adapter, dpRegistry) {
         super(adapter, dpRegistry);
+        // Nur die aktuelle Modulinstanz kann Unterstützungsanforderungen an den Speicher geben.
+        this._storageAssistSession = { request: null };
+        adapter._evcsStorageAssistSession = this._storageAssistSession;
         this._known = new Set(); // wallbox channels created
         this._knownStations = new Set(); // station channels created
         this._stationRoundRobinOffset = new Map(); // stationKey -> next offset for round-robin fairness
@@ -2866,6 +2891,9 @@ class ChargingManagementModule extends BaseModule {
         this._chargingPhaseCooldownUntilMs = new Map();
         this._chargingPhaseSettleUntilMs = new Map();
         this._chargingPhaseAssumedBySafe = new Map();
+        this._chargingPhaseAwaitingFeedback = new Map();
+        this._chargingPhaseStartedAt = Date.now();
+        this._externalOcppWattVersions = new Map();
         this._zeroExportPhaseAtMaxSince = new Map();
         this._zeroExportPhaseLeaseBySafe = new Map();
         this._chargingPhaseSelectionTsLast = null;
@@ -2873,6 +2901,27 @@ class ChargingManagementModule extends BaseModule {
     }
 
     async _restoreChargingAuditState() { return this._chargingAudit.restore(); }
+
+    /** Prüft bei unklarer Eingabeeinheit die Version des laufenden externen Prozesses.
+     * Ein schneller Erstabruf verhindert eine Ladeunterbrechung beim Start. Das gemeinsame
+     * Zeitbudget pro Takt ist 100 ms zuzüglich höchstens eines 100-ms-Watchdogs. */
+    async _prepareExternalOcppWattVersion(instance, started, cycleAt) {
+        if (!started || !/^ocpp21\.\d+$/.test(instance)) return;
+        const cache = this._externalOcppWattVersions;
+        const previous = cache.get(instance);
+        const now = Date.now();
+        if (previous?.started === started && (previous.watts || now < previous.retryAt)) return;
+        if (!previous && cache.size >= 128) {
+            cache.delete(cache.keys().next().value);
+        }
+        const entry = { started, retryAt: now + 30000, watts: false };
+        cache.set(instance, entry);
+        const lookup = rc85RunIsolatedResult(`ocpp-input-version:${instance}`, 100, async () => {
+            const object = await this.adapter.getForeignObjectAsync(`system.adapter.${instance}`);
+            entry.watts = object?.type === 'instance' && ['0.4.2', '0.4.3'].includes(object.common?.version);
+        }, this.adapter.log).catch(() => { entry.watts = false; });
+        if (now - cycleAt < 100) await lookup;
+    }
     _getChargingAuditPayload(limit = 200) { return this._chargingAudit.getPayload(limit); }
     async _clearChargingAudit() { return this._chargingAudit.clear(); }
     async _recordChargingAudit(input = {}) { return this._chargingAudit.record({ ...input, safetyEnvelope: this.adapter && this.adapter._emsSafetyEnvelope }); }
@@ -3409,6 +3458,7 @@ class ChargingManagementModule extends BaseModule {
 
     /** Code-Teil: _mapChargingWallboxesForTsAllocation – Normalisiert die aktuelle Runtime-Wallboxliste für den TypeScript-Allocation-/Write-Plan. */
     _mapChargingWallboxesForTsAllocation(wbList) {
+        const previousPhases = new Map((this._chargingPhaseSelectionTsLast?.wallboxes || []).map(point => [point.safe, point]));
         return (Array.isArray(wbList) ? wbList : []).map(w => ({
             safe: w && w.safe,
             key: w && w.key,
@@ -3447,6 +3497,9 @@ class ChargingManagementModule extends BaseModule {
             zeroExportPhaseProbe: w && w.zeroExportPhaseProbe,
             configuredPhaseCount: w && w.configuredPhaseCount,
             currentPhaseCount: w && w.currentPhaseCount,
+            phaseFeedbackPending: w && w.phaseFeedbackPending,
+            previousUpshiftRequested: previousPhases.get(w?.safe)?.switchDirection === '1p-to-3p',
+            upshiftNeedsIndependentPv: previousPhases.get(w?.safe)?.upshiftNeedsIndependentPv === true,
             targetPhaseCount: w && w.targetPhaseCount,
             allocationPhaseCount: w && w.allocationPhaseCount,
             phaseSwitchRequired: w && w.phaseSwitchRequired,
@@ -3761,7 +3814,7 @@ class ChargingManagementModule extends BaseModule {
             try { await this._queueState(`${w.ch}.phaseMode`, String(d.mode || w.phaseMode || ''), true); } catch { /* ignore */ }
             try { await this._queueState(`${w.ch}.currentPhaseCount`, Number(d.currentPhaseCount || w.currentPhaseCount || 0), true); } catch { /* ignore */ }
             try { await this._queueState(`${w.ch}.targetPhaseCount`, Number(d.targetPhaseCount || w.targetPhaseCount || 0), true); } catch { /* ignore */ }
-            try { await this._queueState(`${w.ch}.phaseSwitchState`, d.switchRequired ? (d.switchCommandAllowed ? 'command-ready' : (d.safetyStopRequired ? 'safe-stop-before-switch' : 'pending')) : 'idle', true); } catch { /* ignore */ }
+            try { await this._queueState(`${w.ch}.phaseSwitchState`, d.reason === 'waiting-for-phase-feedback' ? 'waiting-for-phase-feedback' : d.switchRequired ? (d.switchCommandAllowed ? 'command-ready' : (d.safetyStopRequired ? 'safe-stop-before-switch' : 'pending')) : 'idle', true); } catch { /* ignore */ }
             try { await this._queueState(`${w.ch}.phaseSwitchReason`, String(d.reason || d.blocker || d.warning || ''), true); } catch { /* ignore */ }
             try { await this._queueState(`${w.ch}.phaseCooldownRemainingMs`, Number(d.cooldownRemainingMs || 0), true); } catch { /* ignore */ }
         }
@@ -4171,13 +4224,25 @@ class ChargingManagementModule extends BaseModule {
         }
         let eligibleActualW = 0;
         let eligibleMetersFresh = true;
+        const configuredPoints = Array.isArray(cfg.wallboxes) ? cfg.wallboxes : [];
+        // Rebuild per check, including the check immediately before a write.
+        // A reconfigured connector must never reuse old storage permissions.
+        const configByPoint = proof.points.length > 1 ? new Map() : null;
+        if (configByPoint) {
+            for (const row of configuredPoints) {
+                const key = toSafeIdPart(String(row?.key || '').trim());
+                if (!configByPoint.has(key)) configByPoint.set(key, row);
+            }
+        }
         for (const w of proof.points) {
-            const currentConfig = (Array.isArray(cfg.wallboxes) ? cfg.wallboxes : []).find(row => toSafeIdPart(String(row?.key || '').trim()) === w.safe);
+            const currentConfig = configByPoint ? configByPoint.get(w.safe)
+                : configuredPoints.find(row => toSafeIdPart(String(row?.key || '').trim()) === w.safe);
             const currentMode = value(`${w.ch}.userMode`);
             const key = `cm.wb.${w.safe}.pW`;
             const age = this.dp?.getMeasurementAgeMs?.(key) ?? this.dp?.getAgeMs?.(key);
             const actual = this.dp?.getNumberFresh(key, 5000, null);
             if (currentConfig?.storageAssistCustomerAllowed !== true || currentConfig.enabled === false
+                || currentConfig.zeroExportPvOnlySupplement === true
                 || (cfg.storageAssistApply !== 'boostAndAuto' && w.effectiveMode !== 'boost')
                 || (currentMode !== undefined && normalizeWallboxModeOverride(currentMode) !== normalizeWallboxModeOverride(w.userMode))
                 || value(`${w.ch}.userStorageAssistEnabled`) !== true || !Number.isFinite(age) || age < 0 || age > 5000
@@ -4602,6 +4667,20 @@ class ChargingManagementModule extends BaseModule {
                             async () => {
                                 if (w.zeroExportPhaseProbe === true && !isZeroExportGrantValid(
                                     this.adapter, `evcs:${safe}`, String(w.zeroExportProbeLeaseId || ''), Date.now())) return false;
+                                if (w.stopBeforePhaseSwitch !== false || w.zeroExportPhaseProbe === true) {
+                                    // A new measurement can arrive between the stop plan and the relay write.
+                                    const powerKey = `cm.wb.${safe}.pW`;
+                                    const nowMs = Date.now();
+                                    const stamp = this.dp.getVerifiedMeasurementTimestampMs?.(powerKey, nowMs);
+                                    const powerW = this.dp.getNumber(powerKey, null);
+                                    if (!Number.isFinite(stamp) || stamp <= 0 || stamp > nowMs || nowMs - stamp > 5000
+                                        || !Number.isFinite(powerW) || Math.abs(powerW) > w.phaseSwitchSafePowerW) return false;
+                                }
+                                // A timed-out device write may still have switched the contactor. Start
+                                // waiting before dispatch, including partial/uncertain acknowledgements.
+                                if (w.phaseFeedbackId) this._chargingPhaseAwaitingFeedback.set(safe, {
+                                    feedbackId: w.phaseFeedbackId, target: entry.targetPhaseCount, sentAt: Date.now(),
+                                });
                                 let writeResult = false;
                                 if (typeof phaseValue === 'boolean' && this.dp.writeBoolean) {
                                     writeResult = await this.dp.writeBoolean(plannedSetpointKey, phaseValue, false);
@@ -4693,7 +4772,13 @@ class ChargingManagementModule extends BaseModule {
                             // Letzte asynchrone Lücke: Ein inzwischen ungültiger
                             // PV-Anteil darf nicht als zusätzlicher Netzbezug raus.
                             // Sicherer Stopp; der nächste Tick plant die Netzbasis.
-                            if (zeroGridLimited && targetW > gridShareBaseW + livePvCreditW() + liveStorageCreditW() + 1e-6) {
+                            const strictPhaseChanged = targetW > 0 && w.pvOnlySupplement && zeroGridLimited
+                                && w.phaseMode === 'auto-pv' && !!w.phaseSwitchKey
+                                && (this._chargingPhaseAwaitingFeedback.has(safe)
+                                    || !(this.dp.getVerifiedMeasurementTimestampMs?.(`cm.wb.${safe}.phaseFb`, Date.now()) >= this._chargingPhaseStartedAt)
+                                    || measuredAcPhaseCount(this.dp.getRaw(`cm.wb.${safe}.phaseFb`)) !== w.currentPhaseCount);
+                            if (strictPhaseChanged || (targetW > 0 && w.externalWattReady && !w.externalWattReady())
+                                || (zeroGridLimited && targetW > gridShareBaseW + livePvCreditW() + liveStorageCreditW() + 1e-6)) {
                                 targetW = 0; targetA = 0;
                                 setpointTarget.targetW = 0; setpointTarget.targetA = 0;
                             }
@@ -5173,6 +5258,12 @@ class ChargingManagementModule extends BaseModule {
             try {
                 const sc = a && a.stateCache;
                 if (sc) {
+                    // A subscribed live update can arrive while the initial read is
+                    // pending. Prefer that observation over the older DB response.
+                    const live = sc[sid];
+                    if (live && Object.hasOwn(live, 'value')) {
+                        return checked({ val: live.value, ts: live.ts, lc: live.ts, ack: true });
+                    }
                     const ts = st && (typeof st.ts === 'number' ? st.ts : (typeof st.lc === 'number' ? st.lc : now));
                     sc[sid] = { value: st ? st.val : null, ts: ts || now };
                 }
@@ -5284,6 +5375,8 @@ class ChargingManagementModule extends BaseModule {
      * Ablauf und Zusammenhang: Beendet die Hintergrundarbeit des Lademanagements. Beim Stoppen dürfen keine neuen Lade-Sollwerte aus später eintreffenden asynchronen Rückmeldungen entstehen.
      */
     stop() {
+        this._storageAssistSession.request = null;
+        this._externalOcppWattVersions.clear();
         if (this._pubFlushTimer) {
             try { this._clearTimeout(this._pubFlushTimer); } catch (_e) {}
             this._pubFlushTimer = null;
@@ -5324,6 +5417,7 @@ class ChargingManagementModule extends BaseModule {
      * verwendet, damit der Stopp auch ohne vorherigen Regel-Tick funktioniert.
      */
     async deactivate() {
+        this._storageAssistSession.request = null;
         const cfg = this.adapter && this.adapter.config && this.adapter.config.chargingManagement
             && typeof this.adapter.config.chargingManagement === 'object'
             ? this.adapter.config.chargingManagement
@@ -5648,7 +5742,7 @@ class ChargingManagementModule extends BaseModule {
 
     /** Code-Teil: Methode `_ensureWallboxChannel` – stellt Objekte/States/Strukturen sicher, ohne bestehende Konfiguration unnötig zu überschreiben. */
     /** Code-Teil: _ensureWallboxChannel – Verarbeitet Wallbox-/Ladepunktdaten und Feature-Sichtbarkeit. */
-    async _ensureWallboxChannel(key) {
+    async _ensureWallboxChannel(key, wb) {
         const safe = toSafeIdPart(key);
         const ch = `chargingManagement.wallboxes.${safe}`;
         if (this._known.has(ch)) return ch;
@@ -5703,6 +5797,7 @@ class ChargingManagementModule extends BaseModule {
             'text',
             true,
             {
+                def: normalizeWallboxModeOverride(wb?.userModeDefault || wb?.userMode || 'auto'),
                 states: {
                     auto: 'auto (global)',
                     pv: 'pv surplus only',
@@ -5711,16 +5806,6 @@ class ChargingManagementModule extends BaseModule {
                 },
             },
         );
-
-        // Default value for the writable runtime state (do not overwrite user choice)
-        try {
-            const st = await this.adapter.getStateAsync(`${ch}.userMode`);
-            if (!st || st.val === null || st.val === undefined || String(st.val).trim() === '') {
-                await this.adapter.setStateAsync(`${ch}.userMode`, 'auto', true);
-            }
-        } catch {
-            // ignore
-        }
 
         // Auto bleibt der einzige Ladebetriebsmodus, in dem eine Betriebsstrategie
         // die Zielplanung übernehmen darf. Standard bleibt der migrationssichere
@@ -5732,21 +5817,13 @@ class ChargingManagementModule extends BaseModule {
             'text',
             true,
             {
-                def: 'standard',
+                def: normalizeStrategyAutoSource(wb?.userAutoSource || wb?.autoSource || 'standard'),
                 states: {
                     standard: 'NexoWatt Standard-Automatik',
                     strategy: 'EOS Betriebsstrategie',
                 },
             },
         );
-        try {
-            const st = await this.adapter.getStateAsync(`${ch}.userAutoSource`);
-            if (!st || st.val === null || st.val === undefined || String(st.val).trim() === '') {
-                await this.adapter.setStateAsync(`${ch}.userAutoSource`, 'standard', true);
-            }
-        } catch {
-            // ignore
-        }
 
         // Runtime, per-wallbox AC phase mode override (writable for VIS/LIVE UI)
         // Values: fixed-1p | fixed-3p | auto-pv
@@ -5859,47 +5936,6 @@ class ChargingManagementModule extends BaseModule {
         await mk('goalPlanPvForecastUsed', 'Zeit-Ziel PV-Prognose verwendet', 'boolean', 'indicator');
         await mk('goalPlanPriceForecastUsed', 'Zeit-Ziel Preisprognose verwendet', 'boolean', 'indicator');
         await mk('goalPlanFallbackMode', 'Zeit-Ziel Fallbackmodus', 'string', 'text');
-
-        // Defaults for writable goal states (do not overwrite user choice)
-        try {
-            const st = await this.adapter.getStateAsync(`${ch}.goalEnabled`);
-            const cur = st ? st.val : null;
-            if (cur === null || cur === undefined || String(cur).trim() === '') {
-                await this.adapter.setStateAsync(`${ch}.goalEnabled`, false, true);
-            }
-        } catch {
-            // ignore
-        }
-
-        try {
-            const st = await this.adapter.getStateAsync(`${ch}.goalTargetSocPct`);
-            const cur = st ? Number(st.val) : NaN;
-            if (!Number.isFinite(cur)) {
-                await this.adapter.setStateAsync(`${ch}.goalTargetSocPct`, 100, true);
-            }
-        } catch {
-            // ignore
-        }
-
-        try {
-            const st = await this.adapter.getStateAsync(`${ch}.goalFinishTs`);
-            const cur = st ? Number(st.val) : NaN;
-            if (!Number.isFinite(cur)) {
-                await this.adapter.setStateAsync(`${ch}.goalFinishTs`, 0, true);
-            }
-        } catch {
-            // ignore
-        }
-
-        try {
-            const st = await this.adapter.getStateAsync(`${ch}.goalBatteryKwh`);
-            const cur = st ? Number(st.val) : NaN;
-            if (!Number.isFinite(cur)) {
-                await this.adapter.setStateAsync(`${ch}.goalBatteryKwh`, 0, true);
-            }
-        } catch {
-            // ignore
-        }
 
         await mk('effectiveMode', 'Effective mode', 'string', 'text');
         await mk('strategyEligible', 'Betriebsstrategie darf in Auto teilnehmen', 'boolean', 'indicator');
@@ -6207,7 +6243,11 @@ class ChargingManagementModule extends BaseModule {
      * Ablauf und Zusammenhang: Führt die zusammenhängende Ladeentscheidung aus: Konfiguration und Fahrzeugbedarf lesen, Modus/Zielplanung anwenden, Budget verteilen, Grenzen und Phasen prüfen, Sollwerte ausführen und Diagnosen veröffentlichen. Anzeige und Hardwarebestätigung beziehen sich auf diese Entscheidung.
      */
     async tick() {
+        this._storageAssistSession.request = null;
         if (!this._isEnabled()) return;
+        // Abbruch, Teilfehler oder eine ältere überlappende Ausführung dürfen keine neue Anforderung hinterlassen.
+        const storageAssistRequest = { sampledAt: Date.now(), watts: 0 };
+        this._storageAssistSession.request = storageAssistRequest;
 
         const cfg = this.adapter.config.chargingManagement || {};
         // Alte Gateway-EVCS-vor-Speicher-Priorität deaktiviert.
@@ -6354,6 +6394,13 @@ class ChargingManagementModule extends BaseModule {
         // Budget selection
         const budgetMode = String(cfg.totalBudgetMode || 'unlimited'); // unlimited | static | fromPeakShaving | fromDatapoint
         const staticBudgetW = clamp(num(cfg.staticMaxChargingPowerW, 0), 0, 1e12);
+        // Eine wirtschaftliche Tarifsperre ist vorübergehend. Die wirksamen festen
+        // Grenzen von Anlage und Station gelten auch im späteren Netzladefenster.
+        const installedCapacityW = num(cfg.infrastructureCapacityW, 0);
+        const goalSiteCapacityW = Math.min(
+            installedCapacityW > 0 ? installedCapacityW : Number.POSITIVE_INFINITY,
+            (budgetMode === 'engine' || budgetMode === 'static') && staticBudgetW > 0 ? staticBudgetW : Number.POSITIVE_INFINITY,
+        );
         const budgetPowerId = String(cfg.budgetPowerId || '').trim();
         // Optional: provide grid power / PV surplus as explicit datapoints (avoids global Datapoints tab)
         const gridPowerId = String(cfg.gridPowerId || '').trim();
@@ -6502,7 +6549,9 @@ class ChargingManagementModule extends BaseModule {
         // Do not publish a fresh 'no protection' verdict before reading the customer
         // choices. A failed/incomplete tick must discard old watts but retain the
         // protection intent conservatively until a complete snapshot replaces it.
-        const pendingProtectedWallboxes = wallboxes.filter(w => w && w.storageAssistCustomerAllowed === true).length;
+        const zeroExportChargingActive = readZeroExportMode(this.adapter).active === true;
+        const pendingProtectedWallboxes = wallboxes.filter(w => w && (w.storageAssistCustomerAllowed === true
+            || (zeroExportChargingActive && w.zeroExportPvOnlySupplement === true))).length;
         publishEvStoragePolicyCaps({ protectedLoadW: 0, protectedWallboxes: 0,
             protectionRequestedWallboxes: pendingProtectedWallboxes,
             protectedUnknownWallboxes: pendingProtectedWallboxes, complete: false,
@@ -6566,7 +6615,7 @@ class ChargingManagementModule extends BaseModule {
             if (!key) continue;
 
             const safe = toSafeIdPart(key);
-            const ch = await this._ensureWallboxChannel(key);
+            const ch = await this._ensureWallboxChannel(key, wb);
             const nativeMappingRoots = [...new Set(Object.entries(wb)
                 .filter(([field, id]) => field.endsWith('Id') && typeof id === 'string')
                 .map(([_field, id]) => ocppStationRoot(id)).filter(Boolean))];
@@ -6612,7 +6661,8 @@ class ChargingManagementModule extends BaseModule {
             }
 
             // Runtime mode override (writable state, used by VIS)
-            // If the runtime state is empty, initialize it ONCE from config default (userModeDefault).
+            // Read the configured default until a user choice exists. A queued
+            // startup default could otherwise overwrite a concurrent customer write.
             let userMode = 'auto';
             try {
                 const st = await this._getStateCached(`${ch}.userMode`);
@@ -6620,11 +6670,6 @@ class ChargingManagementModule extends BaseModule {
                 const def = normalizeWallboxModeOverride(wb.userModeDefault || wb.userMode || 'auto');
 
                 if (cur === null || cur === undefined || String(cur).trim() === '') {
-                    try {
-                        await this._queueState(`${ch}.userMode`, def, true);
-                    } catch {
-                        // ignore
-                    }
                     userMode = def;
                 } else {
                     userMode = normalizeWallboxModeOverride(cur);
@@ -6640,7 +6685,6 @@ class ChargingManagementModule extends BaseModule {
                 const configuredDefault = normalizeStrategyAutoSource(wb.userAutoSource || wb.autoSource || 'standard');
                 if (cur === null || cur === undefined || String(cur).trim() === '') {
                     userAutoSource = configuredDefault;
-                    await this._queueState(`${ch}.userAutoSource`, configuredDefault, true);
                 } else {
                     userAutoSource = normalizeStrategyAutoSource(cur);
                 }
@@ -6819,7 +6863,7 @@ class ChargingManagementModule extends BaseModule {
             const phaseFeedbackId = String(wb.phaseFeedbackId || wb.phaseFeedbackKey || wb.phaseModeReadId || '').trim();
             const phaseSwitchValue1p = (wb.phaseSwitchValue1p !== undefined && wb.phaseSwitchValue1p !== null && String(wb.phaseSwitchValue1p).trim() !== '') ? wb.phaseSwitchValue1p : 1;
             const phaseSwitchValue3p = (wb.phaseSwitchValue3p !== undefined && wb.phaseSwitchValue3p !== null && String(wb.phaseSwitchValue3p).trim() !== '') ? wb.phaseSwitchValue3p : 3;
-            const stopBeforePhaseSwitch = wb.stopBeforePhaseSwitch !== false;
+            const stopBeforePhaseSwitch = wb.stopBeforePhaseSwitch !== false || (zeroExportChargingActive && phaseMode === 'auto-pv');
             const wbPhaseSwitchUpThresholdW = clamp(num(wb.phaseSwitchUpThresholdW, phaseSwitchUpThresholdW), 0, 1e12);
             const wbPhaseSwitchDownThresholdW = clamp(num(wb.phaseSwitchDownThresholdW, phaseSwitchDownThresholdW), 0, 1e12);
             const wbPhaseSwitchUpStableMs = clamp(num(wb.phaseSwitchUpStableSec, phaseSwitchUpStableMs / 1000), 0, 86400) * 1000;
@@ -6841,8 +6885,11 @@ class ChargingManagementModule extends BaseModule {
             } catch {
                 userStorageAssistEnabled = false;
             }
-            // Keine Installer-Freigabe = normaler Eigenverbrauch; nur die sichtbare Kundenwahl aktiviert protect/assist.
-            const storagePolicy = resolveEvcsStoragePolicy(storageAssistCustomerAllowed, userStorageAssistEnabled, userMode);
+            // Preserve the customer's stored choice for operation outside zero export.
+            const pvOnlySupplement = zeroExportChargingActive && wb.zeroExportPvOnlySupplement === true;
+            const storagePolicy = pvOnlySupplement
+                ? { mode: 'protect', assistRequested: false, protectionRequested: true }
+                : resolveEvcsStoragePolicy(storageAssistCustomerAllowed, userStorageAssistEnabled, userMode);
             const storageAssistRequested = storagePolicy.assistRequested;
             const storageProtectionRequested = storagePolicy.protectionRequested;
             try {
@@ -6902,6 +6949,8 @@ class ChargingManagementModule extends BaseModule {
                     ? resolveOcppCanonicalObjectId(configuredSetPowerWId, ocppContext, 'setPower')
                     : configuredSetPowerWId,
             ).trim();
+            const externalOcppPowerInput = !hostedContract && /^ocpp21\.\d+$/.test(ocppContext.adapterInstance)
+                && !!setPowerWId && resolveOcppCanonicalObjectId(setPowerWId, ocppContext, 'setPower') === ocppContext.setPowerId;
             const enableId = String(
                 telemetryProfile === 'ocpp-1.6-event-driven' && configuredEnableId
                     ? resolveOcppCanonicalObjectId(configuredEnableId, ocppContext, 'enable')
@@ -7033,6 +7082,10 @@ class ChargingManagementModule extends BaseModule {
                 if (transactionActiveId) await this.dp.upsert({ key: `cm.wb.${safe}.transactionActiveRaw`, objectId: transactionActiveId, dataType: 'mixed', direction: 'in' });
                 if (ocppContext.runtimeAliveId) await this.dp.upsert({ key: `cm.wb.${safe}.ocppRuntimeAliveRaw`, objectId: ocppContext.runtimeAliveId, dataType: 'mixed', direction: 'in' });
                 if (ocppAdapterAliveId) await this.dp.upsert({ key: `cm.wb.${safe}.ocppAdapterAliveRaw`, objectId: ocppAdapterAliveId, dataType: 'mixed', direction: 'in' });
+                if (externalOcppPowerInput) {
+                    await this.dp.upsert({ key: `cm.wb.${safe}.externalOcppUnit`, objectId: `${ocppContext.nativeDeviceRoot}.control.chargeLimitType`, dataType: 'mixed', direction: 'in' });
+                    if (!ocppAdapterAliveId) await this.dp.upsert({ key: `cm.wb.${safe}.ocppAdapterAliveRaw`, objectId: ocppContext.adapterAliveId, dataType: 'mixed', direction: 'in' });
+                }
                 if (ocppLastCommandId) await this.dp.upsert({ key: `cm.wb.${safe}.ocppLastCommandRaw`, objectId: ocppLastCommandId, dataType: 'mixed', direction: 'in' });
                 if (ocppLastCommandAtId) await this.dp.upsert({ key: `cm.wb.${safe}.ocppLastCommandAtRaw`, objectId: ocppLastCommandAtId, dataType: 'mixed', direction: 'in' });
                 if (ocppLastCommandSuccessId) await this.dp.upsert({ key: `cm.wb.${safe}.ocppLastCommandSuccessRaw`, objectId: ocppLastCommandSuccessId, dataType: 'mixed', direction: 'in' });
@@ -7093,6 +7146,19 @@ class ChargingManagementModule extends BaseModule {
                 const entry = this.dp?.getEntry?.(`cm.wb.${safe}.${key}`);
                 return entry && this.dp?.cacheByObjectId?.get(entry.srcObjectId || entry.objectId);
             };
+            // Derselbe Test läuft vor der Planung und unmittelbar vor dem Schreiben.
+            // Einheit und Prozessstatus kommen aus den abonnierten Originalzuständen.
+            if (externalOcppPowerInput && !legacyOcppUnitIsWatt(feedbackState('externalOcppUnit'), now)) {
+                await this._prepareExternalOcppWattVersion(ocppContext.adapterInstance, ocppAliveSince(feedbackState('ocppAdapterAliveRaw'), now), now);
+            }
+            const externalWattReady = externalOcppPowerInput ? () => {
+                const at = Date.now();
+                if (legacyOcppUnitIsWatt(feedbackState('externalOcppUnit'), at)) return true;
+                const started = ocppAliveSince(feedbackState('ocppAdapterAliveRaw'), at);
+                const entry = this._externalOcppWattVersions.get(ocppContext.adapterInstance);
+                return !!started && entry?.started === started && entry.watts;
+            } : null;
+            const ocppWattUnitBlocked = externalWattReady && !externalWattReady();
             const hostedRuntime = resolveOcppRuntimeAlive({ hostedNamespace: ocppContext.hostedNamespace === true,
                 marker: feedbackState('ocppHostedMarkerRaw'), runtimeAlive: feedbackState('ocppRuntimeAliveRaw'), now });
             const hostedProfilePending = hostedRuntime.hosted && telemetryProfile !== 'ocpp-1.6-event-driven';
@@ -7104,6 +7170,7 @@ class ChargingManagementModule extends BaseModule {
             const ocppLimitFeedback = ocppFeedbackIds ? resolveOcppLimitFeedback({
                 ...Object.fromEntries(Object.keys(ocppFeedbackIds).map(field => [field, feedbackState(`ocppFeedback.${field}`)])),
                 requested: feedbackState('ocppRequestedChargeLimitRaw'), legacyApplied: feedbackState('ocppAppliedChargeLimitRaw'),
+                ...(externalOcppPowerInput ? { configuredUnit: feedbackState('externalOcppUnit') } : {}),
                 command: feedbackState('ocppLastCommandRaw'), commandAt: feedbackState('ocppLastCommandAtRaw'),
                 success: feedbackState('ocppLastCommandSuccessRaw'), error: feedbackState('ocppLastCommandErrorRaw'),
                 reason: feedbackState('ocppChargeLimitReasonRaw'), connected: feedbackState('onlineRaw'), alive: hostedRuntime.hosted ? hostedRuntime.state : feedbackState('ocppAdapterAliveRaw'), now,
@@ -7122,29 +7189,19 @@ class ChargingManagementModule extends BaseModule {
             const ocppChargeLimitReason = ocppChargeLimitReasonRaw === null || ocppChargeLimitReasonRaw === undefined ? '' : String(ocppChargeLimitReasonRaw);
             const ocppChargeLimitClamped = ocppChargeLimitClampedId ? toBool(ocppChargeLimitClampedRaw) : null;
 
-/**
- * Code-Teil: normalizePhaseFeedbackRuntime
- *
- * Zweck:
- * Automatisch markierter Arrow-Funktion-Abschnitt aus der ursprünglichen JavaScript-Datei.
- * Dieser Kommentar dient als Orientierung für die schrittweise TypeScript-Migration.
- *
- * Zusammenhang:
- * Die produktive Logik liegt aktuell noch in der JS-Datei. Dieser TS-Spiegel zeigt,
- * welcher konkrete Code-Abschnitt später typisiert, getestet und übernommen werden muss.
- */
-            const normalizePhaseFeedbackRuntime = (value) => {
-                const raw = String(value ?? '').trim().toLowerCase();
-                if (!raw) return null;
-                if (raw === '1' || raw === '1p' || raw === 'one' || raw.includes('1-phase') || raw.includes('single')) return 1;
-                if (raw === '3' || raw === '3p' || raw === 'three' || raw.includes('3-phase')) return 3;
-                const n = Number(raw.replace(',', '.'));
-                if (Number.isFinite(n)) return Math.round(n) === 1 ? 1 : (Math.round(n) === 3 ? 3 : null);
-                return null;
-            };
             const phaseFeedbackRaw = (phaseFeedbackId && this.dp) ? this.dp.getRaw(`cm.wb.${safe}.phaseFb`) : null;
-            const feedbackPhaseCount = normalizePhaseFeedbackRuntime(phaseFeedbackRaw);
+            const feedbackPhaseCount = measuredAcPhaseCount(phaseFeedbackRaw);
+            const phaseFeedbackStamp = phaseFeedbackId && this.dp?.getVerifiedMeasurementTimestampMs?.(`cm.wb.${safe}.phaseFb`, now);
+            const waitingPhase = this._chargingPhaseAwaitingFeedback.get(safe);
+            if (waitingPhase && (waitingPhase.feedbackId !== phaseFeedbackId || (feedbackPhaseCount === waitingPhase.target
+                && Number.isFinite(phaseFeedbackStamp) && phaseFeedbackStamp >= waitingPhase.sentAt && phaseFeedbackStamp <= now))) {
+                this._chargingPhaseAwaitingFeedback.delete(safe);
+            }
             const assumedPhaseCount = this._chargingPhaseAssumedBySafe && this._chargingPhaseAssumedBySafe.has(safe) ? this._chargingPhaseAssumedBySafe.get(safe) : null;
+            // A restart loses in-flight commands, including a possible 1p -> 3p write.
+            // With a strict customer grid cap, an old 1p state cannot justify 16 A.
+            const needsStartupPhaseFeedback = pvOnlySupplement && boostMaxPowerW !== null && phaseMode === 'auto-pv' && !!phaseSwitchId
+                && (!(phaseFeedbackStamp >= this._chargingPhaseStartedAt) || !feedbackPhaseCount);
             const currentPhaseCount = chargerType === 'AC'
                 ? (feedbackPhaseCount === 1 || feedbackPhaseCount === 3 ? feedbackPhaseCount : ((assumedPhaseCount === 1 || assumedPhaseCount === 3) ? assumedPhaseCount : phases))
                 : 1;
@@ -7157,6 +7214,7 @@ class ChargingManagementModule extends BaseModule {
             if (!hasSetpoint) mappingIssues.push('no_setpoint');
             if (ocppControlConflict) mappingIssues.push('ocpp_station_control_group_conflict');
             if (ocppContractIncomplete) mappingIssues.push('ocpp_station_contract_incomplete');
+            if (ocppWattUnitBlocked) mappingIssues.push('ocpp_watt_input_unconfirmed');
             if (hostedProfilePending) mappingIssues.push('ocpp_hosted_contract_pending');
             if (ocppManualMappingReviewRequired) mappingIssues.push('ocpp_manual_mapping_review_required');
             if (!actualPowerWId) mappingIssues.push('no_power_meter');
@@ -7168,6 +7226,8 @@ class ChargingManagementModule extends BaseModule {
             if (ocppDatapointMappingMigrated) mappingIssues.push('ocpp21_native_mapping_migrated');
 
             let meterAgeMs = 0;
+            const sampleTs = actualPowerWId && this.dp?.getVerifiedMeasurementTimestampMs?.(`cm.wb.${safe}.pW`, now);
+            const meterSampleAgeMs = Number.isFinite(sampleTs) && sampleTs > 0 && sampleTs <= now ? now - sampleTs : null;
             let meterStale = false;
             if (actualPowerWId && this.dp && typeof this.dp.getAgeMs === 'function') {
                 const age = this.dp.getAgeMs(`cm.wb.${safe}.pW`);
@@ -7374,7 +7434,7 @@ class ChargingManagementModule extends BaseModule {
             const classifiedStatus = classifyEvcsConnectorStatus(statusRawText, safetyStatusFresh);
             const faultActive = !!classifiedStatus.faultActive;
             const unavailableActive = !!classifiedStatus.unavailableActive || !controlInputsValid;
-            let operationalBlocked = !!classifiedStatus.operationalBlocked || !controlInputsValid || ocppControlConflict || ocppContractIncomplete || hostedProfilePending;
+            let operationalBlocked = !!classifiedStatus.operationalBlocked || !controlInputsValid || ocppControlConflict || ocppContractIncomplete || hostedProfilePending || !!ocppWattUnitBlocked;
             const rawStatusClass = classifyEvcsConnectorStatus(statusRawText, true);
             const faultReason = faultActive
                 ? statusRawText
@@ -7466,7 +7526,7 @@ class ChargingManagementModule extends BaseModule {
 
             // Publish diagnostics (UI)
             try {
-                await this._queueState(`${ch}.mappingOk`, hasSetpoint && !ocppControlConflict && !ocppContractIncomplete, true);
+                await this._queueState(`${ch}.mappingOk`, hasSetpoint && !ocppControlConflict && !ocppContractIncomplete && !ocppWattUnitBlocked, true);
                 await this._queueState(`${ch}.ocppControlConflict`, ocppControlConflict, true);
                 await this._queueState(`${ch}.hasSetpoint`, hasSetpoint, true);
                 await this._queueState(`${ch}.mappingIssues`, JSON.stringify(mappingIssues), true);
@@ -7631,8 +7691,9 @@ class ChargingManagementModule extends BaseModule {
             const dcElectrical = chargerType === 'DC' ? resolveDcElectricalLimits(electricalConfig, {
                 voltageV: dcVoltageV, fresh: Number.isFinite(dcVoltageAgeMs) && dcVoltageAgeMs <= 10000,
             }) : null;
-            const electricalLimitsValid = dcElectrical ? dcElectrical.valid : electricalCheck.valid;
-            const electricalLimitsError = (dcElectrical ? dcElectrical.errors : electricalCheck.errors).join(' ');
+            const missingRating = cfg.infrastructurePerConnectorFallbackW === 0 && !(configuredMaxA > 0) && !(maxPowerWCfg > 0);
+            const electricalLimitsValid = !missingRating && (dcElectrical ? dcElectrical.valid : electricalCheck.valid);
+            const electricalLimitsError = missingRating ? 'Keine Ladepunkt-Nennleistung hinterlegt.' : (dcElectrical ? dcElectrical.errors : electricalCheck.errors).join(' ');
             if (!electricalLimitsValid) {
                 controlAvailable = false;
                 operationalBlocked = true;
@@ -7769,7 +7830,7 @@ class ChargingManagementModule extends BaseModule {
 
             try {
                 const st = await this._getStateCached(`${ch}.goalTargetSocPct`);
-                const v = st ? Number(st.val) : NaN;
+                const v = st?.val;
                 goalTargetSocPct = Number.isFinite(v) ? clamp(v, 0, 100) : 100;
             } catch {
                 goalTargetSocPct = 100;
@@ -8238,6 +8299,7 @@ class ChargingManagementModule extends BaseModule {
                 ocppConflictStopOwner,
                 ocppControlLease,
                 ocppNativeRoot: ocppContext.nativeDeviceRoot,
+                externalWattReady,
                 userStationEnabled,
                 stationEnabled,
                 rfidAuthorized,
@@ -8278,6 +8340,8 @@ class ChargingManagementModule extends BaseModule {
                 meterStale: effectiveMeterStale,
                 meterRawStale: meterStale,
                 meterAgeMs,
+                meterSampleAgeMs: pWRawNum === null ? null : meterSampleAgeMs,
+                measuredPowerW: pWRawNum !== null && meterSampleAgeMs !== null && meterSampleAgeMs <= wbMeterStaleTimeoutMs && !meterStale ? Math.abs(pWRawNum) : null,
                 actualPowerWId,
                 telemetryProfile,
                 telemetryAutoDetected,
@@ -8375,9 +8439,11 @@ class ChargingManagementModule extends BaseModule {
                 configuredPhaseCount: phases,
                 zeroExportThreePhaseMinW: acThreePhaseLimits ? acThreePhaseLimits.minPowerW : 0,
                 zeroExportThreePhaseMaxW: acThreePhaseLimits ? acThreePhaseLimits.maxPowerW : 0,
+                phaseFeedbackId,
+                phaseFeedbackPending: !!needsStartupPhaseFeedback || this._chargingPhaseAwaitingFeedback.has(safe),
                 phaseFeedbackFresh: !!phaseFeedbackId && (feedbackPhaseCount === 1 || feedbackPhaseCount === 3)
-                    && Number.isFinite(this.dp.getAgeMs(`cm.wb.${safe}.phaseFb`))
-                    && this.dp.getAgeMs(`cm.wb.${safe}.phaseFb`) <= wbMeterStaleTimeoutMs,
+                    && Number.isFinite(phaseFeedbackStamp) && phaseFeedbackStamp > 0 && phaseFeedbackStamp <= now
+                    && now - phaseFeedbackStamp <= wbMeterStaleTimeoutMs,
                 currentPhaseCount,
                 targetPhaseCount: currentPhaseCount,
                 allocationPhaseCount: effectiveRuntimePhaseCount,
@@ -8393,6 +8459,7 @@ class ChargingManagementModule extends BaseModule {
                 phaseSwitchCooldownMs: wbPhaseSwitchCooldownMs,
                 phaseSwitchSettleMs: wbPhaseSwitchSettleMs,
                 storageAssistCustomerAllowed,
+                pvOnlySupplement,
                 userStorageAssistEnabled,
                 storageAssistRequested,
                 storageProtectionRequested,
@@ -8795,7 +8862,7 @@ class ChargingManagementModule extends BaseModule {
                 const deltaSoc = Number(w.goalDeltaSocPct);
                 if (!Number.isFinite(deltaSoc) || deltaSoc <= 0) return { override: false, reason: 'no_need' };
 
-                const maxP = runtimeChargingMaximumW(w);
+                const maxP = deadlineChargingCapacityW(runtimeChargingMaximumW(w), goalSiteCapacityW, w.stationKey, w.stationMaxPowerW);
                 if (!Number.isFinite(maxP) || maxP <= 0) return { override: true, reason: 'no_power' };
 
                 const battUser = Number(w.goalBatteryKwhUser);
@@ -8851,11 +8918,10 @@ class ChargingManagementModule extends BaseModule {
             }
         };
 
-        const zeroExportChargingActive = readZeroExportMode(this.adapter).active === true;
         // Der nächste Core-Zyklus liest diese ORIGINALEN Leistungsmesswerte.
         // Für PV-Rekonstruktion braucht er die volle Aufnahme, auch im Boost:
         // Der Netzanteil wird bereits einmal über den signierten NVP abgezogen.
-        this.adapter._zeroExportEvcsMeters = { ts: now,
+        this.adapter._zeroExportEvcsMeters = { ts: now, pvBaseByKey: new Map(),
             keys: wbList.filter(w => w.controlAvailable === true && w.actualPowerWId).map(w => `cm.wb.${w.safe}.pW`) };
         for (const w of wbList) {
             let override = normalizeWallboxModeOverride(w.userMode);
@@ -8909,6 +8975,7 @@ class ChargingManagementModule extends BaseModule {
             }
 
             // Boost runtime timer: starts when the chargepoint is actually charging in boost mode
+            w.goalTariffOverrideReason = goalTariffOverrideReason;
             let boostSince = this._boostSinceMs.get(w.safe) || 0;
             let boostUntil = 0;
             let boostRemainingMin = 0;
@@ -9005,6 +9072,9 @@ class ChargingManagementModule extends BaseModule {
             eff = zeroPolicy.effectiveMode;
             w.zeroExportGridMaxW = zeroPolicy.gridMaxW;
             w.effectiveMode = eff;
+            // Tarifentscheidung dieses Ladepunkts für die spätere Zielplanung
+            // erhalten. Ein fremder Boost kann das gemeinsame Netzbudget öffnen.
+            w.goalGridBlocked = eff === 'pv' && (pvSurplusOnlyCfg || forcePvForW);
             w._boostTimedOut = boostTimedOut;
             w._boostNotAllowed = boostNotAllowed;
             w._boostTimeoutMinEffective = effBoostTimeoutMin;
@@ -9180,12 +9250,16 @@ class ChargingManagementModule extends BaseModule {
                     // Boost bleibt ausserhalb der Kundenaufteilung. Kommandowerte werden hier bewusst
                     // nicht verwendet; der NVP bildet den realen Leistungsfluss ab.
                     const effectiveMode = String(w.effectiveMode || '').trim().toLowerCase();
+                    const meterKey = `cm.wb.${w.safe}.pW`;
+                    const pvBases = this.adapter._zeroExportEvcsMeters.pvBaseByKey;
                     if ((effectiveMode === 'normal' || effectiveMode === 'auto')
                         && normalizeWallboxModeOverride(w.userMode) === 'auto' && w.meterStale !== true) {
                         pvEvcsPhysicalPvManagedW += a;
                         pvEvcsAutoPriorityMeasuredW += a;
+                        pvBases.set(meterKey, { id: w.actualPowerWId, baseW: 0 });
                     } else if (effectiveMode === 'pv') {
                         pvEvcsPhysicalPvManagedW += a;
+                        pvBases.set(meterKey, { id: w.actualPowerWId, baseW: 0 });
                     } else if (effectiveMode === 'minpv') {
                         // Min+PV-Grundlast kommt aus dem normalen Gesamt-/Netzbudget.
                         // Nur der Anteil oberhalb der technischen Mindestleistung darf
@@ -9199,6 +9273,7 @@ class ChargingManagementModule extends BaseModule {
                                     : 0,
                             );
                         pvEvcsPhysicalPvManagedW += Math.max(0, a - Math.min(a, minPvPhysicalBaseW));
+                        pvBases.set(meterKey, { id: w.actualPowerWId, baseW: minPvPhysicalBaseW });
                     }
 
                     const prevCmd = (this._lastCmdTargetW && typeof this._lastCmdTargetW.get === 'function')
@@ -10349,7 +10424,8 @@ if (components.length) {
             for (const w of wbList) {
                 const effectiveStorageAssist = !!(storageAssistAcceptedW > 0 && w.storageAssistRequested === true);
                 let storageReason = '';
-                if (!w.storageAssistCustomerAllowed) storageReason = 'normal-self-consumption';
+                if (w.pvOnlySupplement) storageReason = 'zero-export-pv-only';
+                else if (!w.storageAssistCustomerAllowed) storageReason = 'normal-self-consumption';
                 else if (w.storageProtectionRequested) storageReason = 'storage-protected';
                 else if (!w.userStorageAssistEnabled) storageReason = 'normal-self-consumption';
                 else if (effectiveStorageAssist) storageReason = 'accepted';
@@ -11331,7 +11407,7 @@ if (components.length) {
 
         const goalPlanBySafe = buildRuntimeGoalPlanMap({
             now, wallboxes: sorted, budgetW, staticBudgetW,
-            infrastructureCapacityW: cfg.infrastructureCapacityW,
+            infrastructureCapacityW: Number.isFinite(goalSiteCapacityW) ? goalSiteCapacityW : 0,
             totalActualW: totalFreshActualPowerW,
             loadRestW: this._getAdapterNumberFromCache('derived.core.building.loadRestW', null),
             loadTotalW: this._getAdapterNumberFromCache('derived.core.building.loadTotalW', null),
@@ -11449,10 +11525,14 @@ if (components.length) {
             const selectedMode = normalizeWallboxModeOverride(w.userMode);
             const goalPlan = w.goalPlan && typeof w.goalPlan === 'object' ? w.goalPlan : null;
             let effMode = resolvePlanEffectiveMode(w.userMode, w.effectiveMode, goalPlan, w.strategyOverlay, w.userAutoSource);
+            if (goalPlan?.active === true && w.goalGridBlocked) effMode = 'pv';
             if (zeroExportChargingActive && selectedMode === 'auto' && goalPlan?.action === 'charge' && goalPlan.source === 'pv') effMode = 'pv';
-            // Nur im neuen Zweig den vom Zielplan aufgelösten Untermodus auch
-            // an Phasenwahl/TS-Guard/Writer geben. Der Bedienmodus bleibt Auto.
-            if (zeroExportChargingActive) w.effectiveMode = effMode;
+            // Bei Nulleinspeisung erhalten Diagnose und Writer den im Zielplan
+            // aufgelösten Untermodus. Die gespeicherte Bedienvorgabe bleibt Auto.
+            if (zeroExportChargingActive && effMode !== w.effectiveMode) {
+                w.effectiveMode = effMode;
+                await this._queueState(`${w.ch}.effectiveMode`, effMode, true);
+            }
             const isPvOnly = effMode === 'pv';
             const isMinPv = effMode === 'minpv';
             const isBoost = effMode === 'boost';
@@ -11722,6 +11802,7 @@ if (components.length) {
             const planned = applyGoalPlan({
                 plan: goalPlan, userMode: w.userMode, effectiveMode: effMode,
                 targetW, targetA, minPowerW: w.minPW, maxPowerW: modeMaxW,
+                availablePvW: pvAvailW,
                 totalAvailableW: fairTotalAvailW, stationAvailableW: fairStationAvailW,
             });
             targetW = planned.targetW; targetA = planned.targetA;
@@ -13018,6 +13099,8 @@ if (components.length) {
                 pvPureAvailableW: pvCapW,
                 pvPhysicalAvailableW: pvPhysicalCapW,
                 stablePvAvailableW: phaseStablePhysicalPvW,
+                zeroExportConfirmedPhysicalPvW: pvPhysicalCapW,
+                zeroExportConfirmedPurePvW: pvCapW,
                 stablePvPureAvailableW: phaseStablePurePvW,
                 stablePvPhysicalAvailableW: phaseStablePhysicalPvW,
                 budgetW,
@@ -13421,6 +13504,10 @@ if (components.length) {
             phaseCapEvcsW, phaseCapBinding, para14aActive, para14aCapEvcsW: para14aTotalCapW, para14aBinding,
             storageAssistActive, storageAssistRequestedW: storageAssistW, storageAssistAcceptedW, wallboxes: wbList, allocations: debugAlloc,
         });
+        if (controlActive && storageAssistActive) {
+            const requestedW = tsControlApply ? tsControlApply.storageAssistW : storageAssistW;
+            storageAssistRequest.watts = Number.isFinite(requestedW) ? Math.max(0, Math.round(requestedW)) : 0;
+        }
     }
 }
 

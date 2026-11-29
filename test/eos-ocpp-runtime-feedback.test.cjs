@@ -88,6 +88,92 @@ function atomic(h, patch = {}, metadata = {}) {
     h.source(`${station}.control.lastError`, '', now - 1000);
 }
 
+test('legacy feedback with an unconfirmed unit never confirms a wallbox command or replaces measured watts', async t => {
+    const h = fixture(t);
+    const at = Date.now() - 1000;
+    h.source(`${station}.control.requestedChargeLimit`, 11000, at);
+    h.source(`${station}.control.appliedChargeLimit`, 16, at);
+    h.source(`${station}.control.appliedChargeLimitUnit`, 'A', at, { q: 64 });
+    h.source(`${station}.control.lastCommand`, 'SetChargingProfile', at);
+    h.source(`${station}.control.lastCommandAt`, new Date(at).toISOString(), at);
+    h.source(`${station}.control.lastSuccess`, true, at);
+    const result = await h.tick();
+    assert.equal(result.actualPowerW, 5700);
+    assert.equal(h.diagnostic('ocppAppliedChargeLimitValid'), false);
+    assert.equal(h.diagnostic('ocppAppliedChargeLimitW'), null);
+    assert.equal(h.diagnostic('hardwareCommandConfirmed'), false);
+});
+
+test('native external actuator requires confirmed watt semantics before every positive profile', async t => {
+    t.mock.timers.enable({ apis: ['Date'], now: 1795600000000 });
+    for (const [version, unit, positive] of [
+        ['0.4.0', 'W', true], ['0.4.0', 'A', false], ['0.4.0', null, false],
+        [undefined, 'A', false], ['0.5.0', 'A', false], ['0.4.2', 'A', true], ['0.4.3', 'A', true],
+    ]) {
+        const h = fixture(t);
+        const read = h.adapter.getForeignObjectAsync.bind(h.adapter);
+        let reads = 0;
+        h.adapter.getForeignObjectAsync = async id => {
+            if (id !== 'system.adapter.ocpp21.0') return read(id);
+            reads++;
+            return { type: 'instance', common: { version } };
+        };
+        h.source(station + '.control.chargeLimitType', unit);
+        // Persisted result fields can survive a downgrade; they do not prove the running input format.
+        h.source(station + '.control.appliedChargeLimitW', 11000, Date.now() - 10000);
+        h.source(station + '.control.appliedChargeLimitValid', true, Date.now() - 10000);
+        await h.tick();
+        if (positive) assert.ok(h.writes.some(write => write.key.endsWith('.setW') && write.value > 0),
+            'confirmed W or a responsive modern instance continues an existing charge on the first cycle');
+        await h.tick();
+        const watts = h.writes.filter(write => write.key.endsWith('.setW') && write.value > 0);
+        assert.equal(watts.length > 0, positive, JSON.stringify({ version, unit }));
+        assert.ok(watts.every(write => write.value >= 4200 && write.value <= 11000), 'newer adapters receive watts even if OCPP uses amperes');
+        assert.ok(reads <= 1, 'once per external process, without repeated version reads in the regulation cycle');
+        if (!positive) {
+            assert.equal(h.diagnostic('mappingOk'), false);
+            assert.ok(h.writes.some(write => write.key.endsWith('.setW') && write.value === 0), 'explicit zero still available');
+        }
+    }
+});
+
+test('a restarted external OCPP process cannot inherit the previous version approval for ampere input', async t => {
+    const h = fixture(t);
+    let version = '0.4.2';
+    const read = h.adapter.getForeignObjectAsync.bind(h.adapter);
+    h.adapter.getForeignObjectAsync = async id => id === 'system.adapter.ocpp21.0'
+        ? { type: 'instance', common: { version } } : read(id);
+    h.source('system.adapter.ocpp21.0.alive', true, Date.now() - 90000);
+    h.source(station + '.control.chargeLimitType', 'A');
+    await h.tick(); await h.tick();
+    assert.ok(h.writes.some(write => write.key.endsWith('.setW') && write.value > 0));
+    version = '0.4.0';
+    h.source('system.adapter.ocpp21.0.alive', true, Date.now() - 1000);
+    h.writes.length = 0;
+    await h.tick();
+    assert.equal((await h.tick()).targetPowerW, 0);
+    assert.equal(h.diagnostic('mappingOk'), false);
+    assert.equal(h.writes.some(write => write.key.endsWith('.setW') && write.value > 0), false);
+});
+
+test('an external unit change between allocation and the final writer suppresses the pending watts', async t => {
+    const h = fixture(t);
+    const id = station + '.control.chargeLimitType';
+    h.source(id, 'W', Date.now() - 1000);
+    const execute = h.module._executeChargingSetpointEntries.bind(h.module);
+    let positivePlan = false;
+    h.module._executeChargingSetpointEntries = async (...args) => {
+        positivePlan ||= args[0].some(entry => (entry.targetPowerW ?? entry.targetW) > 0);
+        const at = Date.now();
+        h.source(id, 'A', at);
+        h.dp.cacheByObjectId.set(id, { val: 'A', ts: at, sourceTs: at, lc: at, ack: true, q: 0 });
+        return execute(...args);
+    };
+    await h.tick();
+    assert.equal(positivePlan, true);
+    assert.equal(h.writes.some(write => write.key.endsWith('.setW') && write.value > 0), false);
+});
+
 test('real CM reads atomic 0.4.3 feedback through source-metadata cache and writes native watts only', async t => {
     const h = fixture(t); atomic(h);
     const out = await h.tick();

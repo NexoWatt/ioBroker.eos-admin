@@ -69,39 +69,47 @@
  */
 // Unit auto-scaling helpers (e.g., convert kW -> W when a device reports in kW but EMS expects W)
 /**
- * Code-Teil: _normalizeUnit
- * Zweck: Kapselt einen lokalen Verarbeitungsschritt, damit Aufrufer nicht direkt in Detaildaten eingreifen.
- * Zusammenhang: Teil von EMS-Kern: Engine, Module, Datenpunkte; Aufrufstellen und abhängige States/APIs beim Ändern mitprüfen.
- * TypeScript: Parameter, Rückgabewert und verwendete Config-/State-Objekte später explizit typisieren.
+ * Einheitensymbole der ioBroker-Objekte und des EMS-Mappings normalisieren.
+ * SI-Milli und Mega unterscheiden. Ältere Objekte verwenden auch kleingeschriebene Einheitennamen.
  */
 function _normalizeUnit(unit) {
     if (!unit) return '';
-    return String(unit).trim().replace(/\s+/g, '').toLowerCase();
+    const symbol = String(unit).trim().replace(/\s+/g, '');
+    // The lowercase SI prefix m is milli. Legacy all-lowercase mw/mwh meant mega.
+    if (symbol === 'mW' || symbol === 'mWh') return symbol;
+    return symbol.toLowerCase();
 }
 /**
- * Code-Teil: _computeUnitScale
- * Zweck: Kapselt einen lokalen Verarbeitungsschritt, damit Aufrufer nicht direkt in Detaildaten eingreifen.
- * Zusammenhang: Teil von EMS-Kern: Engine, Module, Datenpunkte; Aufrufstellen und abhängige States/APIs beim Ändern mitprüfen.
- * TypeScript: Parameter, Rückgabewert und verwendete Config-/State-Objekte später explizit typisieren.
+ * Ermittelt den zusätzlichen Einheitenfaktor neben der konfigurierten Skalierung.
+ * Die Registry multipliziert beim Lesen und dividiert beim Schreiben auf das adressierte Objekt.
  */
-function _computeUnitScale(fromUnit, toUnit) {
+function _computeUnitScale(fromUnit, toUnit, configuredScale) {
     const from = _normalizeUnit(fromUnit);
     const to = _normalizeUnit(toUnit);
     if (!from || !to || from === to) return 1;
 
     // Power family (base: W)
-    const POWER = { w: 1, kw: 1e3, mw: 1e6, gw: 1e9 };
+    const POWER = { mW: 1e-3, w: 1, kw: 1e3, mw: 1e6, gw: 1e9 };
     // Energy family (base: Wh)
-    const ENERGY = { wh: 1, kwh: 1e3, mwh: 1e6, gwh: 1e9 };
+    const ENERGY = { mWh: 1e-3, wh: 1, kwh: 1e3, mwh: 1e6, gwh: 1e9 };
 
+    let factor;
     if (Object.prototype.hasOwnProperty.call(POWER, from) && Object.prototype.hasOwnProperty.call(POWER, to)) {
-        return POWER[from] / POWER[to];
+        factor = POWER[from] / POWER[to];
+    } else if (Object.prototype.hasOwnProperty.call(ENERGY, from) && Object.prototype.hasOwnProperty.call(ENERGY, to)) {
+        factor = ENERGY[from] / ENERGY[to];
+    } else {
+        return 1;
     }
-    if (Object.prototype.hasOwnProperty.call(ENERGY, from) && Object.prototype.hasOwnProperty.call(ENERGY, to)) {
-        return ENERGY[from] / ENERGY[to];
-    }
+    if (configuredScale === 1) return factor;
 
-    return 1;
+    // Historical mappings can specify either direction as an explicit scale.
+    // Near zero, an absolute tolerance would also suppress unrelated calibrations.
+    const matchesConfiguredScale = (expected) => {
+        const tolerance = Math.max(2 * Number.EPSILON * expected, 1e-9 * Math.min(1, expected));
+        return Math.abs(configuredScale - expected) <= tolerance;
+    };
+    return matchesConfiguredScale(factor) || matchesConfiguredScale(1 / factor) ? 1 : factor;
 }
 
 /**
@@ -400,8 +408,7 @@ class DatapointRegistry {
 
         normalized.unitIn = unitIn || '';
         normalized.unitOut = objectWriteUnit || unitIn || '';
-        const writeFactor = _computeUnitScale(normalized.unitOut, normalized.unit);
-        normalized.writeUnitScale = Math.abs(normalized.scale - writeFactor) < 1e-9 || Math.abs(normalized.scale - 1 / writeFactor) < 1e-9 ? 1 : writeFactor;
+        normalized.writeUnitScale = _computeUnitScale(normalized.unitOut, normalized.unit, normalized.scale);
         normalized.aliasId = aliasId || '';
         normalized.srcObjectId = normalized.aliasId || normalized.objectId;
 
@@ -466,19 +473,7 @@ class DatapointRegistry {
 
         // Auto unit scaling based on source object's unit (common.unit)
         // Example: meter reports 0.73 kW but EMS expects W -> multiply by 1000 internally.
-        const factor = _computeUnitScale(normalized.unitIn, normalized.unit);
-        if (Number.isFinite(factor) && factor !== 0 && factor !== 1) {
-            // Avoid obvious double scaling if user already applied the same factor via `scale`.
-            const eps = 1e-9;
-            const invFactor = factor !== 0 ? 1 / factor : 0;
-            if (Math.abs(normalized.scale - factor) < eps || Math.abs(normalized.scale - invFactor) < eps) {
-                normalized.unitScale = 1;
-            } else {
-                normalized.unitScale = factor;
-            }
-        } else {
-            normalized.unitScale = 1;
-        }
+        normalized.unitScale = _computeUnitScale(normalized.unitIn, normalized.unit, normalized.scale);
 
         const srcObjectId = normalized.srcObjectId || objectId;
         const needSubscribe = (typeof this.adapter.subscribeForeignStatesAsync === 'function') && !this._subscribedObjectIds.has(srcObjectId);

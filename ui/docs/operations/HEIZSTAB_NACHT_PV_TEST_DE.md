@@ -16,6 +16,14 @@ Die Nachtregel verwendet die lokale Uhrzeit des EOS-Controllers. Eine gleiche
 Start- und Endzeit bedeutet bei aktivierter Nachtsperre eine ganztägige Sperre.
 In der aktiven Auto-Nachtsperre werden auch extern eingeschaltete Relais
 wieder ausgeschaltet; eine aktive Rückmeldung allein ist keine Handfreigabe.
+
+Bei geforderter Rückmeldung prüft EOS jedes verdrahtete Relais gegen seine
+angeforderte Stellung. Teilen sich mehrere Stufen denselben Ausgang, zählt
+dessen physische Stellung. Steht beispielsweise das erste Relais auf AUS und
+das zweite noch auf EIN, bleibt die AUS-Anforderung ausstehend. Dasselbe gilt
+bei fehlender, veralteter oder fehlerhaft quittierter Rückmeldung. Der Zustand
+eines kombinierten Schreib-/Leseobjekts kann bestätigen, wenn kein separater
+Rückmeldepunkt zugeordnet ist und der Geräteadapter den Wert bestätigt hat.
 **Manual 1/2/3 und Boost sind ausdrückliche Bedienfreigaben** und werden durch
 diesen Auto-Test nicht geändert. Wer nachts generell keine Heizlast wünscht,
 darf dafür keine solche Freigabe aktivieren. Temperatur- und Geräteschutz bleiben

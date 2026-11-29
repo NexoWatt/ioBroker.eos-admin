@@ -82,7 +82,7 @@ async function fixture(t, options = {}) {
     };
     const controller = new SpeicherRegelungModule(a, dp);
     const state = id => h.states.get(`${a.namespace}.${id}`)?.val;
-    return { ...h, rows, writes, controller, state, set,
+    return { ...h, rows, writes, controller, entries, state, set,
         tick: async () => { await controller.tick(); return new Map(writes.map(row => [row.id, row.value])); } };
 }
 
@@ -185,10 +185,14 @@ test('the farm minimum accepts an explicit zero and never raises the saved charg
 test('commissioned strategy can raise an explicit standalone floor for the farm', async t => {
     const h = await fixture(t, { gridW: 690, socs: [10, 10], neverActiveMultiUse: true, standaloneMinSoc: 5 });
     const sourceId = 'storagefarm:2';
-    h.adapter.config.operatingStrategies = { resourceLinks: [{ sourceId, enabled: true, controlMode: 'active',
+    h.adapter.config.emsApps.apps.operatingStrategies = { installed: true, enabled: true };
+    h.adapter.config.operatingStrategies = { enabled: true, mode: 'active', commissioningConfirmed: true,
+        controlTakeoverEnabled: true, writeExecutionEnabled: true, autoControl: { enabled: true, stage: 'active' },
+        resourceLinks: [{ sourceId, enabled: true, controlMode: 'active',
         commissioningConfirmed: true, writeEnabled: true }] };
+    const issuedAt = Date.now();
     h.adapter._nwOperatingStrategyRuntime = { activeControl: true, storageOverlaysByResource: {
-        [sourceId]: { controlEligible: true, expiresAt: Date.now() + 60000, minSocPct: 15 },
+        [sourceId]: { selected: true, controlEligible: true, issuedAt, expiresAt: issuedAt + 15000, minSocPct: 15 },
     } };
     const commands = await h.tick();
     assert.equal(h.state('speicher.regelung.policySource'), 'storage.standaloneSelf');
@@ -221,6 +225,78 @@ for (const gate of ['staleMember', 'faultMember', 'deniedMember']) {
 for (const options of [{ staleGrid: true }, { tariffBlock: true }, { enabled: false }]) test(`global admission remains binding:${JSON.stringify(options)}`, async t => {
     const h = await fixture(t, options); await h.tick();
     assert.ok(h.writes.every(row => row.value <= 0));
+});
+
+test('farm accepts only fresh storage support requested in the current charging process', async t => {
+    const now = Date.now();
+    t.mock.method(Date, 'now', () => now);
+    const h = await fixture(t, { multiUse: true, socs: [90, 90], gridW: 1050 });
+    const persisted = h.adapter.namespace + '.chargingManagement.control.storageAssistW';
+    h.set(persisted, 550, 'W', false, 3600000);
+    await h.tick();
+    assert.equal(h.state('speicher.regelung.evcsAssistRequestW'), 0);
+    assert.equal(h.state('speicher.regelung.evcsAssistAcceptedW'), 0);
+    assert.equal(h.state('speicher.regelung.farmAcceptedW'), 1050, 'independent self-consumption continues');
+    h.adapter._evcsStorageAssistSession = { request: { sampledAt: now, watts: 550 } };
+    await h.tick();
+    assert.equal(h.state('speicher.regelung.evcsAssistRequestW'), 550);
+    assert.equal(h.state('speicher.regelung.evcsAssistAcceptedW'), 550);
+    assert.equal(h.state('speicher.regelung.evcsAssistAcceptedSource'), 'evcs');
+    h.set(persisted, 550);
+    for (const request of [null, { sampledAt: now - 6000, watts: 550 },
+        { sampledAt: now + 1, watts: 550 }, { sampledAt: now, watts: NaN }, { sampledAt: now, watts: 0 }]) {
+        h.adapter._evcsStorageAssistSession.request = request;
+        await h.tick();
+        assert.equal(h.state('speicher.regelung.evcsAssistAcceptedW'), 0);
+        assert.equal(h.state('speicher.regelung.evcsAssistRequestW'), 0);
+    }
+});
+
+test('a persisted or newly republished peak diagnostic cannot dispatch the farm after grid measurement loss', async t => {
+    const h = await fixture(t, { staleGrid: true });
+    const diagId = h.adapter.namespace + '.peakShaving.control.effectivePowerW';
+    for (const age of [3600000, 0]) {
+        h.set(diagId, 1800, 'W', false, age);
+        await h.tick();
+        assert.deepEqual({ measuredW: h.state('speicher.regelung.netzLeistungW'),
+            activeWritesW: h.writes.map(row => row.value).filter(watts => watts !== 0) }, { measuredW: null, activeWritesW: [] });
+    }
+});
+
+test('the configured peak meter supplies its own value and age when the primary grid sources go stale', async t => {
+    const now = Date.now();
+    t.mock.method(Date, 'now', () => now);
+    const h = await fixture(t, { staleGrid: true });
+    h.set(h.adapter.namespace + '.peakShaving.control.effectivePowerW', 1800);
+    h.entries.set('ps.gridPowerW', { val: 640, ts: now - 850, objectId: 'meter.backup' });
+    await h.tick();
+    assert.equal(h.state('speicher.regelung.netzLeistungW'), 640);
+    assert.equal(h.state('speicher.regelung.netzAlterMs'), 850);
+    assert.equal(h.state('speicher.regelung.farmAcceptedW'), 640);
+    assert.equal(h.controller._latestNvpSampleTs, now - 850);
+});
+
+test('an acknowledged meter sample is required even when another heartbeat makes the registry look current', async t => {
+    const h = await fixture(t);
+    h.controller.dp.getVerifiedMeasurementTimestampMs = () => null;
+    await h.tick();
+    assert.equal(h.state('speicher.regelung.netzLeistungW'), null);
+    assert.ok(h.writes.every(row => row.value === 0));
+});
+
+test('a recent coordinator snapshot respects the configured storage meter age and accepts measured zero on recovery', async t => {
+    const now = Date.now();
+    t.mock.method(Date, 'now', () => now);
+    const h = await fixture(t);
+    h.adapter.config.storage.staleTimeoutSec = 2;
+    h.adapter._nvpFreshnessSnapshot = { ts: now - 450, measurementAgeMs: 1600, usable: true, connected: true, netW: 900 };
+    await h.tick();
+    assert.equal(h.state('speicher.regelung.netzLeistungW'), null, 'source sample is 2050 ms old');
+    h.adapter._nvpFreshnessSnapshot = { ts: now - 350, measurementAgeMs: 1600, usable: true, connected: true, netW: 0 };
+    await h.tick();
+    assert.equal(h.state('speicher.regelung.netzLeistungW'), 0);
+    assert.equal(h.state('speicher.regelung.netzAlterMs'), 1950);
+    assert.equal(h.controller._latestNvpSampleTs, now - 1950);
 });
 
 test('explicit global MultiUse50% reserve blocks49.5% mean without silently overriding operator policy', async t => {

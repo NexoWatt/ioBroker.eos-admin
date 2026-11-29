@@ -36,7 +36,7 @@
  * - Der nächste Schritt ist pro Modul echte Typisierung statt pauschalem No-Check.
  * - Fachliche Kommentare markieren die Abschnitte, die später einzeln migriert werden.
  *
- * Original-Hash: f5012c920c6e2c4836221d8c5dba33578447e55ee989ba59d8d75ee617a8b881
+ * Original-Hash: 6adf9a23cae35dce1b1043d884eadc6f131381b9f5bdff7391fffe78c73f01d5
  */
 
 /**
@@ -729,6 +729,7 @@ class HeatingRodControlModule extends BaseModule {
             }
 
             out.push({
+                requireReadback: r.requireReadback !== false,
                 slot,
                 id: `c${slot}`,
                 name,
@@ -3034,6 +3035,43 @@ class HeatingRodControlModule extends BaseModule {
         };
     }
 
+    /** Bewertet nur bestätigte Relaisdaten. Ein unbestimmter Zustand ist weder EIN noch AUS. */
+    _verifiedRelayState(key: string, now: number, maxAge: number, notBeforeMs = 0): boolean | null {
+        const ts = this.dp?.getVerifiedMeasurementTimestampMs?.(key, now);
+        if (!Number.isFinite(ts) || ts <= notBeforeMs || ts > now || now - ts > maxAge) return null;
+        const raw = this.dp.getRaw(key);
+        if (typeof raw !== 'boolean' && raw !== 0 && raw !== 1
+            && !(typeof raw === 'string' && /^(?:true|false|1|0|on|off|enabled|disabled)$/i.test(raw.trim()))) return null;
+        const value = this.dp.getBoolean(key, null);
+        return typeof value === 'boolean' ? value : null;
+    }
+
+    /** Prüft den Sollzustand jedes physischen Relais mit bestätigten, aktuellen Werten.
+     * Mehrere virtuelle Stufen können einen Ausgang teilen. Ist ein eigener Rückmeldepunkt
+     * konfiguriert, darf ein Schreibecho diesen Punkt nicht ersetzen. */
+    _stageTargetReadback(d: HeatingRodRuntimeDevice, targetStage: number): boolean | null {
+        const expectedOn = this._stageOnSetForTarget(d, targetStage);
+        const relays = new Map();
+        for (const [index, stage] of d.stages.entries()) {
+            if (!stage.writeKey) continue;
+            const id = this._stageActuatorKey(stage, index);
+            if (!relays.has(id)) relays.set(id, { readKeys: new Set(), writeKey: stage.writeKey });
+            if (stage.readKey) relays.get(id).readKeys.add(stage.readKey);
+        }
+        const now = Date.now();
+        const maxAge = clamp(num(this._getCfg().staleTimeoutSec, 15), 1, 3600) * 1000;
+        let complete = relays.size > 0;
+        for (const [id, relay] of relays) {
+            const keys = relay.readKeys.size ? relay.readKeys : [relay.writeKey];
+            for (const key of keys) {
+                const value = this._verifiedRelayState(key, now, maxAge);
+                if (typeof value !== 'boolean') complete = false;
+                else if (value !== expectedOn.has(id)) return false;
+            }
+        }
+        return complete ? true : null;
+    }
+
     /**
      * Code-Teil: Methode `_writeBoolForce`
      * Zweck: schreibt Werte in ioBroker-States, DOM-Felder oder lokale Laufzeitstrukturen.
@@ -3146,7 +3184,8 @@ class HeatingRodControlModule extends BaseModule {
         else if (anyFalse) status = 'write_failed';
         else if (anyTrue) status = 'applied';
 
-        return { applied: !anyFalse, accepted: !anyFalse, writeAccepted: anyTrue, status, targetStage: effectiveStage };
+        const readbackOk = this._stageTargetReadback(d, effectiveStage);
+        return { applied: !anyFalse && (d.requireReadback !== true || readbackOk === true), accepted: !anyFalse, writeAccepted: anyTrue, status, targetStage: effectiveStage, readbackOk };
     }
 
     /**
@@ -4056,9 +4095,10 @@ class HeatingRodControlModule extends BaseModule {
     /** Prüft echtes frisches AUS, ohne einen Schreib-DP als Hardwarequittung zu verwenden. */
     _automaticHeatingOffConfirmed(d: HeatingRodRuntimeDevice, acceptedOffWrite = false, notBeforeMs = 0) {
         const staleMs = Math.min(5000, Math.max(1000, num(this._getCfg().staleTimeoutSec, 15) * 1000));
+        const now = nowMs();
         const after = this._readStageFeedback(d, staleMs);
-        const measuredAfter = this._readZeroExportActualW(d, staleMs);
-        const measuredKnown = this._hasMeasuredPowerW(measuredAfter);
+        const measured = d.pWKey ? readVerifiedPower(this.dp, d.pWKey, now, staleMs) : null;
+        const measuredKnown = measured !== null && measured.value >= 0;
         const wiredStages = d.stages.filter(stage => stage.writeKey);
         const allOff = wiredStages.length > 0 && wiredStages.every(stage => {
             // Der gewöhnliche Feedback-Helfer darf auf einen Schreib-DP
@@ -4067,16 +4107,10 @@ class HeatingRodControlModule extends BaseModule {
                 const read = stage.readKey && this.dp.getEntry(stage.readKey);
                 const write = this.dp.getEntry(stage.writeKey);
                 if (!read || stage.readKey === stage.writeKey || (read.objectId && read.objectId === write?.objectId)) return false;
-                const age = this.dp.getMeasurementAgeMs?.(stage.readKey);
-                return typeof age === 'number' && Number.isFinite(age) && age >= 0 && age <= staleMs
-                    && nowMs() - age > notBeforeMs
-                    && this.dp.getBoolean(stage.readKey, null) === false;
+                return this._verifiedRelayState(stage.readKey, now, staleMs, notBeforeMs) === false;
             } catch (_e) { return false; }
         });
-        let powerAgeMs = null;
-        try { powerAgeMs = this.dp?.getMeasurementAgeMs?.(d.pWKey); } catch (_e) { /* Unbekannte Frische bestätigt kein AUS. */ }
-        const powerOff = measuredKnown && measuredAfter <= 50 && typeof powerAgeMs === 'number'
-            && nowMs() - powerAgeMs > notBeforeMs;
+        const powerOff = measuredKnown && measured.value <= 50 && measured.ts > notBeforeMs;
         return (allOff && (!measuredKnown || powerOff))
             || (!after.states.some(value => value === true) && acceptedOffWrite === true && powerOff);
     }

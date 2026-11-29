@@ -13,6 +13,10 @@ Diese Datei beschreibt wichtige States und Datenpunkte. Sie ist keine vollständ
 | fehlender Wert | `null`, `undefined`, leer oder nicht numerisch |
 | stale Wert | nur bei Quellen werten, bei denen altes Alter fachlich problematisch ist |
 
+Die EMS-Datenpunkt-Registry wertet das Einheitensymbol `common.unit` aus. Ein Messwert von 1.250 `mW` entspricht 1,25 W. Ein Sollwert von 2.500 W wird an einen Datenpunkt mit `mW` als 2.500.000 gesendet, an einen mit `MW` als 0,0025. Bei Energie gilt dieselbe Unterscheidung für `mWh` und `MWh`. Bestehende Objekte mit den durchgängig kleingeschriebenen Angaben `mw` und `mwh` behalten ihre bisherige Bedeutung als Mega.
+
+Bei einem ioBroker-Alias zählt für Messwerte die Einheit der Lesequelle und für Sollwerte die Einheit des adressierten Alias. Ist im Mapping der Einheitenfaktor oder sein Kehrwert bereits als explizite Skalierung hinterlegt, gilt die konfigurierte Skalierung einmal. Weitere Kalibrierfaktoren werden mit der Einheitenumrechnung kombiniert.
+
 ## 2. Energiefluss-States
 
 | State / Key | Bedeutung | Einheit | Schreibt | Liest | Kritisch |
@@ -66,6 +70,10 @@ Nur wenn kein Speicher-DP vorhanden ist.
 | `chargingManagement.wallboxes.*.goalEnabled` | Zielladen aktiv | boolean | KI-Planung |
 | `chargingManagement.wallboxes.*.goalTargetSocPct` | Ziel-SoC | % | KI-Planung |
 | `chargingManagement.wallboxes.*.goalFinishTs` | Zielzeit | ms | KI-Planung |
+
+Der Zähler `evcs.<Index>.energyTotalKwh` verwendet kWh. Bei einem Wh-Eingang rechnet EOS den Wert einmal pro Ladepunkt um. Der Spiegel behält Quellzeit und Qualität. Tages- und Sitzungswerte verwenden bestätigte, gültige Messwerte. Eine bestätigte Null kann den Tageszähler nach einem Zählerreset neu beginnen.
+
+Für das Ladeprotokoll zählt die Differenz gültiger Zählerstände bei Start und Ende. Fehlt einer davon oder fällt der Zähler zurück, summiert EOS die Leistung über zusammenhängende Messintervalle. Bei ungültiger Leistung bleibt die Sitzung offen. Durch eine Datenlücke oder einen Abstand über der eingestellten Messwertgültigkeit entsteht keine geschätzte Ladeenergie. Eine bestätigte Leistung unter der Stoppschwelle schließt die Sitzung. Eine später gelesene RFID-Kennung kann der laufenden Sitzung zugeordnet werden.
 
 Regel:
 

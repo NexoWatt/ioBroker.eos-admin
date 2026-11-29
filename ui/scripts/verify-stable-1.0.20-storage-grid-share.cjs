@@ -211,6 +211,27 @@ async function main() {
       assert.equal(h.adapter._emsCaps.evcsStoragePolicy.protectionRequestedWallboxes, 0);
     });
 
+    await check({}, async ({ settle, tick, h }) => {
+      await settle();
+      const session = h.adapter._evcsStorageAssistSession;
+      const prior = session.request;
+      assert(prior.watts > 0);
+      assert.equal(prior.watts, h.localStates.get('chargingManagement.control.storageAssistW'));
+      await tick();
+      assert.equal(session.request.watts, prior.watts, 'steady demand remains valid');
+      assert(session.request.sampledAt > prior.sampledAt, 'each completed tick renews the actual request');
+      h.module.stop();
+      assert.equal(session.request, null, 'a stopped module immediately withdraws its request');
+      await tick();
+      assert.equal(session.request.watts, prior.watts);
+      h.module._recordChargingAudit = async () => { throw new Error('incomplete charging tick'); };
+      await assert.rejects(tick(), /incomplete charging tick/);
+      assert.equal(session.request.watts, 0, 'failed tick cannot reissue its predecessor');
+      h.module._isEnabled = () => false;
+      await tick();
+      assert.equal(session.request, null, 'disabled control withdraws its request');
+    });
+
     await check({ userMode: 'auto', tariffState: 'guenstig' }, async ({ settle, h }) => {
       const out = await settle();
       assert(out.targetPowerW > 3700 && out.targetPowerW <= 6600,

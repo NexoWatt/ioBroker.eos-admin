@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/lib/ocpp-limit-feedback.ts
- * Quell-Hash: sha256:53d1842e1c60a31eb42e6477d176cafcf995c5ecf48fdf0197a43392bd911aba
+ * Quell-Hash: sha256:1c4ce455427b7ff4b2683179311bb850035648e52f1462a55faff17b347495dc
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -24,6 +24,8 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.OcppControlLeases = void 0;
 exports.ocppConnectionConfirmed = ocppConnectionConfirmed;
+exports.legacyOcppUnitIsWatt = legacyOcppUnitIsWatt;
+exports.ocppAliveSince = ocppAliveSince;
 exports.resolveOcppRuntimeAlive = resolveOcppRuntimeAlive;
 exports.resolveOcppLimitFeedback = resolveOcppLimitFeedback;
 exports.ocppLeaseCapability = ocppLeaseCapability;
@@ -32,6 +34,10 @@ function record(value) {
 }
 function finite(value) { return typeof value === 'number' && Number.isFinite(value); }
 function power(value) { return finite(value) && value >= 0 && value <= 1e9; }
+/** Allow one watt of rounding on a positive ceiling. An accepted stop must report exactly zero. */
+function appliedLimitFitsRequest(requestedW, appliedW) {
+    return requestedW === 0 ? appliedW === 0 : appliedW <= requestedW + 1;
+}
 function code(value) { return typeof value === 'string' && /^[A-Za-z0-9_.:-]{0,160}$/.test(value) ? value : ''; }
 function timestamp(state) {
     const value = Object.hasOwn(state, 'sourceTs') ? state.sourceTs : state.ts;
@@ -46,6 +52,14 @@ function state(value, now, maxAgeMs) {
 /** Event-based connection flags may be unchanged, but must retain valid source metadata. */
 function ocppConnectionConfirmed(value, now) {
     return state(value, now, Infinity)?.val === true;
+}
+/** 0.4.0 interprets the input as chargeLimitType. 0.4.2 and 0.4.3 always take watts. */
+function legacyOcppUnitIsWatt(value, now) {
+    return state(value, now, Infinity)?.val === 'W';
+}
+function ocppAliveSince(value, now) {
+    const alive = state(value, now, Infinity);
+    return alive?.val === true && finite(alive.lc) && alive.lc > 0 && alive.lc <= timestamp(alive) ? alive.lc : 0;
 }
 /** Hosted workers heartbeat independently; a live Admin parent cannot authorize charging. */
 function resolveOcppRuntimeAlive(input) {
@@ -98,7 +112,7 @@ function resolveOcppLimitFeedback(input) {
             return invalid(code(parsed.error) || 'OCPP_PROFILE_UNCONFIRMED');
         if (!power(parsed.requestedW) || !power(parsed.appliedW) || !finite(parsed.appliedAtMs) ||
             parsed.appliedAtMs < timestamp(session) || parsed.appliedAtMs > parsed.updatedAtMs ||
-            parsed.appliedW > parsed.requestedW + 1 || (parsed.requestedW === 0 && parsed.appliedW !== 0))
+            !appliedLimitFitsRequest(parsed.requestedW, parsed.appliedW))
             return invalid('OCPP_FEEDBACK_INVALID');
         return { valid: true, contract, requestedW: parsed.requestedW, appliedW: parsed.appliedW,
             commandAtMs: parsed.appliedAtMs, reason: code(parsed.reason), error: '' };
@@ -112,7 +126,7 @@ function resolveOcppLimitFeedback(input) {
         // 0.4.2 publishes valid last. A partially updated tuple is not confirmed.
         if (!valid || valid.val !== true || timestamp(valid) < timestamp(requested) || timestamp(valid) < timestamp(applied))
             return invalid('OCPP_PROFILE_UNCONFIRMED');
-        if (applied.val > requested.val + 1 || (requested.val === 0 && applied.val !== 0))
+        if (!appliedLimitFitsRequest(requested.val, applied.val))
             return invalid('OCPP_FEEDBACK_INVALID');
         return { valid: true, contract, requestedW: requested.val, appliedW: applied.val,
             commandAtMs: timestamp(applied), reason: code(state(input.reason, now, maxAge)?.val), error: '' };
@@ -120,10 +134,20 @@ function resolveOcppLimitFeedback(input) {
     const success = state(input.success, now, maxAge);
     const command = state(input.command, now, maxAge);
     const commandAt = time(state(input.commandAt, now, maxAge)?.val);
-    const unit = state(input.legacyUnit, now, Infinity)?.val;
-    if ((unit !== undefined && unit !== '' && unit !== 'W') || command?.val !== 'SetChargingProfile' || success?.val !== true ||
+    // 0.4.0 omits the applied unit and reports the raw value in its configured wire unit.
+    const unit = input.legacyUnit ?? input.configuredUnit;
+    if ((unit != null || Object.hasOwn(input, 'configuredUnit')) && !legacyOcppUnitIsWatt(unit, now))
+        return invalid('OCPP_LEGACY_FEEDBACK_UNCONFIRMED');
+    if (input.legacyUnit == null && record(input.configuredUnit)) {
+        const changed = input.configuredUnit.lc ?? timestamp(input.configuredUnit);
+        if (!finite(changed) || changed <= 0 || changed > commandAt)
+            return invalid('OCPP_LEGACY_FEEDBACK_UNCONFIRMED');
+    }
+    if (command?.val !== 'SetChargingProfile' || success?.val !== true ||
         commandAt <= 0 || commandAt > now || now - commandAt > maxAge || state(input.error, now, maxAge)?.val)
         return invalid('OCPP_LEGACY_FEEDBACK_UNCONFIRMED');
+    if (!appliedLimitFitsRequest(requested.val, applied.val))
+        return invalid('OCPP_FEEDBACK_INVALID');
     return { valid: true, contract, requestedW: requested.val, appliedW: applied.val, commandAtMs: commandAt,
         reason: code(state(input.reason, now, maxAge)?.val), error: '' };
 }

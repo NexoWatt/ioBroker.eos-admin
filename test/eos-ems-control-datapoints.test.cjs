@@ -68,8 +68,15 @@ function makeAvailabilityTickHarness({ status = 'Unavailable', userStationEnable
 
   const values = new Map();
   const entries = new Map();
+  // Both simulated stations have a confirmed OCPP watt input, independently of
+  // their user settings. The controller checks the original ioBroker state.
+  const wattInput = { val: 'W', ack: true, q: 0, ts: now };
   const dp = {
     entries,
+    cacheByObjectId: new Map([
+      ['ocpp21.0.CP_01.control.chargeLimitType', { ...wattInput }],
+      ['ocpp21.0.CP_02.control.chargeLimitType', { ...wattInput }],
+    ]),
     lastWriteByObjectId: new Map(),
     async upsert(entry) {
       entries.set(entry.key, { ...entry });
@@ -176,7 +183,8 @@ test('invalid first station does not mark healthy second station unavailable', a
     assert.equal(h.states.get('chargingManagement.wallboxes.lp1.controlInputsValid'), false);
     assert.equal(h.states.get('chargingManagement.wallboxes.lp1.operationalBlocked'), true);
     assert.equal(h.states.get('chargingManagement.wallboxes.lp2.controlInputsValid'), true);
-    assert.equal(h.states.get('chargingManagement.wallboxes.lp2.operationalBlocked'), false);
+    assert.equal(h.states.get('chargingManagement.wallboxes.lp2.operationalBlocked'), false,
+        h.states.get('chargingManagement.wallboxes.lp2.mappingIssues'));
     assert.equal(h.states.get('chargingManagement.wallboxes.lp1.userStationEnabled'), 'false');
 });
 

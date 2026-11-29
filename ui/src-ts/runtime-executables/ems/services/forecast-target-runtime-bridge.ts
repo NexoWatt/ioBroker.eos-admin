@@ -248,11 +248,13 @@ export function applyStrategyOverlay(input: GenericRecord): { targetW: number; t
     return { targetW: 0, targetA: 0, reasonHint: 'no-setpoint' };
   }
   if (strategy.active !== true) return { targetW, targetA, reasonHint: null };
-  const requestedCapW = finite(strategy.targetPowerW, Number.NaN);
-  const maxCapW = finite(strategy.maxPowerW, Number.NaN);
+  // Ein Freigabewunsch kann ohne numerischen Sollwert eintreffen.
+  const requestedCapW = typeof strategy.targetPowerW === 'number' ? strategy.targetPowerW : Number.NaN;
+  const maxCapW = typeof strategy.maxPowerW === 'number' ? strategy.maxPowerW : Number.NaN;
   let capW = Number.isFinite(requestedCapW) ? Math.max(0, requestedCapW) : null;
   if (Number.isFinite(maxCapW) && maxCapW >= 0) capW = capW === null ? maxCapW : Math.min(capW, maxCapW);
   if (capW === null) return { targetW, targetA, reasonHint: null };
+  if (capW === 0) return { targetW: 0, targetA: 0, reasonHint: 'no-setpoint' };
   const minPowerW = Math.max(0, finite(input.minPowerW, 0));
   if (capW > 0 && minPowerW > 0 && capW + 1 < minPowerW) return { targetW: 0, targetA: 0, reasonHint: 'below-min' };
   if (targetW > capW + 1) { targetW = capW; targetA = 0; }
