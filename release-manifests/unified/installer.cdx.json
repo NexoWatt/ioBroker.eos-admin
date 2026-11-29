@@ -2,10 +2,10 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.5.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
-  "serialNumber": "urn:uuid:54eaca16-8cff-45a2-8a39-a53b118483da",
+  "serialNumber": "urn:uuid:90ed5f3a-f95d-49c6-bb1b-0e5328727a76",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-11-28T19:44:28.803Z",
+    "timestamp": "2026-11-29T08:11:30.155Z",
     "lifecycles": [
       {
         "phase": "pre-build"
@@ -19,12 +19,12 @@
       }
     ],
     "component": {
-      "bom-ref": "nexowatt-ui-admin-tab@9.0.41",
+      "bom-ref": "nexowatt-ui-admin-tab@9.0.42",
       "type": "library",
       "name": "src-admin-tab",
-      "version": "9.0.41",
+      "version": "9.0.42",
       "scope": "required",
-      "purl": "pkg:npm/nexowatt-ui-admin-tab@9.0.41",
+      "purl": "pkg:npm/nexowatt-ui-admin-tab@9.0.42",
       "properties": [
         {
           "name": "cdx:npm:package:private",
@@ -4184,7 +4184,7 @@
   ],
   "dependencies": [
     {
-      "ref": "nexowatt-ui-admin-tab@9.0.41",
+      "ref": "nexowatt-ui-admin-tab@9.0.42",
       "dependsOn": [
         "react@18.3.1",
         "react-dom@18.3.1",

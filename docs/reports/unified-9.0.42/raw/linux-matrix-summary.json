@@ -1,0 +1,109 @@
+{
+  "version": "9.0.42",
+  "profiles": {
+    "node22": {
+      "runtime": "v22.23.4",
+      "fullNpmTest": {
+        "tests": 3122,
+        "pass": 3120,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 2,
+        "todo": 0
+      },
+      "exit": {
+        "build": 0,
+        "typecheck": 0,
+        "lint": 0,
+        "tests": 0
+      },
+      "lintWarnings": 7,
+      "logs": [
+        {
+          "file": "node22-build.log",
+          "sha256": "e9d3c2743a1680c0d04fa422ff9e90ff966b546536b074a4da23554df229343c",
+          "bytes": 21086
+        },
+        {
+          "file": "node22-typecheck.log",
+          "sha256": "aead9ea89f0cc920ab66ba8bc9091667dec03c137e7b0dd60d67f03ad1b8f888",
+          "bytes": 2933
+        },
+        {
+          "file": "node22-lint.log",
+          "sha256": "e9bcce3359376b162532f12dd0ac8e2798e328e32b7b8e68ba5e1a31c7339c49",
+          "bytes": 9387
+        },
+        {
+          "file": "node22-tests.log",
+          "sha256": "f930a7d2dbc2d45928d00ad1152748ec25c96b687c0363dfacf84fca78289ab7",
+          "bytes": 782365
+        }
+      ]
+    },
+    "node24": {
+      "runtime": "v24.22.1",
+      "fullNpmTest": {
+        "tests": 3122,
+        "pass": 3120,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 2,
+        "todo": 0
+      },
+      "exit": {
+        "build": 0,
+        "typecheck": 0,
+        "lint": 0,
+        "tests": 0
+      },
+      "lintWarnings": 7,
+      "logs": [
+        {
+          "file": "node24-build.log",
+          "sha256": "37fa1e22eb619691f975b81232db15f4d9c6ee479396dc62400d335808fcb361",
+          "bytes": 21210
+        },
+        {
+          "file": "node24-typecheck.log",
+          "sha256": "6e2d2b26b3ad432a89c8f144d72a318b1336dc64423ec2e3bd369bbb6e1e65c8",
+          "bytes": 2933
+        },
+        {
+          "file": "node24-lint.log",
+          "sha256": "b5c248760097b6e61464feb72b5ed42db52ada599f53a2816c00c1557d00ea7f",
+          "bytes": 9387
+        },
+        {
+          "file": "node24-tests.log",
+          "sha256": "6827a9d6a40812f38ca5ac75de5fca85b2b2a964230d6cfc332af6934a4f6db4",
+          "bytes": 337767
+        }
+      ]
+    }
+  },
+  "buildOutputs": [
+    999,
+    999
+  ],
+  "byteIdenticalBuildOutputs": 998,
+  "buildDifferences": {
+    "ui/release-manifests/admin-bundle-components.json": {
+      "generatedAt": [
+        "2026-11-29T08:28:57.373Z",
+        "2026-11-29T08:28:51.500Z"
+      ]
+    }
+  },
+  "canonicalTestInputs": {
+    "sealedFiles": 6544,
+    "identical": true,
+    "productDigest": "ee83dddf4b5efd4ec1fe3543299b9b6574cb10a09124da2166babcbf048fbaa1",
+    "archiveFiles": 9821
+  },
+  "verifiedDependencyLockGraphs": {
+    "file": "profile-dependencies.json",
+    "sha256": "86b0dbb1b482d748bac8e4b7e60e0543ef1329c3ffea495bb36eba22e5874d97",
+    "bytes": 1355
+  }
+}

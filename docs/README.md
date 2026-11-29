@@ -2,6 +2,7 @@
 
 | Thema | Einstieg |
 | --- | --- |
+| MultiUse mit 0–100 % Eigenverbrauch und die Mindestgrenze der Farm einstellen | [Anleitung für 9.0.42](start/START_HIER_9.0.42.md) · [Prüfbericht](reports/unified-9.0.42/PRUEFBERICHT.md) |
 | Mindest-SoC, Farmgruppen und Messungen nach einem Fahrzeugwechsel prüfen | [Anleitung für 9.0.41](start/START_HIER_9.0.41.md) · [Prüfbericht](reports/unified-9.0.41/PRUEFBERICHT.md) |
 | Wiederanlauf mit laufender Anlage, Einstellungserhalt und Kiosk-Anmeldung prüfen | [Anleitung für 9.0.40](start/START_HIER_9.0.40.md) · [Prüfbericht](reports/unified-9.0.40/PRUEFBERICHT.md) |
 | Gespeicherten Lademodus, tägliches Ladeziel und EMS-Diagnose nach einem Update prüfen | [Anleitung für 9.0.39](start/START_HIER_9.0.39.md) · [Prüfbericht](reports/unified-9.0.39/PRUEFBERICHT.md) |

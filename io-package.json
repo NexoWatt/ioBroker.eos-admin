@@ -1,7 +1,7 @@
 {
   "common": {
     "name": "eos-admin",
-    "version": "9.0.41",
+    "version": "9.0.42",
     "titleLang": {
       "en": "NexoWatt EOS",
       "de": "NexoWatt EOS",
@@ -18,6 +18,10 @@
     "connectionType": "local",
     "dataSource": "push",
     "news": {
+      "9.0.42": {
+        "en": "Configure the storage farm minimum state of charge and save MultiUse self-consumption limits from 0 to 100 percent.",
+        "de": "Eigenverbrauch mit MultiUse von 0 bis 100 Prozent speichern und den Mindest-SoC der Speicherfarm separat einstellen."
+      },
       "9.0.41": {
         "en": "Preserve the effective storage reserve on unrelated installer saves. Correct farm dispatch, OCPP metering, meter data quality and handling of revoked permissions.",
         "de": "Eigenverbrauchsgrenze beim Speichern anderer Einstellungen erhalten. Speicherverteilung, OCPP-Messungen, Zählermesswerte und Prüfung entzogener Bedienrechte korrigiert."
@@ -93,10 +97,6 @@
       "9.0.23": {
         "en": "Separate supervised module and UI/EMS processes; automatic native OCPP station assignment, connection-bound profile feedback and process diagnostics.",
         "de": "Getrennte überwachte Modul- und UI/EMS-Prozesse; automatische native OCPP-Stationszuordnung, verbindungsgebundene Sollwertrückmeldung und Prozessdiagnose."
-      },
-      "9.0.22": {
-        "de": "Energiefluss-Bilanz und Messwertalter korrigiert, Tarifstatus wiederhergestellt und Tarif-Namespace für gemeinsamen EOS-Adapter korrigiert. PostgreSQL für ausdrücklich eingerichtete Neuanlagen, geprüfte Sicherungsabdeckung und normale EMS-Bediendatenpunkte. InfluxDB-Bestand bleibt erhalten. Kontrollierter Teststand.",
-        "en": "Correct energy-flow balance and measurement freshness; restore tariff status and fix tariff namespace in unified EOS. PostgreSQL for explicitly commissioned new sites, checked backup coverage and normal EMS operating datapoints. Existing InfluxDB retained. Controlled test release."
       }
     },
     "desc": {
@@ -134,7 +134,7 @@
     "icon": "admin.svg",
     "messagebox": true,
     "enabled": true,
-    "extIcon": "https://unpkg.com/iobroker.eos-admin@9.0.41/admin/admin.svg",
+    "extIcon": "https://unpkg.com/iobroker.eos-admin@9.0.42/admin/admin.svg",
     "keywords": [
       "NexoWatt",
       "EOS",
@@ -145,7 +145,7 @@
       "licensed"
     ],
     "compact": false,
-    "readme": "https://unpkg.com/iobroker.eos-admin@9.0.41/README.md",
+    "readme": "https://unpkg.com/iobroker.eos-admin@9.0.42/README.md",
     "authors": [
       "NexoWatt"
     ],
@@ -157,7 +157,7 @@
     "type": "general",
     "licenseInformation": {
       "type": "paid",
-      "link": "https://unpkg.com/iobroker.eos-admin@9.0.41/LICENSE"
+      "link": "https://unpkg.com/iobroker.eos-admin@9.0.42/LICENSE"
     },
     "logTransporter": true,
     "stopBeforeUpdate": true,

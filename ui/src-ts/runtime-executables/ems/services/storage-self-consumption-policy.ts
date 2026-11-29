@@ -73,6 +73,10 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
 
+function validFarmSelfMinSocPct(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 100;
+}
+
 function firstFinite(values: unknown[], fallback: number): number {
   for (const value of values) {
     const n = finiteOrNull(value);
@@ -409,18 +413,21 @@ function resolveStorageSocPolicy(input: StoragePolicyInput = {}) {
   const selfEnabled = standaloneEnabled !== null
     ? standaloneEnabled
     : (useLegacyStandaloneSoc && legacyEnabled !== null ? legacyEnabled : defaultEnabled);
-  const selfMinSocPct = clamp(
+  const inheritedMinSocPct = clamp(
     standaloneMin !== null
       ? standaloneMin
       : (useLegacyStandaloneSoc && legacyMin !== null ? legacyMin : defaultMinSocPct),
     0,
     100,
   );
+  const farmMin = input.storageFarmConfig?.selfMinSocPct;
+  const useFarmMin = normalizeStorageTopology(input.selectedTopology) === 'farm' && validFarmSelfMinSocPct(farmMin);
+  const selfMinSocPct = useFarmMin ? farmMin : inheritedMinSocPct;
   const selfMaxSocPct = clamp(
     standaloneMax !== null
       ? standaloneMax
       : (useLegacyStandaloneSoc && legacyMax !== null ? legacyMax : defaultMaxSocPct),
-    selfMinSocPct,
+    inheritedMinSocPct,
     100,
   );
   // NVP-Ziel und Hysterese werden getrennt von der SoC-Policy aufgeloest.
@@ -429,7 +436,8 @@ function resolveStorageSocPolicy(input: StoragePolicyInput = {}) {
   const importThresholdW = Math.max(0, Number(nvpTuning.importThresholdW) || 0);
 
   let source = 'standalone-default';
-  if (hasStandaloneSocSnapshot) source = 'storage.standaloneSelf';
+  if (useFarmMin) source = 'storageFarm.selfMinSocPct';
+  else if (hasStandaloneSocSnapshot) source = 'storage.standaloneSelf';
   else if (useLegacyStandaloneSoc) source = multiUseConfigured
     ? 'storage.self-legacy;inactive-multiuse-ignored'
     : 'storage.self-legacy';
@@ -485,6 +493,7 @@ function resolveStorageOperatingPolicy(input: StoragePolicyInput = {}) {
 }
 
 module.exports = {
+  validFarmSelfMinSocPct,
   resolveStorageSocPolicy,
   resolveStorageSelfConsumptionPolicy,
   resolveStorageOperatingPolicy,

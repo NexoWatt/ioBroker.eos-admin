@@ -144,6 +144,44 @@ test('explicit standalone floor is respected with inactive MultiUse and a device
     assert.equal(commands.get(h.rows[1].setSignedPowerId), 690);
 });
 
+test('active MultiUse from 0 to 100 supersedes the farm floor until disabled and respects each device veto', async t => {
+    let now = Date.now();
+    t.mock.method(Date, 'now', () => now);
+    const h = await fixture(t, { gridW: 690, socs: [3, 3], multiUse: true, deniedMember: 0 });
+    const mu = h.adapter.config.installerConfig.storageMultiUse;
+    Object.assign(mu, { reserveEnabled: false, peakEnabled: false, selfEnabled: true, selfMinSocPct: 0, selfMaxSocPct: 100 });
+    h.adapter.config.storageFarm.selfMinSocPct = 5;
+    for (const [active, soc, accepted] of [[true, 3, 690], [true, 0, 0], [false, 3, 0],
+        [false, 5, 0], [false, 5.2, 0], [false, 5.5, 690]]) {
+        h.adapter.config.enableMultiUse = active;
+        mu.enabled = active;
+        now += 1000;
+        for (const row of h.rows) h.set(row.socId, soc, '%');
+        await h.adapter.updateStorageFarmDerived('farm-minimum');
+        const commands = await h.tick();
+        assert.equal(h.state('speicher.regelung.selfMinSocPct'), active ? 0 : 5);
+        assert.equal(h.state('speicher.regelung.aktivAutoMultiUse'), active);
+        assert.equal(h.state('speicher.regelung.farmAcceptedW'), accepted, 'SoC ' + soc);
+        assert.equal(commands.get(h.rows[0].setSignedPowerId), 0, 'BMS veto');
+        assert.equal(commands.get(h.rows[1].setSignedPowerId), accepted);
+        assert.equal(h.adapter.config.storageFarm.selfMinSocPct, 5);
+    }
+});
+
+test('the farm minimum accepts an explicit zero and never raises the saved charging ceiling', async t => {
+    const h = await fixture(t, { gridW: 690, socs: [3, 3], neverActiveMultiUse: true });
+    h.adapter.config.storageFarm.selfMinSocPct = 0;
+    h.adapter.config.storage.standaloneSelfMaxSocPct = 80;
+    await h.tick();
+    assert.equal(h.state('speicher.regelung.selfMinSocPct'), 0);
+    assert.equal(h.state('speicher.regelung.farmAcceptedW'), 690);
+    h.adapter.config.storageFarm.selfMinSocPct = 90;
+    await h.tick();
+    assert.equal(h.state('speicher.regelung.selfMinSocPct'), 90);
+    assert.equal(h.state('speicher.regelung.selfMaxSocPct'), 80);
+    assert.equal(h.state('speicher.regelung.farmAcceptedW'), 0);
+});
+
 test('commissioned strategy can raise an explicit standalone floor for the farm', async t => {
     const h = await fixture(t, { gridW: 690, socs: [10, 10], neverActiveMultiUse: true, standaloneMinSoc: 5 });
     const sourceId = 'storagefarm:2';

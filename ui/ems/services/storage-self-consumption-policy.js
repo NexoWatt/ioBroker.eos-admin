@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/ems/services/storage-self-consumption-policy.ts
- * Quell-Hash: sha256:27941ac8d88b27a36b65386b5236065b5bd14422955aa05e4ef95a8363917983
+ * Quell-Hash: sha256:bd80e86dde6ea355a9a8be38cdf1d476639b604680dfa5f2c580d0eea1d37980
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -54,6 +54,9 @@ function boolOrNull(value) {
 }
 function clamp(value, min, max) {
     return Math.min(max, Math.max(min, value));
+}
+function validFarmSelfMinSocPct(value) {
+    return typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 100;
 }
 function firstFinite(values, fallback) {
     for (const value of values) {
@@ -362,18 +365,23 @@ function resolveStorageSocPolicy(input = {}) {
     const selfEnabled = standaloneEnabled !== null
         ? standaloneEnabled
         : (useLegacyStandaloneSoc && legacyEnabled !== null ? legacyEnabled : defaultEnabled);
-    const selfMinSocPct = clamp(standaloneMin !== null
+    const inheritedMinSocPct = clamp(standaloneMin !== null
         ? standaloneMin
         : (useLegacyStandaloneSoc && legacyMin !== null ? legacyMin : defaultMinSocPct), 0, 100);
+    const farmMin = input.storageFarmConfig?.selfMinSocPct;
+    const useFarmMin = normalizeStorageTopology(input.selectedTopology) === 'farm' && validFarmSelfMinSocPct(farmMin);
+    const selfMinSocPct = useFarmMin ? farmMin : inheritedMinSocPct;
     const selfMaxSocPct = clamp(standaloneMax !== null
         ? standaloneMax
-        : (useLegacyStandaloneSoc && legacyMax !== null ? legacyMax : defaultMaxSocPct), selfMinSocPct, 100);
+        : (useLegacyStandaloneSoc && legacyMax !== null ? legacyMax : defaultMaxSocPct), inheritedMinSocPct, 100);
     // NVP-Ziel und Hysterese werden getrennt von der SoC-Policy aufgeloest.
     // Dadurch kann MultiUse diese Werte weder aktiv noch als Altlast ueberlagern.
     const targetGridImportW = Math.max(0, Number(nvpTuning.targetGridImportW) || 0);
     const importThresholdW = Math.max(0, Number(nvpTuning.importThresholdW) || 0);
     let source = 'standalone-default';
-    if (hasStandaloneSocSnapshot)
+    if (useFarmMin)
+        source = 'storageFarm.selfMinSocPct';
+    else if (hasStandaloneSocSnapshot)
         source = 'storage.standaloneSelf';
     else if (useLegacyStandaloneSoc)
         source = multiUseConfigured
@@ -429,6 +437,7 @@ function resolveStorageOperatingPolicy(input = {}) {
     return resolveStorageSocPolicy(input);
 }
 module.exports = {
+    validFarmSelfMinSocPct,
     resolveStorageSocPolicy,
     resolveStorageSelfConsumptionPolicy,
     resolveStorageOperatingPolicy,

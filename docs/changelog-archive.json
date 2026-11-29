@@ -1,4 +1,8 @@
 {
+  "9.0.22": {
+    "de": "Energiefluss-Bilanz und Messwertalter korrigiert, Tarifstatus wiederhergestellt und Tarif-Namespace für gemeinsamen EOS-Adapter korrigiert. PostgreSQL für ausdrücklich eingerichtete Neuanlagen, geprüfte Sicherungsabdeckung und normale EMS-Bediendatenpunkte. InfluxDB-Bestand bleibt erhalten. Kontrollierter Teststand.",
+    "en": "Correct energy-flow balance and measurement freshness; restore tariff status and fix tariff namespace in unified EOS. PostgreSQL for explicitly commissioned new sites, checked backup coverage and normal EMS operating datapoints. Existing InfluxDB retained. Controlled test release."
+  },
   "9.0.21": {
     "de": "Stabilität bei Wiederverbindungen, verspäteten Schreibaufträgen, Speicherfarm und Tarifausfällen verbessert; konkurrierende Geräteänderungen abgesichert. EOS-Updates in den Kundeneinstellungen ergänzt.",
     "en": "Improve reconnect, delayed-write, storage-farm and tariff-outage stability; protect concurrent device edits. Add EOS updates to customer settings."

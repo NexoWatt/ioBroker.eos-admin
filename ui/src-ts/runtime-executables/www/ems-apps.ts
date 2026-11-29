@@ -160,6 +160,7 @@
     storageFarmMode: document.getElementById('storageFarmMode'),
     storageFarmAllowGridCharge: document.getElementById('storageFarmAllowGridCharge'),
     storageFarmSchedulerIntervalMs: document.getElementById('storageFarmSchedulerIntervalMs'),
+    storageFarmSelfMinSocPct: document.getElementById('storageFarmSelfMinSocPct'),
     storageFarmSelfTargetGridImportW: document.getElementById('storageFarmSelfTargetGridImportW'),
     storageFarmSelfImportThresholdW: document.getElementById('storageFarmSelfImportThresholdW'),
     storageFarmStorages: document.getElementById('storageFarmStorages'),
@@ -3128,6 +3129,10 @@ http://mesh-peer.local:8188" ${isEos ? '' : 'disabled'}>${_meshHtmlEscape(Array.
           try { buildAppCenterStructurePanels(); } catch (_e) {}
           try { applyAppDependentVisibility(); } catch (_e) {}
         });
+        if (app.id === 'multiuse') {
+          tInstalled.inp.addEventListener('change', buildStorageMultiUseUI);
+          tEnabled.inp.addEventListener('change', buildStorageMultiUseUI);
+        }
 
         actions.appendChild(tInstalled.wrap);
         actions.appendChild(tEnabled.wrap);
@@ -9652,6 +9657,14 @@ http://mesh-peer.local:8188" ${isEos ? '' : 'disabled'}>${_meshHtmlEscape(Array.
       };
       els.storageFarmSelfTargetGridImportW.onchange = els.storageFarmSelfTargetGridImportW.oninput;
     }
+    const minSoc = els.storageFarmSelfMinSocPct;
+    if (minSoc) {
+      minSoc.value = numOrEmpty(sf.selfMinSocPct);
+      minSoc.oninput = minSoc.onchange = () => {
+        // null explicitly restores inheritance. Rendering an absent setting leaves it absent.
+        if (minSoc.validity.valid) currentConfig.storageFarm.selfMinSocPct = minSoc.value === '' ? null : minSoc.valueAsNumber;
+      };
+    }
     if (els.storageFarmSelfImportThresholdW) {
       els.storageFarmSelfImportThresholdW.value = numOrEmpty(sf.selfImportThresholdW);
       els.storageFarmSelfImportThresholdW.oninput = () => {
@@ -10348,6 +10361,8 @@ http://mesh-peer.local:8188" ${isEos ? '' : 'disabled'}>${_meshHtmlEscape(Array.
 
     const apps = (currentConfig && currentConfig.emsApps && currentConfig.emsApps.apps) ? currentConfig.emsApps.apps : {};
     const a = (apps && typeof apps.multiuse === 'object') ? apps.multiuse : { installed: false, enabled: false };
+    const installed = document.getElementById('app_multiuse_installed')?.checked ?? a.installed;
+    const active = installed && (document.getElementById('app_multiuse_enabled')?.checked ?? a.enabled);
 
     /**
      * Code-Teil: Arrow-Funktion `setDisabled`
@@ -10374,7 +10389,7 @@ http://mesh-peer.local:8188" ${isEos ? '' : 'disabled'}>${_meshHtmlEscape(Array.
       if (els.muSelfMaxSoc) els.muSelfMaxSoc.disabled = d;
     };
 
-    setDisabled(!a.installed);
+    setDisabled(!installed);
 
     /**
      * Code-Teil: Arrow-Funktion `syncFromCfgToUi`
@@ -10389,7 +10404,7 @@ http://mesh-peer.local:8188" ${isEos ? '' : 'disabled'}>${_meshHtmlEscape(Array.
      * TypeScript: Parameter, Rückgabewert und verwendete Config-/State-Objekte später explizit typisieren.
      */
     const syncFromCfgToUi = () => {
-      const mu2 = storageMultiUseFormValues(currentConfig?.installerConfig?.storageMultiUse, !!(a.installed && a.enabled));
+      const mu2 = storageMultiUseFormValues(currentConfig?.installerConfig?.storageMultiUse, !!active);
 
       if (els.muStorageEnabled) els.muStorageEnabled.checked = !!mu2.enabled;
       if (els.muReserveEnabled) els.muReserveEnabled.checked = (mu2.reserveEnabled !== false);
@@ -10420,26 +10435,32 @@ http://mesh-peer.local:8188" ${isEos ? '' : 'disabled'}>${_meshHtmlEscape(Array.
      * TypeScript: Parameter, Rückgabewert und verwendete Config-/State-Objekte später explizit typisieren.
      */
     const syncFromUiToCfg = () => {
-      const mu2 = storageMultiUseFormValues(currentConfig?.installerConfig?.storageMultiUse, !!(a.installed && a.enabled));
+      const mu2 = storageMultiUseFormValues(currentConfig?.installerConfig?.storageMultiUse, !!active);
 
       mu2.enabled = !!(els.muStorageEnabled && els.muStorageEnabled.checked);
       mu2.reserveEnabled = !!(els.muReserveEnabled && els.muReserveEnabled.checked);
       mu2.peakEnabled = !!(els.muPeakEnabled && els.muPeakEnabled.checked);
       mu2.selfEnabled = !!(els.muSelfEnabled && els.muSelfEnabled.checked);
 
-      const reserveMin = _clampInt(els.muReserveMinSoc ? els.muReserveMinSoc.value : mu2.reserveMinSocPct, 0, 100, 10);
-      const reserveTarget = _clampInt(els.muReserveTargetSoc ? els.muReserveTargetSoc.value : mu2.reserveTargetSocPct, reserveMin, 100, reserveMin);
+      // A cleared or incomplete number input keeps the last accepted boundary.
+      // Only an explicit numeric zero may lower a zone to zero.
+      const percent = (input, previous, min, max) => {
+        const raw = input?.value;
+        return _clampInt(typeof raw === 'string' && raw.trim() ? raw : previous, min, max, previous);
+      };
+      const reserveMin = percent(els.muReserveMinSoc, mu2.reserveMinSocPct, 0, 100);
+      const reserveTarget = percent(els.muReserveTargetSoc, mu2.reserveTargetSocPct, reserveMin, 100);
 
       const reserveBaseMin = mu2.reserveEnabled ? reserveMin : 0;
 
       // LSK darf (wenn Reserve deaktiviert ist) auch unter die bisherige Reserve-Min.
-      const lskMin = _clampInt(els.muLskMinSoc ? els.muLskMinSoc.value : mu2.lskMinSocPct, reserveBaseMin, 100, reserveBaseMin);
-      const lskMax = _clampInt(els.muLskMaxSoc ? els.muLskMaxSoc.value : mu2.lskMaxSocPct, lskMin, 100, Math.max(lskMin, 50));
+      const lskMin = percent(els.muLskMinSoc, mu2.lskMinSocPct, reserveBaseMin, 100);
+      const lskMax = percent(els.muLskMaxSoc, mu2.lskMaxSocPct, lskMin, 100);
 
       // Eigenverbrauch-Min hängt nur dann an LSK-Max, wenn Peak/LSK aktiv ist.
       const selfBaseMin = mu2.peakEnabled ? lskMax : reserveBaseMin;
-      const selfMin = _clampInt(els.muSelfMinSoc ? els.muSelfMinSoc.value : mu2.selfMinSocPct, selfBaseMin, 100, selfBaseMin);
-      const selfMax = _clampInt(els.muSelfMaxSoc ? els.muSelfMaxSoc.value : mu2.selfMaxSocPct, selfMin, 100, 100);
+      const selfMin = percent(els.muSelfMinSoc, mu2.selfMinSocPct, selfBaseMin, 100);
+      const selfMax = percent(els.muSelfMaxSoc, mu2.selfMaxSocPct, selfMin, 100);
 
       mu2.reserveMinSocPct = reserveMin;
       mu2.reserveTargetSocPct = reserveTarget;
@@ -10480,7 +10501,7 @@ http://mesh-peer.local:8188" ${isEos ? '' : 'disabled'}>${_meshHtmlEscape(Array.
 
     syncFromCfgToUi();
 
-    if (!a.installed && els.muStorageSummary) {
+    if (!installed && els.muStorageSummary) {
       const hint = document.createElement('div');
       hint.className = 'nw-help';
       hint.style.marginTop = '10px';
@@ -14382,27 +14403,32 @@ http://mesh-peer.local:8188" ${isEos ? '' : 'disabled'}>${_meshHtmlEscape(Array.
 
     const storage = cfg.storage && typeof cfg.storage === 'object' ? cfg.storage : {};
     const dp = storage.datapoints && typeof storage.datapoints === 'object' ? storage.datapoints : {};
-    const singleMode = normalizeFeneconControlMode(storage.feneconControlMode);
-    const singleNativeId = String(dp.feneconGridSetpointObjectId || '').trim();
-    const singleNativeIsDirect = isDirectEssSetpoint(singleNativeId) && !isGridTarget(singleNativeId);
-    if (singleMode !== 'fems-grid' && (isGridMeasurement(singleNativeId) || singleNativeIsDirect)) {
-      if (singleNativeIsDirect
-        && !String(dp.targetPowerObjectId || dp.targetChargePowerObjectId || dp.targetDischargePowerObjectId || '').trim()) {
-        dp.targetPowerObjectId = singleNativeId;
+    const app = cfg.emsApps?.apps?.storage;
+    if (app?.installed !== false && app?.enabled !== false) {
+      const singleMode = normalizeFeneconControlMode(storage.feneconControlMode);
+      const singleNativeId = String(dp.feneconGridSetpointObjectId || '').trim();
+      const singleNativeIsDirect = isDirectEssSetpoint(singleNativeId) && !isGridTarget(singleNativeId);
+      if (singleMode !== 'fems-grid' && (isGridMeasurement(singleNativeId) || singleNativeIsDirect)) {
+        if (singleNativeIsDirect
+          && !String(dp.targetPowerObjectId || dp.targetChargePowerObjectId || dp.targetDischargePowerObjectId || '').trim()) {
+          dp.targetPowerObjectId = singleNativeId;
+        }
+        dp.feneconGridSetpointObjectId = '';
       }
-      dp.feneconGridSetpointObjectId = '';
+      validateOne({
+        name: 'Einzel-Speicher',
+        vendorProfile: storage.vendorProfile,
+        coupling: storage.coupling,
+        mode: storage.feneconControlMode,
+        nativeTarget: dp.feneconGridSetpointObjectId,
+        essActual: dp.feneconEssActualPowerObjectId,
+        directTargets: [dp.targetPowerObjectId, dp.targetChargePowerObjectId, dp.targetDischargePowerObjectId],
+        otherWritableStorageCount: 0,
+      });
     }
-    validateOne({
-      name: 'Einzel-Speicher',
-      vendorProfile: storage.vendorProfile,
-      coupling: storage.coupling,
-      mode: storage.feneconControlMode,
-      nativeTarget: dp.feneconGridSetpointObjectId,
-      essActual: dp.feneconEssActualPowerObjectId,
-      directTargets: [dp.targetPowerObjectId, dp.targetChargePowerObjectId, dp.targetDischargePowerObjectId],
-      otherWritableStorageCount: 0,
-    });
 
+    const farmApp = cfg.emsApps?.apps?.storagefarm;
+    if (farmApp?.installed === false || farmApp?.enabled === false) return;
     const sf = cfg.storageFarm && typeof cfg.storageFarm === 'object' ? cfg.storageFarm : {};
     const rows = Array.isArray(sf.storages) ? sf.storages.filter((row) => row && row.enabled !== false) : [];
     for (const row of rows) {
@@ -14472,6 +14498,9 @@ http://mesh-peer.local:8188" ${isEos ? '' : 'disabled'}>${_meshHtmlEscape(Array.
     setStatus('Speichere…');
     flushDpInputsToConfig();
     const patch = applyAppCenterRegressionSafetyGate(collectPatchFromUI());
+    if (els.storageFarmSelfMinSocPct && !els.storageFarmSelfMinSocPct.validity.valid) {
+      throw new Error('Der Mindest-SoC der Farm muss zwischen 0 und 100 % liegen.');
+    }
     validateFeneconStorageConfiguration(patch);
     const evcsRows = patch.settingsConfig && patch.settingsConfig.evcsList;
     for (const [index, row] of (Array.isArray(evcsRows) ? evcsRows : []).entries()) {

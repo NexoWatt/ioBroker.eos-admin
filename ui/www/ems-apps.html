@@ -1181,6 +1181,16 @@
               </div>
             </div>
 
+            <div class="nw-config-item">
+              <div class="nw-config-item__left">
+                <label class="nw-config-item__title" for="storageFarmSelfMinSocPct">Mindest-SoC für Eigenverbrauch (%)</label>
+                <div id="storageFarmSelfMinSocHelp" class="nw-config-item__subtitle">Ohne Eingabe gilt die bisherige Speichergrenze (Standard 10 %). Bei aktivem MultiUse gelten dessen SoC-Zonen. Beispiel: Mit 5 % hier und 0 % in MultiUse gilt bei aktivem MultiUse 0 %. Geräte- und Gruppengrenzen gelten weiterhin.</div>
+              </div>
+              <div class="nw-config-item__right">
+                <input id="storageFarmSelfMinSocPct" aria-describedby="storageFarmSelfMinSocHelp" type="number" class="nw-config-input" min="0" max="100" step="any" placeholder="Übernehmen" />
+              </div>
+            </div>
+
           </div>
         </div>
 

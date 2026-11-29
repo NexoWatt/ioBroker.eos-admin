@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "nexowatt-ui",
-    "version": "9.0.41",
+    "version": "9.0.42",
     "news": {
+      "9.0.42": {
+        "en": "Configure the storage farm minimum state of charge and save MultiUse self-consumption limits from 0 to 100 percent.",
+        "de": "Eigenverbrauch mit MultiUse von 0 bis 100 Prozent speichern und den Mindest-SoC der Speicherfarm separat einstellen."
+      },
       "9.0.41": {
         "en": "Preserve the effective storage reserve on unrelated installer saves. Correct farm dispatch, OCPP metering, meter data quality and handling of revoked permissions.",
         "de": "Eigenverbrauchsgrenze beim Speichern anderer Einstellungen erhalten. Speicherverteilung, OCPP-Messungen, Zählermesswerte und Prüfung entzogener Bedienrechte korrigiert."

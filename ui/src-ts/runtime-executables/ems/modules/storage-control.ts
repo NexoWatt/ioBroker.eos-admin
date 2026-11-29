@@ -3126,7 +3126,9 @@ if (typeof soc === 'number') {
             // Reserve oder Herstellergrenze absenken.
             selfMinSoc = Math.max(selfMinSoc, clamp(Number(strategyStorageOverlay.minSocPct), 0, 100));
         }
-        const selfMaxSoc = clamp(num(storageOperatingPolicy.self.maxSocPct, 100), selfMinSoc, 100);
+        // A farm discharge floor must never raise an existing charging ceiling.
+        const selfMaxSoc = clamp(num(storageOperatingPolicy.self.maxSocPct, 100),
+            storageOperatingPolicy.source === 'storageFarm.selfMinSocPct' ? 0 : selfMinSoc, 100);
 
         // Alte Gateway-EV-Prioritaets-/PV-Block-Caps werden durch den neuen Modus
         // nicht mehr aktiviert. Flexible Verbraucher bleiben in der Standardlogik.
@@ -4200,6 +4202,8 @@ if (targetW === 0 && selfDischargeEnabled) {
                 limitSource = 'Untergrenze der aktiven Betriebsstrategie';
             } else if (storageOperatingPolicy.multiUseActive) {
                 limitSource = 'aktive MultiUse-Regelung (installerConfig.storageMultiUse)';
+            } else if (storageOperatingPolicy.source === 'storageFarm.selfMinSocPct') {
+                limitSource = 'eingestellter Mindest-SoC der Speicherfarm';
             } else if (storageOperatingPolicy.source === 'standalone-default-inactive-multiuse') {
                 limitSource = 'Standarduntergrenze der Speicherregelung bei inaktivem MultiUse';
             }

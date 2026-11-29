@@ -2,10 +2,10 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.5.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
-  "serialNumber": "urn:uuid:9540fabe-1a42-48db-aab5-e31fa43ea931",
+  "serialNumber": "urn:uuid:b9b9e948-d45a-499c-8a1d-44ab6c734cca",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-11-28T19:44:23.254Z",
+    "timestamp": "2026-11-29T08:11:11.451Z",
     "lifecycles": [
       {
         "phase": "pre-build"
@@ -19,14 +19,14 @@
       }
     ],
     "component": {
-      "bom-ref": "iobroker.eos-admin@9.0.41",
+      "bom-ref": "iobroker.eos-admin@9.0.42",
       "type": "library",
       "name": "iobroker.eos-admin",
-      "version": "9.0.41",
+      "version": "9.0.42",
       "scope": "required",
       "author": "NexoWatt",
       "description": "NexoWatt EOS: licensed local energy management, dashboard and ioBroker system administration in one adapter.",
-      "purl": "pkg:npm/iobroker.eos-admin@9.0.41",
+      "purl": "pkg:npm/iobroker.eos-admin@9.0.42",
       "properties": [],
       "externalReferences": []
     }
@@ -26355,7 +26355,7 @@
   ],
   "dependencies": [
     {
-      "ref": "iobroker.eos-admin@9.0.41",
+      "ref": "iobroker.eos-admin@9.0.42",
       "dependsOn": [
         "@iobroker/adapter-core@3.4.3",
         "@iobroker/plugin-docker@1.2.1",

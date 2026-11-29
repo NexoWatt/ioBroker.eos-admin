@@ -1,0 +1,99 @@
+{
+  "node": "v24.22.1",
+  "uiMainSha256": "39c82aaa17a6e6af881f3cc96f5502c857dff1fd33597165b253af77031b75e1",
+  "cases": [
+    {
+      "route": "/api/installer/config",
+      "mode": "merge",
+      "scenario": "inactive unchanged",
+      "expected": 200,
+      "actual": 200,
+      "savedCount": 1,
+      "passed": true
+    },
+    {
+      "route": "/api/installer/config",
+      "mode": "merge",
+      "scenario": "inactive changed",
+      "expected": 400,
+      "actual": 400,
+      "error": "fenecon_single_config_invalid",
+      "reason": "fenecon-ess-actual-power-missing",
+      "savedCount": 0,
+      "passed": true
+    },
+    {
+      "route": "/api/installer/config",
+      "mode": "merge",
+      "scenario": "active invalid",
+      "expected": 400,
+      "actual": 400,
+      "error": "fenecon_single_config_invalid",
+      "reason": "fenecon-ess-actual-power-missing",
+      "savedCount": 0,
+      "passed": true
+    },
+    {
+      "route": "/api/installer/backup/import",
+      "mode": "merge",
+      "scenario": "inactive unchanged",
+      "expected": 200,
+      "actual": 200,
+      "savedCount": 1,
+      "passed": true
+    },
+    {
+      "route": "/api/installer/backup/import",
+      "mode": "merge",
+      "scenario": "inactive changed",
+      "expected": 400,
+      "actual": 400,
+      "error": "fenecon_single_config_invalid",
+      "reason": "fenecon-ess-actual-power-missing",
+      "savedCount": 0,
+      "passed": true
+    },
+    {
+      "route": "/api/installer/backup/import",
+      "mode": "merge",
+      "scenario": "active invalid",
+      "expected": 400,
+      "actual": 400,
+      "error": "fenecon_single_config_invalid",
+      "reason": "fenecon-ess-actual-power-missing",
+      "savedCount": 0,
+      "passed": true
+    },
+    {
+      "route": "/api/installer/backup/import",
+      "mode": "replace",
+      "scenario": "inactive unchanged",
+      "expected": 200,
+      "actual": 200,
+      "savedCount": 1,
+      "passed": true
+    },
+    {
+      "route": "/api/installer/backup/import",
+      "mode": "replace",
+      "scenario": "inactive changed",
+      "expected": 400,
+      "actual": 400,
+      "error": "fenecon_single_config_invalid",
+      "reason": "fenecon-ess-actual-power-missing",
+      "savedCount": 0,
+      "passed": true
+    },
+    {
+      "route": "/api/installer/backup/import",
+      "mode": "replace",
+      "scenario": "active invalid",
+      "expected": 400,
+      "actual": 400,
+      "error": "fenecon_single_config_invalid",
+      "reason": "fenecon-ess-actual-power-missing",
+      "savedCount": 0,
+      "passed": true
+    }
+  ]
+}

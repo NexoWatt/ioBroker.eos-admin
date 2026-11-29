@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/main.ts
- * Quell-Hash: sha256:5fdbe40ccbe9022a4abb96c90fad5694d9d23bc56dda89a1c9c4fe9b0e2114ac
+ * Quell-Hash: sha256:5faa4745b0da9cee9a0e706c5ffecc44d0ea52c46ed7831b19b196ad0c002d31
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -145,7 +145,7 @@ const { EmsEngine } = require('./ems/engine');
 const { Para14aEebusDirectApi } = require('./ems/services/para14a-eebus-api');
 const { resolveNvpDisplay, resolveCurrentNvpSnapshot } = require('./ems/services/measurement-freshness');
 const { buildHttpActuatorShadowContext, withActuatorShadowContext, isActuatorAuthorityBlockedResult } = require('./ems/services/actuator-shadow-arbiter');
-const { resolveStorageOperatingPolicy } = require('./ems/services/storage-self-consumption-policy');
+const { resolveStorageOperatingPolicy, validFarmSelfMinSocPct } = require('./ems/services/storage-self-consumption-policy');
 const nwCountryProfileService = require('./ems/services/country-profile-service'); const nwLocaleApiService = require('./ems/services/locale-api-service');
 const nwFeatureFlagsService = require('./ems/services/feature-flags');
 const {
@@ -2476,6 +2476,53 @@ class NexoWattVis extends HostedAdapter {
 
   _nwLicenseMaxStorages() {
     return this._nwRuntimeLicenseSnapshot().maxStorages;
+  }
+
+  /** Check the effective profile before a save or backup import can start a writer.
+   * Untouched inactive legacy mappings may be retained across unrelated changes. */
+  _nwFeneconStorageProfileError(previous, next) {
+    const inactive = (app, legacy) => app ? app.installed === false || app.enabled === false : legacy === false;
+    const singleProfile = storage => ({
+      vendorProfile: storage?.vendorProfile || '',
+      coupling: storage?.coupling || '',
+      feneconControlMode: storage?.feneconControlMode || '',
+      feneconGridSetpointObjectId: storage?.datapoints?.feneconGridSetpointObjectId || '',
+      feneconEssActualPowerObjectId: storage?.datapoints?.feneconEssActualPowerObjectId || '',
+      setSignedPowerId: storage?.datapoints?.targetPowerObjectId || '',
+      setChargePowerId: storage?.datapoints?.targetChargePowerObjectId || '',
+      setDischargePowerId: storage?.datapoints?.targetDischargePowerObjectId || '',
+    });
+    const single = singleProfile(next.storage);
+    if (!inactive(next.emsApps?.apps?.storage, next.enableStorageControl)
+      || JSON.stringify(single) !== JSON.stringify(singleProfile(previous.storage))) {
+      const details = nwValidateFeneconSingleConfig(single, { writableStorageCount: 1, otherWritableStorageCount: 0 });
+      if (!details.ok) return { ok: false, error: 'fenecon_single_config_invalid',
+        message: `FENECON-Konfiguration ungültig: ${details.reason}`, details };
+    }
+    const rows = this._nwNormalizeStorageFarmRows(next.storageFarm?.storages || []);
+    if (!rows.length) return null;
+    const priorRows = this._nwNormalizeStorageFarmRows(previous.storageFarm?.storages || []);
+    const shape = row => JSON.stringify([row.id, row._eosDevice?.baseId, row.vendorProfile, row.coupling,
+      row.feneconControlMode, row.feneconGridSetpointId, row.feneconEssActualPowerId, row.signedPowerId,
+      row.setSignedPowerId, row.setChargePowerId, row.setDischargePowerId]);
+    const prior = new Set(priorRows.map(shape));
+    const changed = rows.filter(row => !prior.has(shape(row)));
+    const priorEnabled = new Set(priorRows.filter(row => row.enabled !== false).map(shape));
+    const enabledChanged = rows.some(row => row.enabled !== false && !priorEnabled.has(shape(row)));
+    const error = details => ({ ok: false, error: 'fenecon_farm_config_invalid',
+      message: `FENECON-Speicherfarm ungültig: ${details.reason}`, details });
+    if (!inactive(next.emsApps?.apps?.storagefarm, next.enableStorageFarm) || enabledChanged) {
+      const details = nwValidateFeneconFarmRows(rows);
+      if (!details.ok) return error(details);
+    }
+    for (const row of changed) {
+      if (row.enabled !== false) continue;
+      // A disabled draft has no concurrent master; check a changed assignment's
+      // own feedback/command roles separately before accepting it for later use.
+      const details = nwValidateFeneconFarmRows([{ ...row, enabled: true }]);
+      if (!details.ok) return error(details);
+    }
+    return null;
   }
 
   _nwValidateStorageFarmLicense(config) {
@@ -16782,6 +16829,9 @@ app.get('/api/smarthome/type-detect', requireDpDiscovery, async (req, res) => {
         let restartEms = body.restartEms !== false; // identity changes always restart safely
         const tokenError = nwValidateStationTokenChanges(patch);
         if (tokenError) return res.status(400).json({ ok: false, error: 'invalid_station_token', message: tokenError });
+        if (patch.storageFarm?.selfMinSocPct != null && !validFarmSelfMinSocPct(patch.storageFarm.selfMinSocPct)) {
+          return res.status(400).json({ ok: false, error: 'INVALID_FARM_MIN_SOC', message: 'Der Mindest-SoC der Farm muss zwischen 0 und 100 % liegen.' });
+        }
 
         const hasFreshLicenseInfo = !!(this._nwLicenseInfo && typeof this._nwLicenseInfo === 'object' && this._nwLicenseInfo.ok === true && this._nwLicenseOk === true);
         if (!hasFreshLicenseInfo) {
@@ -16937,48 +16987,9 @@ app.get('/api/smarthome/type-detect', requireDpDiscovery, async (req, res) => {
         const storageLicenseValidation = this._nwValidateStorageFarmLicense(mergedPatch);
         if (!storageLicenseValidation.ok) return res.status(400).json(storageLicenseValidation);
 
-        // FENECON-Hybrid-Vertrag serverseitig erzwingen. Der native FEMS-NVP-
-        // Regler ist nur für DC/Hybrid und als exklusiver Writer zulässig.
-        const singleStorage = mergedPatch.storage && typeof mergedPatch.storage === 'object' ? mergedPatch.storage : {};
-        const singleDp = singleStorage.datapoints && typeof singleStorage.datapoints === 'object' ? singleStorage.datapoints : {};
-        const singleFenecon = nwValidateFeneconSingleConfig({
-          vendorProfile: singleStorage.vendorProfile,
-          coupling: singleStorage.coupling,
-          feneconControlMode: singleStorage.feneconControlMode,
-          feneconGridSetpointObjectId: singleDp.feneconGridSetpointObjectId,
-          feneconEssActualPowerObjectId: singleDp.feneconEssActualPowerObjectId,
-          setSignedPowerId: singleDp.targetPowerObjectId,
-          setChargePowerId: singleDp.targetChargePowerObjectId,
-          setDischargePowerId: singleDp.targetDischargePowerObjectId,
-        }, {
-          writableStorageCount: 1,
-          otherWritableStorageCount: 0,
-          directTargetAvailable: !!(
-            String(singleDp.targetPowerObjectId || '').trim()
-            || String(singleDp.targetChargePowerObjectId || '').trim()
-            || String(singleDp.targetDischargePowerObjectId || '').trim()
-          ),
-        });
-        if (singleFenecon.ok !== true) {
-          return res.status(400).json({
-            ok: false,
-            error: 'fenecon_single_config_invalid',
-            message: `FENECON-Konfiguration ungültig: ${singleFenecon.reason}`,
-            details: singleFenecon,
-          });
-        }
-        const farmRowsForValidation = mergedPatch.storageFarm && Array.isArray(mergedPatch.storageFarm.storages)
-          ? this._nwNormalizeStorageFarmRows(mergedPatch.storageFarm.storages)
-          : [];
-        const farmFenecon = nwValidateFeneconFarmRows(farmRowsForValidation);
-        if (!farmFenecon.ok) {
-          return res.status(400).json({
-            ok: false,
-            error: 'fenecon_farm_config_invalid',
-            message: `FENECON-Speicherfarm ungültig: ${farmFenecon.reason}`,
-            details: farmFenecon,
-          });
-        }
+        const candidate = this.nwApplyInstallerPatchToRuntimeConfig(this.config || {}, mergedPatch);
+        const profileError = this._nwFeneconStorageProfileError(beforeOcppEdit, candidate);
+        if (profileError) return res.status(400).json(profileError);
 
         // Bereits aktive/verriegelte Regelung darf auch bei direktem API-Save nicht verschwinden.
         try { this._meshCoordinator?.assertAppChange(this.nwApplyInstallerPatchToRuntimeConfig(this.config, mergedPatch)); }
@@ -17109,6 +17120,9 @@ app.get('/api/smarthome/type-detect', requireDpDiscovery, async (req, res) => {
         patch = restoreInfluxHistoryConfig(patch, this._nwHistorySecretCodec());
         const tokenError = nwValidateStationTokenChanges(patch);
         if (tokenError) return res.status(400).json({ ok: false, error: 'invalid_station_token', message: tokenError });
+        if (patch.storageFarm?.selfMinSocPct != null && !validFarmSelfMinSocPct(patch.storageFarm.selfMinSocPct)) {
+          return res.status(400).json({ ok: false, error: 'INVALID_FARM_MIN_SOC', message: 'Der Mindest-SoC der Farm muss zwischen 0 und 100 % liegen.' });
+        }
 
         const allowedRoot = new Set([
           // Legacy enable flags (kept for backwards compatibility)
@@ -17197,9 +17211,11 @@ app.get('/api/smarthome/type-detect', requireDpDiscovery, async (req, res) => {
         await prepareDynamicGridInstallerPatch(this, finalPatch, safePatch, body.expectedDynamicGridConfigVersion);
 
         // Persist patch to states (no ioBroker restart)
-        const storageLicenseValidation = this._nwValidateStorageFarmLicense(
-          this.nwApplyInstallerPatchToRuntimeConfig(baseNative, finalPatch),
-        );
+        const candidate = this.nwApplyInstallerPatchToRuntimeConfig(baseNative, finalPatch);
+        const previous = this.nwApplyInstallerPatchToRuntimeConfig(this.config || {}, this._nwInstallerConfigPatch || {});
+        const profileError = this._nwFeneconStorageProfileError(previous, candidate);
+        if (profileError) return res.status(400).json(profileError);
+        const storageLicenseValidation = this._nwValidateStorageFarmLicense(candidate);
         if (!storageLicenseValidation.ok) return res.status(400).json(storageLicenseValidation);
         try { this._meshCoordinator?.assertAppChange(this.nwApplyInstallerPatchToRuntimeConfig(baseNative, finalPatch)); }
         catch (error) { const failure = safeConfigurationFailure(error); return res.status(failure.status).json(failure.body); }

@@ -1,0 +1,185 @@
+{
+  "scope": "Real local Chrome, actual installer UI, authenticated installer HTTP, durable simulated ioBroker states, browser reload and production effective-storage-policy computation. No connected hardware. Each profile requests MultiUse self consumption 0-100%, reserve and peak disabled, standalone farm 5%.",
+  "node": "v24.22.1",
+  "source": "9.0.40 modules from extracted release TGZ. 9.0.42 from frozen release sources, identified by content hashes.",
+  "profiles": {
+    "new": "First installation/activation and zone configuration in one session",
+    "installed": "Already commissioned policy",
+    "legacy": "Inactive incomplete FENECON single storage alongside commissioned farm",
+    "active-invalid": "Same incomplete single profile actively enabled"
+  },
+  "versions": {
+    "9.0.40": {
+      "browser": "Chrome/158.0.8127.88",
+      "sourceSha256": {
+        "ui/www/ems-apps.js": "a943364c5bd516c97addb47a23f88f9ef33e79339f4ff862e92eeab4f189dad4",
+        "ui/main.js": "aa15efaeb70743b7dcf47f06e11e4a03f1f5647dd704c55a7c5ce5e7cc97a918",
+        "ui/www/ems-apps.html": "3b68e0772a0535be54b31c0fcdb2874a3f9269f6215aaa9da8a3d6b014804dea",
+        "ui/ems/services/storage-self-consumption-policy.js": "d861195916dd2ff703c346e499423aae9332e164d0cb9cce9ee142c818a4e61e"
+      },
+      "cases": {
+        "new": {
+          "formInitiallyEditable": false,
+          "installerSaveHttpStatus": 200,
+          "uiMessage": "Gespeichert. EMS wurde neu gestartet.",
+          "persistedMultiUseEnabled": false,
+          "afterReloadMinPct": 50,
+          "afterReloadMaxPct": 100,
+          "effectivePolicy": {
+            "topology": "farm",
+            "multiUseActive": false,
+            "farmMin": 5,
+            "selfMin": 10,
+            "selfMax": 100,
+            "reserve": false,
+            "peak": false
+          },
+          "pageErrors": []
+        },
+        "installed": {
+          "formInitiallyEditable": true,
+          "installerSaveHttpStatus": 200,
+          "uiMessage": "Gespeichert. EMS wurde neu gestartet.",
+          "persistedMultiUseEnabled": true,
+          "afterReloadMinPct": 0,
+          "afterReloadMaxPct": 100,
+          "effectivePolicy": {
+            "topology": "farm",
+            "multiUseActive": true,
+            "farmMin": 5,
+            "selfMin": 0,
+            "selfMax": 100,
+            "reserve": false,
+            "peak": false
+          },
+          "pageErrors": []
+        },
+        "legacy": {
+          "formInitiallyEditable": true,
+          "installerSaveHttpStatus": null,
+          "uiMessage": "Speichern fehlgeschlagen: Einzel-Speicher: Für FENECON Hybrid muss „ESS-Aktor-Istleistung“ (typisch ess0/ActivePower / 604) zugeordnet sein.",
+          "persistedMultiUseEnabled": true,
+          "afterReloadMinPct": 50,
+          "afterReloadMaxPct": 100,
+          "effectivePolicy": {
+            "topology": "farm",
+            "multiUseActive": true,
+            "farmMin": 5,
+            "selfMin": 50,
+            "selfMax": 100,
+            "reserve": true,
+            "peak": true
+          },
+          "pageErrors": []
+        },
+        "active-invalid": {
+          "formInitiallyEditable": true,
+          "installerSaveHttpStatus": null,
+          "uiMessage": "Speichern fehlgeschlagen: Einzel-Speicher: Für FENECON Hybrid muss „ESS-Aktor-Istleistung“ (typisch ess0/ActivePower / 604) zugeordnet sein.",
+          "persistedMultiUseEnabled": true,
+          "afterReloadMinPct": 50,
+          "afterReloadMaxPct": 100,
+          "effectivePolicy": {
+            "topology": "farm",
+            "multiUseActive": true,
+            "farmMin": 5,
+            "selfMin": 50,
+            "selfMax": 100,
+            "reserve": true,
+            "peak": true
+          },
+          "pageErrors": []
+        }
+      },
+      "tgzSha256": "7c8a1a04faa173bc6a333207ef5a5124b2840394e079094b4ec68eda1f4303c6"
+    },
+    "9.0.42": {
+      "browser": "Chrome/158.0.8127.88",
+      "sourceSha256": {
+        "ui/www/ems-apps.js": "1f9447d3289ec50e11799b22460796a8319e26a6514858fc8b08e332465869d7",
+        "ui/main.js": "39c82aaa17a6e6af881f3cc96f5502c857dff1fd33597165b253af77031b75e1",
+        "ui/www/ems-apps.html": "9a48f36074448aee8f2dbc936e06c2dad4992d04925210cdf4b4d49edb6e2085",
+        "ui/ems/services/storage-self-consumption-policy.js": "94bd579cf24bf94d6cbd872d3f003fcf9a4031ba5c169d254e0731497c6ef0a9"
+      },
+      "cases": {
+        "new": {
+          "formInitiallyEditable": true,
+          "installerSaveHttpStatus": 200,
+          "uiMessage": "Gespeichert. EMS wurde neu gestartet.",
+          "persistedMultiUseEnabled": true,
+          "afterReloadMinPct": 0,
+          "afterReloadMaxPct": 100,
+          "effectivePolicy": {
+            "topology": "farm",
+            "multiUseActive": true,
+            "farmMin": 5,
+            "selfMin": 0,
+            "selfMax": 100,
+            "reserve": false,
+            "peak": false
+          },
+          "pageErrors": []
+        },
+        "installed": {
+          "formInitiallyEditable": true,
+          "installerSaveHttpStatus": 200,
+          "uiMessage": "Gespeichert. EMS wurde neu gestartet.",
+          "persistedMultiUseEnabled": true,
+          "afterReloadMinPct": 0,
+          "afterReloadMaxPct": 100,
+          "effectivePolicy": {
+            "topology": "farm",
+            "multiUseActive": true,
+            "farmMin": 5,
+            "selfMin": 0,
+            "selfMax": 100,
+            "reserve": false,
+            "peak": false
+          },
+          "pageErrors": []
+        },
+        "legacy": {
+          "formInitiallyEditable": true,
+          "installerSaveHttpStatus": 200,
+          "uiMessage": "Gespeichert. EMS wurde neu gestartet.",
+          "persistedMultiUseEnabled": true,
+          "afterReloadMinPct": 0,
+          "afterReloadMaxPct": 100,
+          "effectivePolicy": {
+            "topology": "farm",
+            "multiUseActive": true,
+            "farmMin": 5,
+            "selfMin": 0,
+            "selfMax": 100,
+            "reserve": false,
+            "peak": false
+          },
+          "pageErrors": []
+        },
+        "active-invalid": {
+          "formInitiallyEditable": true,
+          "installerSaveHttpStatus": null,
+          "uiMessage": "Speichern fehlgeschlagen: Einzel-Speicher: Für FENECON Hybrid muss „ESS-Aktor-Istleistung“ (typisch ess0/ActivePower / 604) zugeordnet sein.",
+          "persistedMultiUseEnabled": true,
+          "afterReloadMinPct": 50,
+          "afterReloadMaxPct": 100,
+          "effectivePolicy": {
+            "topology": "farm",
+            "multiUseActive": true,
+            "farmMin": 5,
+            "selfMin": 50,
+            "selfMax": 100,
+            "reserve": true,
+            "peak": true
+          },
+          "pageErrors": []
+        }
+      }
+    }
+  },
+  "standardTests": {
+    "file": "test/eos-ui-config-storage-policy.test.cjs",
+    "sha256": "2391d33f81caef8a907beaeb21c7a9ce3b3545716b53aeab43d8e77277d60e28",
+    "coverage": "Active reserve and peak constrain discharge. Empty input retains previous bound. For save, merge and replace imports: inactive unchanged profiles and valid activation pass; changed or active incomplete single and farm mappings fail before state persistence."
+  }
+}

@@ -1,0 +1,94 @@
+{
+  "version": "9.0.42",
+  "checkedAtUtc": "2026-11-29T08:24:02.805Z",
+  "result": "passed",
+  "scope": "Local shipped installer, Chrome, real hosted configuration HTTP handlers, controller and farm dispatcher. Simulated ioBroker state store, installer session and device telemetry.",
+  "browser": {
+    "browser": "Chrome/158.0.8127.88",
+    "node": "v24.22.1",
+    "inheritedBefore": 7,
+    "valuesSavedAndReloaded": [
+      0,
+      5
+    ],
+    "retainedOnUnrelatedSave": 5,
+    "inheritedAfterClear": 7,
+    "pageErrors": []
+  },
+  "controllerAndConfigurationTests": {
+    "files": [
+      "test/eos-ui-config-storage-policy.test.cjs",
+      "test/eos-storagefarm-controller-dispatch.test.cjs"
+    ],
+    "total": 53,
+    "passed": 53,
+    "failed": 0,
+    "skipped": 0
+  },
+  "controllerCase": {
+    "farmMinimumPercent": 5,
+    "enabledMultiUseMinimumPercent": 0,
+    "enabledMultiUseMaximumPercent": 100,
+    "gridImportW": 690,
+    "firstMemberDischargeVeto": true,
+    "measurements": [
+      {
+        "multiUse": true,
+        "socPercent": 3,
+        "effectiveMinimumPercent": 0,
+        "firstMemberW": 0,
+        "secondMemberW": 690
+      },
+      {
+        "multiUse": true,
+        "socPercent": 0,
+        "effectiveMinimumPercent": 0,
+        "firstMemberW": 0,
+        "secondMemberW": 0
+      },
+      {
+        "multiUse": false,
+        "socPercent": 3,
+        "effectiveMinimumPercent": 5,
+        "firstMemberW": 0,
+        "secondMemberW": 0
+      },
+      {
+        "multiUse": false,
+        "socPercent": 5,
+        "effectiveMinimumPercent": 5,
+        "firstMemberW": 0,
+        "secondMemberW": 0
+      },
+      {
+        "multiUse": false,
+        "socPercent": 5.2,
+        "effectiveMinimumPercent": 5,
+        "firstMemberW": 0,
+        "secondMemberW": 0
+      },
+      {
+        "multiUse": false,
+        "socPercent": 5.5,
+        "effectiveMinimumPercent": 5,
+        "firstMemberW": 0,
+        "secondMemberW": 690
+      }
+    ]
+  },
+  "configuredZeroWithInactiveMultiUseAt3Percent": {
+    "acceptedW": 690
+  },
+  "chargingCeilingPreservedPercent": 80,
+  "existingMultiUseIsolationTest": "passed",
+  "sourceSha256": {
+    "ui/www/ems-apps.js": "1f9447d3289ec50e11799b22460796a8319e26a6514858fc8b08e332465869d7",
+    "ui/www/ems-apps.html": "9a48f36074448aee8f2dbc936e06c2dad4992d04925210cdf4b4d49edb6e2085",
+    "ui/main.js": "39c82aaa17a6e6af881f3cc96f5502c857dff1fd33597165b253af77031b75e1",
+    "ui/ems/services/storage-self-consumption-policy.js": "94bd579cf24bf94d6cbd872d3f003fcf9a4031ba5c169d254e0731497c6ef0a9",
+    "ui/ems/modules/storage-control.js": "1a106d093ec52ae4b6894747c341eaade7fd837c7323437dbca9ad844262eb75",
+    "test/eos-farm-floor-browser.cjs": "f10396ad237608044c1e8f6bbb282edca0dabf1c5cfa4584129d21506c1f097a",
+    "test/eos-ui-config-storage-policy.test.cjs": "2391d33f81caef8a907beaeb21c7a9ce3b3545716b53aeab43d8e77277d60e28",
+    "test/eos-storagefarm-controller-dispatch.test.cjs": "79c692ce1b6c0ac657ce6bfa24dbdaa01af481e386d5f013bb0103b67f4ca0b9"
+  }
+}
