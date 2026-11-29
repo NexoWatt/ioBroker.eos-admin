@@ -2,7 +2,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/lib/charging-station-identity.ts
- * Quell-Hash: sha256:1487f615a02c5e53230267c8b13d06347a3459eda54814bb23cbb8a4f46ba1b6
+ * Quell-Hash: sha256:38f81bc9214a31fb0afdc913cc7d6cf47ad8cb005dd906792f3d088cb0f07053
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -18,6 +18,13 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.remapChargingStationAssignments = remapChargingStationAssignments;
+/**
+ * NexoWatt Quellcode-Erklärung (DE)
+ * Aufgabe: Hält die manuelle Zuordnung von Stationsanzeigen zu ihren Ladepunkten bei Änderungen der Reihenfolge aktuell.
+ * Daten und Wirkung: Vergleicht alte und neue Ladepunkte und Stationskonfigurationen. Liefert die angepasste Zuordnung für gleichbleibende Stationen an den speichernden Aufrufer zurück.
+ * Bei Änderungen: Umordnung, gelöschte Ladepunkte und ausdrücklich geänderte manuelle Zuordnungen prüfen, damit eine Stationsanzeige nur ihre freigegebenen Anschlüsse bedient.
+ * Verknüpfungen: docs/quellcode/src-ts/runtime-executables/lib/charging-station-identity.md
+ */
 /** Keep an existing station URL bound to its physical chargepoints on reindex. */
 const charging_point_identity_1 = require("./charging-point-identity");
 const record = (value) => !!value && typeof value === 'object' && !Array.isArray(value);

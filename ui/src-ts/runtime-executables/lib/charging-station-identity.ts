@@ -1,4 +1,11 @@
 // @runtime-transpile
+/**
+ * NexoWatt Quellcode-Erklärung (DE)
+ * Aufgabe: Hält die manuelle Zuordnung von Stationsanzeigen zu ihren Ladepunkten bei Änderungen der Reihenfolge aktuell.
+ * Daten und Wirkung: Vergleicht alte und neue Ladepunkte und Stationskonfigurationen. Liefert die angepasste Zuordnung für gleichbleibende Stationen an den speichernden Aufrufer zurück.
+ * Bei Änderungen: Umordnung, gelöschte Ladepunkte und ausdrücklich geänderte manuelle Zuordnungen prüfen, damit eine Stationsanzeige nur ihre freigegebenen Anschlüsse bedient.
+ * Verknüpfungen: docs/quellcode/src-ts/runtime-executables/lib/charging-station-identity.md
+ */
 /** Keep an existing station URL bound to its physical chargepoints on reindex. */
 import { chargingPointLayout } from './charging-point-identity';
 

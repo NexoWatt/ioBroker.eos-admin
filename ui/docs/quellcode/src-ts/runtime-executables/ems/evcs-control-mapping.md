@@ -18,6 +18,7 @@ Statisch gefundene Imports/require-Aufrufe. Ein Import belegt eine Code-Verknüp
 
 **Direkt importiert von:**
 
+- [src-ts/runtime-executables/ems/engine.ts](../../../../../src-ts/runtime-executables/ems/engine.ts)
 - [src-ts/runtime-executables/main.ts](../../../../../src-ts/runtime-executables/main.ts)
 
 ## Funktionen und Methoden
@@ -36,3 +37,4 @@ Parameter sind die Namen aus der Signatur, keine geratenen Datenverträge. Die A
 | [`isUpgradeableNexowattEvcsStatusObjectId`](../../../../../src-ts/runtime-executables/ems/evcs-control-mapping.ts#L198) | – | Function.prototype.apply.call |
 | [`baseBelongsToRow`](../../../../../src-ts/runtime-executables/ems/evcs-control-mapping.ts#L204) | – | Function.prototype.apply.call, fields.some |
 | [`resolveEvcsControlMapping`](../../../../../src-ts/runtime-executables/ems/evcs-control-mapping.ts#L223) | – | Function.prototype.apply.call, Object.values |
+| [`equivalentDeviceAliasTargets`](../../../../../src-ts/runtime-executables/ems/evcs-control-mapping.ts#L365) | target, ownerNamespace | Object.values, buildEvcsControlCandidates, buildEvcsTelemetryCandidates, candidates.includes |

@@ -4,6 +4,13 @@
  * Use, modification or distribution without express written permission is prohibited.
  */
 // @runtime-transpile
+/**
+ * NexoWatt Quellcode-Erklärung (DE)
+ * Aufgabe: Liest Leistungswerte mit gültiger Messzeit aus dem Zustands-Cache für den Energiefluss.
+ * Daten und Wirkung: Prüft Wert, Quittierung, Qualität und Alter. Eine Summe erfordert alle zugeordneten Messwerte und trägt den ältesten Zeitstempel ihrer Beiträge.
+ * Bei Änderungen: Grenzfälle für echte Null, fehlende Quellen, fremde Eigenschaften und zukünftige Zeitstempel beim Einzelwert und bei Summen prüfen.
+ * Verknüpfungen: docs/quellcode/src-ts/runtime-executables/lib/flow-measurement.md
+ */
 /** Live measurements retain their observation time. Missing or stale data is not zero. */
 export interface FlowMeasurement { value: number; ts: number }
 function ownData(record: unknown, key: string): unknown {

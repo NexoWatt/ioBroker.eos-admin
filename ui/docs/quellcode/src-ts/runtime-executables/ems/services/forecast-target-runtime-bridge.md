@@ -33,6 +33,6 @@ Parameter sind die Namen aus der Signatur, keine geratenen Datenverträge. Die A
 | [`buildRuntimeGoalPlanMap`](../../../../../../src-ts/runtime-executables/ems/services/forecast-target-runtime-bridge.ts#L76) | input | Array.isArray, Date.now, Math.max, Math.min, Number, Number.isFinite, String, active.map, active.reduce, buildForecastAwareTargetPlans, finite, result.set, tariff.segments.map, wallboxes.filter |
 | [`goalPlanStateRows`](../../../../../../src-ts/runtime-executables/ems/services/forecast-target-runtime-bridge.ts#L170) | plan, wallbox | Math.max, Math.round, String, finite, normalizeMode |
 | [`resolvePlanEffectiveMode`](../../../../../../src-ts/runtime-executables/ems/services/forecast-target-runtime-bridge.ts#L191) | userMode, effectiveMode, plan, strategy, autoSource | String, normalizeMode |
-| [`applyGoalPlan`](../../../../../../src-ts/runtime-executables/ems/services/forecast-target-runtime-bridge.ts#L204) | input | Math.max, Math.min, String, finite, normalizeMode |
-| [`applyStrategyOverlay`](../../../../../../src-ts/runtime-executables/ems/services/forecast-target-runtime-bridge.ts#L229) | input | Math.max, Math.min, Number.isFinite, String, finite, normalizeMode |
-| [`resolveGoalCommandStatus`](../../../../../../src-ts/runtime-executables/ems/services/forecast-target-runtime-bridge.ts#L254) | input | Math.max, Math.round, String, finite |
+| [`applyGoalPlan`](../../../../../../src-ts/runtime-executables/ems/services/forecast-target-runtime-bridge.ts#L204) | input | Math.max, Math.min, Number.isFinite, String, finite, normalizeMode |
+| [`applyStrategyOverlay`](../../../../../../src-ts/runtime-executables/ems/services/forecast-target-runtime-bridge.ts#L237) | input | Math.max, Math.min, Number.isFinite, String, finite, normalizeMode |
+| [`resolveGoalCommandStatus`](../../../../../../src-ts/runtime-executables/ems/services/forecast-target-runtime-bridge.ts#L264) | input | Math.max, Math.round, String, finite |

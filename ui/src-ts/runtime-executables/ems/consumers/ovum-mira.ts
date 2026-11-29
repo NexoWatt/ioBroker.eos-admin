@@ -4,6 +4,13 @@
  * Use, modification or distribution without express written permission is prohibited.
  */
 // @ts-nocheck
+/**
+ * NexoWatt Quellcode-Erklärung (DE)
+ * Aufgabe: Bindet die OVUM-MIRA-Wärmepumpe über die Betriebsart und den Leistungssollwert in die thermische PV-Regelung ein.
+ * Daten und Wirkung: Der Regler prüft die Registerrückmeldungen und das freigegebene Budget in Watt. Er schreibt je Takt höchstens ein Register und gibt bei entzogener Freigabe die Temperaturregelung an MIRA zurück.
+ * Bei Änderungen: Die Reihenfolge von Wattvorgabe und PV-Modus mit verspäteter Rückmeldung, sinkendem Budget und aktiver Netzbegrenzung prüfen.
+ * Verknüpfungen: docs/quellcode/src-ts/runtime-executables/ems/consumers/ovum-mira.md
+ */
 'use strict';
 
 const { withActuatorShadowContext, priorityForOwner } = require('../services/actuator-shadow-arbiter');

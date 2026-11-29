@@ -26,35 +26,41 @@ Parameter sind die Namen aus der Signatur, keine geratenen Datenverträge. Die A
 
 | Funktion / Methode | Parameter | Direkt sichtbare Aufrufe (Auszug) |
 | --- | --- | --- |
-| [`bindActionMenus`](../../../../../src-ts/runtime-executables/www/smarthome-setup.ts#L48) | – | Array.from, document.addEventListener, document.querySelectorAll, menu.addEventListener |
-| [`closeOthers`](../../../../../src-ts/runtime-executables/www/smarthome-setup.ts#L51) | keep | – |
-| [`record`](../../../../../src-ts/runtime-executables/www/smarthome-setup.ts#L74) | value | Array.isArray |
-| [`text`](../../../../../src-ts/runtime-executables/www/smarthome-setup.ts#L75) | value, fallback | value.slice |
-| [`rows`](../../../../../src-ts/runtime-executables/www/smarthome-setup.ts#L76) | value | Array.isArray, value.filter |
-| [`id`](../../../../../src-ts/runtime-executables/www/smarthome-setup.ts#L77) | value | – |
-| [`cloneConfig`](../../../../../src-ts/runtime-executables/www/smarthome-setup.ts#L78) | value | JSON.parse, JSON.stringify, Object.entries, record, seen.add, seen.has, stack.pop, stack.push |
-| [`el`](../../../../../src-ts/runtime-executables/www/smarthome-setup.ts#L96) | tag, className, content | document.createElement |
-| [`button`](../../../../../src-ts/runtime-executables/www/smarthome-setup.ts#L97) | label, callback, primary | el, node.addEventListener |
-| [`selectField`](../../../../../src-ts/runtime-executables/www/smarthome-setup.ts#L98) | label, options, value, change | el, field.appendChild, select.addEventListener, select.appendChild |
-| [`name`](../../../../../src-ts/runtime-executables/www/smarthome-setup.ts#L103) | row | text |
-| [`typeLabel`](../../../../../src-ts/runtime-executables/www/smarthome-setup.ts#L105) | value | Object.hasOwn, text |
-| [`mountSetup`](../../../../../src-ts/runtime-executables/www/smarthome-setup.ts#L106) | container, options | button, container.appendChild, container.replaceChildren, el, filters.appendChild, floorRow.appendChild, floors.map, floors.some, heading.appendChild, project.querySelector, record, render, roomRow.appendChild, roomSet (weitere in der Quelle) |
-| [`roomSet`](../../../../../src-ts/runtime-executables/www/smarthome-setup.ts#L110) | – | rooms.filter |
-| [`render`](../../../../../src-ts/runtime-executables/www/smarthome-setup.ts#L130) | – | button, devices.filter, el, id, info.appendChild, list.appendChild, list.replaceChildren, name, rooms.find, row.appendChild, search.value.trim, typeLabel |
-| [`mountDetection`](../../../../../src-ts/runtime-executables/www/smarthome-setup.ts#L147) | container, options | Array.from, actions.appendChild, alias.addEventListener, aliases.appendChild, button, configured.appendChild, container.appendChild, container.replaceChildren, el, render, rooms.map, rows, search.addEventListener, search.setAttribute (weitere in der Quelle) |
-| [`eligible`](../../../../../src-ts/runtime-executables/www/smarthome-setup.ts#L149) | row | – |
-| [`visible`](../../../../../src-ts/runtime-executables/www/smarthome-setup.ts#L164) | – | search.value.trim, suggestions.filter |
-| [`refreshActions`](../../../../../src-ts/runtime-executables/www/smarthome-setup.ts#L168) | – | – |
-| [`render`](../../../../../src-ts/runtime-executables/www/smarthome-setup.ts#L169) | – | Math.ceil, Math.max, Math.min, button, check.addEventListener, check.setAttribute, el, eligible, id, info.appendChild, list.appendChild, list.replaceChildren, name, pagination.appendChild (weitere in der Quelle) |
-| [`openDialog`](../../../../../src-ts/runtime-executables/www/smarthome-setup.ts#L190) | options | button, cleanup, dialog.appendChild, dialog.focus, dialog.setAttribute, document.addEventListener, document.body.appendChild, el, footer.appendChild, header.appendChild, options.render, overlay.appendChild, status.setAttribute |
-| [`nested`](../../../../../src-ts/runtime-executables/www/smarthome-setup.ts#L199) | – | Array.from, document.querySelectorAll |
-| [`visibleInputs`](../../../../../src-ts/runtime-executables/www/smarthome-setup.ts#L200) | root | Array.from, root.querySelectorAll |
-| [`cleanup`](../../../../../src-ts/runtime-executables/www/smarthome-setup.ts#L211) | cancelled | document.getElementById, document.removeEventListener, options.beforeClose, options.onCancel, overlay.remove, trigger.focus |
-| [`keydown`](../../../../../src-ts/runtime-executables/www/smarthome-setup.ts#L229) | event | cleanup, event.preventDefault, event.stopPropagation, first.focus, last.focus, nested, nodes.at, scope.contains, scope.focus, visibleInputs |
-| [`focusin`](../../../../../src-ts/runtime-executables/www/smarthome-setup.ts#L237) | event | child?.contains, dialog.contains, dialog.focus, nested |
-| [`close`](../../../../../src-ts/runtime-executables/www/smarthome-setup.ts#L238) | – | cleanup |
-| [`isOpen`](../../../../../src-ts/runtime-executables/www/smarthome-setup.ts#L238) | – | – |
-| [`setError`](../../../../../src-ts/runtime-executables/www/smarthome-setup.ts#L238) | message | – |
-| [`refresh`](../../../../../src-ts/runtime-executables/www/smarthome-setup.ts#L238) | – | Array.from, body.querySelectorAll, cleanup, fields.findIndex, options.render |
-| [`readDetection`](../../../../../src-ts/runtime-executables/www/smarthome-setup.ts#L243) | force | Array.isArray, JSON.parse, Number, Number.isFinite, clearTimeout, controller.abort, decoder.decode, fetch, reader.cancel, reader.read, reader.releaseLock, record, response.body.getReader, response.headers.get (weitere in der Quelle) |
-| [`hasDialog`](../../../../../src-ts/runtime-executables/www/smarthome-setup.ts#L261) | – | – |
+| [`bindActionMenus`](../../../../../src-ts/runtime-executables/www/smarthome-setup.ts#L51) | – | Array.from, document.addEventListener, document.querySelectorAll, menu.addEventListener |
+| [`closeOthers`](../../../../../src-ts/runtime-executables/www/smarthome-setup.ts#L54) | keep | – |
+| [`record`](../../../../../src-ts/runtime-executables/www/smarthome-setup.ts#L77) | value | Array.isArray |
+| [`text`](../../../../../src-ts/runtime-executables/www/smarthome-setup.ts#L78) | value, fallback | value.slice |
+| [`rows`](../../../../../src-ts/runtime-executables/www/smarthome-setup.ts#L79) | value | Array.isArray, value.filter |
+| [`id`](../../../../../src-ts/runtime-executables/www/smarthome-setup.ts#L80) | value | – |
+| [`cloneConfig`](../../../../../src-ts/runtime-executables/www/smarthome-setup.ts#L81) | value | JSON.parse, JSON.stringify, Object.entries, record, seen.add, seen.has, stack.pop, stack.push |
+| [`el`](../../../../../src-ts/runtime-executables/www/smarthome-setup.ts#L99) | tag, className, content | document.createElement |
+| [`button`](../../../../../src-ts/runtime-executables/www/smarthome-setup.ts#L100) | label, callback, primary | el, node.addEventListener |
+| [`selectField`](../../../../../src-ts/runtime-executables/www/smarthome-setup.ts#L101) | label, options, value, change | el, field.appendChild, select.addEventListener, select.appendChild |
+| [`name`](../../../../../src-ts/runtime-executables/www/smarthome-setup.ts#L106) | row | text |
+| [`typeLabel`](../../../../../src-ts/runtime-executables/www/smarthome-setup.ts#L108) | value | Object.hasOwn, text |
+| [`filterText`](../../../../../src-ts/runtime-executables/www/smarthome-setup.ts#L141) | value | value.toLocaleLowerCase |
+| [`discoveryMembership`](../../../../../src-ts/runtime-executables/www/smarthome-setup.ts#L142) | row | Array.isArray, categories.add, rows, supplied.includes, text |
+| [`sourceInstance`](../../../../../src-ts/runtime-executables/www/smarthome-setup.ts#L163) | value | text |
+| [`discoveryItems`](../../../../../src-ts/runtime-executables/www/smarthome-setup.ts#L167) | input | Array.isArray, discoveryMembership, id, input.slice, record, result.has, result.set, result.values, rows, sourceInstance |
+| [`discoverySearchText`](../../../../../src-ts/runtime-executables/www/smarthome-setup.ts#L184) | item | discoveryFolders.filter, filterText, id, item.roomOptions.map, name, rows, text, typeLabel |
+| [`mountSetup`](../../../../../src-ts/runtime-executables/www/smarthome-setup.ts#L199) | container, options | button, container.appendChild, container.replaceChildren, el, filters.appendChild, floorRow.appendChild, floors.map, floors.some, heading.appendChild, project.querySelector, record, render, roomRow.appendChild, roomSet (weitere in der Quelle) |
+| [`roomSet`](../../../../../src-ts/runtime-executables/www/smarthome-setup.ts#L203) | – | rooms.filter |
+| [`render`](../../../../../src-ts/runtime-executables/www/smarthome-setup.ts#L223) | – | button, devices.filter, el, id, info.appendChild, list.appendChild, list.replaceChildren, name, rooms.find, row.appendChild, search.value.trim, typeLabel |
+| [`mountDetection`](../../../../../src-ts/runtime-executables/www/smarthome-setup.ts#L240) | container, options | actions.append, alias.addEventListener, aliases.append, button, configured.append, container.appendChild, container.querySelectorAll, container.replaceChildren, detectedRooms.set, discoveryFolders.find, discoveryFolders.map, discoveryItems, el, fields.appendChild (weitere in der Quelle) |
+| [`eligible`](../../../../../src-ts/runtime-executables/www/smarthome-setup.ts#L245) | row | – |
+| [`matching`](../../../../../src-ts/runtime-executables/www/smarthome-setup.ts#L352) | – | filterText, search.value.slice, suggestions.filter |
+| [`resetPage`](../../../../../src-ts/runtime-executables/www/smarthome-setup.ts#L366) | – | render |
+| [`refreshActions`](../../../../../src-ts/runtime-executables/www/smarthome-setup.ts#L367) | – | visiblePage.some |
+| [`render`](../../../../../src-ts/runtime-executables/www/smarthome-setup.ts#L373) | – | Math.ceil, Math.max, Math.min, String, activeItems.slice, button, check.addEventListener, check.setAttribute, el, eligibleIds.has, entry.control.setAttribute, info.append, info.appendChild, item.folders.has (weitere in der Quelle) |
+| [`openDialog`](../../../../../src-ts/runtime-executables/www/smarthome-setup.ts#L427) | options | button, cleanup, dialog.appendChild, dialog.focus, dialog.setAttribute, document.addEventListener, document.body.appendChild, el, footer.appendChild, header.appendChild, options.render, overlay.appendChild, status.setAttribute |
+| [`nested`](../../../../../src-ts/runtime-executables/www/smarthome-setup.ts#L436) | – | Array.from, document.querySelectorAll |
+| [`visibleInputs`](../../../../../src-ts/runtime-executables/www/smarthome-setup.ts#L437) | root | Array.from, root.querySelectorAll |
+| [`cleanup`](../../../../../src-ts/runtime-executables/www/smarthome-setup.ts#L448) | cancelled | document.getElementById, document.removeEventListener, options.beforeClose, options.onCancel, overlay.remove, trigger.focus |
+| [`keydown`](../../../../../src-ts/runtime-executables/www/smarthome-setup.ts#L466) | event | cleanup, event.preventDefault, event.stopPropagation, first.focus, last.focus, nested, nodes.at, scope.contains, scope.focus, visibleInputs |
+| [`focusin`](../../../../../src-ts/runtime-executables/www/smarthome-setup.ts#L474) | event | child?.contains, dialog.contains, dialog.focus, nested |
+| [`close`](../../../../../src-ts/runtime-executables/www/smarthome-setup.ts#L475) | – | cleanup |
+| [`isOpen`](../../../../../src-ts/runtime-executables/www/smarthome-setup.ts#L475) | – | – |
+| [`setError`](../../../../../src-ts/runtime-executables/www/smarthome-setup.ts#L475) | message | – |
+| [`refresh`](../../../../../src-ts/runtime-executables/www/smarthome-setup.ts#L475) | – | Array.from, body.querySelectorAll, cleanup, fields.findIndex, options.render |
+| [`readDetection`](../../../../../src-ts/runtime-executables/www/smarthome-setup.ts#L480) | force | Array.isArray, JSON.parse, Number, Number.isFinite, clearTimeout, controller.abort, decoder.decode, fetch, reader.cancel, reader.read, reader.releaseLock, record, response.body.getReader, response.headers.get (weitere in der Quelle) |
+| [`hasDialog`](../../../../../src-ts/runtime-executables/www/smarthome-setup.ts#L498) | – | – |

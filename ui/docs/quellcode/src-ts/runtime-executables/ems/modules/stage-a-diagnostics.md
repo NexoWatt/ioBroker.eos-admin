@@ -28,18 +28,18 @@ Parameter sind die Namen aus der Signatur, keine geratenen Datenverträge. Die A
 | --- | --- | --- |
 | [`text`](../../../../../../src-ts/runtime-executables/ems/modules/stage-a-diagnostics.ts#L93) | value | String |
 | [`looksLikeObjectId`](../../../../../../src-ts/runtime-executables/ems/modules/stage-a-diagnostics.ts#L97) | value | id.includes, id.startsWith, text |
-| [`ownerFromPath`](../../../../../../src-ts/runtime-executables/ems/modules/stage-a-diagnostics.ts#L102) | path, row | Math.round, Number, Number.isFinite, String, lower.includes, raw.match, raw.toLowerCase, text |
-| [`ownerIsActive`](../../../../../../src-ts/runtime-executables/ems/modules/stage-a-diagnostics.ts#L147) | config, owner, row, storageAuthority | String, lower.startsWith, owner.toLowerCase |
-| [`collectActuatorMappings`](../../../../../../src-ts/runtime-executables/ems/modules/stage-a-diagnostics.ts#L181) | config, evcsList, storageAuthority | Array.isArray, logicGraphs.forEach, visit |
-| [`add`](../../../../../../src-ts/runtime-executables/ems/modules/stage-a-diagnostics.ts#L184) | objectId, path, field, row | looksLikeObjectId, ownerFromPath, ownerIsActive, rows.push, seen.add, seen.has, text |
-| [`visit`](../../../../../../src-ts/runtime-executables/ems/modules/stage-a-diagnostics.ts#L193) | value, path, parent, depth | ACTUATOR_FIELDS.has, ACTUATOR_PATTERN.test, Array.isArray, INPUT_PATTERN.test, Object.entries, add, value.forEach, visit |
-| [`safe`](../../../../../../src-ts/runtime-executables/ems/modules/stage-a-diagnostics.ts#L236) | value, fallback | text |
-| [`resolveSceneTarget`](../../../../../../src-ts/runtime-executables/ems/modules/stage-a-diagnostics.ts#L237) | params | Array.isArray, devices.find, text |
-| [`buildOwnerMatrix`](../../../../../../src-ts/runtime-executables/ems/modules/stage-a-diagnostics.ts#L274) | mappings | Array.from, entries.filter, entries.map, grouped.entries, grouped.get, grouped.has, grouped.set, matrix.push, matrix.sort |
-| [`readForeignStateInfo`](../../../../../../src-ts/runtime-executables/ems/modules/stage-a-diagnostics.ts#L296) | adapter, objectId, now | Math.max, Number, Number.isFinite, String, adapter.getForeignStateAsync, text |
-| [`describeStorageOverride`](../../../../../../src-ts/runtime-executables/ems/modules/stage-a-diagnostics.ts#L334) | adapter | Date.now, Number, Object.values, adapter._nwGetStorageFarmRuntimeInfo, adapter?._nwResolveBatteryFlowFromCache, text |
-| [`StageADiagnosticsModule.constructor`](../../../../../../src-ts/runtime-executables/ems/modules/stage-a-diagnostics.ts#L379) | adapter, dpRegistry | super |
-| [`StageADiagnosticsModule.init`](../../../../../../src-ts/runtime-executables/ems/modules/stage-a-diagnostics.ts#L385) | – | Object.entries, this.adapter.setObjectNotExistsAsync, this.setDiagnosticState, this.tick |
-| [`StageADiagnosticsModule.setDiagnosticState`](../../../../../../src-ts/runtime-executables/ems/modules/stage-a-diagnostics.ts#L440) | key, value | this.adapter.getStateAsync, this.adapter.setStateAsync |
-| [`StageADiagnosticsModule.tick`](../../../../../../src-ts/runtime-executables/ems/modules/stage-a-diagnostics.ts#L452) | force | Array.isArray, Date.now, JSON.stringify, Math.abs, Math.max, Math.min, Math.round, Number, Number.isFinite, Object.fromEntries, Promise.all, String, buildOwnerMatrix, collectActuatorMappings (weitere in der Quelle) |
-| [`fresh`](../../../../../../src-ts/runtime-executables/ems/modules/stage-a-diagnostics.ts#L503) | info | – |
+| [`ownerFromPath`](../../../../../../src-ts/runtime-executables/ems/modules/stage-a-diagnostics.ts#L102) | path, row | Math.round, Number, Number.isFinite, Number.isInteger, String, lower.includes, raw.match, raw.toLowerCase, text |
+| [`ownerIsActive`](../../../../../../src-ts/runtime-executables/ems/modules/stage-a-diagnostics.ts#L148) | config, owner, row, storageAuthority | String, lower.startsWith, owner.toLowerCase |
+| [`collectActuatorMappings`](../../../../../../src-ts/runtime-executables/ems/modules/stage-a-diagnostics.ts#L182) | config, evcsList, storageAuthority | Array.isArray, logicGraphs.forEach, visit |
+| [`add`](../../../../../../src-ts/runtime-executables/ems/modules/stage-a-diagnostics.ts#L185) | objectId, path, field, row | looksLikeObjectId, ownerFromPath, ownerIsActive, rows.push, seen.add, seen.has, text |
+| [`visit`](../../../../../../src-ts/runtime-executables/ems/modules/stage-a-diagnostics.ts#L194) | value, path, parent, depth | ACTUATOR_FIELDS.has, ACTUATOR_PATTERN.test, Array.isArray, INPUT_PATTERN.test, Object.entries, add, value.forEach, visit |
+| [`safe`](../../../../../../src-ts/runtime-executables/ems/modules/stage-a-diagnostics.ts#L237) | value, fallback | text |
+| [`resolveSceneTarget`](../../../../../../src-ts/runtime-executables/ems/modules/stage-a-diagnostics.ts#L238) | params | Array.isArray, devices.find, text |
+| [`buildOwnerMatrix`](../../../../../../src-ts/runtime-executables/ems/modules/stage-a-diagnostics.ts#L275) | mappings | Array.from, entries.filter, entries.map, grouped.entries, grouped.get, grouped.has, grouped.set, matrix.push, matrix.sort |
+| [`readForeignStateInfo`](../../../../../../src-ts/runtime-executables/ems/modules/stage-a-diagnostics.ts#L297) | adapter, objectId, now | Math.max, Number, Number.isFinite, String, adapter.getForeignStateAsync, text |
+| [`describeStorageOverride`](../../../../../../src-ts/runtime-executables/ems/modules/stage-a-diagnostics.ts#L335) | adapter | Date.now, Number, Object.values, adapter._nwGetStorageFarmRuntimeInfo, adapter?._nwResolveBatteryFlowFromCache, text |
+| [`StageADiagnosticsModule.constructor`](../../../../../../src-ts/runtime-executables/ems/modules/stage-a-diagnostics.ts#L380) | adapter, dpRegistry | super |
+| [`StageADiagnosticsModule.init`](../../../../../../src-ts/runtime-executables/ems/modules/stage-a-diagnostics.ts#L386) | – | Object.entries, this.adapter.setObjectNotExistsAsync, this.setDiagnosticState, this.tick |
+| [`StageADiagnosticsModule.setDiagnosticState`](../../../../../../src-ts/runtime-executables/ems/modules/stage-a-diagnostics.ts#L441) | key, value | this.adapter.getStateAsync, this.adapter.setStateAsync |
+| [`StageADiagnosticsModule.tick`](../../../../../../src-ts/runtime-executables/ems/modules/stage-a-diagnostics.ts#L453) | force | Array.isArray, Date.now, JSON.stringify, Math.abs, Math.max, Math.min, Math.round, Number, Number.isFinite, Object.fromEntries, Promise.all, String, buildOwnerMatrix, collectActuatorMappings (weitere in der Quelle) |
+| [`fresh`](../../../../../../src-ts/runtime-executables/ems/modules/stage-a-diagnostics.ts#L504) | info | – |

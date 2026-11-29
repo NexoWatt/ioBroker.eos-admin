@@ -50,7 +50,7 @@ Parameter sind die Namen aus der Signatur, keine geratenen Datenverträge. Die A
 | [`normalizeCustomResource`](../../../../../src-ts/runtime-executables/www/operating-strategies-appcenter.ts#L209) | input, index | bool, controlTypes.includes, failSafePolicies.includes, integer, normalizeMappings, number, powerUnits.includes, record, resourceTypes.includes, safeId, text |
 | [`normalizeProfile`](../../../../../src-ts/runtime-executables/www/operating-strategies-appcenter.ts#L244) | input, index | Math.min, modes.includes, number, record, safeId, seasons.includes, text |
 | [`normalizeLink`](../../../../../src-ts/runtime-executables/www/operating-strategies-appcenter.ts#L271) | input | bool, integer, normalizeMappings, record, roles.includes, sourceId.startsWith, text |
-| [`normalizeConfig`](../../../../../src-ts/runtime-executables/www/operating-strategies-appcenter.ts#L294) | input | Array.from, builder.normalizeRules, builder.normalizeSimulation, clone, defaultConfig, defaultControlContract, defaultProfiles, integer, list, normalizeSystemMappings, normalizedProfiles.map, normalizedRules.map, profileIds.has, record (weitere in der Quelle) |
+| [`normalizeConfig`](../../../../../src-ts/runtime-executables/www/operating-strategies-appcenter.ts#L294) | input | Array.from, Array.isArray, builder.normalizeRules, builder.normalizeSimulation, clone, defaultConfig, defaultControlContract, defaultProfiles, integer, list, normalizeSystemMappings, normalizedProfiles.map, normalizedRules.map, profileIds.has (weitere in der Quelle) |
 | [`truthyDp`](../../../../../src-ts/runtime-executables/www/operating-strategies-appcenter.ts#L369) | value | text |
 | [`mappedCount`](../../../../../src-ts/runtime-executables/www/operating-strategies-appcenter.ts#L373) | values | values.forEach |
 | [`eosAppActive`](../../../../../src-ts/runtime-executables/www/operating-strategies-appcenter.ts#L382) | config, appId, enableFlag | record |
@@ -70,30 +70,32 @@ Parameter sind die Namen aus der Signatur, keine geratenen Datenverträge. Die A
 | [`badge`](../../../../../src-ts/runtime-executables/www/operating-strategies-appcenter.ts#L719) | label, tone | esc |
 | [`gotoTabButton`](../../../../../src-ts/runtime-executables/www/operating-strategies-appcenter.ts#L723) | tab | esc |
 | [`existingReadMappingInput`](../../../../../src-ts/runtime-executables/www/operating-strategies-appcenter.ts#L727) | resource, link, key, label | esc, record, safeId, text |
-| [`existingReadMappingsHtml`](../../../../../src-ts/runtime-executables/www/operating-strategies-appcenter.ts#L741) | resource, link | fields.map, fields.push |
-| [`existingResourcesHtml`](../../../../../src-ts/runtime-executables/www/operating-strategies-appcenter.ts#L757) | resources | edition, record, resources.map, text |
-| [`dpInput`](../../../../../src-ts/runtime-executables/www/operating-strategies-appcenter.ts#L808) | resource, index, key, label, write | esc, record, text |
-| [`customResourcesHtml`](../../../../../src-ts/runtime-executables/www/operating-strategies-appcenter.ts#L821) | resources | resources.map |
-| [`profilesHtml`](../../../../../src-ts/runtime-executables/www/operating-strategies-appcenter.ts#L853) | profiles, resources | profiles.map, resources.filter |
-| [`styleHtml`](../../../../../src-ts/runtime-executables/www/operating-strategies-appcenter.ts#L884) | – | – |
-| [`renderHtml`](../../../../../src-ts/runtime-executables/www/operating-strategies-appcenter.ts#L936) | – | badge, customResourcesHtml, deriveExistingResources, edition, esc, existingResourcesHtml, list, profilesHtml, record, ruleBuilder, strategyResourceCatalog, styleHtml, systemMapField, text |
-| [`systemMapField`](../../../../../src-ts/runtime-executables/www/operating-strategies-appcenter.ts#L948) | key, label | esc |
-| [`syncLinksFromDom`](../../../../../src-ts/runtime-executables/www/operating-strategies-appcenter.ts#L985) | – | deriveExistingResources, document.querySelectorAll, list, out.filter, rendered.map |
-| [`find`](../../../../../src-ts/runtime-executables/www/operating-strategies-appcenter.ts#L993) | selector, attr | Array.from, document.querySelectorAll |
-| [`syncCustomFromDom`](../../../../../src-ts/runtime-executables/www/operating-strategies-appcenter.ts#L1034) | – | document.querySelectorAll, list, resources.map |
-| [`syncProfilesFromDom`](../../../../../src-ts/runtime-executables/www/operating-strategies-appcenter.ts#L1053) | – | byId, document.querySelectorAll, list, profiles.map, text |
-| [`syncGlobalFromDom`](../../../../../src-ts/runtime-executables/www/operating-strategies-appcenter.ts#L1075) | – | byId, integer, record |
-| [`syncFromDom`](../../../../../src-ts/runtime-executables/www/operating-strategies-appcenter.ts#L1093) | – | builder.syncFromDom, byId, document.querySelectorAll, getCheck, getValue, integer, normalizeConfig, normalizeSystemMappings, record, ruleBuilder, strategyResourceCatalog, syncCustomFromDom, syncLinksFromDom, syncProfilesFromDom |
-| [`getCheck`](../../../../../src-ts/runtime-executables/www/operating-strategies-appcenter.ts#L1095) | id, fallback | byId |
-| [`getValue`](../../../../../src-ts/runtime-executables/www/operating-strategies-appcenter.ts#L1096) | id, fallback | byId, text |
-| [`rerender`](../../../../../src-ts/runtime-executables/www/operating-strategies-appcenter.ts#L1124) | – | bindEvents, renderHtml |
-| [`bindEvents`](../../../../../src-ts/runtime-executables/www/operating-strategies-appcenter.ts#L1130) | – | activeProfile.addEventListener, addProfile.addEventListener, addResource.addEventListener, autoImport.addEventListener, builder.bindEvents, byId, document.querySelectorAll, ruleBuilder |
-| [`getConfig`](../../../../../src-ts/runtime-executables/www/operating-strategies-appcenter.ts#L1212) | – | – |
-| [`updateConfig`](../../../../../src-ts/runtime-executables/www/operating-strategies-appcenter.ts#L1213) | next | normalizeConfig |
-| [`getResources`](../../../../../src-ts/runtime-executables/www/operating-strategies-appcenter.ts#L1214) | – | strategyResourceCatalog |
-| [`syncAll`](../../../../../src-ts/runtime-executables/www/operating-strategies-appcenter.ts#L1215) | – | syncFromDom |
-| [`render`](../../../../../src-ts/runtime-executables/www/operating-strategies-appcenter.ts#L1221) | mount, config, enabled | builder.resetSimulationResult, normalizeConfig, record, rerender, ruleBuilder |
-| [`apply`](../../../../../src-ts/runtime-executables/www/operating-strategies-appcenter.ts#L1232) | config, selectedEdition | document.getElementById, record, render |
-| [`collect`](../../../../../src-ts/runtime-executables/www/operating-strategies-appcenter.ts#L1242) | existing, enabled, selectedEdition | builder.normalizeRules, builder.normalizeSimulation, byId, clone, defaultControlContract, deriveExistingResources, edition, list, normalizeConfig, record, ruleBuilder, syncFromDom, text |
-| [`setup`](../../../../../src-ts/runtime-executables/www/operating-strategies-appcenter.ts#L1295) | options | – |
-| [`simulate`](../../../../../src-ts/runtime-executables/www/operating-strategies-appcenter.ts#L1308) | config, resources | builder.simulate, ruleBuilder, strategyResourceCatalog |
+| [`existingReadMappingsHtml`](../../../../../src-ts/runtime-executables/www/operating-strategies-appcenter.ts#L742) | resource, link | fields.map, fields.push |
+| [`nextSetupStep`](../../../../../src-ts/runtime-executables/www/operating-strategies-appcenter.ts#L758) | – | edition, record |
+| [`deviceHoldReason`](../../../../../src-ts/runtime-executables/www/operating-strategies-appcenter.ts#L772) | link | link.sourceId.startsWith |
+| [`setupSummary`](../../../../../src-ts/runtime-executables/www/operating-strategies-appcenter.ts#L781) | resources | edition, esc, list, nextSetupStep, resources.map, text |
+| [`updateSetupSummary`](../../../../../src-ts/runtime-executables/www/operating-strategies-appcenter.ts#L798) | – | byId, deriveExistingResources, list, setupSummary |
+| [`existingResourcesHtml`](../../../../../src-ts/runtime-executables/www/operating-strategies-appcenter.ts#L807) | resources | resources.map |
+| [`dpInput`](../../../../../src-ts/runtime-executables/www/operating-strategies-appcenter.ts#L845) | resource, index, key, label, write | esc, record, text |
+| [`customResourcesHtml`](../../../../../src-ts/runtime-executables/www/operating-strategies-appcenter.ts#L858) | resources | resources.map |
+| [`profilesHtml`](../../../../../src-ts/runtime-executables/www/operating-strategies-appcenter.ts#L890) | profiles, resources | profiles.map, resources.filter |
+| [`styleHtml`](../../../../../src-ts/runtime-executables/www/operating-strategies-appcenter.ts#L921) | – | – |
+| [`renderHtml`](../../../../../src-ts/runtime-executables/www/operating-strategies-appcenter.ts#L976) | – | customResourcesHtml, deriveExistingResources, esc, existingResourcesHtml, list, profiles.map, profiles.some, profilesHtml, record, ruleBuilder, setupSummary, strategyResourceCatalog, styleHtml, systemMapField (weitere in der Quelle) |
+| [`systemMapField`](../../../../../src-ts/runtime-executables/www/operating-strategies-appcenter.ts#L985) | key, label | esc |
+| [`syncLinksFromDom`](../../../../../src-ts/runtime-executables/www/operating-strategies-appcenter.ts#L1030) | – | document.querySelectorAll, list, out.filter |
+| [`syncCustomFromDom`](../../../../../src-ts/runtime-executables/www/operating-strategies-appcenter.ts#L1079) | – | document.querySelectorAll, list, resources.map |
+| [`syncProfilesFromDom`](../../../../../src-ts/runtime-executables/www/operating-strategies-appcenter.ts#L1098) | – | byId, document.querySelectorAll, list, profiles.map, text |
+| [`syncGlobalFromDom`](../../../../../src-ts/runtime-executables/www/operating-strategies-appcenter.ts#L1120) | – | byId, integer, record |
+| [`syncFromDom`](../../../../../src-ts/runtime-executables/www/operating-strategies-appcenter.ts#L1140) | – | builder.syncFromDom, byId, document.querySelectorAll, normalizeConfig, normalizeSystemMappings, ruleBuilder, strategyResourceCatalog, syncCustomFromDom, syncGlobalFromDom, syncLinksFromDom, syncProfilesFromDom |
+| [`rerender`](../../../../../src-ts/runtime-executables/www/operating-strategies-appcenter.ts#L1159) | preservePanels | Array.from, bindEvents, mountNode.querySelectorAll, opened.has, renderHtml |
+| [`bindEvents`](../../../../../src-ts/runtime-executables/www/operating-strategies-appcenter.ts#L1169) | – | activeProfile.addEventListener, addProfile.addEventListener, addResource.addEventListener, autoImport.addEventListener, builder.bindEvents, byId, document.querySelectorAll, ruleBuilder |
+| [`getConfig`](../../../../../src-ts/runtime-executables/www/operating-strategies-appcenter.ts#L1266) | – | – |
+| [`updateConfig`](../../../../../src-ts/runtime-executables/www/operating-strategies-appcenter.ts#L1267) | next | normalizeConfig |
+| [`getResources`](../../../../../src-ts/runtime-executables/www/operating-strategies-appcenter.ts#L1268) | – | strategyResourceCatalog |
+| [`syncAll`](../../../../../src-ts/runtime-executables/www/operating-strategies-appcenter.ts#L1269) | – | syncFromDom |
+| [`render`](../../../../../src-ts/runtime-executables/www/operating-strategies-appcenter.ts#L1275) | mount, config, enabled | builder.resetSimulationResult, normalizeConfig, record, rerender, ruleBuilder |
+| [`apply`](../../../../../src-ts/runtime-executables/www/operating-strategies-appcenter.ts#L1286) | config, selectedEdition | document.getElementById, record, render |
+| [`collect`](../../../../../src-ts/runtime-executables/www/operating-strategies-appcenter.ts#L1296) | existing, enabled, selectedEdition | builder.normalizeRules, builder.normalizeSimulation, byId, clone, defaultControlContract, deriveExistingResources, edition, list, normalizeConfig, record, ruleBuilder, syncFromDom, text |
+| [`setup`](../../../../../src-ts/runtime-executables/www/operating-strategies-appcenter.ts#L1349) | options | – |
+| [`setAppEnabled`](../../../../../src-ts/runtime-executables/www/operating-strategies-appcenter.ts#L1356) | enabled | byId, updateSetupSummary |
+| [`simulate`](../../../../../src-ts/runtime-executables/www/operating-strategies-appcenter.ts#L1366) | config, resources | builder.simulate, ruleBuilder, strategyResourceCatalog |

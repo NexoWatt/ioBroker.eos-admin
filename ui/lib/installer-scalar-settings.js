@@ -2,7 +2,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/lib/installer-scalar-settings.ts
- * Quell-Hash: sha256:a1fe83e9cf5fb643d7aa01ad0cd2961cff180cb0b4ff55f1e0447d8c9964373a
+ * Quell-Hash: sha256:7ddfb9f2acee17a3d532ddca0d9788f2adda77413551c5280a7a2930683d18a1
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -19,6 +19,13 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.installerSettingDefinitions = void 0;
 exports.validInstallerSetting = validInstallerSetting;
+/**
+ * NexoWatt Quellcode-Erklärung (DE)
+ * Aufgabe: Definiert die dauerhaft zu speichernden Einzelwerte des Installers und ihre zulässigen Wertebereiche.
+ * Daten und Wirkung: Validiert unter anderem Anschlussleistung, Geräteanzahl, SoC-Grenzen und die Admin-Adresse für Konfiguration und Wiederanlaufprüfung.
+ * Bei Änderungen: Bei neuen Feldern auch die Übernahme in installer.configJson überprüfen und gespeicherte Werte wie 0 oder false durch einen Neustart testen.
+ * Verknüpfungen: docs/quellcode/src-ts/runtime-executables/lib/installer-scalar-settings.md
+ */
 /** Durable local installer preferences shared by the runtime and the update verifier. */
 exports.installerSettingDefinitions = Object.freeze({
     adminUrl: { type: 'string', role: 'state', def: '' },

@@ -6,9 +6,10 @@
 // @runtime-transpile
 /**
  * NexoWatt Quellcode-Erklärung (DE)
- * Aufgabe: Enge Auswahlgrenze für die lokale PostgreSQL-Historie.
- * Daten und Wirkung: Nimmt keine Hostnamen, Dateipfade oder Geheimnisse vom Browser an.
- * Bestehende Historien bleiben erhalten; ein Providerwechsel erfordert nachgewiesene Neuanlage.
+ * Aufgabe: Prüft die Auswahl der lokalen PostgreSQL-Historie beim Speichern der Historieneinstellungen.
+ * Daten und Wirkung: Übernimmt zulässige Provider-Einstellungen. Verbindungsdaten stammen aus dem lokalen Systemprofil. Bestehende Historien werden beim Anpassen der Konfiguration berücksichtigt.
+ * Bei Änderungen: Providerwechsel bei einer neuen und einer bereits eingerichteten Anlage prüfen und die Zugangsdaten außerhalb der Browserkonfiguration halten.
+ * Verknüpfungen: docs/quellcode/src-ts/runtime-executables/lib/postgres-history-config.md
  */
 import { isDeepStrictEqual } from 'node:util';
 import { prepareInfluxHistoryChange } from './influx-config';

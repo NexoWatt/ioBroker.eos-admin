@@ -29,11 +29,11 @@ Parameter sind die Namen aus der Signatur, keine geratenen Datenverträge. Die A
 | --- | --- | --- |
 | [`SpeicherMappingModule.constructor`](../../../../../../src-ts/runtime-executables/ems/modules/storage-mapping.ts#L42) | adapter, dpRegistry | super |
 | [`SpeicherMappingModule.init`](../../../../../../src-ts/runtime-executables/ems/modules/storage-mapping.ts#L51) | – | this._ensureStates, this._upsertFromConfig |
-| [`SpeicherMappingModule.tick`](../../../../../../src-ts/runtime-executables/ems/modules/storage-mapping.ts#L55) | – | Math.round, Number.isFinite, String, this._getCfg, this._setIfChanged, this.adapter._nwGetStorageControlAuthority, this.dp.getAgeMs, this.dp.getNumber |
-| [`SpeicherMappingModule._ensureStates`](../../../../../../src-ts/runtime-executables/ems/modules/storage-mapping.ts#L94) | – | this.adapter.extendObjectAsync, this.adapter.getStateAsync, this.adapter.setStateAsync |
-| [`SpeicherMappingModule._getCfg`](../../../../../../src-ts/runtime-executables/ems/modules/storage-mapping.ts#L167) | – | String, boolValue, buildStorageMeasurementFallbackFromGlobal, inherit, mergeStorageMeasurementFallback, normalizeStorageDatapointsConfig, normalizeVendorProfile, storage.coupling.trim, this.adapter._nwGetStorageControlAuthority, this.adapter._nwGetStorageFarmRuntimeInfo |
-| [`normalizeVendorProfile`](../../../../../../src-ts/runtime-executables/ems/modules/storage-mapping.ts#L172) | value | String |
-| [`boolValue`](../../../../../../src-ts/runtime-executables/ems/modules/storage-mapping.ts#L190) | value, fallback | String |
-| [`inherit`](../../../../../../src-ts/runtime-executables/ems/modules/storage-mapping.ts#L197) | canonical, aliases | – |
-| [`SpeicherMappingModule._upsertFromConfig`](../../../../../../src-ts/runtime-executables/ems/modules/storage-mapping.ts#L248) | – | Number, Number.isFinite, String, missing.join, missing.push, this._getCfg, this._setIfChanged, this.dp.upsert |
-| [`SpeicherMappingModule._setIfChanged`](../../../../../../src-ts/runtime-executables/ems/modules/storage-mapping.ts#L755) | id, val | this.adapter.getStateAsync, this.adapter.log.debug, this.adapter.setStateAsync |
+| [`SpeicherMappingModule.tick`](../../../../../../src-ts/runtime-executables/ems/modules/storage-mapping.ts#L55) | – | Date.now, Math.round, Number.isFinite, String, this._getCfg, this._setIfChanged, this.adapter._nwGetStorageControlAuthority, this.adapter.setStateAsync, this.dp.getAgeMs, this.dp.getNumber, this.dp.getVerifiedMeasurementTimestampMs |
+| [`SpeicherMappingModule._ensureStates`](../../../../../../src-ts/runtime-executables/ems/modules/storage-mapping.ts#L95) | – | this.adapter.extendObjectAsync, this.adapter.getStateAsync, this.adapter.setStateAsync |
+| [`SpeicherMappingModule._getCfg`](../../../../../../src-ts/runtime-executables/ems/modules/storage-mapping.ts#L168) | – | String, boolValue, buildStorageMeasurementFallbackFromGlobal, inherit, mergeStorageMeasurementFallback, normalizeStorageDatapointsConfig, normalizeVendorProfile, storage.coupling.trim, this.adapter._nwGetStorageControlAuthority, this.adapter._nwGetStorageFarmRuntimeInfo |
+| [`normalizeVendorProfile`](../../../../../../src-ts/runtime-executables/ems/modules/storage-mapping.ts#L173) | value | String |
+| [`boolValue`](../../../../../../src-ts/runtime-executables/ems/modules/storage-mapping.ts#L191) | value, fallback | String |
+| [`inherit`](../../../../../../src-ts/runtime-executables/ems/modules/storage-mapping.ts#L198) | canonical, aliases | – |
+| [`SpeicherMappingModule._upsertFromConfig`](../../../../../../src-ts/runtime-executables/ems/modules/storage-mapping.ts#L249) | – | Number, Number.isFinite, String, missing.join, missing.push, this._getCfg, this._setIfChanged, this.dp.upsert |
+| [`SpeicherMappingModule._setIfChanged`](../../../../../../src-ts/runtime-executables/ems/modules/storage-mapping.ts#L756) | id, val | this.adapter.getStateAsync, this.adapter.log.debug, this.adapter.setStateAsync |

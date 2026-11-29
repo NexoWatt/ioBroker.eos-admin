@@ -24,7 +24,7 @@
  * - Der nächste Schritt ist pro Modul echte Typisierung statt pauschalem No-Check.
  * - Fachliche Kommentare markieren die Abschnitte, die später einzeln migriert werden.
  *
- * Original-Hash: 1b6af45caca25780a2eac28440840cb8ba1158ec27925555a603aaa25125610b
+ * Original-Hash: 516f53339b61cdce6013decf723f7ea4111a139927aeb529b0110f56d0af18af
  */
 
 /**
@@ -45,7 +45,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/ems/consumers/ovum-mira.ts
- * Quell-Hash: sha256:17cf0153c25d5b054aeab130c8f881a243a8649826396e999a0e5a1076f78640
+ * Quell-Hash: sha256:cfbe9ef7ae22ee7721d5edd035d7c6a49736984a4677491b29f9ac90303e4b66
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -57,6 +57,13 @@
  * 1. Änderung zuerst in src-ts/runtime-executables/ vornehmen.
  * 2. npm run sync:ts-runtime-executables ausführen.
  * 3. npm run test:runtime-executables prüfen.
+ */
+/**
+ * NexoWatt Quellcode-Erklärung (DE)
+ * Aufgabe: Bindet die OVUM-MIRA-Wärmepumpe über die Betriebsart und den Leistungssollwert in die thermische PV-Regelung ein.
+ * Daten und Wirkung: Der Regler prüft die Registerrückmeldungen und das freigegebene Budget in Watt. Er schreibt je Takt höchstens ein Register und gibt bei entzogener Freigabe die Temperaturregelung an MIRA zurück.
+ * Bei Änderungen: Die Reihenfolge von Wattvorgabe und PV-Modus mit verspäteter Rückmeldung, sinkendem Budget und aktiver Netzbegrenzung prüfen.
+ * Verknüpfungen: docs/quellcode/src-ts/runtime-executables/ems/consumers/ovum-mira.md
  */
 'use strict';
 

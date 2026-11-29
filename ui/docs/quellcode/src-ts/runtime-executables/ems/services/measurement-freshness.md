@@ -36,20 +36,20 @@ Parameter sind die Namen aus der Signatur, keine geratenen Datenverträge. Die A
 
 | Funktion / Methode | Parameter | Direkt sichtbare Aufrufe (Auszug) |
 | --- | --- | --- |
-| [`finiteOrNull`](../../../../../../src-ts/runtime-executables/ems/services/measurement-freshness.ts#L169) | value | Number, Number.isFinite |
-| [`nonNegative`](../../../../../../src-ts/runtime-executables/ems/services/measurement-freshness.ts#L175) | value | Math.max, finiteOrNull |
-| [`normalizedAge`](../../../../../../src-ts/runtime-executables/ems/services/measurement-freshness.ts#L180) | value | Math.max, finiteOrNull |
-| [`evaluateMeasurementFreshness`](../../../../../../src-ts/runtime-executables/ems/services/measurement-freshness.ts#L186) | input, policy | Math.max, finiteOrNull, normalizedAge |
-| [`channelTs`](../../../../../../src-ts/runtime-executables/ems/services/measurement-freshness.ts#L223) | channel | finiteOrNull |
-| [`channelAge`](../../../../../../src-ts/runtime-executables/ems/services/measurement-freshness.ts#L228) | channel | normalizedAge |
-| [`channelFresh`](../../../../../../src-ts/runtime-executables/ems/services/measurement-freshness.ts#L232) | channel | finiteOrNull |
-| [`staleStatus`](../../../../../../src-ts/runtime-executables/ems/services/measurement-freshness.ts#L236) | channels | channels.some |
-| [`parseBoolean`](../../../../../../src-ts/runtime-executables/ems/services/measurement-freshness.ts#L240) | value | – |
-| [`buildNvpSnapshotFromRegistry`](../../../../../../src-ts/runtime-executables/ems/services/measurement-freshness.ts#L247) | input | Date.now, Math.max, Math.min, Number, String, age, aliveAge, finiteOrNull, parseBoolean, registry.getConnectionStatus, registry.getEntry, registry.getNumber, registry.getRaw, resolveNvpMeasurement (weitere in der Quelle) |
-| [`age`](../../../../../../src-ts/runtime-executables/ems/services/measurement-freshness.ts#L259) | key | normalizedAge, registry.getAgeMs, registry.getMeasurementAgeMs |
-| [`timestamp`](../../../../../../src-ts/runtime-executables/ems/services/measurement-freshness.ts#L262) | key | age, finiteOrNull, registry.getMeasurementTimestampMs |
-| [`aliveAge`](../../../../../../src-ts/runtime-executables/ems/services/measurement-freshness.ts#L267) | key | normalizedAge, registry.getAliveAgeMs |
-| [`sample`](../../../../../../src-ts/runtime-executables/ems/services/measurement-freshness.ts#L301) | key, value | age, evaluateMeasurementFreshness, finiteOrNull, registry.getEntry, timestamp |
-| [`resolveNvpDisplay`](../../../../../../src-ts/runtime-executables/ems/services/measurement-freshness.ts#L346) | input | Math.abs, Math.max, Math.min, String, finiteOrNull |
-| [`resolveCurrentNvpSnapshot`](../../../../../../src-ts/runtime-executables/ems/services/measurement-freshness.ts#L408) | snapshot, now, maxAgeMs | Math.max, String, finiteOrNull, normalizedAge |
-| [`resolveNvpMeasurement`](../../../../../../src-ts/runtime-executables/ems/services/measurement-freshness.ts#L434) | input | Math.abs, Math.max, Math.min, Math.round, channelAge, channelFresh, channelTs, finiteOrNull, nonNegative, staleStatus |
+| [`finiteOrNull`](../../../../../../src-ts/runtime-executables/ems/services/measurement-freshness.ts#L171) | value | Number, Number.isFinite |
+| [`nonNegative`](../../../../../../src-ts/runtime-executables/ems/services/measurement-freshness.ts#L177) | value | Math.max, finiteOrNull |
+| [`normalizedAge`](../../../../../../src-ts/runtime-executables/ems/services/measurement-freshness.ts#L182) | value | Math.max, finiteOrNull |
+| [`evaluateMeasurementFreshness`](../../../../../../src-ts/runtime-executables/ems/services/measurement-freshness.ts#L188) | input, policy | Math.max, finiteOrNull, normalizedAge |
+| [`channelTs`](../../../../../../src-ts/runtime-executables/ems/services/measurement-freshness.ts#L225) | channel | finiteOrNull |
+| [`channelAge`](../../../../../../src-ts/runtime-executables/ems/services/measurement-freshness.ts#L230) | channel | normalizedAge |
+| [`channelFresh`](../../../../../../src-ts/runtime-executables/ems/services/measurement-freshness.ts#L234) | channel | finiteOrNull |
+| [`staleStatus`](../../../../../../src-ts/runtime-executables/ems/services/measurement-freshness.ts#L238) | channels | channels.some |
+| [`parseBoolean`](../../../../../../src-ts/runtime-executables/ems/services/measurement-freshness.ts#L242) | value | – |
+| [`buildNvpSnapshotFromRegistry`](../../../../../../src-ts/runtime-executables/ems/services/measurement-freshness.ts#L249) | input | Date.now, Math.max, Math.min, Number, String, age, aliveAge, finiteOrNull, parseBoolean, registry.getConnectionStatus, registry.getEntry, registry.getNumber, registry.getRaw, resolveNvpMeasurement (weitere in der Quelle) |
+| [`age`](../../../../../../src-ts/runtime-executables/ems/services/measurement-freshness.ts#L261) | key | normalizedAge, registry.getAgeMs, registry.getMeasurementAgeMs |
+| [`timestamp`](../../../../../../src-ts/runtime-executables/ems/services/measurement-freshness.ts#L264) | key | age, finiteOrNull, registry.getMeasurementTimestampMs, registry.getVerifiedMeasurementTimestampMs |
+| [`aliveAge`](../../../../../../src-ts/runtime-executables/ems/services/measurement-freshness.ts#L270) | key | normalizedAge, registry.getAliveAgeMs |
+| [`sample`](../../../../../../src-ts/runtime-executables/ems/services/measurement-freshness.ts#L304) | key, value | evaluateMeasurementFreshness, finiteOrNull, registry.getEntry, timestamp |
+| [`resolveNvpDisplay`](../../../../../../src-ts/runtime-executables/ems/services/measurement-freshness.ts#L367) | input | Math.abs, Math.max, Math.min, String, finiteOrNull |
+| [`resolveCurrentNvpSnapshot`](../../../../../../src-ts/runtime-executables/ems/services/measurement-freshness.ts#L433) | snapshot, now, maxAgeMs | Math.max, String, finiteOrNull, normalizedAge |
+| [`resolveNvpMeasurement`](../../../../../../src-ts/runtime-executables/ems/services/measurement-freshness.ts#L466) | input | Math.abs, Math.max, Math.min, Math.round, channelAge, channelFresh, channelTs, finiteOrNull, nonNegative, staleStatus |

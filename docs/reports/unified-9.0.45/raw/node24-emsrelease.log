@@ -1,0 +1,50 @@
+✔ installer save and fresh start preserve disabled days, explicit profile scope and unknown test values (205.465635ms)
+✔ temporarily disabling the app preserves its configured operating mode without enabling any writes (103.426793ms)
+✔ opting out of existing EOS devices revokes their participation and keeps mappings after restart (80.39924ms)
+✔ deleting a selected profile never silently selects another profile or widens a rule scope (98.888859ms)
+✔ a restricted license and unrelated form save preserve previous Pro settings for a licensed restart (58.475047ms)
+✔ Wh, kWh, numeric strings and invalid input retain their conversion contract (0.995163ms)
+✔ installer can select Wh explicitly and device alias discovery respects existing meter choices (7.770714ms)
+✔ legacy OCPP discovery passes each register unit to the installer without overwriting assigned meters (136.247284ms)
+✔ initial reads and live events feed normalized mirrors, daily counters and session history (37.576416ms)
+✔ registry converts mW to W on read and back on write (5.386402ms)
+✔ registry converts MW to W on read and back on write (0.447883ms)
+✔ registry converts  mWh  to kWh on read and back on write (0.376786ms)
+✔ registry converts MWh to kWh on read and back on write (0.285089ms)
+✔ registry converts W to mW on read and back on write (0.684675ms)
+✔ registry converts kWh to mWh on read and back on write (0.338888ms)
+✔ registry converts mW to MW on read and back on write (1.784034ms)
+✔ registry converts MWh to mWh on read and back on write (0.445483ms)
+✔ registry converts mw to W on read and back on write (0.538281ms)
+✔ registry converts mwh to Wh on read and back on write (4.150647ms)
+✔ alias target can report milliwatts while the writable alias accepts megawatts (0.628377ms)
+✔ positive and zero W setpoints reach a milliwatt actuator in its own unit (0.53148ms)
+✔ legacy explicit reciprocal scale remains an override for both directions (0.592078ms)
+✔ a manual milliwatt conversion is applied only once (0.27019ms)
+✔ independent small calibration factors remain distinct from the milli-to-mega unit factor (0.349687ms)
+✔ revoking an installation or commissioning gate immediately relinquishes all four controllers (4.699027ms)
+✔ a wallbox named lp2 cannot borrow the other connector’s request or its commissioning (1.781135ms)
+✔ the same timestamp contract applies to storage reserves and device requests (1.048061ms)
+✔ cheap-grid allows thermal grid power only during a confirmed cheap interval (0.523681ms)
+✔ releasing a controller without a numeric limit preserves its output, while an explicit zero still stops it (0.902566ms)
+✔ empty installer overrides inherit the native farm sensor, explicit overrides stay authoritative even if stale (1.754136ms)
+✔ a failed save of thermal pause memory is retried and survives a fresh planner instance (5.936782ms)
+✔ real registry converts configured units before comparing a rule threshold (6.123375ms)
+✔ an energized higher relay keeps an OFF order pending even when the first relay is already OFF (8.592784ms)
+✔ missing, old, bad-quality or unacknowledged feedback cannot confirm a configured stage (4.443137ms)
+✔ an unacknowledged relay OFF cannot clear the persisted automatic stop (0.941466ms)
+✔ a relay shared by two virtual stages confirms its one physical ON target (0.602378ms)
+✔ thermal power and enable must both be confirmed by valid device replies (1.508144ms)
+✔ thermal PV-Auto release retains its native watt target unless a numerical strategy limit is provided (6.670354ms)
+✔ a strategy starts a binary PV consumer only when its whole load fits, including during cheap grid imports (4.999216ms)
+ℹ tests 39
+ℹ suites 0
+ℹ pass 39
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1194.513722
+real 1.23
+user 3.35
+sys 0.36

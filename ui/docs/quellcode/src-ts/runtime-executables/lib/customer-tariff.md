@@ -26,16 +26,19 @@ Parameter sind die Namen aus der Signatur, keine geratenen Datenverträge. Die A
 
 | Funktion / Methode | Parameter | Direkt sichtbare Aufrufe (Auszug) |
 | --- | --- | --- |
-| [`rec`](../../../../../src-ts/runtime-executables/lib/customer-tariff.ts#L32) | value | Array.isArray |
-| [`copy`](../../../../../src-ts/runtime-executables/lib/customer-tariff.ts#L33) | value | JSON.parse, JSON.stringify |
-| [`invalid`](../../../../../src-ts/runtime-executables/lib/customer-tariff.ts#L34) | message | createPublicHttpError |
-| [`text`](../../../../../src-ts/runtime-executables/lib/customer-tariff.ts#L35) | value, limit | invalid, value.trim |
-| [`own`](../../../../../src-ts/runtime-executables/lib/customer-tariff.ts#L39) | value, key | Object.hasOwn |
-| [`storedText`](../../../../../src-ts/runtime-executables/lib/customer-tariff.ts#L40) | value, fallback | – |
-| [`source`](../../../../../src-ts/runtime-executables/lib/customer-tariff.ts#L41) | provider | storedText |
-| [`knownEndpoint`](../../../../../src-ts/runtime-executables/lib/customer-tariff.ts#L42) | provider | Reflect.get, source |
-| [`managedPoints`](../../../../../src-ts/runtime-executables/lib/customer-tariff.ts#L43) | namespace | Object.fromEntries, invalid |
-| [`formulaView`](../../../../../src-ts/runtime-executables/lib/customer-tariff.ts#L47) | value | Object.entries, Object.fromEntries, rec |
-| [`useForTariff`](../../../../../src-ts/runtime-executables/lib/customer-tariff.ts#L54) | root, namespace | PRICE_KEYS.every, managedPoints, rec |
-| [`customerTariffView`](../../../../../src-ts/runtime-executables/lib/customer-tariff.ts#L60) | root, namespace, registry, snapshot | Array.isArray, Number.isFinite, PROVIDERS.includes, formulaView, knownEndpoint, provider.homeId.slice, rec, source, storedText, useForTariff |
-| [`prepareCustomerTariffChange`](../../../../../src-ts/runtime-executables/lib/customer-tariff.ts#L90) | root, incoming, namespace, registry | Array.isArray, FIELDS.has, Number.isFinite, Object.entries, Object.fromEntries, Object.keys, PRICE_KEYS.every, PRICE_KEYS.map, PROVIDERS.includes, RESERVED_CREDENTIAL_INPUTS.has, Reflect.deleteProperty, Reflect.get, Reflect.set, copy (weitere in der Quelle) |
+| [`rec`](../../../../../src-ts/runtime-executables/lib/customer-tariff.ts#L34) | value | Array.isArray |
+| [`copy`](../../../../../src-ts/runtime-executables/lib/customer-tariff.ts#L35) | value | JSON.parse, JSON.stringify |
+| [`invalid`](../../../../../src-ts/runtime-executables/lib/customer-tariff.ts#L36) | message | createPublicHttpError |
+| [`text`](../../../../../src-ts/runtime-executables/lib/customer-tariff.ts#L37) | value, limit | invalid, value.trim |
+| [`own`](../../../../../src-ts/runtime-executables/lib/customer-tariff.ts#L41) | value, key | Object.hasOwn |
+| [`storedText`](../../../../../src-ts/runtime-executables/lib/customer-tariff.ts#L42) | value, fallback | – |
+| [`source`](../../../../../src-ts/runtime-executables/lib/customer-tariff.ts#L43) | provider | storedText |
+| [`knownEndpoint`](../../../../../src-ts/runtime-executables/lib/customer-tariff.ts#L44) | provider | Reflect.get, source |
+| [`managedPoints`](../../../../../src-ts/runtime-executables/lib/customer-tariff.ts#L45) | namespace | Object.fromEntries, invalid |
+| [`formulaView`](../../../../../src-ts/runtime-executables/lib/customer-tariff.ts#L49) | value | Object.entries, Object.fromEntries, rec |
+| [`useForTariff`](../../../../../src-ts/runtime-executables/lib/customer-tariff.ts#L56) | root, namespace | PRICE_KEYS.every, managedPoints, rec |
+| [`installerCredentialScope`](../../../../../src-ts/runtime-executables/lib/customer-tariff.ts#L62) | config | JSON.stringify, Reflect.get, endpoint, rec, storedText |
+| [`endpoint`](../../../../../src-ts/runtime-executables/lib/customer-tariff.ts#L67) | value, fallback | value.trim |
+| [`mergeInstallerTariffSecrets`](../../../../../src-ts/runtime-executables/lib/customer-tariff.ts#L93) | incoming, existing | Array.isArray, Object.keys, Reflect.get, Reflect.set, copy, installerCredentialScope, own, rec |
+| [`customerTariffView`](../../../../../src-ts/runtime-executables/lib/customer-tariff.ts#L121) | root, namespace, registry, snapshot | Array.isArray, Number.isFinite, PROVIDERS.includes, formulaView, knownEndpoint, provider.homeId.slice, rec, source, storedText, useForTariff |
+| [`prepareCustomerTariffChange`](../../../../../src-ts/runtime-executables/lib/customer-tariff.ts#L151) | root, incoming, namespace, registry | Array.isArray, FIELDS.has, Number.isFinite, Object.entries, Object.fromEntries, Object.keys, PRICE_KEYS.every, PRICE_KEYS.map, PROVIDERS.includes, RESERVED_CREDENTIAL_INPUTS.has, Reflect.deleteProperty, Reflect.get, Reflect.set, copy (weitere in der Quelle) |

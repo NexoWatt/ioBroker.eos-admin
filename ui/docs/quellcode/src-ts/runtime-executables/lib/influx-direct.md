@@ -26,6 +26,7 @@ Statisch gefundene Imports/require-Aufrufe. Ein Import belegt eine Code-Verknüp
 
 - [src-ts/runtime-executables/lib/influx-config.ts](../../../../../src-ts/runtime-executables/lib/influx-config.ts)
 - [src-ts/runtime-executables/lib/influx-history-runtime.ts](../../../../../src-ts/runtime-executables/lib/influx-history-runtime.ts)
+- [src-ts/runtime-executables/lib/postgres-history.ts](../../../../../src-ts/runtime-executables/lib/postgres-history.ts)
 - [src-ts/runtime-executables/main.ts](../../../../../src-ts/runtime-executables/main.ts)
 
 ## Funktionen und Methoden

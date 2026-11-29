@@ -2,7 +2,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/lib/ems-control-values.ts
- * Quell-Hash: sha256:d2dab9ebf6e490b628821f7608f53869842784486c714cbdec5ed7ee090f2a6b
+ * Quell-Hash: sha256:5c6b844b5fc01393f698ff63cc277ba2ac56e9d50c18c102aeebfe0b775da895
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -21,6 +21,13 @@ exports.EMS_CONTROL_FIELDS = void 0;
 exports.emsControlField = emsControlField;
 exports.validEmsControlValue = validEmsControlValue;
 exports.checkedEmsControlState = checkedEmsControlState;
+/**
+ * NexoWatt Quellcode-Erklärung (DE)
+ * Aufgabe: Validiert die Bedienwerte für Freigabe, Lademodus, Phasenwahl und Zielladen eines Ladepunkts.
+ * Daten und Wirkung: Ordnet die relative State-ID einem Bedienfeld zu und kennzeichnet Werte mit ungültigem Typ oder Wertebereich für das Lademanagement.
+ * Bei Änderungen: Eine bestätigte Null und ein bewusstes Aus müssen gültig bleiben. Legacy-Modus, Zielzeit und die getrennt geprüften Zugriffsrechte berücksichtigen.
+ * Verknüpfungen: docs/quellcode/src-ts/runtime-executables/lib/ems-control-values.md
+ */
 /** Ordinary ioBroker EMS wishes: value validation only, no additional access rights. */
 exports.EMS_CONTROL_FIELDS = ['userStationEnabled', 'userEnabled', 'userMode', 'userAutoSource', 'userPhaseMode', 'userStorageAssistEnabled', 'goalEnabled', 'goalTargetSocPct', 'goalFinishTs', 'goalBatteryKwh'];
 const record = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);

@@ -1,4 +1,11 @@
 // @runtime-transpile
+/**
+ * NexoWatt Quellcode-Erklärung (DE)
+ * Aufgabe: Bestimmt anhand von HTTP-Methode und Anfragepfad, welche Anfragen der Darstellungsprozess übernimmt.
+ * Daten und Wirkung: Unterscheidet Dashboard, statische Dateien, freigegebene Assets und Datenpunktsuche. Die Zuordnung wird vom HTTP-Einstieg vor der Weitergabe geprüft.
+ * Bei Änderungen: Erlaubte GET- und HEAD-Pfade, alternative Schreibweisen sowie kodierte oder mehrdeutige Pfade gegen die Zugriffsregeln testen.
+ * Verknüpfungen: docs/quellcode/src-ts/runtime-executables/lib/eos-presentation-routes.md
+ */
 /** Copyright (c) 2026 NexoWatt. Confidential and proprietary. */
 import { APPLE_TOUCH_ICON_PATHS, isPublicUiRequest, uiRequestPath } from './ui-access-policy';
 

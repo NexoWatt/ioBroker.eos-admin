@@ -26,15 +26,16 @@ Parameter sind die Namen aus der Signatur, keine geratenen Datenverträge. Die A
 
 | Funktion / Methode | Parameter | Direkt sichtbare Aufrufe (Auszug) |
 | --- | --- | --- |
-| [`rootPath`](../../../../../src-ts/runtime-executables/www/login.ts#L44) | – | window.NW_RUNTIME?.url |
-| [`framed`](../../../../../src-ts/runtime-executables/www/login.ts#L45) | – | – |
-| [`secureBrowser`](../../../../../src-ts/runtime-executables/www/login.ts#L46) | – | – |
-| [`message`](../../../../../src-ts/runtime-executables/www/login.ts#L49) | text, error | elements.statusNode.classList.toggle |
-| [`closeForms`](../../../../../src-ts/runtime-executables/www/login.ts#L54) | – | elements.toggle.setAttribute |
-| [`requestStatus`](../../../../../src-ts/runtime-executables/www/login.ts#L62) | – | Array.isArray, JSON.parse, String, bytes.set, controller.abort, data.capabilities.every, fetch, parts.push, reader.read, reader.releaseLock, response.body?.getReader, response.headers.get, window.clearTimeout, window.setTimeout |
-| [`returnTarget`](../../../../../src-ts/runtime-executables/www/login.ts#L94) | status | allowed, canonical.endsWith, canonical.slice, path.endsWith, path.slice, requested.startsWith, rootPath, setup.get, target.pathname.slice, target.pathname.startsWith, userPages.has |
-| [`allowed`](../../../../../src-ts/runtime-executables/www/login.ts#L99) | cap | capabilities.includes |
-| [`centralTarget`](../../../../../src-ts/runtime-executables/www/login.ts#L126) | value | value.startsWith |
-| [`render`](../../../../../src-ts/runtime-executables/www/login.ts#L136) | status | centralTarget, closeForms, elements.userInput.focus, framed, message, returnTarget, secureBrowser, window.location.replace |
-| [`refresh`](../../../../../src-ts/runtime-executables/www/login.ts#L157) | – | closeForms, message, render, requestStatus |
-| [`setBusy`](../../../../../src-ts/runtime-executables/www/login.ts#L171) | active | Date.now, String, elements.form.setAttribute |
+| [`rootPath`](../../../../../src-ts/runtime-executables/www/login.ts#L46) | – | window.NW_RUNTIME?.url |
+| [`framed`](../../../../../src-ts/runtime-executables/www/login.ts#L47) | – | – |
+| [`secureBrowser`](../../../../../src-ts/runtime-executables/www/login.ts#L48) | – | – |
+| [`message`](../../../../../src-ts/runtime-executables/www/login.ts#L51) | text, error | elements.statusNode.classList.toggle |
+| [`closeForms`](../../../../../src-ts/runtime-executables/www/login.ts#L56) | – | elements.toggle.setAttribute |
+| [`requestStatus`](../../../../../src-ts/runtime-executables/www/login.ts#L64) | – | Array.isArray, JSON.parse, String, bytes.set, controller.abort, data.capabilities.every, fetch, parts.push, reader.read, reader.releaseLock, response.body?.getReader, response.headers.get, window.clearTimeout, window.setTimeout |
+| [`returnTarget`](../../../../../src-ts/runtime-executables/www/login.ts#L100) | status | allowed, canonical.endsWith, canonical.slice, path.endsWith, path.slice, requested.startsWith, rootPath, setup.get, target.pathname.slice, target.pathname.startsWith, userPages.has |
+| [`allowed`](../../../../../src-ts/runtime-executables/www/login.ts#L105) | cap | capabilities.includes |
+| [`centralTarget`](../../../../../src-ts/runtime-executables/www/login.ts#L136) | value | value.startsWith |
+| [`render`](../../../../../src-ts/runtime-executables/www/login.ts#L146) | status | centralTarget, closeForms, elements.userInput.focus, framed, message, returnTarget, secureBrowser, window.location.replace |
+| [`refresh`](../../../../../src-ts/runtime-executables/www/login.ts#L169) | – | closeForms, message, render, requestStatus |
+| [`setBusy`](../../../../../src-ts/runtime-executables/www/login.ts#L183) | active | Date.now, String, elements.form.setAttribute |
+| [`submitLogin`](../../../../../src-ts/runtime-executables/www/login.ts#L191) | event | Date.now, JSON.stringify, Math.max, Math.min, Number, closeForms, elements.userInput.value.trim, event.preventDefault, fetch, framed, message, render, requestStatus, response.headers.get (weitere in der Quelle) |

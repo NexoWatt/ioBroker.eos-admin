@@ -18,8 +18,10 @@ Statisch gefundene Imports/require-Aufrufe. Ein Import belegt eine Code-Verknüp
 
 **Direkt importiert von:**
 
+- [src-ts/runtime-executables/ems/modules/charging-management.ts](../../../../../src-ts/runtime-executables/ems/modules/charging-management.ts)
 - [src-ts/runtime-executables/ems/modules/core-limits.ts](../../../../../src-ts/runtime-executables/ems/modules/core-limits.ts)
 - [src-ts/runtime-executables/ems/modules/energy-wallet.ts](../../../../../src-ts/runtime-executables/ems/modules/energy-wallet.ts)
+- [src-ts/runtime-executables/ems/modules/operating-strategies.ts](../../../../../src-ts/runtime-executables/ems/modules/operating-strategies.ts)
 - [src-ts/runtime-executables/ems/modules/tarif-vis.ts](../../../../../src-ts/runtime-executables/ems/modules/tarif-vis.ts)
 - [src-ts/runtime-executables/main.ts](../../../../../src-ts/runtime-executables/main.ts)
 
@@ -30,10 +32,11 @@ Parameter sind die Namen aus der Signatur, keine geratenen Datenverträge. Die A
 | Funktion / Methode | Parameter | Direkt sichtbare Aufrufe (Auszug) |
 | --- | --- | --- |
 | [`tariffPriceNumber`](../../../../../src-ts/runtime-executables/lib/tariff-price.ts#L17) | value | Number, Number.isFinite, value.trim |
-| [`tariffPriceUnit`](../../../../../src-ts/runtime-executables/lib/tariff-price.ts#L27) | value | value.trim |
-| [`normalizeTariffPrice`](../../../../../src-ts/runtime-executables/lib/tariff-price.ts#L36) | value, unit | Math.abs, Number.isFinite, tariffPriceNumber |
-| [`readTariffPriceState`](../../../../../src-ts/runtime-executables/lib/tariff-price.ts#L46) | adapter, id | Array.isArray, Reflect.get, adapter.getStateAsync, tariffPriceNumber |
-| [`tariffDisplayConfig`](../../../../../src-ts/runtime-executables/lib/tariff-price.ts#L58) | value, namespace | rec, source, unit |
-| [`rec`](../../../../../src-ts/runtime-executables/lib/tariff-price.ts#L62) | item | Array.isArray |
-| [`source`](../../../../../src-ts/runtime-executables/lib/tariff-price.ts#L64) | id, fallback, suffix | fallback.trim, id.trim |
-| [`unit`](../../../../../src-ts/runtime-executables/lib/tariff-price.ts#L70) | raw, src | raw.trim |
+| [`verifiedTariffAgeMs`](../../../../../src-ts/runtime-executables/lib/tariff-price.ts#L29) | dp, key, now | Number.isFinite, dp?.getVerifiedMeasurementTimestampMs |
+| [`tariffPriceUnit`](../../../../../src-ts/runtime-executables/lib/tariff-price.ts#L37) | value | value.trim |
+| [`normalizeTariffPrice`](../../../../../src-ts/runtime-executables/lib/tariff-price.ts#L46) | value, unit | Math.abs, Number.isFinite, tariffPriceNumber |
+| [`readTariffPriceState`](../../../../../src-ts/runtime-executables/lib/tariff-price.ts#L56) | adapter, id | Array.isArray, Reflect.get, adapter.getStateAsync, tariffPriceNumber |
+| [`tariffDisplayConfig`](../../../../../src-ts/runtime-executables/lib/tariff-price.ts#L68) | value, namespace | rec, source, unit |
+| [`rec`](../../../../../src-ts/runtime-executables/lib/tariff-price.ts#L72) | item | Array.isArray |
+| [`source`](../../../../../src-ts/runtime-executables/lib/tariff-price.ts#L74) | id, fallback, suffix | fallback.trim, id.trim |
+| [`unit`](../../../../../src-ts/runtime-executables/lib/tariff-price.ts#L80) | raw, src | raw.trim |

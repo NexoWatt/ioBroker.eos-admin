@@ -18,6 +18,7 @@ Statisch gefundene Imports/require-Aufrufe. Ein Import belegt eine Code-Verknüp
 
 **Direkt importiert von:**
 
+- [src-ts/runtime-executables/lib/datapoint-picker.ts](../../../../../src-ts/runtime-executables/lib/datapoint-picker.ts)
 - [src-ts/runtime-executables/main.ts](../../../../../src-ts/runtime-executables/main.ts)
 
 ## Funktionen und Methoden
@@ -36,6 +37,6 @@ Parameter sind die Namen aus der Signatur, keine geratenen Datenverträge. Die A
 | [`EphemeralMap.delete`](../../../../../src-ts/runtime-executables/lib/ephemeral-cache.ts#L56) | key | super.delete, this.expiry.delete, this.expiry.get, this.time.cancel |
 | [`EphemeralMap.clear`](../../../../../src-ts/runtime-executables/lib/ephemeral-cache.ts#L62) | – | super.clear, this.expiry.clear, this.expiry.values, this.time.cancel |
 | [`ExpiringSnapshot.constructor`](../../../../../src-ts/runtime-executables/lib/ephemeral-cache.ts#L74) | load, ttlMs, time | – |
-| [`ExpiringSnapshot.get`](../../../../../src-ts/runtime-executables/lib/ephemeral-cache.ts#L79) | force | Promise.reject, Promise.resolve, request.then, this.cache.clear, this.cache.get |
-| [`settled`](../../../../../src-ts/runtime-executables/lib/ephemeral-cache.ts#L92) | – | – |
-| [`ExpiringSnapshot.close`](../../../../../src-ts/runtime-executables/lib/ephemeral-cache.ts#L96) | – | this.cache.clear |
+| [`ExpiringSnapshot.get`](../../../../../src-ts/runtime-executables/lib/ephemeral-cache.ts#L79) | force, maxAgeMs | Promise.reject, Promise.resolve, request.then, this.cache.clear, this.cache.get, this.time.now |
+| [`settled`](../../../../../src-ts/runtime-executables/lib/ephemeral-cache.ts#L95) | – | – |
+| [`ExpiringSnapshot.close`](../../../../../src-ts/runtime-executables/lib/ephemeral-cache.ts#L99) | – | this.cache.clear |

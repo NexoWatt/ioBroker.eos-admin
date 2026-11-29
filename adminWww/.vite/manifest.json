@@ -14,15 +14,15 @@
       "_loadShare-eager-dmdYQhAl.js"
     ]
   },
-  "_AdapterUpdateDialog-CLzqQYhQ.js": {
-    "file": "assets/AdapterUpdateDialog-CLzqQYhQ.js",
+  "_AdapterUpdateDialog-ElLibCxB.js": {
+    "file": "assets/AdapterUpdateDialog-ElLibCxB.js",
     "name": "AdapterUpdateDialog",
     "imports": [
       "_loadShare-eager-dmdYQhAl.js",
       "_Book-Cq8bkU2t.js",
       "src/bootstrap.tsx",
       "_zh-cn-B6dBxOyw.js",
-      "_State-Bz0AeeT2.js"
+      "_State-DliG0Pzr.js"
     ]
   },
   "_AdminUtils-Dc1eHsx5.js": {
@@ -91,8 +91,8 @@
       "_loadShare-eager-dmdYQhAl.js"
     ]
   },
-  "_Fields-HPwP32yx.js": {
-    "file": "assets/Fields-HPwP32yx.js",
+  "_Fields-B47jilsI.js": {
+    "file": "assets/Fields-B47jilsI.js",
     "name": "Fields",
     "imports": [
       "_loadShare-eager-dmdYQhAl.js",
@@ -162,8 +162,8 @@
       "_loadShare-eager-dmdYQhAl.js"
     ]
   },
-  "_State-Bz0AeeT2.js": {
-    "file": "assets/State-Bz0AeeT2.js",
+  "_State-DliG0Pzr.js": {
+    "file": "assets/State-DliG0Pzr.js",
     "name": "State",
     "imports": [
       "_loadShare-eager-dmdYQhAl.js",
@@ -212,8 +212,8 @@
       "_loadShare-eager-dmdYQhAl.js"
     ]
   },
-  "_UsedResources-CxXiMiLq.js": {
-    "file": "assets/UsedResources-CxXiMiLq.js",
+  "_UsedResources-CpqgXeYF.js": {
+    "file": "assets/UsedResources-CpqgXeYF.js",
     "name": "UsedResources",
     "imports": [
       "_loadShare-eager-dmdYQhAl.js",
@@ -279,8 +279,8 @@
       "_loadShare-eager-dmdYQhAl.js"
     ]
   },
-  "_installSVGRenderer-DcICQYeP.js": {
-    "file": "assets/installSVGRenderer-DcICQYeP.js",
+  "_installSVGRenderer-BEmFyzBx.js": {
+    "file": "assets/installSVGRenderer-BEmFyzBx.js",
     "name": "installSVGRenderer",
     "imports": [
       "_rolldown-runtime-sJBDdmOt.js",
@@ -353,7 +353,7 @@
     ]
   },
   "index.html": {
-    "file": "assets/index-B1c55rgm.js",
+    "file": "assets/index-q6PqPeYI.js",
     "name": "index",
     "src": "index.html",
     "isEntry": true,
@@ -371,7 +371,7 @@
     "isDynamicEntry": true
   },
   "node_modules/@mui/icons-material/index.mjs": {
-    "file": "assets/icons-material-DNuPH_nC.js",
+    "file": "assets/icons-material-BS6rAll5.js",
     "name": "icons-material",
     "src": "node_modules/@mui/icons-material/index.mjs",
     "isDynamicEntry": true,
@@ -535,7 +535,7 @@
     "src": "src/assets/wizard-welcome.jpg"
   },
   "src/bootstrap.tsx": {
-    "file": "assets/bootstrap-Dq00gIVi.js",
+    "file": "assets/bootstrap-CWcdtiFK.js",
     "name": "bootstrap",
     "src": "src/bootstrap.tsx",
     "isDynamicEntry": true,
@@ -589,7 +589,7 @@
     "src": "src/fonts/material.woff2"
   },
   "src/tabs/Adapters.tsx": {
-    "file": "assets/Adapters-CdWjyL2I.js",
+    "file": "assets/Adapters-BBAHBl1a.js",
     "name": "Adapters",
     "src": "src/tabs/Adapters.tsx",
     "isDynamicEntry": true,
@@ -603,12 +603,12 @@
       "_AdminUtils-Dc1eHsx5.js",
       "src/bootstrap.tsx",
       "_sentry-CPzCHrwe.js",
-      "_AdapterUpdateDialog-CLzqQYhQ.js",
+      "_AdapterUpdateDialog-ElLibCxB.js",
       "_CustomModal-Do2qVZr7.js"
     ]
   },
   "src/tabs/ConfigManager.tsx": {
-    "file": "assets/ConfigManager-DJz0ryKk.js",
+    "file": "assets/ConfigManager-ZNgsJRc2.js",
     "name": "ConfigManager",
     "src": "src/tabs/ConfigManager.tsx",
     "isDynamicEntry": true,
@@ -641,7 +641,7 @@
     ]
   },
   "src/tabs/Enums.tsx": {
-    "file": "assets/Enums-Ptik49Uc.js",
+    "file": "assets/Enums-BAzd2PYS.js",
     "name": "Enums",
     "src": "src/tabs/Enums.tsx",
     "isDynamicEntry": true,
@@ -655,11 +655,11 @@
       "_UnfoldMore-DOHSVdRn.js",
       "_AdminUtils-Dc1eHsx5.js",
       "src/bootstrap.tsx",
-      "_Fields-HPwP32yx.js"
+      "_Fields-B47jilsI.js"
     ]
   },
   "src/tabs/Files.tsx": {
-    "file": "assets/Files-DZS8HT97.js",
+    "file": "assets/Files-Ch8YYx5P.js",
     "name": "Files",
     "src": "src/tabs/Files.tsx",
     "isDynamicEntry": true,
@@ -672,7 +672,7 @@
     ]
   },
   "src/tabs/Hosts.tsx": {
-    "file": "assets/Hosts-DVQack_C.js",
+    "file": "assets/Hosts-CTNV_Hy_.js",
     "name": "Hosts",
     "src": "src/tabs/Hosts.tsx",
     "isDynamicEntry": true,
@@ -685,13 +685,13 @@
       "_ViewList-DVj9ENkU.js",
       "_AdminUtils-Dc1eHsx5.js",
       "src/bootstrap.tsx",
-      "_AdapterUpdateDialog-CLzqQYhQ.js",
+      "_AdapterUpdateDialog-ElLibCxB.js",
       "_CustomModal-Do2qVZr7.js",
-      "_UsedResources-CxXiMiLq.js"
+      "_UsedResources-CpqgXeYF.js"
     ]
   },
   "src/tabs/Instances.tsx": {
-    "file": "assets/Instances-DXhLLu_t.js",
+    "file": "assets/Instances-DH-8yrPn.js",
     "name": "Instances",
     "src": "src/tabs/Instances.tsx",
     "isDynamicEntry": true,
@@ -707,15 +707,15 @@
       "_AdminUtils-Dc1eHsx5.js",
       "src/bootstrap.tsx",
       "_sentry-CPzCHrwe.js",
-      "_State-Bz0AeeT2.js",
+      "_State-DliG0Pzr.js",
       "_CustomModal-Do2qVZr7.js",
       "_Config-C4k51ggG.js",
-      "_UsedResources-CxXiMiLq.js",
+      "_UsedResources-CpqgXeYF.js",
       "_classPrivateFieldGet2-DZ8s9-Td.js"
     ]
   },
   "src/tabs/Intro.tsx": {
-    "file": "assets/Intro-CTQaZlVJ.js",
+    "file": "assets/Intro-Dn1ssnl2.js",
     "name": "Intro",
     "src": "src/tabs/Intro.tsx",
     "isDynamicEntry": true,
@@ -734,7 +734,7 @@
     ]
   },
   "src/tabs/Logs.tsx": {
-    "file": "assets/Logs-BIEPe50M.js",
+    "file": "assets/Logs-N9mTybAt.js",
     "name": "Logs",
     "src": "src/tabs/Logs.tsx",
     "isDynamicEntry": true,
@@ -747,7 +747,7 @@
     ]
   },
   "src/tabs/Objects.tsx": {
-    "file": "assets/Objects-C5zTYP06.js",
+    "file": "assets/Objects-DfxVy5eZ.js",
     "name": "Objects",
     "src": "src/tabs/Objects.tsx",
     "isDynamicEntry": true,
@@ -765,14 +765,14 @@
       "src/bootstrap.tsx",
       "_zh-cn-B6dBxOyw.js",
       "_CustomModal-Do2qVZr7.js",
-      "_installSVGRenderer-DcICQYeP.js"
+      "_installSVGRenderer-BEmFyzBx.js"
     ],
     "assets": [
       "assets/echarts-BDq-rBJC.png"
     ]
   },
   "src/tabs/Overview.tsx": {
-    "file": "assets/Overview-CKdJtphG.js",
+    "file": "assets/Overview-cgoP4AX7.js",
     "name": "Overview",
     "src": "src/tabs/Overview.tsx",
     "isDynamicEntry": true,
@@ -784,11 +784,11 @@
       "_UnfoldMore-DOHSVdRn.js",
       "_AdminUtils-Dc1eHsx5.js",
       "src/bootstrap.tsx",
-      "_installSVGRenderer-DcICQYeP.js"
+      "_installSVGRenderer-BEmFyzBx.js"
     ]
   },
   "src/tabs/Users.tsx": {
-    "file": "assets/Users-Di_ev7ff.js",
+    "file": "assets/Users-uoUUe_F7.js",
     "name": "Users",
     "src": "src/tabs/Users.tsx",
     "isDynamicEntry": true,
@@ -799,7 +799,7 @@
       "_VpnKey-BbZdswcd.js",
       "_AdminUtils-Dc1eHsx5.js",
       "src/bootstrap.tsx",
-      "_Fields-HPwP32yx.js"
+      "_Fields-B47jilsI.js"
     ],
     "assets": [
       "assets/user1-D1GAYfim.svg",
@@ -825,10 +825,10 @@
       "assets/group10-Dp9tRs6I.svg"
     ]
   },
-  "virtual:mf-REMOTE_ENTRY_ID:__mfe_internal__iobroker_admin__remoteEntry-eos-9_0_44_js": {
-    "file": "remoteEntry-eos-9.0.44.js",
+  "virtual:mf-REMOTE_ENTRY_ID:__mfe_internal__iobroker_admin__remoteEntry-eos-9_0_45_js": {
+    "file": "remoteEntry-eos-9.0.45.js",
     "name": "remoteEntry",
-    "src": "virtual:mf-REMOTE_ENTRY_ID:__mfe_internal__iobroker_admin__remoteEntry-eos-9_0_44_js",
+    "src": "virtual:mf-REMOTE_ENTRY_ID:__mfe_internal__iobroker_admin__remoteEntry-eos-9_0_45_js",
     "imports": [
       "_vite-preload-helper-BbbETgeG.js",
       "_loadShare-eager-dmdYQhAl.js",
@@ -849,7 +849,7 @@
     ]
   },
   "virtual:mf:__mfe_internal__iobroker_admin__mf_owner__1__H_A_I__hostAutoInit__H_A_I__.js": {
-    "file": "assets/hostInit-DcbogJds.js",
+    "file": "assets/hostInit-C7jDIvUq.js",
     "name": "hostInit",
     "src": "virtual:mf:__mfe_internal__iobroker_admin__mf_owner__1__H_A_I__hostAutoInit__H_A_I__.js",
     "imports": [
@@ -857,7 +857,7 @@
       "_helpers-C0aN90O2.js"
     ],
     "dynamicImports": [
-      "virtual:mf-REMOTE_ENTRY_ID:__mfe_internal__iobroker_admin__remoteEntry-eos-9_0_44_js",
+      "virtual:mf-REMOTE_ENTRY_ID:__mfe_internal__iobroker_admin__remoteEntry-eos-9_0_45_js",
       "virtual:mf-localSharedImportMap:__mfe_internal__iobroker_admin__mf_owner__1"
     ]
   },

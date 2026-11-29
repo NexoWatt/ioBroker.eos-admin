@@ -35,12 +35,13 @@ Parameter sind die Namen aus der Signatur, keine geratenen Datenverträge. Die A
 | [`finiteOrNull`](../../../../../../src-ts/runtime-executables/ems/services/storage-self-consumption-policy.ts#L55) | value | Number, Number.isFinite |
 | [`boolOrNull`](../../../../../../src-ts/runtime-executables/ems/services/storage-self-consumption-policy.ts#L61) | value | value.trim |
 | [`clamp`](../../../../../../src-ts/runtime-executables/ems/services/storage-self-consumption-policy.ts#L72) | value, min, max | Math.max, Math.min |
-| [`firstFinite`](../../../../../../src-ts/runtime-executables/ems/services/storage-self-consumption-policy.ts#L76) | values, fallback | finiteOrNull |
-| [`firstBoolean`](../../../../../../src-ts/runtime-executables/ems/services/storage-self-consumption-policy.ts#L84) | values, fallback | boolOrNull |
-| [`normalizeStorageTopology`](../../../../../../src-ts/runtime-executables/ems/services/storage-self-consumption-policy.ts#L92) | value | String |
-| [`resolveNvpBandTarget`](../../../../../../src-ts/runtime-executables/ems/services/storage-self-consumption-policy.ts#L117) | nvpValue, targetValue, hysteresisValue | Math.max, finiteOrNull |
-| [`resolveStorageNvpTuning`](../../../../../../src-ts/runtime-executables/ems/services/storage-self-consumption-policy.ts#L183) | input | Math.max, String, boolOrNull, finiteOrNull, firstFinite, isRecord, multiUsePolicySourceMarker.includes, normalizeStorageTopology |
-| [`normalizeMultiUsePolicy`](../../../../../../src-ts/runtime-executables/ems/services/storage-self-consumption-policy.ts#L268) | multiUse, defaults, nvpTuning | Math.max, Number, String, clamp, firstBoolean, firstFinite |
-| [`resolveStorageSocPolicy`](../../../../../../src-ts/runtime-executables/ems/services/storage-self-consumption-policy.ts#L335) | input | Math.max, Number, String, boolOrNull, clamp, finiteOrNull, firstBoolean, firstFinite, isRecord, multiUsePolicySourceMarker.includes, normalizeMultiUsePolicy, resolveStorageNvpTuning |
-| [`resolveStorageSelfConsumptionPolicy`](../../../../../../src-ts/runtime-executables/ems/services/storage-self-consumption-policy.ts#L479) | input | resolveStorageSocPolicy |
-| [`resolveStorageOperatingPolicy`](../../../../../../src-ts/runtime-executables/ems/services/storage-self-consumption-policy.ts#L483) | input | resolveStorageSocPolicy |
+| [`validFarmSelfMinSocPct`](../../../../../../src-ts/runtime-executables/ems/services/storage-self-consumption-policy.ts#L76) | value | Number.isFinite |
+| [`firstFinite`](../../../../../../src-ts/runtime-executables/ems/services/storage-self-consumption-policy.ts#L80) | values, fallback | finiteOrNull |
+| [`firstBoolean`](../../../../../../src-ts/runtime-executables/ems/services/storage-self-consumption-policy.ts#L88) | values, fallback | boolOrNull |
+| [`normalizeStorageTopology`](../../../../../../src-ts/runtime-executables/ems/services/storage-self-consumption-policy.ts#L96) | value | String |
+| [`resolveNvpBandTarget`](../../../../../../src-ts/runtime-executables/ems/services/storage-self-consumption-policy.ts#L121) | nvpValue, targetValue, hysteresisValue | Math.max, finiteOrNull |
+| [`resolveStorageNvpTuning`](../../../../../../src-ts/runtime-executables/ems/services/storage-self-consumption-policy.ts#L187) | input | Math.max, String, boolOrNull, finiteOrNull, firstFinite, isRecord, multiUsePolicySourceMarker.includes, normalizeStorageTopology |
+| [`normalizeMultiUsePolicy`](../../../../../../src-ts/runtime-executables/ems/services/storage-self-consumption-policy.ts#L272) | multiUse, defaults, nvpTuning | Math.max, Number, String, clamp, firstBoolean, firstFinite |
+| [`resolveStorageSocPolicy`](../../../../../../src-ts/runtime-executables/ems/services/storage-self-consumption-policy.ts#L339) | input | Math.max, Number, String, boolOrNull, clamp, finiteOrNull, firstBoolean, firstFinite, isRecord, multiUsePolicySourceMarker.includes, normalizeMultiUsePolicy, normalizeStorageTopology, resolveStorageNvpTuning, validFarmSelfMinSocPct |
+| [`resolveStorageSelfConsumptionPolicy`](../../../../../../src-ts/runtime-executables/ems/services/storage-self-consumption-policy.ts#L487) | input | resolveStorageSocPolicy |
+| [`resolveStorageOperatingPolicy`](../../../../../../src-ts/runtime-executables/ems/services/storage-self-consumption-policy.ts#L491) | input | resolveStorageSocPolicy |

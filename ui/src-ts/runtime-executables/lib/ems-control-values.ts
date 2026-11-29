@@ -1,4 +1,11 @@
 // @runtime-transpile
+/**
+ * NexoWatt Quellcode-Erklärung (DE)
+ * Aufgabe: Validiert die Bedienwerte für Freigabe, Lademodus, Phasenwahl und Zielladen eines Ladepunkts.
+ * Daten und Wirkung: Ordnet die relative State-ID einem Bedienfeld zu und kennzeichnet Werte mit ungültigem Typ oder Wertebereich für das Lademanagement.
+ * Bei Änderungen: Eine bestätigte Null und ein bewusstes Aus müssen gültig bleiben. Legacy-Modus, Zielzeit und die getrennt geprüften Zugriffsrechte berücksichtigen.
+ * Verknüpfungen: docs/quellcode/src-ts/runtime-executables/lib/ems-control-values.md
+ */
 /** Ordinary ioBroker EMS wishes: value validation only, no additional access rights. */
 export const EMS_CONTROL_FIELDS = ['userStationEnabled', 'userEnabled', 'userMode', 'userAutoSource', 'userPhaseMode', 'userStorageAssistEnabled', 'goalEnabled', 'goalTargetSocPct', 'goalFinishTs', 'goalBatteryKwh'] as const;
 export type EmsControlField = (typeof EMS_CONTROL_FIELDS)[number];

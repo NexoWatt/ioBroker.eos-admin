@@ -18,6 +18,7 @@ Statisch gefundene Imports/require-Aufrufe. Ein Import belegt eine Code-Verknüp
 
 **Direkt importiert von:**
 
+- [src-ts/runtime-executables/ems/modules/charging-management.ts](../../../../../../src-ts/runtime-executables/ems/modules/charging-management.ts)
 - [src-ts/runtime-executables/ems/services/forecast-target-runtime-bridge.ts](../../../../../../src-ts/runtime-executables/ems/services/forecast-target-runtime-bridge.ts)
 
 ## Funktionen und Methoden
@@ -26,19 +27,20 @@ Parameter sind die Namen aus der Signatur, keine geratenen Datenverträge. Die A
 
 | Funktion / Methode | Parameter | Direkt sichtbare Aufrufe (Auszug) |
 | --- | --- | --- |
-| [`finite`](../../../../../../src-ts/runtime-executables/ems/services/forecast-aware-target-planner.ts#L150) | value, fallback | Number, Number.isFinite |
-| [`clamp`](../../../../../../src-ts/runtime-executables/ems/services/forecast-aware-target-planner.ts#L155) | value, min, max, fallback | Math.max, Math.min, finite |
-| [`overlapMs`](../../../../../../src-ts/runtime-executables/ems/services/forecast-aware-target-planner.ts#L159) | aStart, aEnd, bStart, bEnd | Math.max, Math.min |
-| [`requirementRank`](../../../../../../src-ts/runtime-executables/ems/services/forecast-aware-target-planner.ts#L163) | value | – |
-| [`segmentBounds`](../../../../../../src-ts/runtime-executables/ems/services/forecast-aware-target-planner.ts#L167) | segment | Math.max, Number.isFinite, finite |
-| [`averagePower`](../../../../../../src-ts/runtime-executables/ems/services/forecast-aware-target-planner.ts#L176) | curve, startMs, endMs | Array.isArray, Math.max, overlapMs, segmentBounds |
-| [`averagePrice`](../../../../../../src-ts/runtime-executables/ems/services/forecast-aware-target-planner.ts#L188) | curve, startMs, endMs | Array.isArray, Number.isFinite, finite, overlapMs |
-| [`percentile`](../../../../../../src-ts/runtime-executables/ems/services/forecast-aware-target-planner.ts#L205) | values, quantile | Math.ceil, Math.floor, clamp, values.filter |
-| [`createSlots`](../../../../../../src-ts/runtime-executables/ems/services/forecast-aware-target-planner.ts#L217) | input, horizonEndMs | Date.now, Math.floor, Math.max, Math.min, Math.round, averagePower, averagePrice, clamp, finite, slots.push |
-| [`stationRemaining`](../../../../../../src-ts/runtime-executables/ems/services/forecast-aware-target-planner.ts#L252) | slot, goal | Math.max, Number.isFinite, String, finite, slot.stationUsedW.get |
-| [`availablePower`](../../../../../../src-ts/runtime-executables/ems/services/forecast-aware-target-planner.ts#L260) | slot, goal, source | Math.max, Math.min, finite, slot.allocations.get, stationRemaining |
-| [`allocate`](../../../../../../src-ts/runtime-executables/ems/services/forecast-aware-target-planner.ts#L273) | slot, goal, source | Math.max, Math.min, String, allocateLimitedGrid, availablePower, finite, goal.allocations.get, goal.allocations.set, slot.allocations.get, slot.allocations.set, slot.stationUsedW.get, slot.stationUsedW.set |
-| [`allocateLimitedGrid`](../../../../../../src-ts/runtime-executables/ems/services/forecast-aware-target-planner.ts#L320) | slot, goal, durationH | Math.max, Math.min, String, finite, goal.allocations.set, slot.allocations.get, slot.allocations.set, slot.stationUsedW.get, slot.stationUsedW.set, stationRemaining |
-| [`currentAllocation`](../../../../../../src-ts/runtime-executables/ems/services/forecast-aware-target-planner.ts#L346) | goal, slots, nowMs | goal.allocations.get, slots.find |
-| [`nextWindow`](../../../../../../src-ts/runtime-executables/ems/services/forecast-aware-target-planner.ts#L351) | goal, slots, nowMs, priceUsed | Math.max, Math.min, Math.round |
-| [`buildForecastAwareTargetPlans`](../../../../../../src-ts/runtime-executables/ems/services/forecast-aware-target-planner.ts#L379) | input | Array.isArray, Date.now, Math.max, Number, Number.isFinite, allocate, clamp, createSlots, finite, goals.map, mutableGoals.map, percentile, slots.filter, slots.map (weitere in der Quelle) |
+| [`finite`](../../../../../../src-ts/runtime-executables/ems/services/forecast-aware-target-planner.ts#L151) | value, fallback | Number, Number.isFinite |
+| [`clamp`](../../../../../../src-ts/runtime-executables/ems/services/forecast-aware-target-planner.ts#L156) | value, min, max, fallback | Math.max, Math.min, finite |
+| [`overlapMs`](../../../../../../src-ts/runtime-executables/ems/services/forecast-aware-target-planner.ts#L160) | aStart, aEnd, bStart, bEnd | Math.max, Math.min |
+| [`requirementRank`](../../../../../../src-ts/runtime-executables/ems/services/forecast-aware-target-planner.ts#L164) | value | – |
+| [`segmentBounds`](../../../../../../src-ts/runtime-executables/ems/services/forecast-aware-target-planner.ts#L168) | segment | Math.max, Number.isFinite, finite |
+| [`averagePower`](../../../../../../src-ts/runtime-executables/ems/services/forecast-aware-target-planner.ts#L177) | curve, startMs, endMs | Array.isArray, Math.max, overlapMs, segmentBounds |
+| [`averagePrice`](../../../../../../src-ts/runtime-executables/ems/services/forecast-aware-target-planner.ts#L189) | curve, startMs, endMs | Array.isArray, Number.isFinite, finite, overlapMs |
+| [`percentile`](../../../../../../src-ts/runtime-executables/ems/services/forecast-aware-target-planner.ts#L206) | values, quantile | Math.ceil, Math.floor, clamp, values.filter |
+| [`createSlots`](../../../../../../src-ts/runtime-executables/ems/services/forecast-aware-target-planner.ts#L218) | input, horizonEndMs | Date.now, Math.floor, Math.max, Math.min, Math.round, averagePower, averagePrice, clamp, finite, slots.push |
+| [`stationRemaining`](../../../../../../src-ts/runtime-executables/ems/services/forecast-aware-target-planner.ts#L253) | slot, goal | Math.max, Number.isFinite, String, finite, slot.stationUsedW.get |
+| [`deadlineChargingCapacityW`](../../../../../../src-ts/runtime-executables/ems/services/forecast-aware-target-planner.ts#L262) | deviceMaxW, siteCapW, stationKey, stationCapW | Math.max, Math.min |
+| [`availablePower`](../../../../../../src-ts/runtime-executables/ems/services/forecast-aware-target-planner.ts#L268) | slot, goal, source | Math.max, Math.min, finite, slot.allocations.get, stationRemaining |
+| [`allocate`](../../../../../../src-ts/runtime-executables/ems/services/forecast-aware-target-planner.ts#L281) | slot, goal, source | Math.max, Math.min, String, allocateLimitedGrid, availablePower, finite, goal.allocations.get, goal.allocations.set, slot.allocations.get, slot.allocations.set, slot.stationUsedW.get, slot.stationUsedW.set |
+| [`allocateLimitedGrid`](../../../../../../src-ts/runtime-executables/ems/services/forecast-aware-target-planner.ts#L328) | slot, goal, durationH | Math.max, Math.min, String, finite, goal.allocations.set, slot.allocations.get, slot.allocations.set, slot.stationUsedW.get, slot.stationUsedW.set, stationRemaining |
+| [`currentAllocation`](../../../../../../src-ts/runtime-executables/ems/services/forecast-aware-target-planner.ts#L354) | goal, slots, nowMs | goal.allocations.get, slots.find |
+| [`nextWindow`](../../../../../../src-ts/runtime-executables/ems/services/forecast-aware-target-planner.ts#L359) | goal, slots, nowMs, priceUsed | Math.max, Math.min, Math.round |
+| [`buildForecastAwareTargetPlans`](../../../../../../src-ts/runtime-executables/ems/services/forecast-aware-target-planner.ts#L387) | input | Array.isArray, Date.now, Math.max, Number, Number.isFinite, allocate, clamp, createSlots, finite, goals.map, mutableGoals.map, percentile, slots.filter, slots.map (weitere in der Quelle) |

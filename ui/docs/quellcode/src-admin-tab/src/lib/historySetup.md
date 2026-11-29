@@ -26,15 +26,17 @@ Parameter sind die Namen aus der Signatur, keine geratenen Datenverträge. Die A
 
 | Funktion / Methode | Parameter | Direkt sichtbare Aufrufe (Auszug) |
 | --- | --- | --- |
-| [`record`](../../../../../src-admin-tab/src/lib/historySetup.ts#L39) | value | Array.isArray |
-| [`text`](../../../../../src-admin-tab/src/lib/historySetup.ts#L40) | value, max | – |
-| [`count`](../../../../../src-admin-tab/src/lib/historySetup.ts#L45) | value | Number.isFinite |
-| [`provider`](../../../../../src-admin-tab/src/lib/historySetup.ts#L46) | value | – |
-| [`parseHistoryResponse`](../../../../../src-admin-tab/src/lib/historySetup.ts#L52) | value | count, provider, record, text |
-| [`historyDraft`](../../../../../src-admin-tab/src/lib/historySetup.ts#L72) | config | – |
-| [`directUrl`](../../../../../src-admin-tab/src/lib/historySetup.ts#L77) | value | url.pathname.includes, value.trim |
-| [`historyPayload`](../../../../../src-admin-tab/src/lib/historySetup.ts#L86) | draft, saved | directUrl, draft.bucket.trim, draft.caCertificate.trim, draft.instance.trim, draft.organization.trim, draft.token.trim, draft.url.trim |
-| [`parseHistoryCheck`](../../../../../src-admin-tab/src/lib/historySetup.ts#L102) | value | record |
-| [`historyError`](../../../../../src-admin-tab/src/lib/historySetup.ts#L142) | error | errors.get, record |
-| [`historyDate`](../../../../../src-admin-tab/src/lib/historySetup.ts#L154) | value | Number.isFinite |
-| [`historyState`](../../../../../src-admin-tab/src/lib/historySetup.ts#L157) | status | – |
+| [`record`](../../../../../src-admin-tab/src/lib/historySetup.ts#L42) | value | Array.isArray |
+| [`text`](../../../../../src-admin-tab/src/lib/historySetup.ts#L43) | value, max | – |
+| [`count`](../../../../../src-admin-tab/src/lib/historySetup.ts#L48) | value | Number.isFinite |
+| [`provider`](../../../../../src-admin-tab/src/lib/historySetup.ts#L49) | value | – |
+| [`parseHistoryResponse`](../../../../../src-admin-tab/src/lib/historySetup.ts#L55) | value | count, provider, record, text |
+| [`historyDraft`](../../../../../src-admin-tab/src/lib/historySetup.ts#L80) | config | – |
+| [`canSelectNewPostgresql`](../../../../../src-admin-tab/src/lib/historySetup.ts#L86) | config | – |
+| [`historyProviderName`](../../../../../src-admin-tab/src/lib/historySetup.ts#L89) | value | – |
+| [`directUrl`](../../../../../src-admin-tab/src/lib/historySetup.ts#L93) | value | url.pathname.includes, value.trim |
+| [`historyPayload`](../../../../../src-admin-tab/src/lib/historySetup.ts#L102) | draft, saved | canSelectNewPostgresql, directUrl, draft.bucket.trim, draft.caCertificate.trim, draft.instance.trim, draft.organization.trim, draft.token.trim, draft.url.trim |
+| [`parseHistoryCheck`](../../../../../src-admin-tab/src/lib/historySetup.ts#L126) | value | record |
+| [`historyError`](../../../../../src-admin-tab/src/lib/historySetup.ts#L192) | error | errors.get, record |
+| [`historyDate`](../../../../../src-admin-tab/src/lib/historySetup.ts#L204) | value | Number.isFinite |
+| [`historyState`](../../../../../src-admin-tab/src/lib/historySetup.ts#L207) | status | – |

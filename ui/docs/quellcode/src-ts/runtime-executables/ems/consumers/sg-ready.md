@@ -26,4 +26,5 @@ Parameter sind die Namen aus der Signatur, keine geratenen Datenverträge. Die A
 
 | Funktion / Methode | Parameter | Direkt sichtbare Aufrufe (Auszug) |
 | --- | --- | --- |
-| [`applySgReady`](../../../../../../src-ts/runtime-executables/ems/consumers/sg-ready.ts#L102) | ctx, consumer, target | String, adapter.log.debug, dp.getEntry, dp.writeBoolean, results.some |
+| [`applySgReady`](../../../../../../src-ts/runtime-executables/ems/consumers/sg-ready.ts#L102) | ctx, consumer, target | String, adapter.log.debug, dp.getBoolean, dp.getEntry, results.some, write |
+| [`write`](../../../../../../src-ts/runtime-executables/ems/consumers/sg-ready.ts#L151) | key, present, value | dp.writeBoolean |

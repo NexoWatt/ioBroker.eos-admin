@@ -32,11 +32,12 @@ Parameter sind die Namen aus der Signatur, keine geratenen Datenverträge. Die A
 | [`decode`](../../../../../src-ts/runtime-executables/www/eos-updates.ts#L26) | value | epoch, record, safeVersion, states.has |
 | [`request`](../../../../../src-ts/runtime-executables/www/eos-updates.ts#L40) | action, signal, body, dispatched | JSON.stringify, decode, dispatched, fetch, record, response.json |
 | [`start`](../../../../../src-ts/runtime-executables/www/eos-updates.ts#L60) | – | cancel?.addEventListener, check?.addEventListener, confirmStart?.addEventListener, document.addEventListener, document.getElementById, document.querySelector, gear?.getAttribute, load, prepare?.addEventListener, window.addEventListener |
-| [`show`](../../../../../src-ts/runtime-executables/www/eos-updates.ts#L108) | message, error | String |
-| [`planReady`](../../../../../src-ts/runtime-executables/www/eos-updates.ts#L111) | – | Date.now |
-| [`render`](../../../../../src-ts/runtime-executables/www/eos-updates.ts#L114) | – | badge.setAttribute, badge?.remove, document.createElement, gear.appendChild, gear.setAttribute, planReady, show |
-| [`schedule`](../../../../../src-ts/runtime-executables/www/eos-updates.ts#L142) | – | clearTimeout, setTimeout |
-| [`errorMessage`](../../../../../src-ts/runtime-executables/www/eos-updates.ts#L149) | error | confirm.close, render, show |
-| [`call`](../../../../../src-ts/runtime-executables/www/eos-updates.ts#L165) | action, body, dispatched | clearTimeout, request, setTimeout |
-| [`load`](../../../../../src-ts/runtime-executables/www/eos-updates.ts#L176) | – | call, confirm.close, errorMessage, render, schedule |
-| [`action`](../../../../../src-ts/runtime-executables/www/eos-updates.ts#L195) | kind | call, confirm.close, confirm.showModal, errorMessage, planReady, render, schedule, show |
+| [`show`](../../../../../src-ts/runtime-executables/www/eos-updates.ts#L115) | message, error | String, document.documentElement.classList.toggle |
+| [`accept`](../../../../../src-ts/runtime-executables/www/eos-updates.ts#L123) | received | Date.now |
+| [`planReady`](../../../../../src-ts/runtime-executables/www/eos-updates.ts#L145) | – | Date.now |
+| [`render`](../../../../../src-ts/runtime-executables/www/eos-updates.ts#L148) | – | badge.setAttribute, badge?.remove, document.createElement, gear.appendChild, gear.setAttribute, planReady, show |
+| [`schedule`](../../../../../src-ts/runtime-executables/www/eos-updates.ts#L180) | – | Math.min, clearTimeout, setTimeout |
+| [`errorMessage`](../../../../../src-ts/runtime-executables/www/eos-updates.ts#L188) | error | Math.min, confirm.close, render, show |
+| [`call`](../../../../../src-ts/runtime-executables/www/eos-updates.ts#L207) | action, body, dispatched | clearTimeout, request, setTimeout |
+| [`load`](../../../../../src-ts/runtime-executables/www/eos-updates.ts#L218) | – | accept, call, confirm.close, errorMessage, render, schedule |
+| [`action`](../../../../../src-ts/runtime-executables/www/eos-updates.ts#L234) | kind | accept, call, confirm.close, confirm.showModal, errorMessage, planReady, render, schedule, show |

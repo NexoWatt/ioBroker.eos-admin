@@ -6,10 +6,10 @@
 // @runtime-transpile
 /**
  * NexoWatt Quellcode-Erklärung (DE)
- * Aufgabe: Geschützte lokale PostgreSQL-Historie ohne Rechte zur Schema-/Systemänderung.
- * Daten und Wirkung: Liest ausschließlich das feste Systemprofil, prüft TLS mit CA/Hostname,
- * begrenzt Datenmengen und beendet Verbindungen bei Ablauf der Gesamtdeadline.
- * Zusammenhang: Gemeinsame Historienwarteschlange und bestehende Diagramm-/Export-APIs.
+ * Aufgabe: Schreibt historische Messpunkte in das lokale PostgreSQL-System und liest Zeitreihen für Diagramme und Exporte.
+ * Daten und Wirkung: Lädt das geschützte Verbindungsprofil, prüft TLS und führt parametrisierte Lese- und Schreibabfragen mit begrenzter Laufzeit und Datenmenge aus.
+ * Bei Änderungen: Zeitfenster, Mengenbegrenzungen, Parallelität und den Abbau von Verbindungen bei Abbruch oder Zeitüberschreitung prüfen.
+ * Verknüpfungen: docs/quellcode/src-ts/runtime-executables/lib/postgres-history.md
  */
 import { constants } from 'node:fs';
 import { open, lstat } from 'node:fs/promises';

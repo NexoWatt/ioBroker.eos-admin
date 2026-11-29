@@ -2,7 +2,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/lib/eos-presentation.ts
- * Quell-Hash: sha256:e93e16ad5cb445fc484dc6eefcad7022020e05b6fa0af7f426c74b3282f5653c
+ * Quell-Hash: sha256:301930389391e54b079f6288b639933b124525d8414d03b4a48618b83fa3762a
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -21,6 +21,13 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.createHostedRuntime = createHostedRuntime;
+/**
+ * NexoWatt Quellcode-Erklärung (DE)
+ * Aufgabe: Liefert Dashboard, öffentliche Darstellungsdateien und Datenpunktauswahl im getrennten UI-Prozess aus.
+ * Daten und Wirkung: Prüft Herkunft und für geschützte Routen den zentralen Sitzungsstatus, Fähigkeiten und vorgesehene Lizenzfreigaben. Liefert HTML unter dem aktiven oder übernommenen Namespace aus.
+ * Bei Änderungen: Zugriffe mit und ohne Sitzung, Proxy-Pfade nach einer Bestandsübernahme und die Freigabe der Datenpunktsuche beim Prozessende prüfen.
+ * Verknüpfungen: docs/quellcode/src-ts/runtime-executables/lib/eos-presentation.md
+ */
 /** Copyright (c) 2026 NexoWatt. Confidential and proprietary. */
 const node_path_1 = __importDefault(require("node:path"));
 const datapoint_picker_1 = require("./datapoint-picker");

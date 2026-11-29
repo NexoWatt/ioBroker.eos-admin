@@ -18,6 +18,7 @@ Statisch gefundene Imports/require-Aufrufe. Ein Import belegt eine Code-Verknüp
 
 **Direkt importiert von:**
 
+- [src-ts/runtime-executables/ems/consumers/ovum-mira.ts](../../../../../../src-ts/runtime-executables/ems/consumers/ovum-mira.ts)
 - [src-ts/runtime-executables/ems/module-manager.ts](../../../../../../src-ts/runtime-executables/ems/module-manager.ts)
 - [src-ts/runtime-executables/ems/modules/charging-management.ts](../../../../../../src-ts/runtime-executables/ems/modules/charging-management.ts)
 - [src-ts/runtime-executables/ems/modules/core-limits.ts](../../../../../../src-ts/runtime-executables/ems/modules/core-limits.ts)
@@ -46,17 +47,17 @@ Parameter sind die Namen aus der Signatur, keine geratenen Datenverträge. Die A
 | [`markSafetyModuleStarted`](../../../../../../src-ts/runtime-executables/ems/services/safety-envelope.ts#L278) | adapter, key, generation, now | Date.now, String, ensureCycle |
 | [`markSafetyModuleResult`](../../../../../../src-ts/runtime-executables/ems/services/safety-envelope.ts#L289) | adapter, key, ok, error, generation, now | Date.now, String, cycle.errors.push, ensureCycle, invalidateSafetyEnvelope |
 | [`invalidateSafetyEnvelope`](../../../../../../src-ts/runtime-executables/ems/services/safety-envelope.ts#L313) | adapter, reason, options | Array.isArray, Date.now, Math.max, Math.round, Number, String, cycle.safetyFaults.includes, cycle.safetyFaults.push, emptyEnvelope, ensureCycle, previous.invalidReasons.slice, reasons.includes, reasons.push |
-| [`phaseAgeMs`](../../../../../../src-ts/runtime-executables/ems/services/safety-envelope.ts#L346) | dp, key | Math.max, dp.getAgeMs, dp.getMeasurementAgeMs, strictFiniteNumber |
-| [`readPhase`](../../../../../../src-ts/runtime-executables/ems/services/safety-envelope.ts#L359) | dp, key, staleMs | dp.getConnectionStatus, dp.getEntry, dp.getRaw, phaseAgeMs, strictFiniteNumber |
-| [`buildSafetyEnvelope`](../../../../../../src-ts/runtime-executables/ems/services/safety-envelope.ts#L384) | { adapter, dp, coreSnapshot, budgetSnapshot, now = Date.now(), generation } | Array.isArray, Date.now, Math.abs, Math.max, Math.min, Math.round, Number, Object.entries, String, adapter?._meshCoordinator?.currentLimits, effectiveAppCap, ensureCycle, key.replace, label.toLowerCase (weitere in der Quelle) |
-| [`effectiveAppCap`](../../../../../../src-ts/runtime-executables/ems/services/safety-envelope.ts#L538) | app | Math.max, strictFiniteNumber |
-| [`liveSafetyEnvelope`](../../../../../../src-ts/runtime-executables/ems/services/safety-envelope.ts#L643) | adapter, dp, options | Date.now, Number, buildSafetyEnvelope |
-| [`normalizeApp`](../../../../../../src-ts/runtime-executables/ems/services/safety-envelope.ts#L654) | app | String, text.includes |
-| [`sumOther`](../../../../../../src-ts/runtime-executables/ems/services/safety-envelope.ts#L664) | map, currentKey, appMap, appFilter | Math.max, Object.entries, String, strictFiniteNumber |
-| [`getSafetyRuntime`](../../../../../../src-ts/runtime-executables/ems/services/safety-envelope.ts#L675) | adapter, generation | Number |
-| [`blockedDecision`](../../../../../../src-ts/runtime-executables/ems/services/safety-envelope.ts#L693) | request, envelope, reason, now, bypassed | Math.max, Math.round, Number, String, nonNegative, normalizeApp |
-| [`evaluateFlexibleLoadRequest`](../../../../../../src-ts/runtime-executables/ems/services/safety-envelope.ts#L717) | adapter, request | Date.now, Math.floor, Math.max, Math.min, Math.round, Number, Number.isFinite, Object.keys, String, adapter?._meshCoordinator?.currentLimits, blockedDecision, candidates.push, clamp, getSafetyRuntime (weitere in der Quelle) |
-| [`evaluateSafetyCommandPermission`](../../../../../../src-ts/runtime-executables/ems/services/safety-envelope.ts#L895) | adapter, request | Date.now, Math.max, Number, String, blocked, normalizeApp, resolveCurrentNvpSnapshot, strictFiniteNumber |
-| [`blocked`](../../../../../../src-ts/runtime-executables/ems/services/safety-envelope.ts#L935) | reason | Number, String |
-| [`commitFlexibleLoadDecision`](../../../../../../src-ts/runtime-executables/ems/services/safety-envelope.ts#L983) | adapter, decision, applied | Math.max, Math.round, Number, String, getSafetyRuntime, nonNegative, normalizeApp |
-| [`safetyTargetFromPowerDecision`](../../../../../../src-ts/runtime-executables/ems/services/safety-envelope.ts#L1002) | target, decision, options | Math.max, Math.min, Math.round, Object.prototype.hasOwnProperty.call, String, clamp, nonNegative, strictFiniteNumber |
+| [`phaseAgeMs`](../../../../../../src-ts/runtime-executables/ems/services/safety-envelope.ts#L346) | dp, key, now | Math.max, dp.getAgeMs, dp.getMeasurementAgeMs, dp.getVerifiedMeasurementTimestampMs, strictFiniteNumber |
+| [`readPhase`](../../../../../../src-ts/runtime-executables/ems/services/safety-envelope.ts#L363) | dp, key, staleMs, now | dp.getConnectionStatus, dp.getEntry, dp.getRaw, phaseAgeMs, strictFiniteNumber |
+| [`buildSafetyEnvelope`](../../../../../../src-ts/runtime-executables/ems/services/safety-envelope.ts#L388) | { adapter, dp, coreSnapshot, budgetSnapshot, now = Date.now(), generation } | Array.isArray, Date.now, Math.abs, Math.max, Math.min, Math.round, Number, Object.entries, String, adapter?._meshCoordinator?.currentLimits, effectiveAppCap, ensureCycle, key.replace, label.toLowerCase (weitere in der Quelle) |
+| [`effectiveAppCap`](../../../../../../src-ts/runtime-executables/ems/services/safety-envelope.ts#L544) | app | Math.max, strictFiniteNumber |
+| [`liveSafetyEnvelope`](../../../../../../src-ts/runtime-executables/ems/services/safety-envelope.ts#L649) | adapter, dp, options | Date.now, Number, buildSafetyEnvelope |
+| [`normalizeApp`](../../../../../../src-ts/runtime-executables/ems/services/safety-envelope.ts#L660) | app | String, text.includes |
+| [`sumOther`](../../../../../../src-ts/runtime-executables/ems/services/safety-envelope.ts#L670) | map, currentKey, appMap, appFilter | Math.max, Object.entries, String, strictFiniteNumber |
+| [`getSafetyRuntime`](../../../../../../src-ts/runtime-executables/ems/services/safety-envelope.ts#L681) | adapter, generation | Number |
+| [`blockedDecision`](../../../../../../src-ts/runtime-executables/ems/services/safety-envelope.ts#L699) | request, envelope, reason, now, bypassed | Math.max, Math.round, Number, String, nonNegative, normalizeApp |
+| [`evaluateFlexibleLoadRequest`](../../../../../../src-ts/runtime-executables/ems/services/safety-envelope.ts#L723) | adapter, request | Date.now, Math.floor, Math.max, Math.min, Math.round, Number, Number.isFinite, Object.keys, String, adapter?._meshCoordinator?.currentLimits, blockedDecision, candidates.push, clamp, getSafetyRuntime (weitere in der Quelle) |
+| [`evaluateSafetyCommandPermission`](../../../../../../src-ts/runtime-executables/ems/services/safety-envelope.ts#L901) | adapter, request | Date.now, Math.max, Number, String, blocked, normalizeApp, resolveCurrentNvpSnapshot, strictFiniteNumber |
+| [`blocked`](../../../../../../src-ts/runtime-executables/ems/services/safety-envelope.ts#L941) | reason | Number, String |
+| [`commitFlexibleLoadDecision`](../../../../../../src-ts/runtime-executables/ems/services/safety-envelope.ts#L989) | adapter, decision, applied | Math.max, Math.round, Number, String, getSafetyRuntime, nonNegative, normalizeApp |
+| [`safetyTargetFromPowerDecision`](../../../../../../src-ts/runtime-executables/ems/services/safety-envelope.ts#L1008) | target, decision, options | Math.max, Math.min, Math.round, Object.prototype.hasOwnProperty.call, String, clamp, nonNegative, strictFiniteNumber |

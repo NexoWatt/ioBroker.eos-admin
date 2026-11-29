@@ -4,6 +4,13 @@
  * Use, modification or distribution without express written permission is prohibited.
  */
 // @runtime-transpile
+/**
+ * NexoWatt Quellcode-Erklärung (DE)
+ * Aufgabe: Versorgt das Dashboard mit dem Prozess- und Gerätestatus des Hosts, auch wenn der EMS-Datenstrom ausfällt.
+ * Daten und Wirkung: Ruft die öffentliche Statuszusammenfassung ab, überwacht deren Alter und meldet Änderungen über ein Browser-Ereignis an die Anzeige.
+ * Bei Änderungen: Unterbrochene Anfragen, veraltete Beobachtungen und das Ausblenden sowie erneute Öffnen des Tabs mit den Abruf- und Ablaufzeiten testen.
+ * Verknüpfungen: docs/quellcode/src-ts/runtime-executables/www/dashboard-process-status.md
+ */
 /** Read the host's public process summary independently of the EMS telemetry stream. */
 (() => {
     type ProcessState = 'ok' | 'fault' | 'unknown';

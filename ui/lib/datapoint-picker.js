@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/lib/datapoint-picker.ts
- * Quell-Hash: sha256:2395476303e197eed42fa43f1a8524351343b5cdd576ed1384d388e517360177
+ * Quell-Hash: sha256:aeb26f13d4a332e6563fadbaf6935f758270a6f09746480943d02c21d7b6dde3
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:

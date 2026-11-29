@@ -18,6 +18,7 @@ Statisch gefundene Imports/require-Aufrufe. Ein Import belegt eine Code-Verknüp
 
 **Direkt importiert von:**
 
+- [src-ts/runtime-executables/lib/eos-presentation.ts](../../../../../src-ts/runtime-executables/lib/eos-presentation.ts)
 - [src-ts/runtime-executables/main.ts](../../../../../src-ts/runtime-executables/main.ts)
 
 ## Funktionen und Methoden

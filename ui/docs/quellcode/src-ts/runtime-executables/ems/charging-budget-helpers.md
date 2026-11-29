@@ -20,6 +20,7 @@ Statisch gefundene Imports/require-Aufrufe. Ein Import belegt eine Code-Verknüp
 
 - [src-ts/runtime-executables/ems/engine.ts](../../../../../src-ts/runtime-executables/ems/engine.ts)
 - [src-ts/runtime-executables/ems/modules/charging-management.ts](../../../../../src-ts/runtime-executables/ems/modules/charging-management.ts)
+- [src-ts/runtime-executables/main.ts](../../../../../src-ts/runtime-executables/main.ts)
 
 ## Funktionen und Methoden
 
@@ -27,8 +28,9 @@ Parameter sind die Namen aus der Signatur, keine geratenen Datenverträge. Die A
 
 | Funktion / Methode | Parameter | Direkt sichtbare Aufrufe (Auszug) |
 | --- | --- | --- |
-| [`positiveNumber`](../../../../../src-ts/runtime-executables/ems/charging-budget-helpers.ts#L34) | – | Number, Number.isFinite |
-| [`resolveAcChargingLimits`](../../../../../src-ts/runtime-executables/ems/charging-budget-helpers.ts#L67) | – | Function.prototype.apply.call, Math.max, Number, String, maxCandidates.push, maxCandidates.sort |
-| [`deriveChargingConnectorCapacityW`](../../../../../src-ts/runtime-executables/ems/charging-budget-helpers.ts#L126) | – | Function.prototype.apply.call, Math.max, Math.round, Number, Number.isFinite, String |
-| [`computeChargingInfrastructureCapacity`](../../../../../src-ts/runtime-executables/ems/charging-budget-helpers.ts#L169) | – | Array.isArray, Function.prototype.apply.call, Math.max, Math.min, Math.round, Number, Number.isFinite, String, stationCaps.get, stationCaps.set, stationPortCapacityW.entries, stationPortCapacityW.get, stationPortCapacityW.set |
-| [`computeChargingMinimumServicePlan`](../../../../../src-ts/runtime-executables/ems/charging-budget-helpers.ts#L240) | – | Array.isArray, Math.max, Math.min, Math.round, Number, Number.isFinite, Object.entries, String, capByStation.get, capByStation.has, capByStation.set, futureMinimumBySafe.set, futureStationMinimumBySafe.set, minimumBySafe.get (weitere in der Quelle) |
+| [`chargingFallbackKw`](../../../../../src-ts/runtime-executables/ems/charging-budget-helpers.ts#L34) | raw | Number, Number.isFinite, raw.trim |
+| [`positiveNumber`](../../../../../src-ts/runtime-executables/ems/charging-budget-helpers.ts#L41) | – | Number, Number.isFinite |
+| [`resolveAcChargingLimits`](../../../../../src-ts/runtime-executables/ems/charging-budget-helpers.ts#L74) | – | Function.prototype.apply.call, Math.max, Number, String, maxCandidates.push, maxCandidates.sort |
+| [`deriveChargingConnectorCapacityW`](../../../../../src-ts/runtime-executables/ems/charging-budget-helpers.ts#L133) | – | Function.prototype.apply.call, Math.max, Math.round, Number, Number.isFinite, String |
+| [`computeChargingInfrastructureCapacity`](../../../../../src-ts/runtime-executables/ems/charging-budget-helpers.ts#L177) | – | Array.isArray, Function.prototype.apply.call, Math.max, Math.min, Math.round, Number, Number.isFinite, String, stationCaps.get, stationCaps.set, stationPortCapacityW.entries, stationPortCapacityW.get, stationPortCapacityW.set |
+| [`computeChargingMinimumServicePlan`](../../../../../src-ts/runtime-executables/ems/charging-budget-helpers.ts#L248) | – | Array.isArray, Math.max, Math.min, Math.round, Number, Number.isFinite, Object.entries, String, capByStation.get, capByStation.has, capByStation.set, futureMinimumBySafe.set, futureStationMinimumBySafe.set, minimumBySafe.get (weitere in der Quelle) |

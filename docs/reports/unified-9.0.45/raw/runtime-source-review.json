@@ -1,0 +1,244 @@
+{
+  "schemaVersion": 1,
+  "version": "9.0.45",
+  "basis": {
+    "version": "9.0.44",
+    "registryMatchedTgzSha256": "53bc4f4f7b6578667952961409c6b4888d4986a1185baf64de18229b56d8e6b6",
+    "repositoryArchiveSha256": "6f36da33e70b7f9a6733fd7fa06164eb3f7b1e3fc7855c354822bd0939b5a249",
+    "packageSealSha256": "39db48fb14afc6a0f1c4e6bb425a00281dd25ffe72c723b459dc6f214fba37d9",
+    "sealMatchesCommit": "a23ead796"
+  },
+  "scope": "Independent comparison of every canonical UI runtime source and generated JavaScript against the delivered 9.0.44 repository and packaged files. The 9.0.45 package inclusion check uses npm pack --dry-run --ignore-scripts before the final seal. The final tarball, installation and publish rehearsal have separate receipts.",
+  "canonicalRuntimes": 218,
+  "retainedInNpmAcrossVersions": 218,
+  "repositoryOnlyInBothVersions": 0,
+  "byteIdenticalSourcesAndRuntimes": 191,
+  "functionalChangedPairs": 14,
+  "documentationOnlyChangedPairs": 13,
+  "documentationOnlyVerification": "TypeScript parser and comment-free printer produced identical trees against a3bf45aa0 for all 13 sources and their compiled JS.",
+  "changedPairs": [
+    {
+      "source": "ui/src-ts/runtime-executables/ems/consumers/ovum-mira.ts",
+      "runtime": "ui/ems/consumers/ovum-mira.js",
+      "change": "documentation-only",
+      "runtimeSha256_9.0.44": "1b6af45caca25780a2eac28440840cb8ba1158ec27925555a603aaa25125610b",
+      "runtimeSha256_9.0.45": "516f53339b61cdce6013decf723f7ea4111a139927aeb529b0110f56d0af18af"
+    },
+    {
+      "source": "ui/src-ts/runtime-executables/ems/datapoints.ts",
+      "runtime": "ui/ems/datapoints.js",
+      "change": "functional",
+      "runtimeSha256_9.0.44": "a0e0e84ccc99e407bd7bca70b3642b40a267136f42678ebf4f7b72a57c1552dc",
+      "runtimeSha256_9.0.45": "bff719f236e70c87399e600fd8a745b6677b232a7a161112ac83183359c0991c"
+    },
+    {
+      "source": "ui/src-ts/runtime-executables/ems/modules/charging-management.ts",
+      "runtime": "ui/ems/modules/charging-management.js",
+      "change": "functional",
+      "runtimeSha256_9.0.44": "86d463d8c1d985232f2dded0dbaf7bbcc6a628fe66deea4c016d51593c1a6313",
+      "runtimeSha256_9.0.45": "8cc92a0f2dceed13eec90eb3483c1ff0c5bc10b5c0460cf657f3e732f3408837"
+    },
+    {
+      "source": "ui/src-ts/runtime-executables/ems/modules/heating-rod-control.ts",
+      "runtime": "ui/ems/modules/heating-rod-control.js",
+      "change": "functional",
+      "runtimeSha256_9.0.44": "f5012c920c6e2c4836221d8c5dba33578447e55ee989ba59d8d75ee617a8b881",
+      "runtimeSha256_9.0.45": "6adf9a23cae35dce1b1043d884eadc6f131381b9f5bdff7391fffe78c73f01d5"
+    },
+    {
+      "source": "ui/src-ts/runtime-executables/ems/modules/operating-strategies.ts",
+      "runtime": "ui/ems/modules/operating-strategies.js",
+      "change": "functional",
+      "runtimeSha256_9.0.44": "f7f84930ef5e55e21496ad136155d2b3d87ef3a15c28109adddd57d92369d975",
+      "runtimeSha256_9.0.45": "9dd146fd3b4ab22ffeb26b61d90d11eda9e14cdf9c29ff1d5a5bfd32ec742ede"
+    },
+    {
+      "source": "ui/src-ts/runtime-executables/ems/modules/storage-control.ts",
+      "runtime": "ui/ems/modules/storage-control.js",
+      "change": "functional",
+      "runtimeSha256_9.0.44": "1a106d093ec52ae4b6894747c341eaade7fd837c7323437dbca9ad844262eb75",
+      "runtimeSha256_9.0.45": "93c485f0d3ab00a607e7fea2d3181ecb46aa465ddfa2efb0af88810c33c7d93d"
+    },
+    {
+      "source": "ui/src-ts/runtime-executables/ems/modules/thermal-control.ts",
+      "runtime": "ui/ems/modules/thermal-control.js",
+      "change": "functional",
+      "runtimeSha256_9.0.44": "21b8e19e8d0c4e6268afa3b2b324b66cb44c5aef1249f8fe70a65439b900025b",
+      "runtimeSha256_9.0.45": "01d58c1286c9049b45981b87d97681ed56d326bae3d018dced4d3feb11ca2e93"
+    },
+    {
+      "source": "ui/src-ts/runtime-executables/ems/services/evcs-unit-conversion.ts",
+      "runtime": "ui/ems/services/evcs-unit-conversion.js",
+      "change": "functional",
+      "runtimeSha256_9.0.44": "f9378aa0a06568f84b65de2df008a0c7d95507a25c1cccbab9b5bcf9cebbc982",
+      "runtimeSha256_9.0.45": "f3015b5d0f15579889de763e9d6d2a8622eda44bd43acb8d3b52a7ba6c20ef4d"
+    },
+    {
+      "source": "ui/src-ts/runtime-executables/ems/services/forecast-target-runtime-bridge.ts",
+      "runtime": "ui/ems/services/forecast-target-runtime-bridge.js",
+      "change": "functional",
+      "runtimeSha256_9.0.44": "6e090d2a5cb342d018a687c384ea4c850eb83296cee3bf66431bb0e1f3c97f11",
+      "runtimeSha256_9.0.45": "b667dcba0d9b816a4fc6ada48aafa5d3736d35ef8e95013ae0140e513bb713ed"
+    },
+    {
+      "source": "ui/src-ts/runtime-executables/ems/services/operating-strategy-runtime.ts",
+      "runtime": "ui/ems/services/operating-strategy-runtime.js",
+      "change": "functional",
+      "runtimeSha256_9.0.44": "812cfd256e2e7489335ef31978801259a346409dcc469d80c1cc07941a671261",
+      "runtimeSha256_9.0.45": "93f66f1b155b45d44daf84b8e65598e5ce85e2164d9cf36d1e1b0f4836bd5c66"
+    },
+    {
+      "source": "ui/src-ts/runtime-executables/lib/charging-point-identity.ts",
+      "runtime": "ui/lib/charging-point-identity.js",
+      "change": "documentation-only",
+      "runtimeSha256_9.0.44": "9358dd68c6b6828d47123ae359bf8e4efe6ffd5bd968fda464cc14463b791f34",
+      "runtimeSha256_9.0.45": "86a5054ab77b8597d852b114c6d28dddd822ac42f44b072591d7eb0fbb395ffd"
+    },
+    {
+      "source": "ui/src-ts/runtime-executables/lib/charging-station-identity.ts",
+      "runtime": "ui/lib/charging-station-identity.js",
+      "change": "documentation-only",
+      "runtimeSha256_9.0.44": "c14043e4b6e6d6bbdbc4aa7ade3733b17288ca77552462ea9e622fa5f547189d",
+      "runtimeSha256_9.0.45": "34a68f0b7dc2e67fb02cd6c2b4bbb3c66d199da2e0b8fe8da138de6f9f96166b"
+    },
+    {
+      "source": "ui/src-ts/runtime-executables/lib/datapoint-picker.ts",
+      "runtime": "ui/lib/datapoint-picker.js",
+      "change": "documentation-only",
+      "runtimeSha256_9.0.44": "e220a02aef488efbfaadddbbff211775a1e8145b97eb8b9860985ef19dc30ab1",
+      "runtimeSha256_9.0.45": "2accb9574c55ccab1029e10410f73a201c5bceedd22ae14f7858c36e6c30ab74"
+    },
+    {
+      "source": "ui/src-ts/runtime-executables/lib/ems-control-values.ts",
+      "runtime": "ui/lib/ems-control-values.js",
+      "change": "documentation-only",
+      "runtimeSha256_9.0.44": "46cf128ad679d62068744c5db57e3249d8fe5b99e4c02fd9bd2b74c4147c5d91",
+      "runtimeSha256_9.0.45": "b7bcf811e517e69b69e721ce745d83b172a840efab5fe642b89ab57c127ed4e0"
+    },
+    {
+      "source": "ui/src-ts/runtime-executables/lib/eos-presentation-routes.ts",
+      "runtime": "ui/lib/eos-presentation-routes.js",
+      "change": "documentation-only",
+      "runtimeSha256_9.0.44": "eec7d971ce6761d9fcdd0a31031b66dc27500593033c05c5746850f0264f746b",
+      "runtimeSha256_9.0.45": "acd674ad22283a7d015814d2639ab1c6f011979e069b6ad50549c9560c7946a9"
+    },
+    {
+      "source": "ui/src-ts/runtime-executables/lib/eos-presentation.ts",
+      "runtime": "ui/lib/eos-presentation.js",
+      "change": "documentation-only",
+      "runtimeSha256_9.0.44": "7ea8182372fb66f29cf0e2ea2aaf4766e2d6c9da5afa041637d1e0084ea92dcc",
+      "runtimeSha256_9.0.45": "404a6fbe37e9c774fc99464d38f4999774ab863ce0ac27e4634786c30bc09d1e"
+    },
+    {
+      "source": "ui/src-ts/runtime-executables/lib/flow-measurement.ts",
+      "runtime": "ui/lib/flow-measurement.js",
+      "change": "documentation-only",
+      "runtimeSha256_9.0.44": "b786c25eb43fbd69987669328d40ceda8be3b2e72327f613e42c33b74fd5a711",
+      "runtimeSha256_9.0.45": "7655579566d7b47576748fad7a33f01aa4689c0c328ee3efd8f8a06de9cf03b0"
+    },
+    {
+      "source": "ui/src-ts/runtime-executables/lib/installer-scalar-settings.ts",
+      "runtime": "ui/lib/installer-scalar-settings.js",
+      "change": "documentation-only",
+      "runtimeSha256_9.0.44": "8171683901902bf3a29cb23745f5d4f9c2832c6dffcaf69ddffc3f0152d0858c",
+      "runtimeSha256_9.0.45": "1f4f3973c468185186dd8306a302e50581610e99e2deec85e807afd7869fa8e3"
+    },
+    {
+      "source": "ui/src-ts/runtime-executables/lib/ocpp-limit-feedback.ts",
+      "runtime": "ui/lib/ocpp-limit-feedback.js",
+      "change": "functional",
+      "runtimeSha256_9.0.44": "f75ae7b3c65604ab90d0ad5ad9103d36fb7f08ed46ac0181f6f4dbcac9a831e2",
+      "runtimeSha256_9.0.45": "ff0017366c45ba0baed13df8a878570a933afd8f95b9b3251cf28b4aac58529d"
+    },
+    {
+      "source": "ui/src-ts/runtime-executables/lib/postgres-history-config.ts",
+      "runtime": "ui/lib/postgres-history-config.js",
+      "change": "documentation-only",
+      "runtimeSha256_9.0.44": "2dd50f67f8aedbb51222803cde967e6e985615941a2db5c2d9ae7f431236c9ff",
+      "runtimeSha256_9.0.45": "93deda1c8bd6a596b60d566bc9d658b3dbf83ba6e3213533d52933e81804eda9"
+    },
+    {
+      "source": "ui/src-ts/runtime-executables/lib/postgres-history.ts",
+      "runtime": "ui/lib/postgres-history.js",
+      "change": "documentation-only",
+      "runtimeSha256_9.0.44": "22d70f609e08eec46b8b56d2ccda9747af6a845414317e46dd8cb264e23bd1ca",
+      "runtimeSha256_9.0.45": "a25a081caa7c868828d1c7f42d14f4233cd399b0b23a0afb5ee74bbcbdfbff75"
+    },
+    {
+      "source": "ui/src-ts/runtime-executables/main.ts",
+      "runtime": "ui/main.js",
+      "change": "functional",
+      "runtimeSha256_9.0.44": "c0fe545a3152c79939e6d74e8fb8a876dda4eb27509244af88b474ab30e4577b",
+      "runtimeSha256_9.0.45": "185d21f35f7cf69ba0289ce4fd2028c34a4cd227b6900b40116507eacd42361d"
+    },
+    {
+      "source": "ui/src-ts/runtime-executables/www/dashboard-process-status.ts",
+      "runtime": "ui/www/dashboard-process-status.js",
+      "change": "documentation-only",
+      "runtimeSha256_9.0.44": "ba0859cad7b3b67256e291409ce84cf88ba1de9e5cc882c7c05b3285efabcee2",
+      "runtimeSha256_9.0.45": "0d4f92caef568b5766134fc8af7396f08320aa0ae87167951c1b3046def9a221"
+    },
+    {
+      "source": "ui/src-ts/runtime-executables/www/ems-apps.ts",
+      "runtime": "ui/www/ems-apps.js",
+      "change": "functional",
+      "runtimeSha256_9.0.44": "385afaca31444fc11f7fe72635c4bfe4af79c4ff7781580e7da847601c3c6876",
+      "runtimeSha256_9.0.45": "30b71deb7c88063cd4c78f8fd4458b8f2ff352513a3ea82a1dd1dd0b0462d272"
+    },
+    {
+      "source": "ui/src-ts/runtime-executables/www/eos-kiosk-settings.ts",
+      "runtime": "ui/www/eos-kiosk-settings.js",
+      "change": "documentation-only",
+      "runtimeSha256_9.0.44": "c5d9613252549e0620f1a005ce57287d1ae8ad2d7236c48cb30aaf244fdd62c0",
+      "runtimeSha256_9.0.45": "b7b1f546d0cd5c30c0773a76f63bae225a329f814af4a4a32786ff0e2f972a68"
+    },
+    {
+      "source": "ui/src-ts/runtime-executables/www/operating-strategies-appcenter.ts",
+      "runtime": "ui/www/operating-strategies-appcenter.js",
+      "change": "functional",
+      "runtimeSha256_9.0.44": "675511fed093fbfe9101c3acdda32b02b77e7012f92872571baa8d1662e8190e",
+      "runtimeSha256_9.0.45": "99dce37df9d5d3f5be4ba9e3da42e838893124e21f3c5707c4ab79ea6c28ecd8"
+    },
+    {
+      "source": "ui/src-ts/runtime-executables/www/operating-strategies-rule-builder.ts",
+      "runtime": "ui/www/operating-strategies-rule-builder.js",
+      "change": "functional",
+      "runtimeSha256_9.0.44": "df7e7dd850dc868b440e795e10905a462ff195ff9d9a03b75912a7e1263df932",
+      "runtimeSha256_9.0.45": "21708d1102660509fd681ec5695b9e9e08aa9882244cd9b6f74417de6e18ceca"
+    }
+  ],
+  "sourceDocumentation": {
+    "sources": 332,
+    "pages": 333,
+    "sourceHashesAndPageHashesAllMatch": true,
+    "negativeVerificationCases": 6
+  },
+  "developmentMirrors": {
+    "previousOutstanding": 113,
+    "currentOutstanding": 96,
+    "newOutstanding": [],
+    "resolved": [
+      "src-ts/runtime-mirrors/ems/modules/charging-management.ts",
+      "src-ts/runtime-mirrors/ems/modules/storage-control.ts",
+      "src-ts/runtime-mirrors/ems/services/forecast-target-runtime-bridge.ts",
+      "src-ts/runtime-mirrors/lib/charging-point-identity.ts",
+      "src-ts/runtime-mirrors/lib/charging-station-identity.ts",
+      "src-ts/runtime-mirrors/lib/datapoint-picker.ts",
+      "src-ts/runtime-mirrors/lib/ems-control-values.ts",
+      "src-ts/runtime-mirrors/lib/eos-presentation-routes.ts",
+      "src-ts/runtime-mirrors/lib/eos-presentation.ts",
+      "src-ts/runtime-mirrors/lib/flow-measurement.ts",
+      "src-ts/runtime-mirrors/lib/installer-scalar-settings.ts",
+      "src-ts/runtime-mirrors/lib/ocpp-limit-feedback.ts",
+      "src-ts/runtime-mirrors/lib/postgres-history-config.ts",
+      "src-ts/runtime-mirrors/lib/postgres-history.ts",
+      "src-ts/runtime-mirrors/www/eos-kiosk-settings.ts",
+      "src-ts/runtime-mirrors/www/operating-strategies-appcenter.ts",
+      "src-ts/runtime-mirrors/www/operating-strategies-rule-builder.ts"
+    ]
+  },
+  "browserReportsInPacklist": [
+    "docs/reports/unified-9.0.45/raw/browser-operating-strategies.json",
+    "docs/reports/unified-9.0.45/raw/browser-energyflow.json"
+  ]
+}

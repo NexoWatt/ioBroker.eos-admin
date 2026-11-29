@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/www/eos-kiosk-settings.ts
- * Quell-Hash: sha256:ccb00e5b8e5155c7d90be718dc4261c4911489d8f8f2686dfc8680f8d0b1deed
+ * Quell-Hash: sha256:c5a65ef8c0bfe8dffb2b00300b925ee06cc6f44a5eb3cc7f2a8f6435afb3991c
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -23,11 +23,10 @@
 "use strict";
 /**
  * NexoWatt Quellcode-Erklärung (DE)
- * Zeigt den serverseitigen Kioskzustand und ändert ihn nur nach bestätigter
- * Administratoranmeldung. Revision verhindert verlorene Änderungen mehrerer
- * Browser. auth.ts liefert CSRF; der Server prüft Rolle, Ursprung und Revision.
- * Aktivierung verwirft bestehende Sitzungen; erst die bestätigte Antwort führt
- * zum Dashboard. Kein lokaler Freischalter, kein Passwort und keine Tokens im Speicher.
+ * Aufgabe: Zeigt den serverseitigen Kioskzustand und ermöglicht Administratoren das Umschalten in den Einstellungen.
+ * Daten und Wirkung: Liest Sitzung und Revision, sendet die Änderung mit dem CSRF-Schutz der UI und wechselt nach bestätigter Aktivierung zum Dashboard. Die Aktivierung verwirft bestehende Sitzungen.
+ * Bei Änderungen: Rollenprüfung, Ursprung und Revision im Server sowie gleichzeitige Änderungen aus mehreren Browsern gemeinsam testen.
+ * Verknüpfungen: docs/quellcode/src-ts/runtime-executables/www/eos-kiosk-settings.md
  */
 (function () {
     'use strict';

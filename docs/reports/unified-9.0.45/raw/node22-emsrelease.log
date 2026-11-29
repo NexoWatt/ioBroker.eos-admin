@@ -1,0 +1,247 @@
+TAP version 13
+# Subtest: installer save and fresh start preserve disabled days, explicit profile scope and unknown test values
+ok 1 - installer save and fresh start preserve disabled days, explicit profile scope and unknown test values
+  ---
+  duration_ms: 280.676566
+  type: 'test'
+  ...
+# Subtest: temporarily disabling the app preserves its configured operating mode without enabling any writes
+ok 2 - temporarily disabling the app preserves its configured operating mode without enabling any writes
+  ---
+  duration_ms: 171.923387
+  type: 'test'
+  ...
+# Subtest: opting out of existing EOS devices revokes their participation and keeps mappings after restart
+ok 3 - opting out of existing EOS devices revokes their participation and keeps mappings after restart
+  ---
+  duration_ms: 155.638403
+  type: 'test'
+  ...
+# Subtest: deleting a selected profile never silently selects another profile or widens a rule scope
+ok 4 - deleting a selected profile never silently selects another profile or widens a rule scope
+  ---
+  duration_ms: 334.242336
+  type: 'test'
+  ...
+# Subtest: a restricted license and unrelated form save preserve previous Pro settings for a licensed restart
+ok 5 - a restricted license and unrelated form save preserve previous Pro settings for a licensed restart
+  ---
+  duration_ms: 182.847973
+  type: 'test'
+  ...
+# Subtest: Wh, kWh, numeric strings and invalid input retain their conversion contract
+ok 6 - Wh, kWh, numeric strings and invalid input retain their conversion contract
+  ---
+  duration_ms: 2.189918
+  type: 'test'
+  ...
+# Subtest: installer can select Wh explicitly and device alias discovery respects existing meter choices
+ok 7 - installer can select Wh explicitly and device alias discovery respects existing meter choices
+  ---
+  duration_ms: 12.282735
+  type: 'test'
+  ...
+# Subtest: legacy OCPP discovery passes each register unit to the installer without overwriting assigned meters
+ok 8 - legacy OCPP discovery passes each register unit to the installer without overwriting assigned meters
+  ---
+  duration_ms: 216.363303
+  type: 'test'
+  ...
+# Subtest: initial reads and live events feed normalized mirrors, daily counters and session history
+ok 9 - initial reads and live events feed normalized mirrors, daily counters and session history
+  ---
+  duration_ms: 38.052159
+  type: 'test'
+  ...
+# Subtest: registry converts mW to W on read and back on write
+ok 10 - registry converts mW to W on read and back on write
+  ---
+  duration_ms: 8.419081
+  type: 'test'
+  ...
+# Subtest: registry converts MW to W on read and back on write
+ok 11 - registry converts MW to W on read and back on write
+  ---
+  duration_ms: 0.741272
+  type: 'test'
+  ...
+# Subtest: registry converts  mWh  to kWh on read and back on write
+ok 12 - registry converts  mWh  to kWh on read and back on write
+  ---
+  duration_ms: 0.671875
+  type: 'test'
+  ...
+# Subtest: registry converts MWh to kWh on read and back on write
+ok 13 - registry converts MWh to kWh on read and back on write
+  ---
+  duration_ms: 0.557179
+  type: 'test'
+  ...
+# Subtest: registry converts W to mW on read and back on write
+ok 14 - registry converts W to mW on read and back on write
+  ---
+  duration_ms: 0.825069
+  type: 'test'
+  ...
+# Subtest: registry converts kWh to mWh on read and back on write
+ok 15 - registry converts kWh to mWh on read and back on write
+  ---
+  duration_ms: 0.587377
+  type: 'test'
+  ...
+# Subtest: registry converts mW to MW on read and back on write
+ok 16 - registry converts mW to MW on read and back on write
+  ---
+  duration_ms: 0.748272
+  type: 'test'
+  ...
+# Subtest: registry converts MWh to mWh on read and back on write
+ok 17 - registry converts MWh to mWh on read and back on write
+  ---
+  duration_ms: 0.503881
+  type: 'test'
+  ...
+# Subtest: registry converts mw to W on read and back on write
+ok 18 - registry converts mw to W on read and back on write
+  ---
+  duration_ms: 3.43107
+  type: 'test'
+  ...
+# Subtest: registry converts mwh to Wh on read and back on write
+ok 19 - registry converts mwh to Wh on read and back on write
+  ---
+  duration_ms: 0.733473
+  type: 'test'
+  ...
+# Subtest: alias target can report milliwatts while the writable alias accepts megawatts
+ok 20 - alias target can report milliwatts while the writable alias accepts megawatts
+  ---
+  duration_ms: 0.500781
+  type: 'test'
+  ...
+# Subtest: positive and zero W setpoints reach a milliwatt actuator in its own unit
+ok 21 - positive and zero W setpoints reach a milliwatt actuator in its own unit
+  ---
+  duration_ms: 0.258791
+  type: 'test'
+  ...
+# Subtest: legacy explicit reciprocal scale remains an override for both directions
+ok 22 - legacy explicit reciprocal scale remains an override for both directions
+  ---
+  duration_ms: 0.348186
+  type: 'test'
+  ...
+# Subtest: a manual milliwatt conversion is applied only once
+ok 23 - a manual milliwatt conversion is applied only once
+  ---
+  duration_ms: 0.231491
+  type: 'test'
+  ...
+# Subtest: independent small calibration factors remain distinct from the milli-to-mega unit factor
+ok 24 - independent small calibration factors remain distinct from the milli-to-mega unit factor
+  ---
+  duration_ms: 0.277089
+  type: 'test'
+  ...
+# Subtest: revoking an installation or commissioning gate immediately relinquishes all four controllers
+ok 25 - revoking an installation or commissioning gate immediately relinquishes all four controllers
+  ---
+  duration_ms: 7.508415
+  type: 'test'
+  ...
+# Subtest: a wallbox named lp2 cannot borrow the other connector’s request or its commissioning
+ok 26 - a wallbox named lp2 cannot borrow the other connector’s request or its commissioning
+  ---
+  duration_ms: 0.899366
+  type: 'test'
+  ...
+# Subtest: the same timestamp contract applies to storage reserves and device requests
+ok 27 - the same timestamp contract applies to storage reserves and device requests
+  ---
+  duration_ms: 3.053384
+  type: 'test'
+  ...
+# Subtest: cheap-grid allows thermal grid power only during a confirmed cheap interval
+ok 28 - cheap-grid allows thermal grid power only during a confirmed cheap interval
+  ---
+  duration_ms: 0.689074
+  type: 'test'
+  ...
+# Subtest: releasing a controller without a numeric limit preserves its output, while an explicit zero still stops it
+ok 29 - releasing a controller without a numeric limit preserves its output, while an explicit zero still stops it
+  ---
+  duration_ms: 1.399447
+  type: 'test'
+  ...
+# Subtest: empty installer overrides inherit the native farm sensor, explicit overrides stay authoritative even if stale
+ok 30 - empty installer overrides inherit the native farm sensor, explicit overrides stay authoritative even if stale
+  ---
+  duration_ms: 3.345773
+  type: 'test'
+  ...
+# Subtest: a failed save of thermal pause memory is retried and survives a fresh planner instance
+ok 31 - a failed save of thermal pause memory is retried and survives a fresh planner instance
+  ---
+  duration_ms: 6.033072
+  type: 'test'
+  ...
+# Subtest: real registry converts configured units before comparing a rule threshold
+ok 32 - real registry converts configured units before comparing a rule threshold
+  ---
+  duration_ms: 7.268625
+  type: 'test'
+  ...
+# Subtest: an energized higher relay keeps an OFF order pending even when the first relay is already OFF
+ok 33 - an energized higher relay keeps an OFF order pending even when the first relay is already OFF
+  ---
+  duration_ms: 9.185352
+  type: 'test'
+  ...
+# Subtest: missing, old, bad-quality or unacknowledged feedback cannot confirm a configured stage
+ok 34 - missing, old, bad-quality or unacknowledged feedback cannot confirm a configured stage
+  ---
+  duration_ms: 4.703921
+  type: 'test'
+  ...
+# Subtest: an unacknowledged relay OFF cannot clear the persisted automatic stop
+ok 35 - an unacknowledged relay OFF cannot clear the persisted automatic stop
+  ---
+  duration_ms: 1.557541
+  type: 'test'
+  ...
+# Subtest: a relay shared by two virtual stages confirms its one physical ON target
+ok 36 - a relay shared by two virtual stages confirms its one physical ON target
+  ---
+  duration_ms: 1.05656
+  type: 'test'
+  ...
+# Subtest: thermal power and enable must both be confirmed by valid device replies
+ok 37 - thermal power and enable must both be confirmed by valid device replies
+  ---
+  duration_ms: 2.864092
+  type: 'test'
+  ...
+# Subtest: thermal PV-Auto release retains its native watt target unless a numerical strategy limit is provided
+ok 38 - thermal PV-Auto release retains its native watt target unless a numerical strategy limit is provided
+  ---
+  duration_ms: 5.949675
+  type: 'test'
+  ...
+# Subtest: a strategy starts a binary PV consumer only when its whole load fits, including during cheap grid imports
+ok 39 - a strategy starts a binary PV consumer only when its whole load fits, including during cheap grid imports
+  ---
+  duration_ms: 8.064395
+  type: 'test'
+  ...
+1..39
+# tests 39
+# suites 0
+# pass 39
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2071.925503
+real 2.14
+user 5.87
+sys 0.41

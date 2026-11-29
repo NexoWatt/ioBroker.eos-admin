@@ -1,6 +1,6 @@
 # src-admin-tab/src/pages/HistorySetupPage.tsx
 
-Bietet die rollenbeschränkte Historie-Einrichtung über vorhandenen ioBroker-Adapter oder direkte InfluxDB-2-Verbindung.
+Bietet die rollenbeschränkte Historie-Einrichtung über vorhandenen ioBroker-Adapter, InfluxDB 2 oder geschütztes lokales PostgreSQL für ausdrücklich gewählte Neuanlagen.
 
 **Daten und Wirkung:** Liest öffentliche Konfiguration, prüft den Entwurf ohne Speicherung und speichert nur nach Benutzeraktion mit Konfigurationsrevision. Token/CA verbleiben ausschließlich im lokalen Entwurf und werden nach erfolgreichem Speichern geleert.
 
@@ -29,7 +29,7 @@ Parameter sind die Namen aus der Signatur, keine geratenen Datenverträge. Die A
 
 | Funktion / Methode | Parameter | Direkt sichtbare Aufrufe (Auszug) |
 | --- | --- | --- |
-| [`HistorySetupPage`](../../../../../src-admin-tab/src/pages/HistorySetupPage.tsx#L21) | – | getRuntimeProxyBase, historyDate, historyError, historyState, useEffect, useRef, useState |
-| [`adopt`](../../../../../src-admin-tab/src/pages/HistorySetupPage.tsx#L32) | response | historyDraft, setChecked, setDraft, setSaved, setStatus |
-| [`update`](../../../../../src-admin-tab/src/pages/HistorySetupPage.tsx#L45) | key, value | setChecked, setDraft |
-| [`run`](../../../../../src-admin-tab/src/pages/HistorySetupPage.tsx#L49) | action | adopt, historyError, historyPayload, historySetupRequest, parseHistoryCheck, parseHistoryResponse, setBusy, setChecked, setError, setMessage, setStatus |
+| [`HistorySetupPage`](../../../../../src-admin-tab/src/pages/HistorySetupPage.tsx#L21) | – | canSelectNewPostgresql, getRuntimeProxyBase, historyDate, historyError, historyProviderName, historyState, useEffect, useRef, useState |
+| [`adopt`](../../../../../src-admin-tab/src/pages/HistorySetupPage.tsx#L33) | response | historyDraft, setChecked, setDraft, setPostgresProvisioned, setSaved, setStatus |
+| [`update`](../../../../../src-admin-tab/src/pages/HistorySetupPage.tsx#L46) | key, value | setChecked, setDraft |
+| [`run`](../../../../../src-admin-tab/src/pages/HistorySetupPage.tsx#L50) | action | adopt, historyError, historyPayload, historySetupRequest, parseHistoryCheck, parseHistoryResponse, setBusy, setChecked, setError, setMessage, setPostgresProvisioned, setStatus |

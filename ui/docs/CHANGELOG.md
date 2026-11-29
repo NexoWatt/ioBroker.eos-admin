@@ -1,3 +1,11 @@
+## EOS Admin 9.0.45 · 29.11.2026
+
+- Im Installer lassen sich Betriebsstrategien in einzelnen Schritten einrichten und simulieren. Leere optionale Messwertfelder übernehmen den Datenpunkt der Geräte-App. Ein eigener Eintrag hat Vorrang.
+- Der Ladepunkt prüft Gerätezuordnung, aktuelle Freigabe und Einheit vor der Ausgabe. Die Diagnose berücksichtigt die Antwort der Station auf das angeforderte Leistungsprofil.
+- Eine Ladesitzung kann ohne RFID beginnen. EOS erfasst die Energie in kWh, hält die Sitzung bei Messlücken offen und schließt sie bei bestätigtem Stillstand ab.
+- Für die Speicherfarm gelten die Messzeit des verwendeten Netzzählers und die aktuelle Unterstützungsanforderung des Ladepunkts. Heizstufen benötigen die passende Rückmeldung jedes beteiligten physischen Ausgangs.
+- Die Betriebsstrategie berücksichtigt kW, W, Wh, kWh und Strompreise in der deklarierten Einheit. Die Datenpunktumrechnung unterscheidet auch mW von MW. [Feldversuch und Prüfergebnisse](../../docs/start/START_HIER_9.0.45.md)
+
 ## EOS Admin 9.0.44 · 29.11.2026
 
 - Die Updateanzeige bleibt beim Neustart des Adapters im geöffneten Browser sichtbar. Nach der Rückkehr prüft sie den laufenden Auftrag erneut. Der Admin-Verbindungsdialog kennzeichnet das Eigenupdate auf dem eigenen Host in elf Sprachen.

@@ -27,7 +27,7 @@ Parameter sind die Namen aus der Signatur, keine geratenen Datenverträge. Die A
 | Funktion / Methode | Parameter | Direkt sichtbare Aufrufe (Auszug) |
 | --- | --- | --- |
 | [`_hasPendingEvcsControlWrite`](../../../../../src-ts/runtime-executables/www/evcs.ts#L80) | idx | _modeWriteRequests.has |
-| [`_fetchEvcsModeJson`](../../../../../src-ts/runtime-executables/www/evcs.ts#L86) | url, options | clearTimeout, fetch, response.json, setTimeout |
+| [`_fetchEvcsModeJson`](../../../../../src-ts/runtime-executables/www/evcs.ts#L86) | url, options | chargingControlFetch, clearTimeout, response.json, setTimeout |
 | [`_setPendingWrite`](../../../../../src-ts/runtime-executables/www/evcs.ts#L103) | key, value, ttlMs | Date.now, String |
 | [`_clearPendingWrite`](../../../../../src-ts/runtime-executables/www/evcs.ts#L114) | key, expectedValue | String |
 | [`_isOlderEvcsModeEntry`](../../../../../src-ts/runtime-executables/www/evcs.ts#L128) | key, incoming, current | Number, Number.isFinite |
@@ -48,37 +48,40 @@ Parameter sind die Namen aus der Signatur, keine geratenen Datenverträge. Die A
 | [`rfidLabel`](../../../../../src-ts/runtime-executables/www/evcs.ts#L370) | i | d, titleParts.join, titleParts.push |
 | [`reasonHint`](../../../../../src-ts/runtime-executables/www/evcs.ts#L404) | reason, applyStatus | String |
 | [`emsModeToUi`](../../../../../src-ts/runtime-executables/www/evcs.ts#L448) | mode | String |
-| [`clampEmsUi`](../../../../../src-ts/runtime-executables/www/evcs.ts#L461) | v | Math.max, Math.min, Math.round, Number, isFinite |
-| [`normalizeEvcsPhaseMode`](../../../../../src-ts/runtime-executables/www/evcs.ts#L467) | raw | String |
-| [`phaseModeLabel`](../../../../../src-ts/runtime-executables/www/evcs.ts#L475) | mode | normalizeEvcsPhaseMode |
-| [`clampUiMode`](../../../../../src-ts/runtime-executables/www/evcs.ts#L489) | v | Math.max, Math.min, Math.round, Number, isFinite |
-| [`evcsMetaRow`](../../../../../src-ts/runtime-executables/www/evcs.ts#L500) | index | Array.isArray, Math.max, Math.round, Number |
-| [`evcsPhaseSwitchDpAssigned`](../../../../../src-ts/runtime-executables/www/evcs.ts#L505) | index | String, evcsMetaRow |
-| [`evcsStorageAssistCustomerAllowed`](../../../../../src-ts/runtime-executables/www/evcs.ts#L510) | index | evcsMetaRow |
-| [`evcsGlobalStorageAssistCustomerAllowed`](../../../../../src-ts/runtime-executables/www/evcs.ts#L515) | – | evcsGlobalStorageAssistIndices |
-| [`evcsGlobalStorageAssistIndices`](../../../../../src-ts/runtime-executables/www/evcs.ts#L520) | – | Array.isArray, out.push |
-| [`renderEvcsGlobalStorageAssistControl`](../../../../../src-ts/runtime-executables/www/evcs.ts#L531) | – | document.getElementById, evcsGlobalStorageAssistCustomerAllowed, evcsGlobalStorageAssistIndices, indices.map, values.every, wrap.classList.toggle, wrap.querySelectorAll |
-| [`storageAssistLabel`](../../../../../src-ts/runtime-executables/www/evcs.ts#L556) | enabled | – |
-| [`evcsConfiguredPhaseMode`](../../../../../src-ts/runtime-executables/www/evcs.ts#L560) | index, fallbackPhases | Number, String, evcsMetaRow, normalizeEvcsPhaseMode |
-| [`_touchModalInteraction`](../../../../../src-ts/runtime-executables/www/evcs.ts#L578) | ttlMs | Date.now |
-| [`_scheduleModalRerenderRetry`](../../../../../src-ts/runtime-executables/www/evcs.ts#L588) | delayMs | Math.max, Math.min, Math.round, Number, setTimeout |
-| [`_isModalLocked`](../../../../../src-ts/runtime-executables/www/evcs.ts#L609) | modalEl | Date.now, ae.getAttribute, modalEl.contains |
-| [`_hasEms`](../../../../../src-ts/runtime-executables/www/evcs.ts#L651) | – | d |
-| [`_computeBoostQueueRank`](../../../../../src-ts/runtime-executables/www/evcs.ts#L660) | count | Number, String, boostArr.push, boostArr.sort, d, isFinite |
-| [`_modeBadge`](../../../../../src-ts/runtime-executables/www/evcs.ts#L694) | emsUserMode | String |
-| [`_evcsBoolOrNull`](../../../../../src-ts/runtime-executables/www/evcs.ts#L708) | value | Number.isFinite, String |
-| [`_resolveEvcsDisplayStatus`](../../../../../src-ts/runtime-executables/www/evcs.ts#L720) | { hasEms = false, rawStatus = '', effectiveStatus = '', statusClass = '', statusFresh = false, statusIgnoredReason = '', faultActive = false, unavailableActive = false, online = null, reason = '', } | String, _evcsBoolOrNull, cls.startsWith, raw.toLowerCase |
-| [`_tileStateClass`](../../../../../src-ts/runtime-executables/www/evcs.ts#L768) | { powerW, reason, regEnabled, online, statusClass, faultActive, unavailableActive } | Math.abs, Number, String, _evcsBoolOrNull, cls.startsWith, isFinite |
-| [`_shortStatusText`](../../../../../src-ts/runtime-executables/www/evcs.ts#L783) | statusInfo, reason, online | String, _resolveEvcsDisplayStatus |
-| [`_evcsStatusInfoForIndex`](../../../../../src-ts/runtime-executables/www/evcs.ts#L791) | i, hasEms | String, _evcsBoolOrNull, _hasEms, _resolveEvcsDisplayStatus, d |
-| [`openEvcsModal`](../../../../../src-ts/runtime-executables/www/evcs.ts#L820) | idx | Number, Number.isFinite, String, _evcsStatusInfoForIndex, _hasEms, _touchModalInteraction, buildEvcsModalBodyHtml, d, document.getElementById, fmtPct, fmtW, modal.classList.remove, modal.setAttribute, parts.join (weitere in der Quelle) |
-| [`closeEvcsModal`](../../../../../src-ts/runtime-executables/www/evcs.ts#L864) | – | clearTimeout, document.getElementById, modal.classList.add, modal.setAttribute |
-| [`buildEvcsModalBodyHtml`](../../../../../src-ts/runtime-executables/www/evcs.ts#L885) | i | Array.isArray, Math.ceil, Math.max, Math.round, Number, Number.isFinite, String, _evcsBoolOrNull, _hasEms, _modeWriteErrors.get, _modeWriteRequests.has, _resolveEvcsDisplayStatus, clampEmsUi, d (weitere in der Quelle) |
-| [`render`](../../../../../src-ts/runtime-executables/www/evcs.ts#L1314) | – | Array.isArray, Date.now, Math.abs, Math.max, Math.round, Number, String, _computeBoostQueueRank, _evcsBoolOrNull, _evcsStatusInfoForIndex, _hasEms, _isModalLocked, _modeBadge, _scheduleModalRerenderRetry (weitere in der Quelle) |
-| [`initMenu`](../../../../../src-ts/runtime-executables/www/evcs.ts#L1482) | – | btn.addEventListener, dd.addEventListener, document.addEventListener, document.getElementById |
-| [`bindControls`](../../../../../src-ts/runtime-executables/www/evcs.ts#L1507) | – | closeBtn.addEventListener, document.addEventListener, document.getElementById, globalStorageAssist.addEventListener, list.addEventListener, modal.addEventListener |
-| [`bumpLock`](../../../../../src-ts/runtime-executables/www/evcs.ts#L1612) | ev | String, _touchModalInteraction, document.getElementById, m.contains, t.closest |
-| [`_syncModeButtonsUi`](../../../../../src-ts/runtime-executables/www/evcs.ts#L1888) | idx, mode | Array.from, String, bs.forEach, document.querySelectorAll |
-| [`_syncAutoSourceButtonsUi`](../../../../../src-ts/runtime-executables/www/evcs.ts#L1899) | idx, source | Array.from, String, buttons.forEach, document.querySelectorAll |
-| [`handleModeButton`](../../../../../src-ts/runtime-executables/www/evcs.ts#L1915) | btn | Date.now, JSON.stringify, Number, Number.isFinite, Number.isInteger, Object.prototype.hasOwnProperty.call, String, _clearPendingWrite, _fetchEvcsModeJson, _hasPendingEvcsControlWrite, _mergeUpdatePayload, _modeWriteErrors.delete, _modeWriteErrors.set, _modeWriteRequests.delete (weitere in der Quelle) |
-| [`bootstrap`](../../../../../src-ts/runtime-executables/www/evcs.ts#L2118) | – | Array.isArray, Math.max, Math.round, Number, _replaceStateSnapshot, bindControls, document.getElementById, fetch, initMenu, l.classList.toggle, n.classList.toggle, sc.evcsList.filter, scheduleRender, sfMenu.classList.toggle (weitere in der Quelle) |
+| [`normalizeEvcsPhaseMode`](../../../../../src-ts/runtime-executables/www/evcs.ts#L456) | raw | String |
+| [`phaseModeLabel`](../../../../../src-ts/runtime-executables/www/evcs.ts#L464) | mode | normalizeEvcsPhaseMode |
+| [`clampUiMode`](../../../../../src-ts/runtime-executables/www/evcs.ts#L478) | v | Math.max, Math.min, Math.round, Number, isFinite |
+| [`evcsMetaRow`](../../../../../src-ts/runtime-executables/www/evcs.ts#L489) | index | Array.isArray, Math.max, Math.round, Number |
+| [`evcsPhaseSwitchDpAssigned`](../../../../../src-ts/runtime-executables/www/evcs.ts#L494) | index | String, evcsMetaRow |
+| [`evcsStorageAssistCustomerAllowed`](../../../../../src-ts/runtime-executables/www/evcs.ts#L499) | index | evcsMetaRow |
+| [`evcsGlobalStorageAssistCustomerAllowed`](../../../../../src-ts/runtime-executables/www/evcs.ts#L504) | – | evcsGlobalStorageAssistIndices |
+| [`evcsGlobalStorageAssistIndices`](../../../../../src-ts/runtime-executables/www/evcs.ts#L509) | – | Array.isArray, out.push |
+| [`renderEvcsGlobalStorageAssistControl`](../../../../../src-ts/runtime-executables/www/evcs.ts#L520) | – | document.getElementById, evcsGlobalStorageAssistCustomerAllowed, evcsGlobalStorageAssistIndices, indices.map, values.every, wrap.classList.toggle, wrap.querySelectorAll |
+| [`storageAssistLabel`](../../../../../src-ts/runtime-executables/www/evcs.ts#L545) | enabled | – |
+| [`evcsConfiguredPhaseMode`](../../../../../src-ts/runtime-executables/www/evcs.ts#L549) | index, fallbackPhases | Number, String, evcsMetaRow, normalizeEvcsPhaseMode |
+| [`_touchModalInteraction`](../../../../../src-ts/runtime-executables/www/evcs.ts#L567) | ttlMs | Date.now |
+| [`_scheduleModalRerenderRetry`](../../../../../src-ts/runtime-executables/www/evcs.ts#L577) | delayMs | Math.max, Math.min, Math.round, Number, setTimeout |
+| [`_isModalLocked`](../../../../../src-ts/runtime-executables/www/evcs.ts#L598) | modalEl | Date.now, ae.getAttribute, modalEl.contains |
+| [`_hasEms`](../../../../../src-ts/runtime-executables/www/evcs.ts#L640) | – | d |
+| [`_computeBoostQueueRank`](../../../../../src-ts/runtime-executables/www/evcs.ts#L649) | count | Number, String, boostArr.push, boostArr.sort, d, isFinite |
+| [`_modeBadge`](../../../../../src-ts/runtime-executables/www/evcs.ts#L683) | emsUserMode | String |
+| [`_evcsBoolOrNull`](../../../../../src-ts/runtime-executables/www/evcs.ts#L697) | value | Number.isFinite, String |
+| [`_resolveEvcsDisplayStatus`](../../../../../src-ts/runtime-executables/www/evcs.ts#L709) | { hasEms = false, rawStatus = '', effectiveStatus = '', statusClass = '', statusFresh = false, statusIgnoredReason = '', faultActive = false, unavailableActive = false, online = null, reason = '', } | String, _evcsBoolOrNull, cls.startsWith, raw.toLowerCase |
+| [`_tileStateClass`](../../../../../src-ts/runtime-executables/www/evcs.ts#L757) | { powerW, reason, regEnabled, online, statusClass, faultActive, unavailableActive } | Math.abs, Number, String, _evcsBoolOrNull, cls.startsWith, isFinite |
+| [`_shortStatusText`](../../../../../src-ts/runtime-executables/www/evcs.ts#L772) | statusInfo, reason, online | String, _resolveEvcsDisplayStatus |
+| [`_evcsStatusInfoForIndex`](../../../../../src-ts/runtime-executables/www/evcs.ts#L780) | i, hasEms | String, _evcsBoolOrNull, _hasEms, _resolveEvcsDisplayStatus, d |
+| [`openEvcsModal`](../../../../../src-ts/runtime-executables/www/evcs.ts#L809) | idx | Number, Number.isFinite, String, _evcsStatusInfoForIndex, _hasEms, _touchModalInteraction, buildEvcsModalBodyHtml, d, document.getElementById, fmtPct, fmtW, modal.classList.remove, modal.setAttribute, parts.join (weitere in der Quelle) |
+| [`closeEvcsModal`](../../../../../src-ts/runtime-executables/www/evcs.ts#L853) | – | clearTimeout, document.getElementById, modal.classList.add, modal.setAttribute |
+| [`buildEvcsModalBodyHtml`](../../../../../src-ts/runtime-executables/www/evcs.ts#L874) | i | Array.isArray, Math.ceil, Math.max, Math.round, Number, Number.isFinite, String, _evcsBoolOrNull, _hasEms, _modeWriteErrors.get, _modeWriteRequests.has, _resolveEvcsDisplayStatus, d, effTxt.toLowerCase (weitere in der Quelle) |
+| [`goalBusyAttr`](../../../../../src-ts/runtime-executables/www/evcs.ts#L893) | field | _modeWriteRequests.has |
+| [`render`](../../../../../src-ts/runtime-executables/www/evcs.ts#L1311) | – | Array.isArray, Date.now, Math.abs, Math.max, Math.round, Number, String, _computeBoostQueueRank, _evcsBoolOrNull, _evcsStatusInfoForIndex, _hasEms, _isModalLocked, _modeBadge, _scheduleModalRerenderRetry (weitere in der Quelle) |
+| [`initMenu`](../../../../../src-ts/runtime-executables/www/evcs.ts#L1479) | – | btn.addEventListener, dd.addEventListener, document.addEventListener, document.getElementById |
+| [`writeGoalSetting`](../../../../../src-ts/runtime-executables/www/evcs.ts#L1503) | idx, field, value, input | JSON.stringify, Number.isFinite, _fetchEvcsModeJson, _mergeUpdatePayload, _modeWriteErrors.delete, _modeWriteErrors.set, _modeWriteRequests.delete, _modeWriteRequests.has, _modeWriteRequests.set, d, scheduleRender |
+| [`bindControls`](../../../../../src-ts/runtime-executables/www/evcs.ts#L1544) | – | closeBtn.addEventListener, document.addEventListener, document.getElementById, globalStorageAssist.addEventListener, list.addEventListener, modal.addEventListener |
+| [`bumpLock`](../../../../../src-ts/runtime-executables/www/evcs.ts#L1649) | ev | String, _touchModalInteraction, document.getElementById, m.contains, t.closest |
+| [`_syncModeButtonsUi`](../../../../../src-ts/runtime-executables/www/evcs.ts#L1861) | idx, mode | Array.from, String, bs.forEach, document.querySelectorAll |
+| [`_syncAutoSourceButtonsUi`](../../../../../src-ts/runtime-executables/www/evcs.ts#L1872) | idx, source | Array.from, String, buttons.forEach, document.querySelectorAll |
+| [`handleModeButton`](../../../../../src-ts/runtime-executables/www/evcs.ts#L1888) | btn | Date.now, JSON.stringify, Number, Number.isFinite, Number.isInteger, Object.prototype.hasOwnProperty.call, String, _clearPendingWrite, _fetchEvcsModeJson, _hasPendingEvcsControlWrite, _mergeUpdatePayload, _modeWriteErrors.delete, _modeWriteErrors.set, _modeWriteRequests.delete (weitere in der Quelle) |
+| [`rememberChargingControlIdentity`](../../../../../src-ts/runtime-executables/www/evcs.ts#L2095) | config | JSON.parse, JSON.stringify |
+| [`chargingControlFetch`](../../../../../src-ts/runtime-executables/www/evcs.ts#L2100) | url, options | JSON.parse, JSON.stringify, String, document.createElement, document.getElementById, document.querySelector, fetch, key.match, notice.appendChild, notice.setAttribute, reload.addEventListener, response.clone |
+| [`bootstrap`](../../../../../src-ts/runtime-executables/www/evcs.ts#L2133) | – | Array.isArray, Math.max, Math.round, Number, _replaceStateSnapshot, bindControls, document.getElementById, fetch, initMenu, l.classList.toggle, n.classList.toggle, rememberChargingControlIdentity, sc.evcsList.filter, scheduleRender (weitere in der Quelle) |

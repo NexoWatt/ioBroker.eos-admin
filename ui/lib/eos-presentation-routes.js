@@ -2,7 +2,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/lib/eos-presentation-routes.ts
- * Quell-Hash: sha256:c7964864ce73d5ad00cae72592e580f871db3c886db149b9809ff18efd8f2b66
+ * Quell-Hash: sha256:de21aa85345f2b1a3a8f7d2427329236c3349bfa33fcf3f9faf8ecce9b088426
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -20,6 +20,13 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.PRESENTATION_FILES = void 0;
 exports.presentationRoute = presentationRoute;
 exports.isPresentationRequest = isPresentationRequest;
+/**
+ * NexoWatt Quellcode-Erklärung (DE)
+ * Aufgabe: Bestimmt anhand von HTTP-Methode und Anfragepfad, welche Anfragen der Darstellungsprozess übernimmt.
+ * Daten und Wirkung: Unterscheidet Dashboard, statische Dateien, freigegebene Assets und Datenpunktsuche. Die Zuordnung wird vom HTTP-Einstieg vor der Weitergabe geprüft.
+ * Bei Änderungen: Erlaubte GET- und HEAD-Pfade, alternative Schreibweisen sowie kodierte oder mehrdeutige Pfade gegen die Zugriffsregeln testen.
+ * Verknüpfungen: docs/quellcode/src-ts/runtime-executables/lib/eos-presentation-routes.md
+ */
 /** Copyright (c) 2026 NexoWatt. Confidential and proprietary. */
 const ui_access_policy_1 = require("./ui-access-policy");
 const DATAPOINT_PICKER_ROUTES = new Set([

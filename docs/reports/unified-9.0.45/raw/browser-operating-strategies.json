@@ -1,0 +1,38 @@
+{
+  "version": "9.0.45",
+  "node": "v24.22.1",
+  "browser": "Chrome/158.0.8127.88",
+  "runFinishedAtUtc": "2026-11-29T21:17:38Z",
+  "command": "node ui/scripts/verify-rc56-operating-strategies-browser.js",
+  "scope": "Headless Chrome exercising the two shipped strategy editor scripts with synthetic EMS configuration and minimal test HTML and CSS. No customer host, device or backend HTTP request.",
+  "viewportsPx": {
+    "desktop": [
+      1920,
+      1080
+    ],
+    "narrow": [
+      390,
+      844
+    ]
+  },
+  "result": "passed",
+  "runnerSummary": "[rc56-operating-strategies-browser] OK: nur aktive Geräte, kompakte Karten, Live-Freigaben und Custom-DP-Sperre im Chromium-Test verifiziert.",
+  "checks": [
+    "Only five active mapped resources appear, without duplicate or inactive devices.",
+    "Four commissioned devices keep live grants. Custom resources remain observation-only.",
+    "The native farm SoC remains an inherited placeholder after collecting settings.",
+    "A disabled automatic strategy or revoked device participation removes write grants, while saved priority, temperature mapping and selected profile survive.",
+    "Desktop resource cards start compact and collapsed. The narrow form exposes commissioning when the mode changes to active.",
+    "An unavailable rule editor preserves the existing 07:00 goal, a zero SoC and a missing grid sample.",
+    "No uncaught browser exception."
+  ],
+  "executedSha256": {
+    "ui/scripts/verify-rc56-operating-strategies-browser.js": "7f41eed9b809b709350b15b3ea0c3c420887d32a7da8c4ce2b1a5086c515ae7d",
+    "ui/www/operating-strategies-rule-builder.js": "21708d1102660509fd681ec5695b9e9e08aa9882244cd9b6f74417de6e18ceca",
+    "ui/www/operating-strategies-appcenter.js": "99dce37df9d5d3f5be4ba9e3da42e838893124e21f3c5707c4ab79ea6c28ecd8"
+  },
+  "canonicalSha256": {
+    "ui/src-ts/runtime-executables/www/operating-strategies-rule-builder.ts": "af08519681f44fb76808cf4559b38b15e41a4ab56cd5880de8eb78a604d0d662",
+    "ui/src-ts/runtime-executables/www/operating-strategies-appcenter.ts": "f1df4b19b783e4cb4c993a2ce25123b0274c84cbd27d01c3d63d7f77d78650cd"
+  }
+}

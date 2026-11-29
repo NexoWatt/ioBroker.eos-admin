@@ -1,4 +1,11 @@
 // @runtime-transpile
+/**
+ * NexoWatt Quellcode-Erklärung (DE)
+ * Aufgabe: Liefert Dashboard, öffentliche Darstellungsdateien und Datenpunktauswahl im getrennten UI-Prozess aus.
+ * Daten und Wirkung: Prüft Herkunft und für geschützte Routen den zentralen Sitzungsstatus, Fähigkeiten und vorgesehene Lizenzfreigaben. Liefert HTML unter dem aktiven oder übernommenen Namespace aus.
+ * Bei Änderungen: Zugriffe mit und ohne Sitzung, Proxy-Pfade nach einer Bestandsübernahme und die Freigabe der Datenpunktsuche beim Prozessende prüfen.
+ * Verknüpfungen: docs/quellcode/src-ts/runtime-executables/lib/eos-presentation.md
+ */
 /** Copyright (c) 2026 NexoWatt. Confidential and proprietary. */
 import path from 'node:path';
 import type { NextFunction, Request, RequestHandler, Response } from 'express';

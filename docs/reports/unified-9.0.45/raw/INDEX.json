@@ -1,0 +1,131 @@
+{
+  "version": "9.0.45",
+  "results": {
+    "node22-tests-final": {
+      "tests": 3236,
+      "pass": 3236,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0
+    },
+    "node24-tests-final": {
+      "tests": 3236,
+      "pass": 3236,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0
+    }
+  },
+  "files": [
+    {
+      "file": "browser-energyflow.json",
+      "deliveredSha256": "361c2a6e8d655eff1cb38dabcf2f6431a0520d107bc16c748d0975ec95e6836c",
+      "bytes": 6994
+    },
+    {
+      "file": "browser-operating-strategies.json",
+      "deliveredSha256": "fd3a1541844058ae9a5d190655b888cf91728a2767ca218fd90522ea5f577d39",
+      "bytes": 2134
+    },
+    {
+      "file": "build-comparison.json",
+      "deliveredSha256": "979b45d6785c715d18b2f3af2e203bb54180f51a9d23a604a8b33f9d34c8c284",
+      "bytes": 2551
+    },
+    {
+      "file": "ems-field-scenarios.log",
+      "deliveredSha256": "3e24117536fba36b4c3251daa8cb51588f4b925815089f2fcac85c6e7d641631",
+      "bytes": 10146
+    },
+    {
+      "file": "linux-matrix-summary.json",
+      "deliveredSha256": "33dc0ac5da1076c27211bf498a6fbc19b6e04c309e7723cfa69757977371bb80",
+      "bytes": 2810
+    },
+    {
+      "file": "node22-build.log",
+      "deliveredSha256": "b294777adcee3ba71a1f025832caff5e2dfbf5ff768c428555503613235e25f6",
+      "bytes": 21202
+    },
+    {
+      "file": "node22-emsrelease.log",
+      "deliveredSha256": "6da1e921666e5d21f6d62c8cb952b13386fda6199019ecf275bfefc70d84177a",
+      "bytes": 9005
+    },
+    {
+      "file": "node22-lint.log",
+      "deliveredSha256": "8ca8b6e52f0ddd9f5d69fc9b95029b300bea3ce50a6644c6f44f902dc56d1f05",
+      "bytes": 9387
+    },
+    {
+      "file": "node22-tests-final.log",
+      "deliveredSha256": "9085502f0bfe14932199f234f5b299f0e52c7da16bf2ff930bfa5b3d7cf4b287",
+      "bytes": 812869
+    },
+    {
+      "file": "node22-typecheck.log",
+      "deliveredSha256": "a40007ce0b89df263a6bb0f0a4ad689b30627c0c2f05530de2bca466b1a441eb",
+      "bytes": 2933
+    },
+    {
+      "file": "node22-version.log",
+      "deliveredSha256": "2266957ed9a639bd7264d714bfa798a961510bf2e50695c668ab8fc0c3f4e906",
+      "bytes": 9
+    },
+    {
+      "file": "node24-build.log",
+      "deliveredSha256": "fd79ea11bec0de008a1b5ee71151ab165ea8337d630e2e432b311e6861ddecaf",
+      "bytes": 21211
+    },
+    {
+      "file": "node24-emsrelease.log",
+      "deliveredSha256": "f401d9289cec5b4a63ebdf5a296b53638e2d7be58f247b44fc5a1d41471c4210",
+      "bytes": 3877
+    },
+    {
+      "file": "node24-lint.log",
+      "deliveredSha256": "1fa7ed8b087a088225307c9d891c3fdcc609a1f379a6bc04f73fda6b86a96f85",
+      "bytes": 9387
+    },
+    {
+      "file": "node24-tests-final.log",
+      "deliveredSha256": "95ba182d6afd2f0bdc167c707b5b2b35e4f4e3d26c0b3ef75d959d9b109cf44d",
+      "bytes": 351610
+    },
+    {
+      "file": "node24-typecheck.log",
+      "deliveredSha256": "4a19cdd8c1bd0becac979eb417c0e260516e66d17842f5247f84e5b0985cafe6",
+      "bytes": 2933
+    },
+    {
+      "file": "node24-version.log",
+      "deliveredSha256": "249baf635bb43877fcb9422efa1a4904b702d0ddf14d3949b7cd0950d5229c81",
+      "bytes": 9
+    },
+    {
+      "file": "npm-runtime-audit.json",
+      "deliveredSha256": "01f4e7ef354c1e4865e59bc584870883c639ac01ec020a39b0a086789ddf5ba0",
+      "bytes": 1697
+    },
+    {
+      "file": "profile-dependencies.json",
+      "deliveredSha256": "86b0dbb1b482d748bac8e4b7e60e0543ef1329c3ffea495bb36eba22e5874d97",
+      "bytes": 1355
+    },
+    {
+      "file": "registry-check.json",
+      "deliveredSha256": "3f3a61216f959189911f0c3375622f1b0d2de1b7ed1dfe98700cffdf9e684aa6",
+      "bytes": 559
+    },
+    {
+      "file": "runtime-source-review.json",
+      "deliveredSha256": "2e3ec82857bb639aa7bf59f34e19c6c75abc518f16e7bab7522ee32e3719490f",
+      "bytes": 12790
+    },
+    {
+      "file": "test-inputs-verified.json",
+      "deliveredSha256": "4f5c9a4e0857b2b2a49d89e65645a5ccaf53af52e3598961c54cf37fc81296f4",
+      "bytes": 158
+    }
+  ]
+}

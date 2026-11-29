@@ -27,14 +27,14 @@ Parameter sind die Namen aus der Signatur, keine geratenen Datenverträge. Die A
 
 | Funktion / Methode | Parameter | Direkt sichtbare Aufrufe (Auszug) |
 | --- | --- | --- |
-| [`finiteOrNull`](../../../../../src-ts/ems/charging-management/charging-phase-selection.ts#L185) | value | Number, Number.isFinite, value.trim |
-| [`nonNegative`](../../../../../src-ts/ems/charging-management/charging-phase-selection.ts#L196) | value, fallback | Math.round, finiteOrNull |
-| [`boolValue`](../../../../../src-ts/ems/charging-management/charging-phase-selection.ts#L202) | value, fallback | Number.isFinite, value.trim |
-| [`str`](../../../../../src-ts/ems/charging-management/charging-phase-selection.ts#L213) | value, fallback | String |
-| [`safeKey`](../../../../../src-ts/ems/charging-management/charging-phase-selection.ts#L218) | value, fallbackIndex | raw.toLowerCase, str |
-| [`normalizePhaseCount`](../../../../../src-ts/ems/charging-management/charging-phase-selection.ts#L224) | value, fallback | Math.round, finiteOrNull, str |
-| [`normalizePhaseMode`](../../../../../src-ts/ems/charging-management/charging-phase-selection.ts#L232) | value, configured | str |
-| [`phaseValueFor`](../../../../../src-ts/ems/charging-management/charging-phase-selection.ts#L240) | target, value1p, value3p | Number, Number.isFinite, raw.trim, s.replace, s.toLowerCase |
-| [`effectiveStableBudgetW`](../../../../../src-ts/ems/charging-management/charging-phase-selection.ts#L256) | input, effectiveMode | Math.max, Math.round, finiteOrNull, str |
-| [`unique`](../../../../../src-ts/ems/charging-management/charging-phase-selection.ts#L270) | values | String, out.includes, out.push |
-| [`buildChargingPhaseSelectionPlan`](../../../../../src-ts/ems/charging-management/charging-phase-selection.ts#L286) | input | Array.isArray, Date.now, boolValue, decisions.filter, decisions.map, effectiveStableBudgetW, finiteOrNull, nonNegative, str, unique, wallboxes.map, warnings.push |
+| [`finiteOrNull`](../../../../../src-ts/ems/charging-management/charging-phase-selection.ts#L191) | value | Number, Number.isFinite, value.trim |
+| [`nonNegative`](../../../../../src-ts/ems/charging-management/charging-phase-selection.ts#L202) | value, fallback | Math.round, finiteOrNull |
+| [`boolValue`](../../../../../src-ts/ems/charging-management/charging-phase-selection.ts#L208) | value, fallback | Number.isFinite, value.trim |
+| [`str`](../../../../../src-ts/ems/charging-management/charging-phase-selection.ts#L219) | value, fallback | String |
+| [`safeKey`](../../../../../src-ts/ems/charging-management/charging-phase-selection.ts#L224) | value, fallbackIndex | raw.toLowerCase, str |
+| [`normalizePhaseCount`](../../../../../src-ts/ems/charging-management/charging-phase-selection.ts#L230) | value, fallback | Math.round, finiteOrNull, str |
+| [`normalizePhaseMode`](../../../../../src-ts/ems/charging-management/charging-phase-selection.ts#L238) | value, configured | str |
+| [`phaseValueFor`](../../../../../src-ts/ems/charging-management/charging-phase-selection.ts#L246) | target, value1p, value3p | Number, Number.isFinite, raw.trim, s.replace, s.toLowerCase |
+| [`effectiveStableBudgetW`](../../../../../src-ts/ems/charging-management/charging-phase-selection.ts#L262) | input, effectiveMode | Math.max, Math.round, finiteOrNull, str |
+| [`unique`](../../../../../src-ts/ems/charging-management/charging-phase-selection.ts#L276) | values | String, out.includes, out.push |
+| [`buildChargingPhaseSelectionPlan`](../../../../../src-ts/ems/charging-management/charging-phase-selection.ts#L292) | input | Array.isArray, Date.now, boolValue, decisions.filter, decisions.map, effectiveStableBudgetW, finiteOrNull, nonNegative, str, unique, wallboxes.map, warnings.push |

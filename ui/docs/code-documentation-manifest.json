@@ -33,8 +33,8 @@
     },
     {
       "path": "src-admin-tab/src/lib/historySetup.ts",
-      "sourceHash": "158c75a9fc407e1e15e16d86d9469890c22fa046ed4ddc40bd72eb5ccc97b8bc",
-      "codeHash": "fc9d8078db2a97507c366f367078795aaeae057f556d1ad32b3e2d0693c88728"
+      "sourceHash": "f618f1135da3cc26c0baea9b867e0fe8b9ac243f65d1834c7054afb491e93604",
+      "codeHash": "614b56015a8d64f922c6bf36dbb689633d9e71d50dd5009a7b3a0a72f15373b7"
     },
     {
       "path": "src-admin-tab/src/lib/installerNavigation.ts",
@@ -68,8 +68,8 @@
     },
     {
       "path": "src-admin-tab/src/pages/HistorySetupPage.tsx",
-      "sourceHash": "bc37d6eb192a040955743eacbe385078a1241cc03f84e01bc2131bc9ba305441",
-      "codeHash": "7a2b8a6b91a79044844f555b73d9eee4a4bbc31a39ae65a738b829518b3a6ea5"
+      "sourceHash": "df2309c0d4078ac333424c0005349e59328c5fa76a425da629fe645335b0ae69",
+      "codeHash": "6dc15740bf31b90aa95f31c6198fde0692368e7eda0ff3093ebe98b81a49e061"
     },
     {
       "path": "src-admin-tab/src/pages/InstallerPage.tsx",
@@ -373,8 +373,8 @@
     },
     {
       "path": "src-ts/ems/charging-management/charging-phase-selection.ts",
-      "sourceHash": "d296d45e0dfcce07a498226dc19f3ed402f54969dee65dc5aaff069249e90469",
-      "codeHash": "31a4b71ea41f3117f82ff3b58ad865433ab757d162aeed9e22f7098ce621764f"
+      "sourceHash": "4d6e70d41e28d4cab051d70b0843cd4e7feeed6bdf275704c81da1300a315181",
+      "codeHash": "4987806ae6dccb58cfcbcb694c8cc48b48a2c7ffeb2a2d1ff913fa2f36a54dd8"
     },
     {
       "path": "src-ts/ems/charging-management/charging-write-plan.ts",
@@ -393,8 +393,8 @@
     },
     {
       "path": "src-ts/ems/core-limits/core-runtime.ts",
-      "sourceHash": "ac50f4d5d3adb9a88451d56a0b554447722d998325dd290996413fe5af53f1dc",
-      "codeHash": "0c414b025b833158a61157d6411af788036954506b598b19b8c27420af9cd711"
+      "sourceHash": "e8ca88d15ddd40116d6778bb155fe419c51e755e9eddc6ad1686f51bb1b0977d",
+      "codeHash": "9ec67929027db9d69463025f59632ffaf121b9c71dad407bfa893d14776c1d8c"
     },
     {
       "path": "src-ts/ems/core-limits/index.ts",
@@ -418,8 +418,8 @@
     },
     {
       "path": "src-ts/ems/para14a/para14a-constraint.ts",
-      "sourceHash": "ddb4d65d00c590a7669ca45f40e954f0348aff0e7bd367f2b4b882085470e8d4",
-      "codeHash": "b86b7411ab240d6005b4b215069d75e1ab691c2781744e9f609544a332bc141d"
+      "sourceHash": "dbf8b64dfaa5520ffb20aebdc267163964aa41b7d94e9a60e6a32b9a04652b8c",
+      "codeHash": "6ed594794449f198dda121e27d0993f5bbcf7fc2926f395133d1f2f6c7731a2c"
     },
     {
       "path": "src-ts/frontend/customer-feature-visibility.ts",
@@ -533,13 +533,13 @@
     },
     {
       "path": "src-ts/runtime-executables/ems/charging-budget-helpers.ts",
-      "sourceHash": "1cb0298451f4264321eec1c25da11369c5a8e63b7b650354a34885b9f61514eb",
-      "codeHash": "726ea8fc70e592805662500c206f75111958bea057de70a33704316945c625f8"
+      "sourceHash": "94e70a171d85b45f60814698fcc7fc211d2a8df2e841cb7c8da2597e2cc6e29c",
+      "codeHash": "cf326c893dd849f60ea8a321d6da65a86077ac87fda23f031ba02d41e8339b16"
     },
     {
       "path": "src-ts/runtime-executables/ems/consumers/evcs.ts",
-      "sourceHash": "792814bd1c185fdc369afa66880cb63f0df696307495aeb14c01e9ec068d9708",
-      "codeHash": "d87a17b03c7fcfd58f4a65672c59a66fac7deb72cacaf757d45857d6630c5a77"
+      "sourceHash": "782eea149f40176838bb08eb39490b43a6ce9c45b3cfc13f849b2ba79673c804",
+      "codeHash": "e76a9d3766420b233dbe5abc623f1ea863efb547250b3120b4e826a3c5573d43"
     },
     {
       "path": "src-ts/runtime-executables/ems/consumers/generic-load.ts",
@@ -557,24 +557,29 @@
       "codeHash": "12ab10caf7076bfcf10adb0204e7d8583eda45b61d2008474b1a44b324639fa7"
     },
     {
+      "path": "src-ts/runtime-executables/ems/consumers/ovum-mira.ts",
+      "sourceHash": "cfbe9ef7ae22ee7721d5edd035d7c6a49736984a4677491b29f9ac90303e4b66",
+      "codeHash": "3ec400e7397332bb4b3a08c4e9b4880d7069800ce951a7971b9d43a897e9c86f"
+    },
+    {
       "path": "src-ts/runtime-executables/ems/consumers/sg-ready.ts",
-      "sourceHash": "571353cb573a81f3d4e62b26478251c9803acc6ca04c09973bb3e505aa859c4b",
-      "codeHash": "281ec310380f7393c2d64e592338561d9b78a5cba2a7d30c6b0a44f7e909c591"
+      "sourceHash": "2fecfb6edca7b71ce554a784fa8d794c840959a7062d7e587b57d4cf735a5b6c",
+      "codeHash": "19da713732dca61a3aec633de7fa5601692d71724ce83684d0474a0052e2c689"
     },
     {
       "path": "src-ts/runtime-executables/ems/datapoints.ts",
-      "sourceHash": "f79b81c89eaf0e774cd1a5699994eb1a67bfabb631297a80ad8d55b749f4b17d",
-      "codeHash": "a085098ac03680c24c67d45e68472b59ad1ae50f9521d0f3003660c94ea02026"
+      "sourceHash": "43a6d43d6001ac86f2141fe12c1af6169ce74a622bd4094df76fcc4c516662e0",
+      "codeHash": "5769840bcb77ac1ac6f7cb506a2e451af526f62036c670c0aeb5b794b502530b"
     },
     {
       "path": "src-ts/runtime-executables/ems/engine.ts",
-      "sourceHash": "837933eeb666cfed0334fe6c8de0d54e98fb6fac0149e68a406e33b55aa8aac5",
-      "codeHash": "1d14001ad418e798df0e2008b9596d7c3e246c7b41ae2fbe1a81cd6686666803"
+      "sourceHash": "4d202e09996b5fe17289b85857d4a58cb9f512844fa732c15162d66603f5ce48",
+      "codeHash": "6e54612db30127266eaf22cbb56e7836d494b40f363c9e99abd4dcd5cd00dc3e"
     },
     {
       "path": "src-ts/runtime-executables/ems/evcs-control-mapping.ts",
-      "sourceHash": "be2b3eea9a43c370f4409758cc6eae252b66801277d522ab0db455ff28376933",
-      "codeHash": "79a6bd27297c64a70f6a64a3a36787adb58a75dfebc227150ca4bdd0c255c0a0"
+      "sourceHash": "6fc66996d93e4c0a5c01f28d518bfb76bf5da3bc43abb594f17353edcd0051da",
+      "codeHash": "586d53f87c3ebb696457833d6ab38c048d86da37c545d66a22f410e80e34aadd"
     },
     {
       "path": "src-ts/runtime-executables/ems/module-manager.ts",
@@ -583,8 +588,8 @@
     },
     {
       "path": "src-ts/runtime-executables/ems/modules/ai-advisor.ts",
-      "sourceHash": "7f11b877d706895c71fbf400edeac8ad441b04c92c0ed2e24d98b362ef6bb78e",
-      "codeHash": "926b94c3df8ce7f55d2fe22d20167f36447aa74bff5d1c3903825c58e4b06777"
+      "sourceHash": "414811f17815df5caf77ab421f1326100e33684794ca2ff0825c0a175661e863",
+      "codeHash": "6e0a7231d986b611eea74479a2b6d64738c6c2ae42738c9835e6cc2815e4417e"
     },
     {
       "path": "src-ts/runtime-executables/ems/modules/base.ts",
@@ -603,13 +608,13 @@
     },
     {
       "path": "src-ts/runtime-executables/ems/modules/charging-management.ts",
-      "sourceHash": "e3a3284d4a0001dec5511a7573ee7afddae55626c42e0c0508ca010cc163652c",
-      "codeHash": "125861a282bdca533691e62cd7b8d29da4138bc0dcf50e4a33fc3ef0cc74b7fc"
+      "sourceHash": "2047bfc4f0ab6c7833e2c16cfa6ecd18e5342b6f6ee2f7cc7c27f48bd3dd612e",
+      "codeHash": "c6ee714354a18c483b3c91ace68fb5b7d5a9e32b48781bcde2411fae73f129ba"
     },
     {
       "path": "src-ts/runtime-executables/ems/modules/core-limits.ts",
-      "sourceHash": "1b7a9c9b7f69a644713610de9afd141a124b8af89ed993c0aa5f0f9e463e61e9",
-      "codeHash": "32288330cf4316abf5fbe97903fae687a0fb7e32870dac0de04ec84db3c43982"
+      "sourceHash": "a5fb9469616aa85504c3f369058f03cc3288b648c1f12dd5d221202365a661a2",
+      "codeHash": "28950574a56761860a7a249b3d2dbfefaf76c2c1eb256cc002d9c35b7f02fa85"
     },
     {
       "path": "src-ts/runtime-executables/ems/modules/country-profile.ts",
@@ -623,13 +628,13 @@
     },
     {
       "path": "src-ts/runtime-executables/ems/modules/energy-ledger.ts",
-      "sourceHash": "86868ada9ece1a64358bf353793db3f916397a155d9e3139d8a98711fed5dc37",
-      "codeHash": "1b401f3501ea906659a51b54e001f44c7797171e7a9fa951ebdc9b3dabef4310"
+      "sourceHash": "f4317b8ef7256440b8788b8d946392aba65bb37f7b4ce6b98b312d6d37d4f355",
+      "codeHash": "257b747354ea98534bd207dcac469beeb636ae6c42200e2bfa4dc519e6080db0"
     },
     {
       "path": "src-ts/runtime-executables/ems/modules/energy-wallet.ts",
-      "sourceHash": "e6c23aeb59899289dab3bc6b1b3c2b0899985fdad9b81230af5b0b86c092d3f1",
-      "codeHash": "c5d264f28e8afe75b0040cb15ee30815a8f7f8ca6c452955f8218ae1b4179b1f"
+      "sourceHash": "8a25193411b02969c0fddce091f8f64dbaa3d42214f846300bb69321d7074ffb",
+      "codeHash": "1e079932210be0c0cb812531fd74746cd3ca9f1fc2fdadbb3a2ee487bcd8eb40"
     },
     {
       "path": "src-ts/runtime-executables/ems/modules/generator-control.ts",
@@ -638,18 +643,18 @@
     },
     {
       "path": "src-ts/runtime-executables/ems/modules/grid-constraints.ts",
-      "sourceHash": "8268ae0c7fe01296b3222691946516202f42b3c87286f39ca5c5bd0d0ec7f008",
-      "codeHash": "d6e4d04f6f6ad4424af0ca575bdcec86bdf20fa4fe395f9c9c7f471dc76fca62"
+      "sourceHash": "680cf24f33e1caa5c226d770ed75c03758f81a1ff49e29ad0315ac2ad01e87ae",
+      "codeHash": "77654d4b6425d81d861b9d1efdcab8fd1b3e8e023b11959883fbf80a51e86150"
     },
     {
       "path": "src-ts/runtime-executables/ems/modules/heating-rod-control.ts",
-      "sourceHash": "04a0e92561f9cfd0f34b9e69be8cf80bee650b630fd8800251f833a7c386691a",
-      "codeHash": "2997ee2e6e3be5f4ccc80d6d7715f1e08730a2ce4a6b5f78d1ae5335c795f0fa"
+      "sourceHash": "5c121ab73ad7dd7cad4ad7ba7ef84bf2ea9bfd9b1940ea35e8b36d6c05c9f551",
+      "codeHash": "ef488ca7ef4c5c0290b425c1dd2afe77d6ffddc6eff7130a4cc7c4912ef78acc"
     },
     {
       "path": "src-ts/runtime-executables/ems/modules/mesh-microgrid.ts",
-      "sourceHash": "563e083f15d9ab5c937779069976819ecc93b20b31977ed117bc85f9cb26799b",
-      "codeHash": "fbe0ee42493426ea51692050ca40f78677b9a7a4d2e2a653581282c67b3c8c19"
+      "sourceHash": "8d648ab7d34cfa85b8563536c1dc35264606a2328ff2d7c7f232deef8ed95c65",
+      "codeHash": "7037e0c04e87ce9bbeab3cc04c1d378f0bb09625fe6ee3e19fd7a9bd519ed485"
     },
     {
       "path": "src-ts/runtime-executables/ems/modules/multi-use.ts",
@@ -658,8 +663,8 @@
     },
     {
       "path": "src-ts/runtime-executables/ems/modules/netoperator-interface.ts",
-      "sourceHash": "b07ebde6888e9f35d1961d21f80844be771ff3bdcba51a1e23570d1261566955",
-      "codeHash": "812aaffef38b4fa44c63edfb7abc58bb1910af7a9e55eaaf762e853dfd11463c"
+      "sourceHash": "fa4c25f6a8a49ea5d8173b9c1ae97b35e49d7abaf380a9ae117432daf76caaf8",
+      "codeHash": "2c39a76a2f9fdacccf4d736b1edfbe79cc96dce86e5af2a3c33503b04e3eadab"
     },
     {
       "path": "src-ts/runtime-executables/ems/modules/nexologic-budget.ts",
@@ -683,23 +688,23 @@
     },
     {
       "path": "src-ts/runtime-executables/ems/modules/operating-strategies.ts",
-      "sourceHash": "6f20e1eb8258abc68bed39721d20363b8c6ca16ed43c839e2d442e186cf33236",
-      "codeHash": "cd7498b49b0d2fc90dcd525a68d523b0e2d291ccba53882b3f519f3b86cf3d11"
+      "sourceHash": "2b6cf2658ac6131a39908ed1040a7d01493360c9f90af5e9bf9b0e566a28d1e4",
+      "codeHash": "3cdfab574da54fa5f26192540fbe24ebf68f07d47db79a4de4e8484be9b2bd0d"
     },
     {
       "path": "src-ts/runtime-executables/ems/modules/para14a.ts",
-      "sourceHash": "331cc29ad5328e9145c5b6c73ba2951477ad95abfe360e9ce612d3329e32ae81",
-      "codeHash": "24cb8ea2f3e2675023c87f06415105bf77ade5858abf7ff0f082a643e3115cff"
+      "sourceHash": "e9ff6f1f577a073156c9450627de6bc9e3326f33aa9225b4484790e64b7fd32c",
+      "codeHash": "13ec73c754c2831518146d3be4d94f0b718c55119ae7b8ae3a16b06f2baef315"
     },
     {
       "path": "src-ts/runtime-executables/ems/modules/peak-shaving.ts",
-      "sourceHash": "257ae314328c65c6d31665c4ff363c0519831ddc67f1440c3a1025bc1d8f791b",
-      "codeHash": "7607eebfc11fe0002caa2c9cf72a080a7e6f47f80bc47f8947a3393621c1f6a0"
+      "sourceHash": "441594dd678995fd4c3626ce1a2cf4ab433f13c2a7e84e234efe8c510be53b40",
+      "codeHash": "dd82e2611729d54abcdf4ea41208158f604918287e417f84da983a8eed952a8f"
     },
     {
       "path": "src-ts/runtime-executables/ems/modules/prime-mover-control.ts",
-      "sourceHash": "62ff5e1f7133945ff897ba67fe3cecc23714e8debba9a2daff73f48b067df5c5",
-      "codeHash": "ff7a52ea8551fbb9942c943c00555c71e34691926f6f9094c99d0d44fed7e20d"
+      "sourceHash": "afbf1ad83ab7dfecd62c8e31eb1c2ac9beb5283d40664bdf3497a9554dd4ba69",
+      "codeHash": "4fb16c0bd41ab5ec3df540fef3d019b895c52cea95f47f95a82bc55dc153881a"
     },
     {
       "path": "src-ts/runtime-executables/ems/modules/pv-forecast.ts",
@@ -708,23 +713,23 @@
     },
     {
       "path": "src-ts/runtime-executables/ems/modules/stage-a-diagnostics.ts",
-      "sourceHash": "09812af8c7c5edfbda6e5eff4e228be40351d19cf95efb39d2a4b7cc0e1c1ae0",
-      "codeHash": "0ceba187c778af491095d071595e9c7fabbee86693f372d7f1b4259467410d1f"
+      "sourceHash": "0ca3286ca23dbb9360f7cde905e26b38e36ddab99221175fffb4d6d9ad36e544",
+      "codeHash": "b9d1ff1dbc71a74412946ad4da6293d079035031efaa084f49c63364481553cc"
     },
     {
       "path": "src-ts/runtime-executables/ems/modules/storage-control.ts",
-      "sourceHash": "2b2fc6d9dc48f7d669636c365bf7645ffa4d9b68c7e706f6df02ebc4a412a1e2",
-      "codeHash": "3ad17dedda485a7ea39b4f908237a4cbf8cd878cb4694194e3bdff7b8109dc2e"
+      "sourceHash": "5c36967e090fafe156b1e2cbe8b246919c23fb181ea7cf97687649eb1d0487f2",
+      "codeHash": "cc6c7048be09643644870a9ffc2a340cd13dc663d8e59470217f3d4ca1393972"
     },
     {
       "path": "src-ts/runtime-executables/ems/modules/storage-mapping.ts",
-      "sourceHash": "e1eca29e7b5c34191f5b8c891168ebc021e52ea623567b39ea8d5a4c42b1a228",
-      "codeHash": "cfbb5b3f6c1744ca717e2235df4722966b18b7e2e6849ed666a2f71c2ab9e530"
+      "sourceHash": "28e7bb224e3422ced7408bdf6231a491db4180efab7b605b12b140b4ccbeb087",
+      "codeHash": "3a8a1797abfbbe5f6c08e7eb1bd2e18946b79ce30ee3cc7f0befc7a12409630a"
     },
     {
       "path": "src-ts/runtime-executables/ems/modules/tarif-vis.ts",
-      "sourceHash": "2059a2f9ed5bc8d2350a4885ae37d34153bc6825549fc50d562d59470c5d9ace",
-      "codeHash": "fbb971d8a1e819fa04b07f1761d2e6364d9d1461eef0ca923d72f43ae88d3cf4"
+      "sourceHash": "1ef6a702f33390e7f72332ae2b9b20ed5b1d0f04bbb5b8e626592756d54563a5",
+      "codeHash": "4d9dc3368e0ed03056a8df3219ab8e86470394e1d1a3efd6422dd65674f2e3b6"
     },
     {
       "path": "src-ts/runtime-executables/ems/modules/tariff-provider.ts",
@@ -733,18 +738,18 @@
     },
     {
       "path": "src-ts/runtime-executables/ems/modules/tariff-status.ts",
-      "sourceHash": "f612efc9a680f8dddbc28c42ebd19ce427d9be25e429cc62398b455607b96507",
-      "codeHash": "e4c88a0f52fb7657cd006570ad1c67453bb9dac130f24f08841d638fcf282b54"
+      "sourceHash": "dd07fa87047c1a7b92a94f2c64903559727d6e1ccefd8ef281a8ffdbb5ca256b",
+      "codeHash": "b2e4cc401e2b74b9abfcc0d196bc27615bb1a9234137b7694af89c255202ad9d"
     },
     {
       "path": "src-ts/runtime-executables/ems/modules/thermal-control.ts",
-      "sourceHash": "899d9d925a26038d8d956627ab100ebb4fc3b358992c1b4ccdb38ad00a37472a",
-      "codeHash": "89815d8c0e2b0c812b1116246089a1a0405d2f1ab14b3d5f3c9cc904be28617a"
+      "sourceHash": "924a77ddeefa5f65809fd2451bc5bf3e2bd8c4ffd0207e3330d35e26f920f861",
+      "codeHash": "a7a7987a1e8719e6062ff43cbcdd950c1ac2c78858fe991adda361d635de622c"
     },
     {
       "path": "src-ts/runtime-executables/ems/modules/threshold-control.ts",
-      "sourceHash": "b19974f867dcaa24437ddcb27e006612c9bd30993a943b95b5a3fbe64119a781",
-      "codeHash": "87b73d08e782968316b6169243d828ff8038aa56e2b087e0ce26fd6d887903b5"
+      "sourceHash": "4decd378008e55d25490c05c4d7bdbfac8e54ee3d796894831f5fa4a2d11eb62",
+      "codeHash": "ed0f283af0257a2a8cffd575ed271c6b5f261e045ebf292156a8d422bec2446e"
     },
     {
       "path": "src-ts/runtime-executables/ems/nexologic-engine.ts",
@@ -778,8 +783,8 @@
     },
     {
       "path": "src-ts/runtime-executables/ems/services/admin-overview-publisher.ts",
-      "sourceHash": "357d37b8b985a5c58402839994ebdbeddce3344d6ae8f5ff91a2412593aa9c3a",
-      "codeHash": "519de0b0ad0958fa1655777c2e50a70cdc23f01bf2713a3dc29b928034d0016a"
+      "sourceHash": "b13e20562f86bda73731f04330fd5b73c824a5ea21d14ab2b7eadd3890cd1896",
+      "codeHash": "341668edaf6fe134f47e69960d647bb43788811757dc6db5ee1a7662c3308ec9"
     },
     {
       "path": "src-ts/runtime-executables/ems/services/arbitrage-control.ts",
@@ -788,8 +793,8 @@
     },
     {
       "path": "src-ts/runtime-executables/ems/services/charging-management-audit.ts",
-      "sourceHash": "c0ececf63a472d400c9406d181d5484d0c64a8c43a7c65592676d53a9549a714",
-      "codeHash": "d44b6be0d7c0f44febb79e186be85d8341f338457831e4f7443e6dc764243acd"
+      "sourceHash": "3f5d3655f69e5853b9bf3748e8d66916457fcacef1202bfe45e44fa8ce56c0dc",
+      "codeHash": "4c58129f4f81a4992593143388b4ca5aed8b5e1063e9df10c5030375e58479ba"
     },
     {
       "path": "src-ts/runtime-executables/ems/services/country-profile-service.ts",
@@ -818,18 +823,18 @@
     },
     {
       "path": "src-ts/runtime-executables/ems/services/energy-origin-accounting.ts",
-      "sourceHash": "200787dd19bfeaabdf307ed69d704ea52b218a1e8a22356551d43ea3a3ec9088",
-      "codeHash": "bc9603b6c362db20ac2e6b4003171672c0ebba3d6d3079acdd9971bb302c1934"
+      "sourceHash": "b851d8abc82ade7fc7b288a00f0725bb02a50177ae16fbc8276760244a5d560c",
+      "codeHash": "ebb7f623036dbf7c3cbcfa2d349ba6ac3967bc185bfde3434f686a65aac41159"
     },
     {
       "path": "src-ts/runtime-executables/ems/services/energy-origin-ledger-runtime.ts",
-      "sourceHash": "74264003023faff00ec893bfcf0ca38162dba293d3566130375e108b3208ea68",
-      "codeHash": "577c606c4eac6b523547cc97dc61d127938940bea9abaeb9039fd5fabb0a54b0"
+      "sourceHash": "f72fd616d0a53c47844397a70754ba130b9ecc91c88ca7b81d89122408c2ac21",
+      "codeHash": "6be6e172819b59f0b52e791570b90f4757b3b13130a0d0038a483cfb526712ef"
     },
     {
       "path": "src-ts/runtime-executables/ems/services/evcs-unit-conversion.ts",
-      "sourceHash": "a1d0036ce8b3ab7932710c9761a8f193a220174a516dd248c2423cd5b699d3b0",
-      "codeHash": "836a08e1523e32377ffa190346faa0b2d63331d1264096ae2c1f63643cb0b834"
+      "sourceHash": "6123911fa34769969e6a4c04a315bd094d791111699e6ef1da7362bf439f9fc3",
+      "codeHash": "add78d4e2230b6ae4baef56cb1be90022b52e83cfe8554f3db1f378c8bd4016c"
     },
     {
       "path": "src-ts/runtime-executables/ems/services/feature-flags.ts",
@@ -848,13 +853,13 @@
     },
     {
       "path": "src-ts/runtime-executables/ems/services/forecast-aware-target-planner.ts",
-      "sourceHash": "b4554e95c51e6ce27126e465b3c862db16aca544587f50c47eef2ab21ca5bb42",
-      "codeHash": "b8273d213913e7c61978a1cec8a670b06cbfacd9c855fcb219da9cac0e299468"
+      "sourceHash": "586652fb51a5dc793358c8da4d468730126e3d23cd8e57a147e748572fa71425",
+      "codeHash": "57fd46fd986948dce246bf5458e3752df1726607c156ec77f3e70de32485e01a"
     },
     {
       "path": "src-ts/runtime-executables/ems/services/forecast-target-runtime-bridge.ts",
-      "sourceHash": "b3fa680266f755dea6a6618d356da16e711836d7fedf4fb3d8a8636699d4e793",
-      "codeHash": "64d260d98ae030aca53c365fff8e1561b5132d429019edc916847c3fc37efb94"
+      "sourceHash": "81f9033ce859f525bad2559e782f19b57f74c8e43f981824c8c28b4258899d50",
+      "codeHash": "81887ecd2e50602714cc87162462d8bf2fbae68eb9f9138c2f20ff20a4645abe"
     },
     {
       "path": "src-ts/runtime-executables/ems/services/grid-import-limit-policy.ts",
@@ -868,13 +873,13 @@
     },
     {
       "path": "src-ts/runtime-executables/ems/services/measurement-freshness.ts",
-      "sourceHash": "590430928acf161b2d47c16ed03f191400c392c9761775c3ddb835e714afb0d7",
-      "codeHash": "04fe4bf40ea139e0ea577524f2f4cc31b620317ac3e0f1be590c23d8106925d0"
+      "sourceHash": "e125e1d4d44561ea53e210281d0123c0abf217168ca0082e744434062d706920",
+      "codeHash": "f6818037606c23fa72f1b5ddce2a21c96cc1869b5c62946b5edca8655fb43d30"
     },
     {
       "path": "src-ts/runtime-executables/ems/services/netoperator-canonical-model.ts",
-      "sourceHash": "b997490a0fa835d520393361e08a6da0c541e75eca5b6f6a2c55eede0d402aad",
-      "codeHash": "a957c40692c27bcfc47bc6f4d52862696023cdce22a7bfc006bc4833421abf93"
+      "sourceHash": "d4316d161667cf042ba8a58f1a6853db8f0f280b6e7aad9c0f9ae551a09fac52",
+      "codeHash": "be0c5d02d02a0d5b5724cba7034bcb4629d5a9c3f12cda3523ee3aa8cf01554d"
     },
     {
       "path": "src-ts/runtime-executables/ems/services/netoperator-driver-registry.ts",
@@ -883,8 +888,8 @@
     },
     {
       "path": "src-ts/runtime-executables/ems/services/netoperator-modbus-tcp.ts",
-      "sourceHash": "0092622132affc9f9a2d664154641b58ee5824e7b6b42f582b72abee9a591395",
-      "codeHash": "b4714ec16f5939058c063e9453b521ced25fd6af514200e37959dcb458d1a52d"
+      "sourceHash": "5f7ca678842dbbe52a092ed6994b414a0b40e024672bb9415518991431ea7897",
+      "codeHash": "cdef0f68432b586fe53a72e2d0a53f0d40cb66e767055da979d659cec9f9e5ab"
     },
     {
       "path": "src-ts/runtime-executables/ems/services/nexologic-output-controller.ts",
@@ -918,8 +923,8 @@
     },
     {
       "path": "src-ts/runtime-executables/ems/services/operating-strategy-runtime.ts",
-      "sourceHash": "23785bfdb13bd4cd6bd871d7601bcc97ed387e0976378a8764414d8c085f01ec",
-      "codeHash": "2944967b5cd6e49737def801794e2926a224690dfe98f6a20ea732c882b336f7"
+      "sourceHash": "baf3c0308eccbc5f6d03a631cfe2fe0162151f4930c6b8dab152003ecd9e4542",
+      "codeHash": "ad799062f741702b3b6c75bdf82d4e74966815c4f9d1e9294d6cf0571bcc009d"
     },
     {
       "path": "src-ts/runtime-executables/ems/services/para14a-eebus-api.ts",
@@ -938,8 +943,8 @@
     },
     {
       "path": "src-ts/runtime-executables/ems/services/safety-envelope.ts",
-      "sourceHash": "108b19c32a3282fe9e65264a48263ad8c7296a6ae86eb6d590ad15d481bcbba2",
-      "codeHash": "7fec39e3310f3efd8dd4502e698d685783344103d5f3649c64a7c2c068e58c79"
+      "sourceHash": "ab0f2797afcb7da70ea18c777d1d26bc02ed126c0dc0f8da20e63409afecf021",
+      "codeHash": "755f2fa6f9a7b3db1ed79f59ba109884458f3d79fd121309c1cac5b2d1835c6e"
     },
     {
       "path": "src-ts/runtime-executables/ems/services/storage-async-feedback-anchor.ts",
@@ -963,8 +968,8 @@
     },
     {
       "path": "src-ts/runtime-executables/ems/services/storage-self-consumption-policy.ts",
-      "sourceHash": "27941ac8d88b27a36b65386b5236065b5bd14422955aa05e4ef95a8363917983",
-      "codeHash": "d266bc3d587e87487962648eb98c1ea91402a49aa2f7092e8555cedc9801287c"
+      "sourceHash": "bd80e86dde6ea355a9a8be38cdf1d476639b604680dfa5f2c580d0eea1d37980",
+      "codeHash": "a2cf4803a3b20b1790306621a12cea3e434deacd0795a1613baa757573ab0925"
     },
     {
       "path": "src-ts/runtime-executables/ems/services/storage-zero-write-policy.ts",
@@ -978,8 +983,8 @@
     },
     {
       "path": "src-ts/runtime-executables/ems/services/zero-export-pv-coordinator.ts",
-      "sourceHash": "ae0f5cea86ad6229321fb6c61e33c5b7f85fc08d773fbf9389fc80e2d3b5634a",
-      "codeHash": "560ad84f629a22d040f2508a7318ff6083af9cef283478589c89028ac10bc3d3"
+      "sourceHash": "038fbd4363af0a19446102872afc5b1a62b5c2f4b73210dd52ea678c5ce5d2a8",
+      "codeHash": "f77a2d55a856c1e0c98414e7670c714f9c249f58f889b1bf55f5dfcbec2c953b"
     },
     {
       "path": "src-ts/runtime-executables/ems/services/zero-export-storage-credit.ts",
@@ -992,14 +997,29 @@
       "codeHash": "3151c93159d30b75c18fbfd544a180b64576604f496ec7c7776aef92e66a168b"
     },
     {
+      "path": "src-ts/runtime-executables/lib/charging-point-identity.ts",
+      "sourceHash": "33db31555acde673985efe32ae612a39254b0e3a749409936904b11843d350db",
+      "codeHash": "9a35df1f48118d9d29e4c557b1be94654e777bbf135fe3a51aba50206ae21cd3"
+    },
+    {
+      "path": "src-ts/runtime-executables/lib/charging-station-identity.ts",
+      "sourceHash": "38f81bc9214a31fb0afdc913cc7d6cf47ad8cb005dd906792f3d088cb0f07053",
+      "codeHash": "1066365e27d3e1236b8b3e502108b0a007a5a9188e3074798167ccfa77ea3a89"
+    },
+    {
       "path": "src-ts/runtime-executables/lib/config-boundary-contracts.ts",
       "sourceHash": "9f912784cde03899343c91fb0505d7b2740b532d967136d9b8ad6d98129ad68f",
       "codeHash": "bfec88b8a7d3566bd5f1069c81249cb76ba08f2b91adc787fa9be2e5bed0a1ff"
     },
     {
       "path": "src-ts/runtime-executables/lib/customer-tariff.ts",
-      "sourceHash": "5db65b97227afa18549301a412a220aa573ada0e57bfb766424bde7d611b3683",
-      "codeHash": "33c0f688503398887c380ec75be28f0db8368f30cf57a80431285b2dc3c0066c"
+      "sourceHash": "e2b8d0d70ec3bbf283c1b88aefcc6c6a6ae7b25518d1f7095b70a29d90bf9f5b",
+      "codeHash": "313dcc36ab1f8feaa5e4ae9cc6fb7b466c9e4d09a4eed227d3f0e3f7c1849158"
+    },
+    {
+      "path": "src-ts/runtime-executables/lib/datapoint-picker.ts",
+      "sourceHash": "aeb26f13d4a332e6563fadbaf6935f758270a6f09746480943d02c21d7b6dde3",
+      "codeHash": "8306977d6e54de996a47c61cbc9d7a126288356257841d380abe783adc17d48a"
     },
     {
       "path": "src-ts/runtime-executables/lib/dynamic-grid-config-api.ts",
@@ -1007,14 +1027,29 @@
       "codeHash": "9d1207b5519565fc5280154cf0ce6ec0bfe29b3d4ce6a39c7c1d9dc9899bf164"
     },
     {
+      "path": "src-ts/runtime-executables/lib/ems-control-values.ts",
+      "sourceHash": "5c6b844b5fc01393f698ff63cc277ba2ac56e9d50c18c102aeebfe0b775da895",
+      "codeHash": "dbad601a854938609dd09c9ba2079810bf6ab1dc0084a2d90ad7f1b32315c263"
+    },
+    {
       "path": "src-ts/runtime-executables/lib/energy-origin-api.ts",
       "sourceHash": "f6d660b2d2e14339bbce39a351a315a2ddcef5f5355d83bd593dbea15bf10d5d",
       "codeHash": "cb3018a8ffaf416beaa67cedca8f1a7819c09d9b2c70ceceefb60500174b0a66"
     },
     {
+      "path": "src-ts/runtime-executables/lib/eos-presentation-routes.ts",
+      "sourceHash": "de21aa85345f2b1a3a8f7d2427329236c3349bfa33fcf3f9faf8ecce9b088426",
+      "codeHash": "f5160840f0f7b1ec79f755d11bfbc7533a5645bca2a8494383fd965c82f46abb"
+    },
+    {
+      "path": "src-ts/runtime-executables/lib/eos-presentation.ts",
+      "sourceHash": "301930389391e54b079f6288b639933b124525d8414d03b4a48618b83fa3762a",
+      "codeHash": "1dcd8ec878bd6eed2be06df46a849f4cfab00615022fd2d739e988347bae2c69"
+    },
+    {
       "path": "src-ts/runtime-executables/lib/ephemeral-cache.ts",
-      "sourceHash": "8836aeca081c6bfc69ef5afb57d1f392c51881d50958a2718febef6122a0acac",
-      "codeHash": "872753e69b71db831e5f18f936b6d38341da8f1e60503552252d85bf1f73f481"
+      "sourceHash": "726b8b689a45fd0422ce656823bf117ea83097c7fb136cf955953f82d90e4887",
+      "codeHash": "4b1deb4354d158ce40a1aa0535d26f54e1c1eeb00990572305ca0ac56d98ce46"
     },
     {
       "path": "src-ts/runtime-executables/lib/evcs-electrical-limits.ts",
@@ -1022,9 +1057,14 @@
       "codeHash": "d632326e49c62c19d285cc2da35952db553a0d9e31b8e207b674c91de5148c31"
     },
     {
+      "path": "src-ts/runtime-executables/lib/flow-measurement.ts",
+      "sourceHash": "cb7ffe3ffa3d33f62ca02181902e65e22757c7b8e13acb9cabec9de0b616a15d",
+      "codeHash": "5d40bb69ad2127a4c7f1a8f0ba0d9c9dbfd09797fd2b1bd9e6bd9bdb0cfa26b6"
+    },
+    {
       "path": "src-ts/runtime-executables/lib/hosted-adapter.ts",
-      "sourceHash": "6f988d70be6131e68e6990fdbbbdce0c05006cdf00901e08203ad0cb1f7a541e",
-      "codeHash": "6dfe2fe782420b85394d254070e00cd27833cd335c8b051d489eb027393072fe"
+      "sourceHash": "43539a64d54bb33d6ad83f3521c95987bd7c260ea2537086d7a44452415464a6",
+      "codeHash": "77b4d227ec744c0e202bebd0e22e614238e995d54b363edd05d0565ab6ff150d"
     },
     {
       "path": "src-ts/runtime-executables/lib/hosted-http-boundary.ts",
@@ -1038,8 +1078,8 @@
     },
     {
       "path": "src-ts/runtime-executables/lib/hosted-startup-status.ts",
-      "sourceHash": "ea2649805a3f45fe30bf1a5fd775039df588ff5626728d96fc932de76b337cc5",
-      "codeHash": "2b0b6242b9afae2948713e0f24d78e17dc875d3cf7894e32d7ee722d0be4dc6e"
+      "sourceHash": "cc0175396361f8bf2013ca3b37fc6da932c15d2419689617280aa2839811aaa8",
+      "codeHash": "85d91060a0c184961e66ab97b1a13dae4a9051315247cd97e9968e0f37d73e4c"
     },
     {
       "path": "src-ts/runtime-executables/lib/http-error-boundary.ts",
@@ -1058,8 +1098,8 @@
     },
     {
       "path": "src-ts/runtime-executables/lib/influx-history-runtime.ts",
-      "sourceHash": "69439306eafe8fca4aa96f13ffd0fc24db8c528ea4b9bdb495636509b041741d",
-      "codeHash": "2cec42cfba61fe7c2b5d1cd0098d6d8e161b63dc7e49034d461bd7bb08157fa6"
+      "sourceHash": "53f3b1263393815f932b1237228c54d4997e402c131d8bdcf9b9aefaac0ee301",
+      "codeHash": "9e1cbff652b6313c79546971711003e42c98b92d499dd02c8ff19b4ade7e7efe"
     },
     {
       "path": "src-ts/runtime-executables/lib/influx-network-policy.ts",
@@ -1068,8 +1108,13 @@
     },
     {
       "path": "src-ts/runtime-executables/lib/installer-lifecycle.ts",
-      "sourceHash": "df3487fcf381e39bedfa5d78a6ba0f47de44caa51e7e9aae0ab0cb7b420e550b",
-      "codeHash": "5310f659e92b7056e35e079366c890e71b3133b4981f1682bda2f133aa676c3f"
+      "sourceHash": "b7631ce1e2cbbf152a346196d3f9f5e2a6cadcb731a71b99a1b91b8e9207bac8",
+      "codeHash": "6840aee0a1e1487e68e7fb8a432a4ab0c5765284f8cbf56a92447f69589099a0"
+    },
+    {
+      "path": "src-ts/runtime-executables/lib/installer-scalar-settings.ts",
+      "sourceHash": "7ddfb9f2acee17a3d532ddca0d9788f2adda77413551c5280a7a2930683d18a1",
+      "codeHash": "9bbfc17840194a4c8f3e7f23936a226fa267de2c1a4b31237b179bd10e2d8b67"
     },
     {
       "path": "src-ts/runtime-executables/lib/iobroker-user-auth.ts",
@@ -1128,18 +1173,28 @@
     },
     {
       "path": "src-ts/runtime-executables/lib/notification-mail.ts",
-      "sourceHash": "9ea24b5fe45355a52e14f43f3e53ee49fc627cfdba59d1a6ef54ee9375a614b5",
-      "codeHash": "91618c2adeb55e06327c1ca32dc62ad99608dbe299ca4c5d254d01976693ded2"
+      "sourceHash": "9ca4a9c1841097cdba03a1ad87463905dfdc437c016d514de2af5cfee4253177",
+      "codeHash": "676081b9399c3e71e2cd995e37ec42c9bdbd1592a8cb5b9e12269a9feb571a6a"
     },
     {
       "path": "src-ts/runtime-executables/lib/notification-policy.ts",
-      "sourceHash": "e414fc723a472e180e17f1f5619f1badb49eb6cfac397eafd29ff0208cf502f9",
-      "codeHash": "183fbbac574c37296e2f755b67e1b6667a7d6a9690cee5c5d818560b28f4fa88"
+      "sourceHash": "634f02161a4fe1bb8b9a01e4a31c0ea552f9e52a56b0c13348b63e033e5d09c9",
+      "codeHash": "0b608f23ec0089bd49b0c261d75200c8a8181bcd372b209d32c6e9adca3f2a2f"
     },
     {
       "path": "src-ts/runtime-executables/lib/nvp-config-api.ts",
       "sourceHash": "bdecfc284d413d60022fc521bf24c2d6cf96696d322b509fcd885394496da0b7",
       "codeHash": "b0373329422137bf76a11725a245d79e69ccc5d2b413edcd44c3a3c174da1d6d"
+    },
+    {
+      "path": "src-ts/runtime-executables/lib/ocpp-auto-discovery.ts",
+      "sourceHash": "1636f107ac3883c9b85c81d8d7420a18a269a588cc6fb986a3ea433a901720a9",
+      "codeHash": "7ef223a3db41d350f37f7517e50f3155443a5e0aa8af51b1f850cc3580d8c3da"
+    },
+    {
+      "path": "src-ts/runtime-executables/lib/ocpp-limit-feedback.ts",
+      "sourceHash": "1c4ce455427b7ff4b2683179311bb850035648e52f1462a55faff17b347495dc",
+      "codeHash": "8a2662c06a713c1345087e5b215c83b5b0b6687b5a9c1772b2617d1e1d9e225d"
     },
     {
       "path": "src-ts/runtime-executables/lib/partner-config-api.ts",
@@ -1165,6 +1220,16 @@
       "path": "src-ts/runtime-executables/lib/partner-websocket.ts",
       "sourceHash": "6739a1cdc961aba4a49f90291b19b5b65cba2c49c0ef4ce26e06c536e4a8b4c6",
       "codeHash": "820a192da14d6aab728f184176f54bd75ac25c91ccbb89260f9750535286e2fa"
+    },
+    {
+      "path": "src-ts/runtime-executables/lib/postgres-history-config.ts",
+      "sourceHash": "0e70f352b9d29bf7e1c2c6a0446dfb67a386cdd10425d14977171aee5f263fa3",
+      "codeHash": "46b616ae0336d66f59f5210aa41c4e3e9308a520e7a03e20b3e8c76d02ecbdba"
+    },
+    {
+      "path": "src-ts/runtime-executables/lib/postgres-history.ts",
+      "sourceHash": "0c0456154d27bccf25784fd2f6f48908130ed8f44c7ea3babaadcac951d2608c",
+      "codeHash": "52663f3509833c40d5fc59c5a9b5e875fa6790f9490737ee19ac3246d00a4699"
     },
     {
       "path": "src-ts/runtime-executables/lib/preserved-ui-config.ts",
@@ -1208,8 +1273,8 @@
     },
     {
       "path": "src-ts/runtime-executables/lib/smarthome-device-detection.ts",
-      "sourceHash": "7e40e5d6393e3f570dbe4f7ca457ea3bd9b77d0aceff209b19fe206fa36d2463",
-      "codeHash": "3ed584e1ab381d1039b95db596c41c5de7bf384c71a2ce96f1bd0454f3829ba3"
+      "sourceHash": "92d53f29ccafb2605558d752bc440d388a19175907159a9d45c72c5557d9a6f4",
+      "codeHash": "ff65facc26e2bacff4575097ecd2d9d9549a0a1d1a18a547cf839fd91175cf04"
     },
     {
       "path": "src-ts/runtime-executables/lib/smarthome-device-legacy.ts",
@@ -1238,13 +1303,13 @@
     },
     {
       "path": "src-ts/runtime-executables/lib/tariff-price.ts",
-      "sourceHash": "f63d79cc09008466c3c249f46ded3d5bc5fbe5cde028b5cba255f8d0297af485",
-      "codeHash": "be10fe115c6c003fc16722793a88a233a6a9e2f01b4bdd206f1776b0e186a182"
+      "sourceHash": "78d64702103606065c5c63747c842fdb52616cd9fabfdac457d557e57296ce69",
+      "codeHash": "58b39b39315305cde1dc2565f0d238beaabc21e42669e09ed377c1aead16fe70"
     },
     {
       "path": "src-ts/runtime-executables/lib/ui-access-policy.ts",
-      "sourceHash": "c3b68fac91389ad1502fd03a889fdeca278c5230f7441c80bd77b767f0f030de",
-      "codeHash": "7db85cc2c23c5d0ee2022ab3a4066cd327b55b241b452d79f8703af8bc12ecf0"
+      "sourceHash": "2a345524e918cf1fcb7d195cc41afd5957d02b51c762a1975054c7abe00ca248",
+      "codeHash": "1e2a3fd726111f200f2fb7c5d87fbe3481fbbcaef5561c0899c66ccb51dc5560"
     },
     {
       "path": "src-ts/runtime-executables/lib/ui-server-transport.ts",
@@ -1253,8 +1318,8 @@
     },
     {
       "path": "src-ts/runtime-executables/main.ts",
-      "sourceHash": "f61d808e29a1884d6fe6d80783d784beef53f7053fedd14fd49a0b661e04dd52",
-      "codeHash": "68ebef5c4985ff739eee7aee192b28a00f0d3593d9704947ab7121879421b23b"
+      "sourceHash": "86843deffc4fb96712050cd487ef684164a4c3c9e30393c50b62e653201d8873",
+      "codeHash": "b90287643b157abc920773e88c4f6dc3a31cf66b3f0fa8580ea1fab311b0cd01"
     },
     {
       "path": "src-ts/runtime-executables/www/admin-guard.ts",
@@ -1263,18 +1328,18 @@
     },
     {
       "path": "src-ts/runtime-executables/www/app.ts",
-      "sourceHash": "d5eb4cd56ae843c0fada1f08e218447907600b2ba32413ae275ceb3595302282",
-      "codeHash": "d74e41ad8a7e754ca8cce695300ac3da5673c713e6ff9bc8d25e66dbcbf355f8"
+      "sourceHash": "b347c4c077a416222a03804eba57fa8afcaf5864abf62e649fbfc7d316ea480b",
+      "codeHash": "b14f06f868bcbbea3efc78a6cb89f099687054b47c607dc68a4b013dfe211f15"
     },
     {
       "path": "src-ts/runtime-executables/www/auth.ts",
-      "sourceHash": "61bb87d24d27530605658bd13e1b5ea8897a187df3babdb3391ef660d651c116",
-      "codeHash": "555068f087d1477531f652285b18c237f3c4ae73c675f970f17cc387d886fad5"
+      "sourceHash": "6c8990107b326504517bb4b5083fd40f74d8b9b69749d62d9681d7dbf67a7d55",
+      "codeHash": "118ae307a57d391f79757ad7cabfa55c5b02825203dcae05d65e546da6c990ca"
     },
     {
       "path": "src-ts/runtime-executables/www/charging-diagnostics-appcenter.ts",
-      "sourceHash": "f115b43763bc40cb638609fba02a45c9ab2439e2327cfff0a10055ce2a374e60",
-      "codeHash": "a79380931b831ad19c5e6b3ab00473884a56b4dee0e1da58c75b8308ab7713ed"
+      "sourceHash": "c7c552a0454c3f9d9bd47819d4a1cc00fa9ff95b0641bf3f26b73c1f0efa8efb",
+      "codeHash": "cc56b691c596a28f2ed4b2f056ce3589e52e116dd1d478b973746e33faa0a97e"
     },
     {
       "path": "src-ts/runtime-executables/www/cockpit-shell.ts",
@@ -1283,18 +1348,23 @@
     },
     {
       "path": "src-ts/runtime-executables/www/customer-tariff.ts",
-      "sourceHash": "dab28ef2897dc9e0b884e797fc84e74fce129aabd578c09a08e4e1b461b68d59",
-      "codeHash": "22be840d15731087489c48dfbcadba203aac6b8419f9e2ad7276ea069945f365"
+      "sourceHash": "59173edf76cb8213a391c69d6d1fae03a1c43f0b2c41f2c71be55372bb6d6847",
+      "codeHash": "6b357fb27a5b11bf843ef5878a36d89ab917d274715132ea2b10843d1f5c1a43"
     },
     {
       "path": "src-ts/runtime-executables/www/dashboard-lp-status.ts",
-      "sourceHash": "0e130b0d3bcb3fadead101a383a1c59542f94131900508e54f2e0ff0195fa390",
-      "codeHash": "3100b90a0ec3e58a5a24335f6cbae0a5e4424ee58e0445eb6908ad9b04d657db"
+      "sourceHash": "329ba059a675b702a13f3e7876ec9b32b72261949c516682760437cce2108447",
+      "codeHash": "0d13b7583575213c33d94e201a7a02fc7f278094201d54d0f41c7f5f7b1d0057"
+    },
+    {
+      "path": "src-ts/runtime-executables/www/dashboard-process-status.ts",
+      "sourceHash": "918f874d3b9c58b13c2646a31f02b7128ae70e8fb5ec99ecaf18f9d29648abad",
+      "codeHash": "83cca2abc3b4b96f2ce30356379ab89cc503d475e6d9e7b07a775c8c270a22a5"
     },
     {
       "path": "src-ts/runtime-executables/www/dc-station-display.ts",
-      "sourceHash": "7c9feea8a86d4c9167be68f560a9744027db05c57797a573bafd3db68f4af73a",
-      "codeHash": "74c2308367426b603fa16af9edb9386c38e11fda9bc17c79ac0eb8721f9bb747"
+      "sourceHash": "8e648c0ccac008de03407a0e2134c5e3cbb33f2a03a99a4002f659da32bca018",
+      "codeHash": "f61c504234ab765069818ca43e3095672b2325b51b3591f3280bf5582c474f2e"
     },
     {
       "path": "src-ts/runtime-executables/www/ems-apps-nvp-diagnostics.ts",
@@ -1303,8 +1373,8 @@
     },
     {
       "path": "src-ts/runtime-executables/www/ems-apps.ts",
-      "sourceHash": "16957513881167c7ea26b109d6c49bf5ee9008d776ffd4f2d6f2a3e5a2c1f160",
-      "codeHash": "c50c265067b5e7842476f0695b4d13dcdc167045ee50c6919e07b6982b59164f"
+      "sourceHash": "c29d61329b2731ee2b406cb2faf2cf6b268041299006b4a367861cc5c04c4c3e",
+      "codeHash": "77a63e5fa234f69fee0db46bd9cafd61ef91ad14f441f150e2084d2f1fa7b6c9"
     },
     {
       "path": "src-ts/runtime-executables/www/energy-ledger.ts",
@@ -1322,14 +1392,19 @@
       "codeHash": "6246db2220ab9994f8fc4a6fbf07c60f6de46364d854ae86504e1c5fc9ab4101"
     },
     {
+      "path": "src-ts/runtime-executables/www/eos-kiosk-settings.ts",
+      "sourceHash": "c5a65ef8c0bfe8dffb2b00300b925ee06cc6f44a5eb3cc7f2a8f6435afb3991c",
+      "codeHash": "c94f273f2084e1105b2ab107ae65fa860a90a3dcf10340d2182e3a7979437ae1"
+    },
+    {
       "path": "src-ts/runtime-executables/www/eos-session-idle.ts",
-      "sourceHash": "97d276f965691fe24eda0ec7156d0682ec32dae33a625cc377daac77a268b675",
-      "codeHash": "68fddb67a1d1dc4660cbdb3e4bbc2cd0c784a8e4257945ff940b980d62c9c57e"
+      "sourceHash": "25e7d4bad04012ffa632878fe496e36a878305dfb3486cf0d6462fda39cf721c",
+      "codeHash": "5c3344d77041a45e7a8ae1992b4e5b911d2235729b845bfb4606deed67c66728"
     },
     {
       "path": "src-ts/runtime-executables/www/eos-updates.ts",
-      "sourceHash": "16ab556c7e39a93cc782f2d78a7d8fd74f30d864ef0e7aa375bccc710516db84",
-      "codeHash": "c815598cb0b73a777ac517a57583a0d9c92663ea6a11f7742b97ddf9a9def6eb"
+      "sourceHash": "22fb1bb8da65618c4b3c033c2c297b606907999368326e0b0dd1d34cda0216f9",
+      "codeHash": "c7f9b7b3d7f549962694b25145db2ef74d76a099fd943669f447673990380d88"
     },
     {
       "path": "src-ts/runtime-executables/www/evcs-report.ts",
@@ -1338,8 +1413,8 @@
     },
     {
       "path": "src-ts/runtime-executables/www/evcs.ts",
-      "sourceHash": "6c458526ce5d327ec5ea0832f7f8c617b23884997157120a71febe1335ff6b00",
-      "codeHash": "649c1265f8718e74a2c052904a0440a0f1c3ea936a735e57ed7e5ded75eb2d13"
+      "sourceHash": "608bef5f002ec4cd6c6c21582eec678b6c7e61c0b0350840d75095e723ece722",
+      "codeHash": "9f48888921816e23d4bdbfc5f578cc7a53765099e592e5e9d86562fd25280268"
     },
     {
       "path": "src-ts/runtime-executables/www/forecast-settings.ts",
@@ -1358,8 +1433,8 @@
     },
     {
       "path": "src-ts/runtime-executables/www/live-display.ts",
-      "sourceHash": "d06eaaad6b89814a35b421faebba5bd1f9c61488edc91bcc28a80d004eb48c5c",
-      "codeHash": "74921e22a4c4b555d5e66ea62bebcd869eea0705c0d4b76203e7c2976c1a2184"
+      "sourceHash": "ce0c757ad7a26ec5347cf1954a8b7949be4c5af625c09f3c6158f1987ba95a53",
+      "codeHash": "3acf723b7e6897a248debc38ae40d46144aabfbc65bd3ec893aee22a9a835f76"
     },
     {
       "path": "src-ts/runtime-executables/www/logic.ts",
@@ -1368,8 +1443,8 @@
     },
     {
       "path": "src-ts/runtime-executables/www/login.ts",
-      "sourceHash": "fd037d17f5e51c5aeb98e3bcfc64afb9722f39a50aca43c67d49eaa48a3c8570",
-      "codeHash": "91fda41da86af608e2a5b57554e4d85e9a6474bed84abc3edc992598ed00e12c"
+      "sourceHash": "62816adc56165924d31e7b98d1dc547d34f0e2f90505e8527fa21d8d29281a77",
+      "codeHash": "509e0aeeeb7b54cb85459686fde4a11f852a765b7ef293b7dce76c8c30ac8c8d"
     },
     {
       "path": "src-ts/runtime-executables/www/mesh-microgrid.ts",
@@ -1398,13 +1473,13 @@
     },
     {
       "path": "src-ts/runtime-executables/www/operating-strategies-appcenter.ts",
-      "sourceHash": "e158c10f82e689a377d3d49b353d592b845416d78edebb8f934cc0c23e6aa664",
-      "codeHash": "a8a516fb5370a2f1aeedb541b53fdf496fd3c41320fa50f65d222e9a02cfdc27"
+      "sourceHash": "f1df4b19b783e4cb4c993a2ce25123b0274c84cbd27d01c3d63d7f77d78650cd",
+      "codeHash": "a7989d01167d7d288eefa2d44bc4e29569a1e531cc202b84123630a98c404a0d"
     },
     {
       "path": "src-ts/runtime-executables/www/operating-strategies-rule-builder.ts",
-      "sourceHash": "9c00a23d557bf1f0b9db6117531b641674d99e1f64fd1af915470ee50de0bea8",
-      "codeHash": "79ce3ed44434a7cae12d888629ef0fa795210afee6170a5c09c418cdbd209bd3"
+      "sourceHash": "af08519681f44fb76808cf4559b38b15e41a4ab56cd5880de8eb78a604d0d662",
+      "codeHash": "cf27e09386771a59f5b57af939dd3155b992d7dea638757910b68f6fe54c1ba2"
     },
     {
       "path": "src-ts/runtime-executables/www/para14a-report.ts",
@@ -1413,8 +1488,8 @@
     },
     {
       "path": "src-ts/runtime-executables/www/power-measurements.ts",
-      "sourceHash": "08b5c3d93c8c4aef0b4b0a39d20386eaa646690987358caf3c4eed5fc0dfc37e",
-      "codeHash": "1560c479758e8a42044019eced581f396fb0c7f03441a26ae00f338f7d1b9998"
+      "sourceHash": "9b70bcef86c4b859ae49fef8f55d064207558cfd517d63b5fa3a4c0d8b2f1883",
+      "codeHash": "a996243ee20319a54d69c6988082900c676a9fb8e149f6cd17049788ff9f68dc"
     },
     {
       "path": "src-ts/runtime-executables/www/pwa.ts",
@@ -1453,8 +1528,8 @@
     },
     {
       "path": "src-ts/runtime-executables/www/smarthome-config.ts",
-      "sourceHash": "5e9ea20bd2affc82f62ae55a5b812c58dc37cb446ebebea3ae949cefcf8f3562",
-      "codeHash": "71e32fe4082cde496c6323c54e7d3e5e11e8092b03d075421260f21476ea9ff9"
+      "sourceHash": "570575237c9968bab95c8a2217bc3d971b17aff60bc64ca949b1dd544808f562",
+      "codeHash": "52eef43914501932fcb0e696efb92f4dd1b5c1ffad1dd7bfc50ca85eb56cdb29"
     },
     {
       "path": "src-ts/runtime-executables/www/smarthome-custom-config.ts",
@@ -1473,8 +1548,8 @@
     },
     {
       "path": "src-ts/runtime-executables/www/smarthome-device-config.ts",
-      "sourceHash": "b9b97a207cc86abb3b2226246dbc5299a1bbc7de0207554608737b748c5447e8",
-      "codeHash": "70c24c8841f67ed96a4013aa23d5d448fd73e9bb7782e77f76e8e22ae94d10e0"
+      "sourceHash": "64f3ab313554194047b2a285360ad27323d4bcb83e45cc758e2b3e9f804a8b5f",
+      "codeHash": "8552af6fc9d65e38fe04502441751db9800c2ed057a68ec4cc7e0951c0ce5213"
     },
     {
       "path": "src-ts/runtime-executables/www/smarthome-device-controls.ts",
@@ -1498,8 +1573,8 @@
     },
     {
       "path": "src-ts/runtime-executables/www/smarthome-setup.ts",
-      "sourceHash": "c64c4ff4763149b355aeef9b5e155b7598b2bb25fcc884296bd6b9b09b102108",
-      "codeHash": "9cfb59b0b02578ff675abcd866c5f1720d666991a8cecb2cce64ebbe2e39e1b3"
+      "sourceHash": "58c4a10e1d6f2d999e9fd804c44f72fda44f63dd739dbd28825c7be1c6e8a012",
+      "codeHash": "dd6e40fb993e8de233ce62b8d5c3cbeba4cc270181bcdf0cdb674128665b2e3f"
     },
     {
       "path": "src-ts/runtime-executables/www/smarthome-touch.ts",
@@ -1513,8 +1588,8 @@
     },
     {
       "path": "src-ts/runtime-executables/www/storagefarm-dispatch.ts",
-      "sourceHash": "e26c3d9415d04f12110cd94c8d1d6eb47d46725d191789641aa1cc8ff357cb1f",
-      "codeHash": "0744f9f62a53559419f4e9d08335c9d3801d2c3d42e1502c61eaf1e12c895902"
+      "sourceHash": "da7d79814fab4511920e8d68f6da84ec437887713f9434e573e5320abf3be113",
+      "codeHash": "46ebe84897b220c95d8108b28b3dc9161e2efb151a91592d4cb31421cd43ba9e"
     },
     {
       "path": "src-ts/runtime-executables/www/storagefarm-summary.ts",
@@ -1533,8 +1608,8 @@
     },
     {
       "path": "src-ts/runtime-executables/www/tariff-display.ts",
-      "sourceHash": "452005ed20fb9bbb6e0c73b4175e857fd34a9a3412714a5da8d049878ad80fb6",
-      "codeHash": "dfbfc4ec32a1366305e99f46436321038bbf4ee6c32f429aa1d080b58ad10f72"
+      "sourceHash": "d22fceb5cc908b49ff5dcf842d87459cf0d094d12784694627cc19d759aa351f",
+      "codeHash": "173835dbb30288bfcc3264bc193a533d3a78d9e50a65f867cbaf32721bcb219c"
     },
     {
       "path": "src-ts/runtime-executables/www/tariff-report.ts",
@@ -1614,7 +1689,7 @@
     },
     {
       "path": "docs/quellcode/src-admin-tab/src/lib/historySetup.md",
-      "hash": "e73e52bdaa1bc4dc22258d10db122a8bae389d24106796a3291bc40d3fb1978b"
+      "hash": "b6927da5e620f96490eee46b57a358b85778178d10391b0cbc29fd21b109bf2d"
     },
     {
       "path": "docs/quellcode/src-admin-tab/src/lib/installerNavigation.md",
@@ -1642,7 +1717,7 @@
     },
     {
       "path": "docs/quellcode/src-admin-tab/src/pages/HistorySetupPage.md",
-      "hash": "1ed09128b3d12a7ef072758f13ce10e49183b563957315718893e4ac1e61d50d"
+      "hash": "6cb6e5372fa0bb294f038305813711f868d6e97a4a01cf50bc041d0db88c49aa"
     },
     {
       "path": "docs/quellcode/src-admin-tab/src/pages/InstallerPage.md",
@@ -1886,7 +1961,7 @@
     },
     {
       "path": "docs/quellcode/src-ts/ems/charging-management/charging-phase-selection.md",
-      "hash": "e002e3e9fe52503522115bae26d6d3ad3d47bf5aa9fe13bf423519f6a6ae1501"
+      "hash": "d68c8ac8aa252699d8cdc61813b5fef7e138279754005beca2280313e51ffe50"
     },
     {
       "path": "docs/quellcode/src-ts/ems/charging-management/charging-write-plan.md",
@@ -1902,7 +1977,7 @@
     },
     {
       "path": "docs/quellcode/src-ts/ems/core-limits/core-runtime.md",
-      "hash": "55e6f8107d907b0464c72c08db268dc5cd60a51e3ae91e9b5e6987495a06d447"
+      "hash": "01742c544f435379dd42ac2784d456c98e02ee4fa62edc0032186a90a11acf13"
     },
     {
       "path": "docs/quellcode/src-ts/ems/core-limits/index.md",
@@ -2014,7 +2089,7 @@
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/ems/charging-budget-helpers.md",
-      "hash": "d598847d248ba68442f9638b70803f6b3cdf14b58a489b4cc4584fc97fa46493"
+      "hash": "eed76e370d4a897280ccca2d8348c5abf66bcb76d00889b6ddcaf0e8ed27f68b"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/ems/consumers/evcs.md",
@@ -2033,20 +2108,24 @@
       "hash": "e89902fec7b541c218d8d2d53720fedd8b25a0dfdd3667e36d39da34b8108f0d"
     },
     {
+      "path": "docs/quellcode/src-ts/runtime-executables/ems/consumers/ovum-mira.md",
+      "hash": "803794fc68a02dcdd9d266fdab39b15c4ccc66b11de8ec0d57cd1f9db77647e9"
+    },
+    {
       "path": "docs/quellcode/src-ts/runtime-executables/ems/consumers/sg-ready.md",
-      "hash": "47634bb8858be1ae4fdfe4961b28e69b047534c3500d300d3189ca42252b0fc4"
+      "hash": "93ce9c2c6d93a15027b2ee41074aee07dd054f21d4aed761c6dcd2680edbc1fc"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/ems/datapoints.md",
-      "hash": "2bb505071dbfd84dd59f04329656cae69f3da8cd8580cfe263d4f3aaf24b6bd8"
+      "hash": "e2a4ae4f4741fc0782ee7d1e7f63e425cd7b2f06b6f5e1306f781c94624b2d41"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/ems/engine.md",
-      "hash": "8d4d7b23507635565e580ae8cb01adcbf3cd46e5f0f9cad96fa3c7684ee6b0bd"
+      "hash": "a2b620d360daa027df22a9e2814558bc6a2fbe6036593139d64d79badf39e671"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/ems/evcs-control-mapping.md",
-      "hash": "45fde2665d7302f51124f0870ced1e99ed16839fffc1997cc241a64dfa83f709"
+      "hash": "b5be3646d320169aa532716818a806ee04a1e556f1270cebf562daef439f9b9e"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/ems/module-manager.md",
@@ -2070,11 +2149,11 @@
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/ems/modules/charging-management.md",
-      "hash": "a705cbc20e701c4a802616c79876c00aea5a9a87ba6d6138eafcff8bb895f9fc"
+      "hash": "0a4080d1fbbe02f3464ba7eae5e1aa8dbd9959f0c5d63c59afb2d3fde2d93ab9"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/ems/modules/core-limits.md",
-      "hash": "2ee5957cacbc54d5fabb76dd10ad57f201449b8dc9c630ae5b7dd59584985b15"
+      "hash": "427148ec85e917a2ba2fc9c133a5a304adababc9f7c1081d99428aab46980ed2"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/ems/modules/country-profile.md",
@@ -2086,11 +2165,11 @@
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/ems/modules/energy-ledger.md",
-      "hash": "8cc1cb11ba1f5460c15d11d6613ed6c76cf7ac772f6b83a18a1d469c39bed783"
+      "hash": "d4ea4240ead19e9739b6da06737f5a290b0c0b4a037fbd608098c3420d64914d"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/ems/modules/energy-wallet.md",
-      "hash": "1438a1e87f297e3e5c3fcacac2602aaec5589813afe3ec4c24172112bdcda63e"
+      "hash": "d651b31a79e7613255ee1e8f305c4cee1d447e8431bc1cce37153e0b8421b771"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/ems/modules/generator-control.md",
@@ -2098,15 +2177,15 @@
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/ems/modules/grid-constraints.md",
-      "hash": "fb754429efba2b71c83b44d6b2b46c8879f1259a0d0e03bab11c5d5d056c7aeb"
+      "hash": "70be3713e47b6bf319418f2b6521607f3a4beedc6cda3ee39f2347eee09c1605"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/ems/modules/heating-rod-control.md",
-      "hash": "a954381f8d18f38fc46563c6cbc7c953c67e5598cf4846950b8cb0f047cd40e0"
+      "hash": "11ac2382755e3f0e8866d44b4fb6c2a953ace9874067bfe5ef5301a916e92717"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/ems/modules/mesh-microgrid.md",
-      "hash": "8b9346a2ea8bfe805426e5dc76671945df94db0956ce0deb3669c760ecfd37b5"
+      "hash": "32cb59b26d260a1ba209630face65c3d598c9426245c11a05a6ceea7e0ecdb0f"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/ems/modules/multi-use.md",
@@ -2114,7 +2193,7 @@
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/ems/modules/netoperator-interface.md",
-      "hash": "36957cede5baaf148207d78abf5984e125faa96bc87990238a84bb807d6afae5"
+      "hash": "4858eb5690ecb1e3991eaf15de16686a20bf35ca7092cff842fbc33c343e9d4a"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/ems/modules/nexologic-budget.md",
@@ -2134,19 +2213,19 @@
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/ems/modules/operating-strategies.md",
-      "hash": "37a3a546420008d102a7f7996c03249a57d9f94f51755b41048f6f76c8d415cc"
+      "hash": "0068a2b2f5fec79761e27d30dc01d2dadadd85c785a8ea9bbf4d35d61554fd16"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/ems/modules/para14a.md",
-      "hash": "7d831f874d3d645ddca1e19cd0eca7a06d9e178b367a4373a3dee6b58d6e76d9"
+      "hash": "ff81bb3e56357cc9bc08b43d5e33f82e766c37db10c8c4f89f26baa28582bb63"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/ems/modules/peak-shaving.md",
-      "hash": "eda63baf428deb0430cde15816ee65ce117be68ac761ab3f0fec8606d9f4aa96"
+      "hash": "9ed3280d68651760cd9d2416caceb337e595347ee41b3dc6dc62b76c36cbcb05"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/ems/modules/prime-mover-control.md",
-      "hash": "7913210dcd255d9025cc78222ffe00d93fe36530df4accce4f51db9d5a356b71"
+      "hash": "84277db0db6c7c23e707690a0c23954a682caeeb7cb2f8dea5c768bafdf0f4aa"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/ems/modules/pv-forecast.md",
@@ -2154,19 +2233,19 @@
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/ems/modules/stage-a-diagnostics.md",
-      "hash": "45156177c3c88ff66697da1fa7babcb494e0b3d79eeff8c292fd69fe3e6819ee"
+      "hash": "8b07d7506a4bdc4de7821c7139190b746cff9e074903044bee1a9857efc53f4f"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/ems/modules/storage-control.md",
-      "hash": "e35d6b0c1a6377724c904ef642fedbf80f574b0be909845b903460ba1e109f10"
+      "hash": "6672b75cd0bb4c5fb8e63aea23ced97956ff87ee3b6c788e0906aafbf794809f"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/ems/modules/storage-mapping.md",
-      "hash": "97010918bbccd0ad5f3e77cb2c70db579303f377b8ea1a6146e1af662baefe29"
+      "hash": "1fc46fe6cf9a16e032308d8e37530de3487e6f25422d69d10877b7c6d0a7bf2e"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/ems/modules/tarif-vis.md",
-      "hash": "98b07190647eefec14adbf996bf1b74c450cbdb4a27e06cbc17b4e9ca1274f9a"
+      "hash": "87a30b65ee7ab4b6e639a685f3a35ef7899499a05e57d00f8ce0f1c4500416bb"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/ems/modules/tariff-provider.md",
@@ -2174,15 +2253,15 @@
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/ems/modules/tariff-status.md",
-      "hash": "59a75258555a801f443c9c84da3c67e8404cfeb1bf3712b59d3362b40035b479"
+      "hash": "d75525cca97888dae896a27a098d0b3235d4ff717e86201bca1a9f085a72f550"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/ems/modules/thermal-control.md",
-      "hash": "957abd9845c6722b97026f8f1316ca069018d6885f00cddfee09a1bc9ebfc8be"
+      "hash": "82439494a52e34602ac3ceb565909185afe939d9887f102066f19507d2eae4b1"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/ems/modules/threshold-control.md",
-      "hash": "09cc59fb48cad91774c35645e36b68725a16e0982d1a68bbc8d93be73fed7e13"
+      "hash": "062fb1a76414d130ea7375989056f03c378cafd6c745e34b221e626ecd8defc9"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/ems/nexologic-engine.md",
@@ -2206,11 +2285,11 @@
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/ems/services/actuator-shadow-arbiter.md",
-      "hash": "cc394ac5c61cd167993a3d9a174200317b9474cead0447acfc8dc6fcde5f34e8"
+      "hash": "6a747664705ef1f24f267ab31c7aaba6ec83dcf6accbc57b4bdd9037fb60cf2c"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/ems/services/admin-overview-publisher.md",
-      "hash": "43c35638fa2bd971f8184be5c5d2e786995f8d87debac6cd73e6157e5656b4d7"
+      "hash": "d5e0250ac11d63375ff8150212bc4c2d4580302968a27953c228266ea7cf7902"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/ems/services/arbitrage-control.md",
@@ -2218,7 +2297,7 @@
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/ems/services/charging-management-audit.md",
-      "hash": "745e055176989f43e0868ef37fb391af2207f6bbf04c50d4b86c343ebfc7b032"
+      "hash": "99604d5c4921e8b6678e0ae6a399296a5b82c54b868895726b7ee3b3a572fe0c"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/ems/services/country-profile-service.md",
@@ -2242,15 +2321,15 @@
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/ems/services/energy-origin-accounting.md",
-      "hash": "d1861bb033147d34cf722349bbcfe9abacce9363b481ecec4b9d6e3e26165e51"
+      "hash": "3b9b3e9e11dea4951d405b5c22b76b67878fd68fcf5af286aaf99714a936f273"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/ems/services/energy-origin-ledger-runtime.md",
-      "hash": "d4feaa9053a31fcd2d69eb1e7c672ec94c1c428107e3312ce1df84c4bcb0697c"
+      "hash": "eb633f43cae0508e8324f8c581ea1ddc4e11ad9d980d0f8a0458991359a522a9"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/ems/services/evcs-unit-conversion.md",
-      "hash": "e4eb23890e0d20f463cda00660edcfb109d03c13043321349b356d942857158f"
+      "hash": "ccf7dba741f8c8a667a93e24e74841993f0032eb0de361443c614b96ced3bf6e"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/ems/services/feature-flags.md",
@@ -2266,11 +2345,11 @@
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/ems/services/forecast-aware-target-planner.md",
-      "hash": "bfff489d508ef8542de93331832f89a2c5f6bd55528b331d4f49b6adf1464496"
+      "hash": "27021d6058599c2aa389c97373a261cbfd7594ae997a2386f43bc0af1897d5f7"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/ems/services/forecast-target-runtime-bridge.md",
-      "hash": "8760ac9156ddc49e726ecdd875a7d1e026603d1954f4fc473c1f74b1ed4f7223"
+      "hash": "9b132ee28a910fff6a997353698e28ba572aebf0ee89396f33541a5af8efc5e9"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/ems/services/grid-import-limit-policy.md",
@@ -2282,11 +2361,11 @@
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/ems/services/measurement-freshness.md",
-      "hash": "9972a28743cf22bb3e4dde74f27a9d3e650434797ae206c21af50d5926dcb8ac"
+      "hash": "9e43a1490fa4fa6a464c00ab29532301c88b02869e01b06daa864a7a3f302aac"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/ems/services/netoperator-canonical-model.md",
-      "hash": "fc0a270884fb74ff7d8427aa2a4cfdfc07010ad3a8ed6b65d2e1f3a6c9ba5c69"
+      "hash": "9af2ee8451ee2cee97a2daf6332f9a667c8e897e34be3fceef161d661e917ab2"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/ems/services/netoperator-driver-registry.md",
@@ -2322,7 +2401,7 @@
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/ems/services/operating-strategy-runtime.md",
-      "hash": "e738069e5dc863ceedad2c853ec9ed26f88df36ff3039a150ffecf2322715d50"
+      "hash": "9199a261248525663266f5e2a59e6dda66656e48ff53c39709d008a65e83ab91"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/ems/services/para14a-eebus-api.md",
@@ -2338,7 +2417,7 @@
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/ems/services/safety-envelope.md",
-      "hash": "d4df21035e457ed48f51783b768acfb858e5dc58f2465dc2a1908c2bdfaa716c"
+      "hash": "a35b5060163430bf324da20dedf82813eb035b29a0a66253a2d2d76e6144f1cb"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/ems/services/storage-async-feedback-anchor.md",
@@ -2358,7 +2437,7 @@
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/ems/services/storage-self-consumption-policy.md",
-      "hash": "16cdd9e78b5979b92ab61faf119b10cdd68100bfd03b96f5e8998fdfd49e0556"
+      "hash": "1b9888327057fb4c735c4c269546dc1edb0bad7254fbfbfbf896edb64f2f0e97"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/ems/services/storage-zero-write-policy.md",
@@ -2370,7 +2449,7 @@
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/ems/services/zero-export-pv-coordinator.md",
-      "hash": "de89006c75ddfff9646602c21d2dff2811a5ca154b3e53c497acf3efa0b0808f"
+      "hash": "326573d473918aeb09a1386cc48c4ca83a8305aad5042755e68ca4882801587d"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/ems/services/zero-export-storage-credit.md",
@@ -2381,36 +2460,64 @@
       "hash": "f23d8d3d45fc9188dddb3c33f7c29e48e0662068abd136e51ca9776178ef0c62"
     },
     {
+      "path": "docs/quellcode/src-ts/runtime-executables/lib/charging-point-identity.md",
+      "hash": "5c5511fb9f074a9a81a114eb64efa754f4bc9ae3864611641145522f073030ab"
+    },
+    {
+      "path": "docs/quellcode/src-ts/runtime-executables/lib/charging-station-identity.md",
+      "hash": "585358c308a160aeb889903de3c808dc656bf06ed68df302228f58d52c773046"
+    },
+    {
       "path": "docs/quellcode/src-ts/runtime-executables/lib/config-boundary-contracts.md",
       "hash": "098ad9856e0bdc48d46601769713d8f88b4b5e7f75814e7e2e2bee1185be6787"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/lib/customer-tariff.md",
-      "hash": "000c797fdba928e16098978000c69ccb14016dc5e99971b05e4fe3596923f9a2"
+      "hash": "b49badf83862eb526f4e1dd3ee63472e4762450c5bd6339f3802c2506611e7a4"
+    },
+    {
+      "path": "docs/quellcode/src-ts/runtime-executables/lib/datapoint-picker.md",
+      "hash": "dbbe83394349201a9d60d4217865f98bbea93ec0c8a4e28eb815cc6fb316bc5f"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/lib/dynamic-grid-config-api.md",
       "hash": "abb2aea13388c30ec9afde0bbf5bf9b826bc69f238a47e0104a73956d441d470"
     },
     {
+      "path": "docs/quellcode/src-ts/runtime-executables/lib/ems-control-values.md",
+      "hash": "90c8ee026be9a93826974cd61f1e462f83e0eee522afc59f2e37b6c0f7bbff4e"
+    },
+    {
       "path": "docs/quellcode/src-ts/runtime-executables/lib/energy-origin-api.md",
       "hash": "f1d49d15b0d774c27b45b56a69082c7145aa56b4713838451835cd28a9011cc9"
     },
     {
+      "path": "docs/quellcode/src-ts/runtime-executables/lib/eos-presentation-routes.md",
+      "hash": "d584d6b8664f6c924485bce09af4cc0d0b433dfb3e49a0cf6674f7e2f032b133"
+    },
+    {
+      "path": "docs/quellcode/src-ts/runtime-executables/lib/eos-presentation.md",
+      "hash": "0b442f903edaa2dc1cc119bf9aca8cb0d4211ceb2c646e56b58ea5bf2eb634a5"
+    },
+    {
       "path": "docs/quellcode/src-ts/runtime-executables/lib/ephemeral-cache.md",
-      "hash": "43be1aa61defa679f2f6a08f4a0514979c053296418eb44287b9682f2a909742"
+      "hash": "9017af129067daa6e8fbe3de76e82339954b2d6871d7339718855e4f59bb26fb"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/lib/evcs-electrical-limits.md",
       "hash": "7982f30ab8e2501e72ae0cd7337f7764369df48f289cc483181c59b284aa54eb"
     },
     {
+      "path": "docs/quellcode/src-ts/runtime-executables/lib/flow-measurement.md",
+      "hash": "5ce07c674ccbda63c65b8b68aa1181a36c0501cd08a97cbdd813e50dcc813b1b"
+    },
+    {
       "path": "docs/quellcode/src-ts/runtime-executables/lib/hosted-adapter.md",
-      "hash": "138d17e4f0b031e4535eb23ea411d2662674cf4067a26a9dee3bf53de6612259"
+      "hash": "35a8ca89f8a96ac45fc407f7174d38dbf67087908db031a8b071685acb3983f6"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/lib/hosted-http-boundary.md",
-      "hash": "5993138c639e85937e0ba5a34550b7700056fb4f1c8a551cf6170173c45e78cb"
+      "hash": "9e8c2a731f6e07b27d3136fbfdd0d40028a77ff2d96bd7c54b588d0de9ff31f8"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/lib/hosted-runtime-stop.md",
@@ -2426,15 +2533,15 @@
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/lib/influx-config.md",
-      "hash": "3f92dc2d898287831b04f55345e8e8a905cc10aa458e90aea8404c242ad7751c"
+      "hash": "28f89def89847df1a72ee6449e7a5d85bf18e06b48c1269d7b45d4c36f0b9afd"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/lib/influx-direct.md",
-      "hash": "ce560d17f44d8d99cb9f57f8aacd232f8789f4495b49ed597e011b44e8c74175"
+      "hash": "a654300d7f17fc342cb8b5faa6f8e6091f6ba2236f0ffa83db4da150d2c0d6c2"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/lib/influx-history-runtime.md",
-      "hash": "9ca9bcfa0b481842978c3fb0b846b753beebbc2e88435a79859ac311662d32d7"
+      "hash": "37e53fe33b2141b6039db244c36bd518fcce03749515460cfb96c78f6b5f6580"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/lib/influx-network-policy.md",
@@ -2442,7 +2549,11 @@
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/lib/installer-lifecycle.md",
-      "hash": "ed7ccfd1144b149f2c00a97817972ce22f3ad1a8a4ef2df7a55ace1da7322973"
+      "hash": "642bfe8b602db7d8bafcfc9f0c7859d77439f7e2d42abb00c15acfb6be124fc0"
+    },
+    {
+      "path": "docs/quellcode/src-ts/runtime-executables/lib/installer-scalar-settings.md",
+      "hash": "a8d3c03cc7600930fefa96f009d1306b0b92f461ae28f3a4fad531b7120fbe4b"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/lib/iobroker-user-auth.md",
@@ -2490,15 +2601,23 @@
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/lib/notification-mail.md",
-      "hash": "acaf83877c3afaf16509ed6a0427efc5841c84bc809fd6b3eb472eb399523c0d"
+      "hash": "fc945aa35025a560506b147bddfeabf5c3cad5037202fabb743676f3e8085760"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/lib/notification-policy.md",
-      "hash": "99ff3e18cbdcd6867533d7c94a4a33e10b5a886ff7663ecda0b8df0b4634d4de"
+      "hash": "440c40f17172817eb3c1fc8b529fa2b28b24a7e29928293ec7554df1b2be0a2e"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/lib/nvp-config-api.md",
       "hash": "ad72678b8375afeaee04a26011537e74b328c7ee88b7751e9c6c414b39d3ff83"
+    },
+    {
+      "path": "docs/quellcode/src-ts/runtime-executables/lib/ocpp-auto-discovery.md",
+      "hash": "aca77ddc64d03392e690bd85c93119e1c34db88a69c500e73e0a07ce7597852f"
+    },
+    {
+      "path": "docs/quellcode/src-ts/runtime-executables/lib/ocpp-limit-feedback.md",
+      "hash": "cc91c83dee051b19af72abaccd6b52787410e80704e958f92e47d8e0342da170"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/lib/partner-config-api.md",
@@ -2521,12 +2640,20 @@
       "hash": "a00b2bd29454816b588efe5123842930c4a26d9912c404cbb9fd3505fcdd3e52"
     },
     {
+      "path": "docs/quellcode/src-ts/runtime-executables/lib/postgres-history-config.md",
+      "hash": "26d3688581f53b5f739d37bbc282214bcab11177f7368856f53ff31ccec02c4f"
+    },
+    {
+      "path": "docs/quellcode/src-ts/runtime-executables/lib/postgres-history.md",
+      "hash": "0802d158683790869fb9cfb47e20967f0d84b8d2ea4602ee6b43307db70c1795"
+    },
+    {
       "path": "docs/quellcode/src-ts/runtime-executables/lib/preserved-ui-config.md",
       "hash": "c5506398ff9ffa3f9857d2613d4d68b581007799eea550f6cd4f8644a38235a4"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/lib/runtime-proxy-html.md",
-      "hash": "2e0fc67a49270221e4a2cd160286dc8d41da01081ed60071f87f0db182f48228"
+      "hash": "e4676dd60416fc548b479278c9c6ddc16233f4437fbfad14a9e7c3388ff82591"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/lib/smarthome-activation.md",
@@ -2554,7 +2681,7 @@
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/lib/smarthome-device-detection.md",
-      "hash": "59142b6e600212a2606a03e1f87d87f5c3edc4dadf129e546b5f4de8df568f79"
+      "hash": "25fabc755633c35591915f09427dde27c73a219dae839bfb3780e7933a24a38d"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/lib/smarthome-device-legacy.md",
@@ -2578,11 +2705,11 @@
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/lib/tariff-price.md",
-      "hash": "120c753efc107290c3c23695442b1a5e4fd287f2f3b33fa6d6ecdff3e15ea415"
+      "hash": "8ca559da17e0c2bb145e6dc053d33285e237f178eb2812ed4b98c669995927c8"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/lib/ui-access-policy.md",
-      "hash": "7878a022c87ce7358a16c6738ff39241eaefd9147fb4aef09061d3ccdef445fb"
+      "hash": "7ef5ae406e9a1cc46c789523494aed5c69e7ba26c2efd9c0e20c7919f52f40d7"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/lib/ui-server-transport.md",
@@ -2590,7 +2717,7 @@
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/main.md",
-      "hash": "c75eee7c6be8392534451280ae043a1366301ae87bb64ac3c1b5756b5a5f1327"
+      "hash": "58b3390ce1b501cd0255b063256e1ace13422831a9509ed4412f7c5baf93f423"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/www/admin-guard.md",
@@ -2598,15 +2725,15 @@
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/www/app.md",
-      "hash": "b9d8e1097954fe49712106b870642cf449fc807cee15fb30929a8e6132f9a622"
+      "hash": "796196002d147581cad4b8e2fd8301ea699918aa74d27da7334bb5375857a832"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/www/auth.md",
-      "hash": "7798e675dcc52e7d6edd53b8e6660fecbca9578fe6baba34b5c77898c05b19d4"
+      "hash": "c1a4eddd3239fc4baa54ff63ee925bfe3669901236410a42d36369570928776f"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/www/charging-diagnostics-appcenter.md",
-      "hash": "e6e8df24a7e7e337f80cbd5e07edfe57d6a3c6510dd17b00c8acd5dc0c5bf302"
+      "hash": "01030a5bfce520738fc6b02692751ea41d1fe74067463f63e2712340203c8fec"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/www/cockpit-shell.md",
@@ -2614,15 +2741,19 @@
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/www/customer-tariff.md",
-      "hash": "d67b4c5cbdfb6f667992dd55e47fca998cf4af9c21b03f79019f98564247dca5"
+      "hash": "67a561d02e0b41091cdb792b4adb7224ba9850530531af3d0e9146f186937439"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/www/dashboard-lp-status.md",
-      "hash": "0da9e78e326c6f5765b2f01e63c88bd2690cef13825da891aef9d6ff70e12f5d"
+      "hash": "7158e28157ad2796dc7e48c27ee98e9f677daaee6fd659d2c03e5c97ddcbd47e"
+    },
+    {
+      "path": "docs/quellcode/src-ts/runtime-executables/www/dashboard-process-status.md",
+      "hash": "126012df5698d70598c39aaf1eb9cafa01640a20f07db9100348a057c4393558"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/www/dc-station-display.md",
-      "hash": "100d24ebcef71a02c242c771093ddddd3479beaedf6c9c37b4547f405dc3afa8"
+      "hash": "5b72149ddda42d644a4de3a5fa87e77d7a5b4fef58181f6ecc3d9122ae666ec5"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/www/ems-apps-nvp-diagnostics.md",
@@ -2630,7 +2761,7 @@
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/www/ems-apps.md",
-      "hash": "caedc1736d124b0b4ded0e6c9aedb2ba92e1001339193b0b8570296255345a95"
+      "hash": "2844cfcff969dcd800a1c62601f7a523d3497ba289ddca9e4ff5242a30c0e201"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/www/energy-ledger.md",
@@ -2645,12 +2776,16 @@
       "hash": "2f994f718fc29f1cc955e06e39bf0dcc658a5f715e4efc3a337f59b5befd9ca4"
     },
     {
+      "path": "docs/quellcode/src-ts/runtime-executables/www/eos-kiosk-settings.md",
+      "hash": "12f4d74f020d10fd534120042ceb951db045352c49c8901c28741a3a908603d0"
+    },
+    {
       "path": "docs/quellcode/src-ts/runtime-executables/www/eos-session-idle.md",
-      "hash": "6659f9f2060570c63dfe5213e706c8f7a345dea1b28058e28e1233949938e8e5"
+      "hash": "c13d3f5ce8356eaa8758902364cb471722a427d0d244ec943da5008ace409e6d"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/www/eos-updates.md",
-      "hash": "13cf3bcf7d71b206804a8c5986397b41cb2465ef5353a9009344f3b60c3c466c"
+      "hash": "3b81149e6a05df20626928dbaff0c69300e57b77f0fa77d914400307c780ef25"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/www/evcs-report.md",
@@ -2658,7 +2793,7 @@
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/www/evcs.md",
-      "hash": "7b8213fd75154ca3ad45e8513045efa8c55f5cb3eafb59fe6b696b4d47a1fd68"
+      "hash": "6fffdc1ae28b029f1dc84bcdd5286cac51875db789852d01fcab3f79fab2f812"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/www/forecast-settings.md",
@@ -2674,7 +2809,7 @@
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/www/live-display.md",
-      "hash": "aaa756a7a8c82ac4406c40e786502afa86b7078ffc8bfcf63ec39eae3f68e234"
+      "hash": "7f7b9b79d3f1721a07f48a35f32cb46440aca68b4e078e98dabecc32074bec4e"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/www/logic.md",
@@ -2682,7 +2817,7 @@
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/www/login.md",
-      "hash": "0aaca139bbf0672e252b7aa261eb32c6a66a2da1952f974b5ced68bc1e681a49"
+      "hash": "21557ec38ee497c22df26d1ef3945d8b391331fe0633587aac70828e4c19fb4a"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/www/mesh-microgrid.md",
@@ -2706,11 +2841,11 @@
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/www/operating-strategies-appcenter.md",
-      "hash": "f742da5e7d7802d0248af5584412d84ec02855796153fff5eae30890cfc10226"
+      "hash": "e1ab04c81f0054f381eebfbb320c9c42dec6b1104c7dabe3c99a0930e600b560"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/www/operating-strategies-rule-builder.md",
-      "hash": "e4be95aa2c98e02ded4d1d787c89d99c31cef8acf537bda7fa0c085dd299edb9"
+      "hash": "6b26873fc8411e7555fc9ec495630cba8d75315965002ee946202e03fa0a8329"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/www/para14a-report.md",
@@ -2718,7 +2853,7 @@
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/www/power-measurements.md",
-      "hash": "13f82aa185b28a5e72ecf165ad4720c5314227186045c5078359e0d46ba89ebc"
+      "hash": "bb85282832db0bc5b8d7e2a237beb2d8274f6aece13ec80e9c05efda160d5fe6"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/www/pwa.md",
@@ -2750,7 +2885,7 @@
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/www/smarthome-config.md",
-      "hash": "a73b298cdb8b1fec0863cd558e916e317df496d6bcc40d4996832f9a734dcca0"
+      "hash": "cc6985ef91f6007a09771be1c23222da1803e7bec1c3780ff22422b0a6da49fe"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/www/smarthome-custom-config.md",
@@ -2766,7 +2901,7 @@
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/www/smarthome-device-config.md",
-      "hash": "4c83efddba35ece591ba43d61191e753c15fb84e9cea281c6ac3125e4d4995dd"
+      "hash": "901331003090da9d7a244aa12ab387a84e1b9c36ef3be60b9ce091ffa239985b"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/www/smarthome-device-controls.md",
@@ -2786,7 +2921,7 @@
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/www/smarthome-setup.md",
-      "hash": "2149c7368d529e091e9b401d69ea5c340299793e2810abc28a79f246476463f5"
+      "hash": "d8606643305f046de23d141085232a2ab0195741473c2415bd9b48291c92afef"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/www/smarthome-touch.md",
@@ -2798,7 +2933,7 @@
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/www/storagefarm-dispatch.md",
-      "hash": "b2f3a8f8139cac88f0e73c0140b3a1c10ad9b71938e46a37288a1cd9a79f533e"
+      "hash": "443fb0c43f4ee1320918ac3421af3397aa244da5a0234b530be538953912defb"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/www/storagefarm-summary.md",
@@ -2814,7 +2949,7 @@
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/www/tariff-display.md",
-      "hash": "ffcf053ddc805cdeb6a24dcd2d168284913c2c7c1541cb429a0ce3cfe0fcfdef"
+      "hash": "55a7942f22902b13bf4280721f7d65c3bfc372a45779ac66916c73faa0f445fc"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/www/tariff-report.md",
@@ -2858,7 +2993,7 @@
     },
     {
       "path": "docs/QUELLCODE_VERKNUEPFUNGEN_DE.md",
-      "hash": "60864b72b6e3d0922f66c0a34d0c5ab4c9411e6d2ebc1323857ecf2020dd5177"
+      "hash": "64da62abcd4d8da76c4d3ad29dd8b99b85e739cf031664c5a43199c0a25ecbc1"
     }
   ]
 }

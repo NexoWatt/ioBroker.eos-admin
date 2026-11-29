@@ -1,0 +1,194 @@
+{
+  "version": "9.0.45",
+  "node": "v24.22.1",
+  "browser": "Chrome/158.0.8127.88",
+  "runAt": "2026-11-29T21:17:51.877Z",
+  "command": "node test/eos-energyflow-browser-smoke.cjs",
+  "scope": "Chromium presentation smoke using shipped HTML/CSS and actual canonical renderer/helper sources; deterministic snapshots; no auth, transport, backend or physical devices",
+  "viewportsPx": {
+    "desktop": [
+      1440,
+      1000
+    ],
+    "mobile": [
+      390,
+      844
+    ]
+  },
+  "passed": 26,
+  "pageErrors": [],
+  "rejectedRequests": [],
+  "results": [
+    {
+      "scenario": "coherent-balance-and-visible-tariff-desktop",
+      "result": "passed",
+      "buildingPower": "2.3 kW",
+      "qualityMessage": ""
+    },
+    {
+      "scenario": "reported-incoherent-values-diagnosed-desktop",
+      "result": "passed",
+      "buildingPower": "2.3 kW",
+      "qualityMessage": "Bilanzabweichung 3.9 kW – Messpunkte, Vorzeichen und Zeitstempel prüfen"
+    },
+    {
+      "scenario": "stale-ev-stays-unknown-desktop",
+      "result": "passed",
+      "buildingPower": "--",
+      "qualityMessage": "Gebäudeaufteilung: Verbrauchermessung fehlt oder ist veraltet"
+    },
+    {
+      "scenario": "invalid-quality-ev-stays-unknown-desktop",
+      "result": "passed",
+      "buildingPower": "--",
+      "qualityMessage": "Gebäudeaufteilung: Verbrauchermessung fehlt oder ist veraltet"
+    },
+    {
+      "scenario": "real-small-load-not-suppressed-desktop",
+      "result": "passed",
+      "buildingPower": "0.1 kW",
+      "qualityMessage": ""
+    },
+    {
+      "scenario": "confirmed-zero-and-tariff-awaiting-status-desktop",
+      "result": "passed",
+      "buildingPower": "0.0 kW",
+      "qualityMessage": ""
+    },
+    {
+      "scenario": "fresh-direct-meter-before-derived-frame-desktop",
+      "result": "passed",
+      "buildingPower": "1.2 kW",
+      "qualityMessage": ""
+    },
+    {
+      "scenario": "invalid-direct-meter-cannot-hide-loss-desktop",
+      "result": "passed",
+      "buildingPower": "--",
+      "qualityMessage": "Gebäudeverbrauch nicht berechenbar. Es liegt keine gültige Netzmessung vor."
+    },
+    {
+      "scenario": "reported-signed-storage-and-visible-direction-desktop",
+      "result": "passed",
+      "buildingPower": "2.5 kW",
+      "qualityMessage": ""
+    },
+    {
+      "scenario": "normalized-frame-overrides-opposite-legacy-signs-desktop",
+      "result": "passed",
+      "buildingPower": "2.5 kW",
+      "qualityMessage": ""
+    },
+    {
+      "scenario": "negative-balance-keeps-load-unknown-desktop",
+      "result": "passed",
+      "buildingPower": "--",
+      "qualityMessage": "Gebäudeverbrauch nicht berechenbar. Die Energiebilanz ist negativ. Messpunkte, Vorzeichen und Zeitstempel prüfen."
+    },
+    {
+      "scenario": "missing-net-identified-without-legacy-substitution-desktop",
+      "result": "passed",
+      "buildingPower": "--",
+      "qualityMessage": "Gebäudeverbrauch nicht berechenbar. Es liegt keine gültige Netzmessung vor."
+    },
+    {
+      "scenario": "offline-removes-charging-claim-desktop",
+      "result": "passed",
+      "buildingPower": "--",
+      "qualityMessage": ""
+    },
+    {
+      "scenario": "coherent-balance-and-visible-tariff-mobile",
+      "result": "passed",
+      "buildingPower": "2.3 kW",
+      "qualityMessage": ""
+    },
+    {
+      "scenario": "reported-incoherent-values-diagnosed-mobile",
+      "result": "passed",
+      "buildingPower": "2.3 kW",
+      "qualityMessage": "Bilanzabweichung 3.9 kW – Messpunkte, Vorzeichen und Zeitstempel prüfen"
+    },
+    {
+      "scenario": "stale-ev-stays-unknown-mobile",
+      "result": "passed",
+      "buildingPower": "--",
+      "qualityMessage": "Gebäudeaufteilung: Verbrauchermessung fehlt oder ist veraltet"
+    },
+    {
+      "scenario": "invalid-quality-ev-stays-unknown-mobile",
+      "result": "passed",
+      "buildingPower": "--",
+      "qualityMessage": "Gebäudeaufteilung: Verbrauchermessung fehlt oder ist veraltet"
+    },
+    {
+      "scenario": "real-small-load-not-suppressed-mobile",
+      "result": "passed",
+      "buildingPower": "0.1 kW",
+      "qualityMessage": ""
+    },
+    {
+      "scenario": "confirmed-zero-and-tariff-awaiting-status-mobile",
+      "result": "passed",
+      "buildingPower": "0.0 kW",
+      "qualityMessage": ""
+    },
+    {
+      "scenario": "fresh-direct-meter-before-derived-frame-mobile",
+      "result": "passed",
+      "buildingPower": "1.2 kW",
+      "qualityMessage": ""
+    },
+    {
+      "scenario": "invalid-direct-meter-cannot-hide-loss-mobile",
+      "result": "passed",
+      "buildingPower": "--",
+      "qualityMessage": "Gebäudeverbrauch nicht berechenbar. Es liegt keine gültige Netzmessung vor."
+    },
+    {
+      "scenario": "reported-signed-storage-and-visible-direction-mobile",
+      "result": "passed",
+      "buildingPower": "2.5 kW",
+      "qualityMessage": ""
+    },
+    {
+      "scenario": "normalized-frame-overrides-opposite-legacy-signs-mobile",
+      "result": "passed",
+      "buildingPower": "2.5 kW",
+      "qualityMessage": ""
+    },
+    {
+      "scenario": "negative-balance-keeps-load-unknown-mobile",
+      "result": "passed",
+      "buildingPower": "--",
+      "qualityMessage": "Gebäudeverbrauch nicht berechenbar. Die Energiebilanz ist negativ. Messpunkte, Vorzeichen und Zeitstempel prüfen."
+    },
+    {
+      "scenario": "missing-net-identified-without-legacy-substitution-mobile",
+      "result": "passed",
+      "buildingPower": "--",
+      "qualityMessage": "Gebäudeverbrauch nicht berechenbar. Es liegt keine gültige Netzmessung vor."
+    },
+    {
+      "scenario": "offline-removes-charging-claim-mobile",
+      "result": "passed",
+      "buildingPower": "--",
+      "qualityMessage": ""
+    }
+  ],
+  "sourceSha256": {
+    "test/eos-energyflow-browser-smoke.cjs": "50fea75c42bca8183e1ea22c34aedfe9ef8812f4194c7cf5b2e3b109a87e40ee",
+    "ui/src-ts/runtime-executables/www/power-measurements.ts": "9b70bcef86c4b859ae49fef8f55d064207558cfd517d63b5fa3a4c0d8b2f1883",
+    "ui/src-ts/runtime-executables/www/live-display.ts": "ce0c757ad7a26ec5347cf1954a8b7949be4c5af625c09f3c6158f1987ba95a53",
+    "ui/src-ts/runtime-executables/www/tariff-display.ts": "d22fceb5cc908b49ff5dcf842d87459cf0d094d12784694627cc19d759aa351f",
+    "ui/src-ts/runtime-executables/www/app.ts": "b347c4c077a416222a03804eba57fa8afcaf5864abf62e649fbfc7d316ea480b",
+    "ui/www/index.html": "6f65743b2b7d9e25deec073d170ed2e90764c638f9f51dce244c849c91e3e5b3",
+    "ui/www/styles.css": "49ce1b0c88041904f4a5ffd504d3d4168a1be9983259cc0614135ba42d75c034"
+  },
+  "shippedRuntimeSha256": {
+    "ui/www/power-measurements.js": "c35d9dd983269feefd6e91906d1a19085aced080a1a3aeeec054c8989c60c830",
+    "ui/www/live-display.js": "1f8589ba0fe3928e5761561844f0232bcd3ded2b5a5df3f024937fe1b5c4fe06",
+    "ui/www/tariff-display.js": "1d3d1a3dddd95bbdb69031df0962c6c0f064145af591ca4147ea12683d9f649f",
+    "ui/www/app.js": "8ddd05559100c5b28ec8f634184cc87802c5b8855e91a7fd415014d600c8899c"
+  }
+}

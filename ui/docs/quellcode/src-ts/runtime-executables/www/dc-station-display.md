@@ -53,18 +53,18 @@ Parameter sind die Namen aus der Signatur, keine geratenen Datenverträge. Die A
 | [`scheduleHeartbeat`](../../../../../src-ts/runtime-executables/www/dc-station-display.ts#L348) | delay | clamp, clearTimeout, setTimeout |
 | [`refresh`](../../../../../src-ts/runtime-executables/www/dc-station-display.ts#L353) | – | Date.now, String, encodeURIComponent, fetchJson, getToken, refreshDelay, render, scheduleRefresh, showStatus, t |
 | [`heartbeat`](../../../../../src-ts/runtime-executables/www/dc-station-display.ts#L373) | – | Date.now, JSON.stringify, encodeURIComponent, fetchJson, getToken, lang |
-| [`sendCommand`](../../../../../src-ts/runtime-executables/www/dc-station-display.ts#L383) | lp, action, mode, extra | Date.now, JSON.stringify, Object.assign, encodeURIComponent, fetchJson, render, setTimeout, t, toast |
-| [`languageSwitchHtml`](../../../../../src-ts/runtime-executables/www/dc-station-display.ts#L400) | station | – |
-| [`bannerHtml`](../../../../../src-ts/runtime-executables/www/dc-station-display.ts#L405) | payload, opts | banners.join, banners.push, escapeHtml, fmtTime, t |
-| [`statusChip`](../../../../../src-ts/runtime-executables/www/dc-station-display.ts#L414) | icon, title, value, tone, detail | escapeHtml |
-| [`renderStatusStrip`](../../../../../src-ts/runtime-executables/www/dc-station-display.ts#L418) | payload | Number, String, fmtKw, fmtPrice, modeLabel, safeArray, statusChip, statusLabel, t, tariffStateLabel |
-| [`summaryCard`](../../../../../src-ts/runtime-executables/www/dc-station-display.ts#L437) | icon, title, value, detail, tone, extra | escapeHtml |
-| [`renderSummary`](../../../../../src-ts/runtime-executables/www/dc-station-display.ts#L441) | payload | Math.round, Number, String, clamp, fmtEur, fmtKw, fmtKwh, modeLabel, safeArray, statusLabel, summaryCard, t |
-| [`connectorLayout`](../../../../../src-ts/runtime-executables/www/dc-station-display.ts#L458) | connectors | Math.ceil, Math.max |
-| [`isActiveValue`](../../../../../src-ts/runtime-executables/www/dc-station-display.ts#L467) | current, expected | String |
-| [`controlButton`](../../../../../src-ts/runtime-executables/www/dc-station-display.ts#L468) | lp, action, mode, label, active, disabled, extraAttrs | escapeHtml |
-| [`renderLpControls`](../../../../../src-ts/runtime-executables/www/dc-station-display.ts#L472) | c, station, disabled | Math.round, Number, String, controlButton, escapeHtml, isActiveValue, t |
-| [`renderConnector`](../../../../../src-ts/runtime-executables/www/dc-station-display.ts#L495) | c, station | Array.isArray, Math.round, Number, Number.isFinite, String, busyKey.startsWith, escapeHtml, fmtEur, fmtKw, fmtKwh, fmtPrice, lp.toUpperCase, modeLabel, modes.includes (weitere in der Quelle) |
-| [`renderDecisionPanel`](../../../../../src-ts/runtime-executables/www/dc-station-display.ts#L517) | payload | escapeHtml, lines.map, safeArray, t |
-| [`renderWarningsPanel`](../../../../../src-ts/runtime-executables/www/dc-station-display.ts#L523) | payload, opts | escapeHtml, safeArray, t, warnings.map, warnings.unshift |
-| [`render`](../../../../../src-ts/runtime-executables/www/dc-station-display.ts#L530) | payload, opts | Array.isArray, String, app.querySelectorAll, app.style.setProperty, bannerHtml, connectorLayout, connectors.map, escapeHtml, fmtDateTime, languageSwitchHtml, renderDecisionPanel, renderStatusStrip, renderSummary, renderWarningsPanel (weitere in der Quelle) |
+| [`sendCommand`](../../../../../src-ts/runtime-executables/www/dc-station-display.ts#L383) | lp, action, mode, extra, expectedChargingIdentity | Date.now, JSON.stringify, Object.assign, encodeURIComponent, fetchJson, render, setTimeout, t, toast |
+| [`languageSwitchHtml`](../../../../../src-ts/runtime-executables/www/dc-station-display.ts#L401) | station | – |
+| [`bannerHtml`](../../../../../src-ts/runtime-executables/www/dc-station-display.ts#L406) | payload, opts | banners.join, banners.push, escapeHtml, fmtTime, t |
+| [`statusChip`](../../../../../src-ts/runtime-executables/www/dc-station-display.ts#L415) | icon, title, value, tone, detail | escapeHtml |
+| [`renderStatusStrip`](../../../../../src-ts/runtime-executables/www/dc-station-display.ts#L419) | payload | Number, String, fmtKw, fmtPrice, modeLabel, safeArray, statusChip, statusLabel, t, tariffStateLabel |
+| [`summaryCard`](../../../../../src-ts/runtime-executables/www/dc-station-display.ts#L438) | icon, title, value, detail, tone, extra | escapeHtml |
+| [`renderSummary`](../../../../../src-ts/runtime-executables/www/dc-station-display.ts#L442) | payload | Math.round, Number, String, clamp, fmtEur, fmtKw, fmtKwh, modeLabel, safeArray, statusLabel, summaryCard, t |
+| [`connectorLayout`](../../../../../src-ts/runtime-executables/www/dc-station-display.ts#L459) | connectors | Math.ceil, Math.max |
+| [`isActiveValue`](../../../../../src-ts/runtime-executables/www/dc-station-display.ts#L468) | current, expected | String |
+| [`controlButton`](../../../../../src-ts/runtime-executables/www/dc-station-display.ts#L469) | lp, action, mode, label, active, disabled, extraAttrs | escapeHtml |
+| [`renderLpControls`](../../../../../src-ts/runtime-executables/www/dc-station-display.ts#L473) | c, station, disabled | Math.round, Number, String, controlButton, escapeHtml, isActiveValue, t |
+| [`renderConnector`](../../../../../src-ts/runtime-executables/www/dc-station-display.ts#L496) | c, station | Array.isArray, Math.round, Number, Number.isFinite, String, busyKey.startsWith, escapeHtml, fmtEur, fmtKw, fmtKwh, fmtPrice, lp.toUpperCase, modeLabel, modes.includes (weitere in der Quelle) |
+| [`renderDecisionPanel`](../../../../../src-ts/runtime-executables/www/dc-station-display.ts#L518) | payload | escapeHtml, lines.map, safeArray, t |
+| [`renderWarningsPanel`](../../../../../src-ts/runtime-executables/www/dc-station-display.ts#L524) | payload, opts | escapeHtml, safeArray, t, warnings.map, warnings.unshift |
+| [`render`](../../../../../src-ts/runtime-executables/www/dc-station-display.ts#L531) | payload, opts | Array.isArray, String, app.querySelectorAll, app.style.setProperty, bannerHtml, connectorLayout, connectors.map, escapeHtml, fmtDateTime, languageSwitchHtml, renderDecisionPanel, renderStatusStrip, renderSummary, renderWarningsPanel (weitere in der Quelle) |

@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "nexowatt-ui",
-    "version": "9.0.44",
+    "version": "9.0.45",
     "news": {
+      "9.0.45": {
+        "en": "Set up operating strategies step by step. Record charging sessions across meter gaps and check wallbox units, storage readings and heating stage feedback.",
+        "de": "Betriebsstrategien schrittweise einrichten. Ladevorgänge bei Messlücken weiter erfassen und Wallbox-Einheiten, Speicherwerte sowie Heizstufen prüfen."
+      },
       "9.0.44": {
         "en": "Keep the update status visible across an EOS restart. Preserve EMS settings and energy balances, and validate control feedback and meter data.",
         "de": "Updateanzeige über den EOS-Neustart erhalten. EMS-Einstellungen und Energie-Wertkonto bewahren sowie Messwerte und Geräterückmeldungen prüfen."

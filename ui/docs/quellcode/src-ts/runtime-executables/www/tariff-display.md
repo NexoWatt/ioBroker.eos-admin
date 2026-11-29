@@ -41,3 +41,10 @@ Parameter sind die Namen aus der Signatur, keine geratenen Datenverträge. Die A
 | [`value`](../../../../../src-ts/runtime-executables/www/tariff-display.ts#L90) | key | entry |
 | [`fresh`](../../../../../src-ts/runtime-executables/www/tariff-display.ts#L91) | row, maxAge | finite |
 | [`price`](../../../../../src-ts/runtime-executables/www/tariff-display.ts#L96) | average | entry, euro, fresh, value |
+| [`flowStatus`](../../../../../src-ts/runtime-executables/www/tariff-display.ts#L110) | snapshot, now, connected | Date.now, Object.hasOwn, Object.keys, cap.toFixed, decoded, enabled, entry, finite, rec, recent, text, validQuality, value |
+| [`entry`](../../../../../src-ts/runtime-executables/www/tariff-display.ts#L112) | key | own, rec |
+| [`value`](../../../../../src-ts/runtime-executables/www/tariff-display.ts#L113) | key | entry |
+| [`enabled`](../../../../../src-ts/runtime-executables/www/tariff-display.ts#L114) | key | value |
+| [`validQuality`](../../../../../src-ts/runtime-executables/www/tariff-display.ts#L120) | row | – |
+| [`recent`](../../../../../src-ts/runtime-executables/www/tariff-display.ts#L121) | row | finite, validQuality |
+| [`text`](../../../../../src-ts/runtime-executables/www/tariff-display.ts#L130) | input | input.trim |

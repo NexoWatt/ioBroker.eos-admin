@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/lib/postgres-history-config.ts
- * Quell-Hash: sha256:67068de65cc570f8a0a489acfa6b6afa902b63867afdcb608d3f52c5159b3090
+ * Quell-Hash: sha256:0e70f352b9d29bf7e1c2c6a0446dfb67a386cdd10425d14977171aee5f263fa3
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -26,9 +26,10 @@ exports.isUntouchedHistoryDefault = isUntouchedHistoryDefault;
 exports.prepareHistoryChange = prepareHistoryChange;
 /**
  * NexoWatt Quellcode-Erklärung (DE)
- * Aufgabe: Enge Auswahlgrenze für die lokale PostgreSQL-Historie.
- * Daten und Wirkung: Nimmt keine Hostnamen, Dateipfade oder Geheimnisse vom Browser an.
- * Bestehende Historien bleiben erhalten; ein Providerwechsel erfordert nachgewiesene Neuanlage.
+ * Aufgabe: Prüft die Auswahl der lokalen PostgreSQL-Historie beim Speichern der Historieneinstellungen.
+ * Daten und Wirkung: Übernimmt zulässige Provider-Einstellungen. Verbindungsdaten stammen aus dem lokalen Systemprofil. Bestehende Historien werden beim Anpassen der Konfiguration berücksichtigt.
+ * Bei Änderungen: Providerwechsel bei einer neuen und einer bereits eingerichteten Anlage prüfen und die Zugangsdaten außerhalb der Browserkonfiguration halten.
+ * Verknüpfungen: docs/quellcode/src-ts/runtime-executables/lib/postgres-history-config.md
  */
 const node_util_1 = require("node:util");
 const influx_config_1 = require("./influx-config");

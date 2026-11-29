@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/lib/postgres-history.ts
- * Quell-Hash: sha256:738e0c932792572737e4f4d9a172ad7aa547275a03a8ef90ec602e2a59662b38
+ * Quell-Hash: sha256:0c0456154d27bccf25784fd2f6f48908130ed8f44c7ea3babaadcac951d2608c
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -32,10 +32,10 @@ exports.buildPostgresHistoryQuery = buildPostgresHistoryQuery;
 exports.buildPostgresWrite = buildPostgresWrite;
 /**
  * NexoWatt Quellcode-Erklärung (DE)
- * Aufgabe: Geschützte lokale PostgreSQL-Historie ohne Rechte zur Schema-/Systemänderung.
- * Daten und Wirkung: Liest ausschließlich das feste Systemprofil, prüft TLS mit CA/Hostname,
- * begrenzt Datenmengen und beendet Verbindungen bei Ablauf der Gesamtdeadline.
- * Zusammenhang: Gemeinsame Historienwarteschlange und bestehende Diagramm-/Export-APIs.
+ * Aufgabe: Schreibt historische Messpunkte in das lokale PostgreSQL-System und liest Zeitreihen für Diagramme und Exporte.
+ * Daten und Wirkung: Lädt das geschützte Verbindungsprofil, prüft TLS und führt parametrisierte Lese- und Schreibabfragen mit begrenzter Laufzeit und Datenmenge aus.
+ * Bei Änderungen: Zeitfenster, Mengenbegrenzungen, Parallelität und den Abbau von Verbindungen bei Abbruch oder Zeitüberschreitung prüfen.
+ * Verknüpfungen: docs/quellcode/src-ts/runtime-executables/lib/postgres-history.md
  */
 const node_fs_1 = require("node:fs");
 const promises_1 = require("node:fs/promises");

@@ -1,4 +1,11 @@
 // @runtime-transpile
+/**
+ * NexoWatt Quellcode-Erklärung (DE)
+ * Aufgabe: Ordnet Ladeart, Zielvorgaben und Boost-Zeiten beim Umordnen oder Ersetzen von Ladepunkten dem physischen Anschluss zu.
+ * Daten und Wirkung: Vergleicht die Gerätekonfiguration mit dem gespeicherten Identitätsregister und führt die passenden Bedienwerte an den neuen Slot über. Laufende Bedienzugriffe werden mit der Umstellung abgestimmt.
+ * Bei Änderungen: Vertauschte Slots, entfernte Anschlüsse, unklare Geräteidentitäten und einen Neustart während der Zuordnung prüfen.
+ * Verknüpfungen: docs/quellcode/src-ts/runtime-executables/lib/charging-point-identity.md
+ */
 /** Stable ownership of index-based charging wishes during configuration changes. */
 import { createHash, randomUUID } from 'node:crypto';
 import { EMS_CONTROL_FIELDS, validEmsControlValue } from './ems-control-values';

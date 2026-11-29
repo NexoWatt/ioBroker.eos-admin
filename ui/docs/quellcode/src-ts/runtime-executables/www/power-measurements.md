@@ -30,3 +30,5 @@ Parameter sind die Namen aus der Signatur, keine geratenen Datenverträge. Die A
 | [`number`](../../../../../src-ts/runtime-executables/www/power-measurements.ts#L25) | value | Number.isFinite |
 | [`resolveEvcsPower`](../../../../../src-ts/runtime-executables/www/power-measurements.ts#L27) | input | number |
 | [`validatePowerReference`](../../../../../src-ts/runtime-executables/www/power-measurements.ts#L33) | value | common.unit.trim, number, record |
+| [`missingBuildingStatus`](../../../../../src-ts/runtime-executables/www/power-measurements.ts#L50) | quality | – |
+| [`resolveFlowBalance`](../../../../../src-ts/runtime-executables/www/power-measurements.ts#L69) | input | Math.abs, Math.max, missingBuildingStatus, number |

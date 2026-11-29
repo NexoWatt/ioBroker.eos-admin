@@ -1,4 +1,11 @@
 // @runtime-transpile
+/**
+ * NexoWatt Quellcode-Erklärung (DE)
+ * Aufgabe: Definiert die dauerhaft zu speichernden Einzelwerte des Installers und ihre zulässigen Wertebereiche.
+ * Daten und Wirkung: Validiert unter anderem Anschlussleistung, Geräteanzahl, SoC-Grenzen und die Admin-Adresse für Konfiguration und Wiederanlaufprüfung.
+ * Bei Änderungen: Bei neuen Feldern auch die Übernahme in installer.configJson überprüfen und gespeicherte Werte wie 0 oder false durch einen Neustart testen.
+ * Verknüpfungen: docs/quellcode/src-ts/runtime-executables/lib/installer-scalar-settings.md
+ */
 /** Durable local installer preferences shared by the runtime and the update verifier. */
 export const installerSettingDefinitions = Object.freeze({
   adminUrl:     { type: 'string', role: 'state', def: '' },

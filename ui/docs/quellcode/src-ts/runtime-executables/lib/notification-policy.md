@@ -26,12 +26,12 @@ Parameter sind die Namen aus der Signatur, keine geratenen Datenverträge. Die A
 
 | Funktion / Methode | Parameter | Direkt sichtbare Aufrufe (Auszug) |
 | --- | --- | --- |
-| [`clean`](../../../../../src-ts/runtime-executables/lib/notification-policy.ts#L19) | value | String |
-| [`NotificationPolicy.constructor`](../../../../../src-ts/runtime-executables/lib/notification-policy.ts#L26) | saved | Array.isArray, Number, String, saved.records.slice, saved.sent.filter |
-| [`NotificationPolicy.setRecipient`](../../../../../src-ts/runtime-executables/lib/notification-policy.ts#L39) | hash | this.records.clear |
-| [`NotificationPolicy.observe`](../../../../../src-ts/runtime-executables/lib/notification-policy.ts#L45) | events, now, categories | categories.has, clean, events.slice, seen.add, seen.has, this.records.delete, this.records.get, this.records.set |
-| [`NotificationPolicy.quota`](../../../../../src-ts/runtime-executables/lib/notification-policy.ts#L79) | now, test | this.sent.filter |
-| [`NotificationPolicy.batch`](../../../../../src-ts/runtime-executables/lib/notification-policy.ts#L88) | now, recovery | daily.push, immediate.concat, immediate.push, immediate.some, immediate.sort, this.quota |
-| [`NotificationPolicy.reserve`](../../../../../src-ts/runtime-executables/lib/notification-policy.ts#L121) | now, test | – |
-| [`NotificationPolicy.complete`](../../../../../src-ts/runtime-executables/lib/notification-policy.ts#L128) | batch, now, accepted | Math.min, batch.some, this.records.get, this.sent.push, this.sent.slice |
-| [`NotificationPolicy.snapshot`](../../../../../src-ts/runtime-executables/lib/notification-policy.ts#L150) | – | Array.from, this.records.entries |
+| [`clean`](../../../../../src-ts/runtime-executables/lib/notification-policy.ts#L21) | value | String |
+| [`NotificationPolicy.constructor`](../../../../../src-ts/runtime-executables/lib/notification-policy.ts#L28) | saved | Array.isArray, Number, String, saved.records.slice, saved.sent.filter |
+| [`NotificationPolicy.setRecipient`](../../../../../src-ts/runtime-executables/lib/notification-policy.ts#L42) | hash | this.records.clear |
+| [`NotificationPolicy.observe`](../../../../../src-ts/runtime-executables/lib/notification-policy.ts#L48) | events, now, categories, owns | categories.has, clean, event.id.startsWith, id.startsWith, owns, seen.add, seen.has, this.records.delete, this.records.get, this.records.keys, this.records.set |
+| [`NotificationPolicy.quota`](../../../../../src-ts/runtime-executables/lib/notification-policy.ts#L100) | now, test | this.sent.filter |
+| [`NotificationPolicy.batch`](../../../../../src-ts/runtime-executables/lib/notification-policy.ts#L109) | now, recovery, allowed | allowed, daily.push, daily.some, immediate.concat, immediate.push, immediate.some, immediate.sort, selected.map, this.quota |
+| [`NotificationPolicy.reserve`](../../../../../src-ts/runtime-executables/lib/notification-policy.ts#L148) | now, test | – |
+| [`NotificationPolicy.complete`](../../../../../src-ts/runtime-executables/lib/notification-policy.ts#L155) | batch, now, accepted | Math.min, batch.some, this.records.get, this.sent.push, this.sent.slice |
+| [`NotificationPolicy.snapshot`](../../../../../src-ts/runtime-executables/lib/notification-policy.ts#L177) | – | Array.from, this.records.entries |

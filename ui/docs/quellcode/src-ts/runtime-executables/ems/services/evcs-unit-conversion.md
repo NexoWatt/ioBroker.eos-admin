@@ -26,5 +26,4 @@ Parameter sind die Namen aus der Signatur, keine geratenen Datenverträge. Die A
 
 | Funktion / Methode | Parameter | Direkt sichtbare Aufrufe (Auszug) |
 | --- | --- | --- |
-| [`finiteNumber`](../../../../../../src-ts/runtime-executables/ems/services/evcs-unit-conversion.ts#L28) | value | Number, Number.isFinite |
-| [`normalizeEvcsEnergyTotalKwh`](../../../../../../src-ts/runtime-executables/ems/services/evcs-unit-conversion.ts#L38) | value, options | finiteNumber |
+| [`normalizeEvcsEnergyTotalKwh`](../../../../../../src-ts/runtime-executables/ems/services/evcs-unit-conversion.ts#L33) | value, options | Number, Number.isFinite, value.trim |

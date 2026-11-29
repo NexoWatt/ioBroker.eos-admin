@@ -4,6 +4,13 @@
  * Use, modification or distribution without express written permission is prohibited.
  */
 // @runtime-transpile
+/**
+ * NexoWatt Quellcode-Erklärung (DE)
+ * Aufgabe: Stellt die Datenpunktsuche und den Objektbaum für die Auswahl im Installer bereit.
+ * Daten und Wirkung: Liest ioBroker-Objektmetadaten, teilt einen zeitlich begrenzten Index zwischen den Ansichten und filtert die Antworten nach der Suchanfrage.
+ * Bei Änderungen: Berechtigungsprüfung, Filtergrenzen, Wiederverwendung des Index und Freigabe des Caches beim Beenden zusammen prüfen.
+ * Verknüpfungen: docs/quellcode/src-ts/runtime-executables/lib/datapoint-picker.md
+ */
 import type { Express, RequestHandler } from 'express';
 import { ExpiringSnapshot, type CacheClock } from './ephemeral-cache';
 

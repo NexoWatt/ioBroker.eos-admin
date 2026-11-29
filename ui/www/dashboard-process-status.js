@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/www/dashboard-process-status.ts
- * Quell-Hash: sha256:d4137ddc277ec4bccbcfe6425b8bda5593279372d96aff96d236b517859e30c4
+ * Quell-Hash: sha256:918f874d3b9c58b13c2646a31f02b7128ae70e8fb5ec99ecaf18f9d29648abad
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -21,6 +21,13 @@
  * 3. npm run test:runtime-executables prüfen.
  */
 "use strict";
+/**
+ * NexoWatt Quellcode-Erklärung (DE)
+ * Aufgabe: Versorgt das Dashboard mit dem Prozess- und Gerätestatus des Hosts, auch wenn der EMS-Datenstrom ausfällt.
+ * Daten und Wirkung: Ruft die öffentliche Statuszusammenfassung ab, überwacht deren Alter und meldet Änderungen über ein Browser-Ereignis an die Anzeige.
+ * Bei Änderungen: Unterbrochene Anfragen, veraltete Beobachtungen und das Ausblenden sowie erneute Öffnen des Tabs mit den Abruf- und Ablaufzeiten testen.
+ * Verknüpfungen: docs/quellcode/src-ts/runtime-executables/www/dashboard-process-status.md
+ */
 /** Read the host's public process summary independently of the EMS telemetry stream. */
 (() => {
     const win = window;
