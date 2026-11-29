@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/www/operating-strategies-appcenter.ts
- * Quell-Hash: sha256:e158c10f82e689a377d3d49b353d592b845416d78edebb8f934cc0c23e6aa664
+ * Quell-Hash: sha256:ccefca11bfd4c0c579f19e76aba961d6e3a4e6bd139f8789a753d49b67a7107a
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -303,9 +303,9 @@
         const base = defaultConfig();
         const source = record(input);
         const profiles = withUniqueIds(list(source.profiles).map(normalizeProfile), 'profile');
-        const normalizedProfiles = profiles.length ? profiles : defaultProfiles();
+        const normalizedProfiles = Array.isArray(source.profiles) ? profiles : defaultProfiles();
         const profileIds = new Set(normalizedProfiles.map((profile) => profile.id));
-        const requestedActive = text(source.activeProfileId, 'winter');
+        const requestedActive = text(source.activeProfileId);
         const resourceLinks = list(source.resourceLinks).map(normalizeLink).filter(Boolean);
         const dedupedLinks = [];
         const linkIds = new Set();
@@ -315,14 +315,14 @@
             linkIds.add(entry.sourceId);
             dedupedLinks.push(entry);
         });
-        const activeProfileId = profileIds.has(requestedActive) ? requestedActive : (normalizedProfiles[0]?.id || 'winter');
+        const activeProfileId = requestedActive || (profileIds.has('winter') ? 'winter' : text(normalizedProfiles[0]?.id));
         const builder = ruleBuilder();
         const normalizedRules = typeof builder.normalizeRules === 'function'
             ? builder.normalizeRules(source.rules, Array.from(profileIds))
-            : [];
+            : clone(list(source.rules));
         const simulation = typeof builder.normalizeSimulation === 'function'
             ? builder.normalizeSimulation(source.simulation, activeProfileId)
-            : { activeProfileId, resourceStates: {} };
+            : { activeProfileId, resourceStates: {}, ...clone(record(source.simulation)) };
         const normalizedMode = text(source.mode) === 'active' ? 'active' : 'observe';
         const normalizedCommissioning = source.commissioningConfirmed === true;
         const normalizedTakeover = normalizedMode === 'active' && normalizedCommissioning && source.controlTakeoverEnabled === true;
@@ -771,35 +771,81 @@
             fields.push(['temperatureReadId', 'Temperatur']);
         return `<details class="nw-os-subdetails"><summary>Optionale Strategiemesswerte / DP-Zuordnung</summary><div class="nw-config-grid">${fields.map(([key, label]) => existingReadMappingInput(resource, link, key, label)).join('')}</div><p class="nw-hint">Nur Lesedaten werden ergänzt. Stellpfade bleiben ausschließlich beim vorhandenen EOS-Fachmodul.</p></details>`;
     }
+    function nextSetupStep() {
+        const cfg = workingConfig;
+        if (edition() !== 'eos')
+            return 'Für die Betriebsstrategien wird EOS Pro benötigt.';
+        if (!appEnabled)
+            return 'Die App im AppCenter installieren und aktivieren.';
+        if (cfg.mode !== 'active')
+            return 'Als Betriebsmodus „Regeln anwenden“ wählen.';
+        if (record(cfg.autoControl).enabled === false)
+            return 'Die Strategie-Automatik einschalten.';
+        if (record(cfg.autoControl).stage !== 'active')
+            return 'Die Inbetriebnahmestufe auf „Anwenden“ stellen.';
+        if (!cfg.commissioningConfirmed)
+            return 'Die Inbetriebnahme der Anlage bestätigen.';
+        if (!cfg.controlTakeoverEnabled)
+            return 'Die Übergabe der Regeln an die Gerätesteuerung freigeben.';
+        if (!cfg.writeExecutionEnabled)
+            return 'Die Ausführung durch die Gerätesteuerung freigeben.';
+        return '';
+    }
+    /** Freigaben dieses Formulars. Ob ein Gerät tatsächlich regelt, entscheidet sein Fachmodul. */
+    function deviceHoldReason(link) {
+        if (!link.enabled)
+            return 'Nimmt nicht teil';
+        if (!/^(evcs:|thermal:|heatingRod:|storage:|storagefarm:)/.test(link.sourceId))
+            return 'Nur Beobachtung möglich';
+        if (link.controlMode !== 'active')
+            return 'Nur beobachten';
+        if (!link.commissioningConfirmed)
+            return 'Gerätebestätigung fehlt';
+        if (link.sourceId.startsWith('evcs:') && link.autoSource !== 'strategy')
+            return 'Auto-Quelle „EOS Betriebsstrategie“ wählen';
+        return '';
+    }
+    function setupSummary(resources) {
+        const cfg = workingConfig;
+        const step = nextSetupStep();
+        const ids = new Set(resources.map((resource) => resource.sourceId));
+        const ready = cfg.autoImportExisting === false ? 0 : list(cfg.resourceLinks)
+            .filter((link) => ids.has(link.sourceId) && !deviceHoldReason(link)).length;
+        const profile = list(cfg.profiles).find((entry) => entry.id === cfg.activeProfileId);
+        const profileName = profile ? text(profile.name) + (profile.enabled === false ? ' (ausgeschaltet)' : '') : 'Zuordnung fehlt';
+        const title = cfg.mode !== 'active' ? 'Nur beobachten' : step ? 'Anlagenfreigabe offen'
+            : ready ? 'Für die Regelung vorbereitet' : 'Gerätefreigabe fehlt';
+        const next = cfg.mode === 'observe' && appEnabled && edition() === 'eos' ? 'Du kannst jetzt Regeln anlegen und einen Trockenlauf starten.'
+            : step || (ready ? 'Welche Regel nach dem Speichern greift, hängt vom Gerätemodus und den aktuellen Messwerten ab.'
+                : cfg.autoImportExisting === false ? 'Unter „Geräte der Anlage“ die EOS-Geräte einbinden und ein Gerät freigeben.'
+                    : 'Unter „Geräte der Anlage“ ein Gerät auswählen, Regelanforderungen zulassen und die Inbetriebnahme bestätigen.');
+        return `<strong>${esc(title)}</strong><p>Gewähltes Profil: ${esc(profileName)} · Am Gerät freigegeben: ${ready}</p><p>${esc(next)}</p>`;
+    }
+    function updateSetupSummary() {
+        const summary = byId('osSetupSummary');
+        if (summary)
+            summary.innerHTML = setupSummary(deriveExistingResources(fullConfig));
+        const links = new Map(list(workingConfig.resourceLinks).map(link => [link.sourceId, link]));
+        byId(ROOT_ID)?.querySelectorAll('[data-os-link-status]').forEach((node) => {
+            node.textContent = deviceHoldReason(links.get(node.dataset.osLinkStatus) || {}) || 'Am Gerät freigegeben';
+        });
+    }
     function existingResourcesHtml(resources) {
         if (!resources.length) {
             return '<div class="nw-os-empty">Keine aktiven und zugeordneten EOS-Geräte erkannt. Es werden bewusst keine leeren Geräteplätze angezeigt. Noch nicht im EOS angelegte Geräte können darunter als benutzerdefinierte Ressource ergänzt werden.</div>';
         }
-        const cfg = workingConfig;
-        const globalLive = appEnabled === true
-            && edition() === 'eos'
-            && cfg.enabled === true
-            && cfg.mode === 'active'
-            && cfg.commissioningConfirmed === true
-            && cfg.controlTakeoverEnabled === true
-            && cfg.writeExecutionEnabled === true
-            && record(cfg.autoControl).enabled !== false
-            && text(record(cfg.autoControl).stage) === 'active';
         return resources.map((resource) => {
             const link = linkBySourceId(resource.sourceId);
             const nativeSupported = /^(evcs:|thermal:|heatingRod:|storage:|storagefarm:)/.test(resource.sourceId);
-            const linkLive = globalLive && nativeSupported && link.enabled === true && link.controlMode === 'active' && link.commissioningConfirmed === true;
-            const mappingLabel = `${Math.max(0, Number(resource.reads) || 0)} L / ${Math.max(0, Number(resource.writes) || 0)} S`;
-            const statusLabel = linkLive ? 'Live freigegeben' : (link.enabled ? 'Beobachtung' : 'Nicht beteiligt');
-            const statusTone = linkLive ? 'live' : (link.enabled ? 'safe' : 'muted');
+            const statusLabel = deviceHoldReason(link) || 'Am Gerät freigegeben';
             const chargingOptions = resource.resourceType === 'chargingPoint' ? `
         <label class="nw-field"><span>Auto-Quelle in dieser App</span><select data-os-link-auto-source="${esc(resource.sourceId)}"><option value="standard"${link.autoSource !== 'strategy' ? ' selected' : ''}>Standard-Automatik</option><option value="strategy"${link.autoSource === 'strategy' ? ' selected' : ''}>EOS Betriebsstrategie</option></select><small>Zusätzlich muss am Ladepunkt selbst „Auto → Betriebsstrategie“ gewählt sein.</small></label>` : '';
             return `
-        <details class="nw-os-resource nw-os-compact" data-os-existing-resource="${esc(resource.sourceId)}">
+        <details class="nw-os-resource nw-os-compact" data-os-existing-resource="${esc(resource.sourceId)}" data-os-detail="device-${esc(resource.sourceId)}">
           <summary class="nw-os-compact__summary">
-            <label class="nw-os-compact__check" title="Teilnahme an Betriebsstrategien"><input type="checkbox" data-os-link-enabled="${esc(resource.sourceId)}" ${link.enabled ? 'checked' : ''}></label>
+            <label class="nw-os-compact__check" title="Teilnahme an Betriebsstrategien"><input type="checkbox" aria-label="${esc(resource.name)} an der Strategie beteiligen" data-os-link-enabled="${esc(resource.sourceId)}" ${link.enabled ? 'checked' : ''}></label>
             <span class="nw-os-compact__identity"><strong>${esc(resource.name)}</strong><small>${esc(resource.sourceLabel)} · ${esc(resourceTypeLabel(resource.resourceType))}</small></span>
-            <span class="nw-os-badges">${badge(mappingLabel, resource.reads > 0 ? 'safe' : 'warn')}${badge(statusLabel, statusTone)}${resource.resourceType === 'chargingPoint' ? badge('nur Auto', 'lock') : ''}</span>
+            <span class="nw-os-badges"><span class="nw-os-badge" data-os-link-status="${esc(resource.sourceId)}">${esc(statusLabel)}</span>${resource.resourceType === 'chargingPoint' ? badge('nur Auto', 'lock') : ''}</span>
             <span class="nw-os-compact__chevron">▾</span>
           </summary>
           <div class="nw-os-compact__body">
@@ -814,7 +860,7 @@
             </div>
             ${existingReadMappingsHtml(resource, link)}
             <div class="nw-os-resource-foot">
-              <div class="nw-os-badges">${nativeSupported ? badge('Single Writer: bestehendes EOS-Modul', 'safe') : badge('Nur Beobachtung', 'muted')}${resource.writes ? badge(`${resource.writes} Stellpfad${resource.writes === 1 ? '' : 'e'} vorhanden`, 'safe') : badge('Kein Stellpfad', 'warn')}</div>
+              <div class="nw-os-badges">${nativeSupported ? badge('Steuerung über EOS', 'safe') : badge('Nur Beobachtung', 'muted')}${badge(`${resource.reads} Lesepunkte · ${resource.writes} Stellpunkte`, resource.writes ? 'safe' : 'warn')}</div>
               ${gotoTabButton(resource.sourceTab)}
             </div>
           </div>
@@ -842,7 +888,7 @@
         <summary class="nw-os-compact__summary">
           <label class="nw-os-compact__check"><input type="checkbox" data-os-custom-index="${index}" data-os-custom-field="enabled" ${resource.enabled !== false ? 'checked' : ''}></label>
           <span class="nw-os-compact__identity"><strong>${esc(resource.name)}</strong><small>${esc(resourceTypeLabel(resource.resourceType))} · ${esc(controlTypeLabel(resource.controlType))}</small></span>
-          <span class="nw-os-badges">${badge('RC56 nur Beobachtung', 'lock')}${badge(`${Object.values(record(resource.mappings)).filter((value) => text(value)).length} Zuordnungen`, 'muted')}</span>
+          <span class="nw-os-badges">${badge('Nur beobachten', 'lock')}${badge(`${Object.values(record(resource.mappings)).filter((value) => text(value)).length} Zuordnungen`, 'muted')}</span>
           <span class="nw-os-compact__chevron">▾</span>
         </summary>
         <div class="nw-os-compact__body">
@@ -853,14 +899,14 @@
             <label class="nw-field"><span>Fähigkeitsprofil</span><select data-os-custom-index="${index}" data-os-custom-field="controlType"><option value="monitor"${resource.controlType === 'monitor' ? ' selected' : ''}>Nur messen</option><option value="switch"${resource.controlType === 'switch' ? ' selected' : ''}>Ein/Aus</option><option value="setpoint"${resource.controlType === 'setpoint' ? ' selected' : ''}>Stufenloser Sollwert</option><option value="stepped"${resource.controlType === 'stepped' ? ' selected' : ''}>Stufig</option><option value="thermal"${resource.controlType === 'thermal' ? ' selected' : ''}>Temperaturgeführt</option><option value="energyTarget"${resource.controlType === 'energyTarget' ? ' selected' : ''}>Energie-/SoC-Ziel</option></select></label>
             <label class="nw-field"><span>Leistungseinheit</span><select data-os-custom-index="${index}" data-os-custom-field="powerUnit"><option value="W"${resource.powerUnit === 'W' ? ' selected' : ''}>W</option><option value="kW"${resource.powerUnit === 'kW' ? ' selected' : ''}>kW</option></select></label>
             <label class="nw-field"><span>Maximales Messwertalter</span><input type="number" min="1" max="86400" value="${esc(resource.staleTimeoutSec)}" data-os-custom-index="${index}" data-os-custom-field="staleTimeoutSec"><small>s</small></label>
-            <label class="nw-field"><span>Fail-Safe-Vorbereitung</span><select data-os-custom-index="${index}" data-os-custom-field="failSafePolicy"><option value="observe-only"${resource.failSafePolicy === 'observe-only' ? ' selected' : ''}>Nur beobachten</option><option value="release"${resource.failSafePolicy === 'release' ? ' selected' : ''}>Später Regelung freigeben</option><option value="safe-on"${resource.failSafePolicy === 'safe-on' ? ' selected' : ''}>Später sicher einschalten</option><option value="safe-off"${resource.failSafePolicy === 'safe-off' ? ' selected' : ''}>Später sicher ausschalten</option><option value="block-optimization"${resource.failSafePolicy === 'block-optimization' ? ' selected' : ''}>Später Optimierung sperren</option></select></label>
+            <label class="nw-field"><span>Vorgemerktes Ausfallverhalten</span><select data-os-custom-index="${index}" data-os-custom-field="failSafePolicy"><option value="observe-only"${resource.failSafePolicy === 'observe-only' ? ' selected' : ''}>Nur beobachten</option><option value="release"${resource.failSafePolicy === 'release' ? ' selected' : ''}>Später Regelung freigeben</option><option value="safe-on"${resource.failSafePolicy === 'safe-on' ? ' selected' : ''}>Später sicher einschalten</option><option value="safe-off"${resource.failSafePolicy === 'safe-off' ? ' selected' : ''}>Später sicher ausschalten</option><option value="block-optimization"${resource.failSafePolicy === 'block-optimization' ? ' selected' : ''}>Später Optimierung sperren</option></select></label>
             <label class="nw-field"><span>Nutzbare Kapazität</span><input type="number" step="0.1" min="0" value="${esc(resource.usableCapacityKWh)}" data-os-custom-index="${index}" data-os-custom-field="usableCapacityKWh"><small>kWh</small></label>
             <label class="nw-field"><span>Minimale Leistung</span><input type="number" step="1" min="0" value="${esc(resource.minPowerW)}" data-os-custom-index="${index}" data-os-custom-field="minPowerW"><small>W</small></label>
             <label class="nw-field"><span>Maximale Leistung</span><input type="number" step="1" min="0" value="${esc(resource.maxPowerW)}" data-os-custom-index="${index}" data-os-custom-field="maxPowerW"><small>W</small></label>
             <label class="nw-field"><span>Wirkungsgrad</span><input type="number" step="0.1" min="1" max="100" value="${esc(resource.efficiencyPct)}" data-os-custom-index="${index}" data-os-custom-field="efficiencyPct"><small>%</small></label>
           </div>
           <div class="nw-os-section-label">Lesedatenpunkte</div><div class="nw-config-grid">${dpInput(resource, index, 'powerReadId', 'Aktuelle Leistung')}${dpInput(resource, index, 'energyReadId', 'Energiezähler')}${dpInput(resource, index, 'stateReadId', 'Betriebszustand')}${dpInput(resource, index, 'socReadId', 'SoC')}${dpInput(resource, index, 'temperatureReadId', 'Temperatur')}${dpInput(resource, index, 'alarmReadId', 'Alarm / Störung')}${dpInput(resource, index, 'onlineReadId', 'Online / Kommunikation')}${dpInput(resource, index, 'capacityReadId', 'Nutzbare Kapazität')}${dpInput(resource, index, 'forecastEnergyReadId', 'Energie-/PV-Prognose')}${dpInput(resource, index, 'surplusPowerReadId', 'Verfügbarer Überschuss')}</div>
-          <div class="nw-os-section-label">Vorbereitete Stell- und Rückmeldepunkte</div><div class="nw-os-lock-note">Die Zuordnungen werden gespeichert, aber benutzerdefinierte Schreibdatenpunkte werden in RC56 noch nicht beschrieben.</div><div class="nw-config-grid">${dpInput(resource, index, 'switchWriteId', 'Ein/Aus oder Freigabe', true)}${dpInput(resource, index, 'switchReadId', 'Rückmeldung Ein/Aus')}${dpInput(resource, index, 'setpointWriteId', 'Leistungs-/Sollwertvorgabe', true)}${dpInput(resource, index, 'setpointReadId', 'Rückmeldung Sollwert')}</div>
+          <div class="nw-os-section-label">Vorbereitete Stell- und Rückmeldepunkte</div><div class="nw-os-lock-note">EOS speichert diese Zuordnungen für die Planung. Die Simulation sendet keine Stellbefehle.</div><div class="nw-config-grid">${dpInput(resource, index, 'switchWriteId', 'Ein/Aus oder Freigabe', true)}${dpInput(resource, index, 'switchReadId', 'Rückmeldung Ein/Aus')}${dpInput(resource, index, 'setpointWriteId', 'Leistungs-/Sollwertvorgabe', true)}${dpInput(resource, index, 'setpointReadId', 'Rückmeldung Sollwert')}</div>
         </div>
       </details>`).join('');
     }
@@ -868,12 +914,14 @@
         const storages = resources.filter((entry) => entry.resourceType === 'storage');
         return profiles.map((profile, index) => {
             const reserve = record(profile.nightReserve);
-            const storageOptions = storages.map((storage) => `<option value="${esc(storage.sourceId)}"${reserve.storageResourceId === storage.sourceId ? ' selected' : ''}>${esc(storage.name)}</option>`).join('');
+            const missing = reserve.storageResourceId && !storages.some((storage) => storage.sourceId === reserve.storageResourceId);
+            const storageOptions = (missing ? `<option value="${esc(reserve.storageResourceId)}" selected>Zurzeit nicht verfügbar (${esc(reserve.storageResourceId)})</option>` : '')
+                + storages.map((storage) => `<option value="${esc(storage.sourceId)}"${reserve.storageResourceId === storage.sourceId ? ' selected' : ''}>${esc(storage.name)}</option>`).join('');
             return `
-        <details class="nw-os-profile nw-os-compact" data-os-profile-index="${index}">
+        <details class="nw-os-profile nw-os-compact" data-os-profile-index="${index}" data-os-detail="profile-${esc(profile.id)}">
           <summary class="nw-os-compact__summary">
-            <label class="nw-os-compact__check"><input type="checkbox" data-os-profile-index="${index}" data-os-profile-field="enabled" ${profile.enabled !== false ? 'checked' : ''}></label>
-            <span class="nw-os-compact__identity"><strong>${esc(profile.name)}</strong><small>${esc(profile.season)} · Nachtziel ${esc(reserve.targetSocPct)} % · Untergrenze ${esc(reserve.absoluteMinSocPct)} %</small></span>
+            <label class="nw-os-compact__check"><input type="checkbox" aria-label="Profil ${esc(profile.name)} aktivieren" data-os-profile-index="${index}" data-os-profile-field="enabled" ${profile.enabled !== false ? 'checked' : ''}></label>
+            <span class="nw-os-compact__identity"><strong>${esc(profile.name)}</strong><small>Nachtziel ${esc(reserve.targetSocPct)} % · Untergrenze ${esc(reserve.absoluteMinSocPct)} %</small></span>
             <span class="nw-os-badges">${badge(reserve.enabled !== false ? 'Nachtreserve aktiv' : 'Nachtreserve aus', reserve.enabled !== false ? 'safe' : 'muted')}</span><span class="nw-os-compact__chevron">▾</span>
           </summary>
           <div class="nw-os-compact__body">
@@ -885,10 +933,8 @@
               <label class="nw-field"><span>Zugeordneter Speicher</span><select data-os-profile-index="${index}" data-os-profile-reserve-field="storageResourceId"><option value="">Automatisch / noch zuordnen</option>${storageOptions}</select></label>
               <label class="nw-field"><span>SoC-Ziel zum Nachtbeginn</span><input type="number" min="0" max="100" step="1" value="${esc(reserve.targetSocPct)}" data-os-profile-index="${index}" data-os-profile-reserve-field="targetSocPct"><small>%</small></label>
               <label class="nw-field"><span>Absolute Speicheruntergrenze</span><input type="number" min="0" max="100" step="1" value="${esc(reserve.absoluteMinSocPct)}" data-os-profile-index="${index}" data-os-profile-reserve-field="absoluteMinSocPct"><small>%</small></label>
-              <label class="nw-field"><span>Nachtbeginn</span><select data-os-profile-index="${index}" data-os-profile-reserve-field="startMode"><option value="sunset"${reserve.startMode === 'sunset' ? ' selected' : ''}>Sonnenuntergang</option><option value="fixed"${reserve.startMode === 'fixed' ? ' selected' : ''}>Feste Uhrzeit</option><option value="sunrise"${reserve.startMode === 'sunrise' ? ' selected' : ''}>Sonnenaufgang</option></select></label>
-              <label class="nw-field"><span>Feste Zeit / Rückfall</span><input type="time" value="${esc(reserve.startTime)}" data-os-profile-index="${index}" data-os-profile-reserve-field="startTime"></label>
-              <label class="nw-field"><span>Nachtende</span><select data-os-profile-index="${index}" data-os-profile-reserve-field="endMode"><option value="sunrise"${reserve.endMode === 'sunrise' ? ' selected' : ''}>Sonnenaufgang</option><option value="fixed"${reserve.endMode === 'fixed' ? ' selected' : ''}>Feste Uhrzeit</option><option value="sunset"${reserve.endMode === 'sunset' ? ' selected' : ''}>Sonnenuntergang</option></select></label>
-              <label class="nw-field"><span>Feste Zeit / Rückfall</span><input type="time" value="${esc(reserve.endTime)}" data-os-profile-index="${index}" data-os-profile-reserve-field="endTime"></label>
+              <label class="nw-field"><span>Nachtbeginn</span><input type="time" value="${esc(reserve.startTime)}" data-os-profile-index="${index}" data-os-profile-reserve-field="startTime"></label>
+              <label class="nw-field"><span>Nachtende</span><input type="time" value="${esc(reserve.endTime)}" data-os-profile-index="${index}" data-os-profile-reserve-field="endTime"></label>
             </div>
           </div>
         </details>`;
@@ -939,82 +985,89 @@
       #${ROOT_ID} .nw-os-contract{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px}
       #${ROOT_ID} .nw-os-contract__item{padding:9px;border-radius:9px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.08);font-size:.9rem}
       #${ROOT_ID} .nw-os-contract__item strong{display:block;margin-bottom:3px}
-      #${ROOT_ID} .nw-os-live-warning{padding:10px 12px;border-radius:10px;border:1px solid rgba(255,174,66,.42);background:rgba(255,174,66,.09);line-height:1.45;margin-top:10px}
+      #${ROOT_ID} .nw-os-live-warning{padding:10px 12px;border-radius:10px;border:1px solid rgba(92,223,160,.28);background:rgba(36,126,84,.10);line-height:1.45;margin-top:10px}
       #${ROOT_ID} .nw-os-system-map{margin-top:10px;border:1px solid rgba(255,255,255,.09);border-radius:10px;padding:8px 10px}
       #${ROOT_ID} .nw-os-system-map summary{cursor:pointer;font-weight:700}
+      #${ROOT_ID} > details > summary{cursor:pointer;font-weight:700}
+      #${ROOT_ID} .nw-os-live-warning p{margin:4px 0 0}
+      @media(max-width:640px){#${ROOT_ID} .nw-config-grid{grid-template-columns:minmax(0,1fr)}#${ROOT_ID} .nw-field,#${ROOT_ID} select,#${ROOT_ID} input{min-width:0;max-width:100%;box-sizing:border-box}}
       @media(max-width:760px){#${ROOT_ID} .nw-os-compact__summary{grid-template-columns:auto minmax(120px,1fr) auto}#${ROOT_ID} .nw-os-compact__summary>.nw-os-badges{grid-column:2/4;margin-top:0}#${ROOT_ID} .nw-os-compact__chevron{grid-column:4;grid-row:1}}
     </style>`;
     }
     function renderHtml() {
         const resources = deriveExistingResources(fullConfig);
         const cfg = workingConfig;
-        const eos = edition() === 'eos';
-        const activeProfileOptions = list(cfg.profiles).map((profile) => `<option value="${esc(profile.id)}"${profile.id === cfg.activeProfileId ? ' selected' : ''}>${esc(profile.name)}</option>`).join('');
-        const linkedCount = list(cfg.resourceLinks).filter((entry) => entry.enabled === true && resources.some((resource) => resource.sourceId === entry.sourceId)).length;
+        const profiles = list(cfg.profiles);
+        const unavailable = profiles.some((profile) => profile.id === cfg.activeProfileId) ? ''
+            : `<option value="${esc(cfg.activeProfileId)}" selected>Profil fehlt (${esc(cfg.activeProfileId)})</option>`;
+        const activeProfileOptions = unavailable + profiles.map((profile) => `<option value="${esc(profile.id)}"${profile.id === cfg.activeProfileId ? ' selected' : ''}>${esc(profile.name)}${profile.enabled === false ? ' (ausgeschaltet)' : ''}</option>`).join('');
         const catalog = strategyResourceCatalog();
-        const globalLive = appEnabled && eos && cfg.enabled === true && cfg.mode === 'active' && cfg.commissioningConfirmed === true && cfg.controlTakeoverEnabled === true && cfg.writeExecutionEnabled === true && record(cfg.autoControl).enabled !== false && text(record(cfg.autoControl).stage) === 'active';
-        const statusBadges = globalLive
-            ? `${badge('Live-Regelanforderungen aktiv', 'live')}${badge('Single Writer bleibt erhalten', 'safe')}`
-            : `${badge(cfg.mode === 'active' ? 'Freigabe noch unvollständig' : 'Beobachtung / Simulation', cfg.mode === 'active' ? 'warn' : 'safe')}${badge('Keine direkten App-Hardwarewrites', 'lock')}`;
         const map = record(cfg.systemMappings);
-        const systemMapField = (key, label) => `<label class="nw-field"><span>${esc(label)}</span><div class="nw-os-dp-row"><input id="osSystem_${esc(key)}" type="text" value="${esc(map[key])}" data-os-system-map="${esc(key)}" placeholder="optional – EOS-Fallback wird verwendet"><button type="button" class="nw-btn nw-btn--small" data-browse="osSystem_${esc(key)}">Auswählen</button></div></label>`;
+        const systemMapField = (key, label) => `<label class="nw-field"><span>${esc(label)}</span><div class="nw-os-dp-row"><input id="osSystem_${esc(key)}" type="text" value="${esc(map[key])}" data-os-system-map="${esc(key)}" placeholder="Optional"><button type="button" class="nw-btn nw-btn--small" data-browse="osSystem_${esc(key)}">Auswählen</button></div></label>`;
         return `${styleHtml()}
       <div id="${ROOT_ID}">
-        <div class="nw-os-hero"><div class="nw-os-hero__title">Betriebsstrategien · koordinierte EOS-Regelanforderungen</div><div class="nw-os-hero__text">RC56 verbindet freigegebene Regeln mit den vorhandenen Lade-, Speicher-, Thermik- und Heizstabreglern. Die App plant Ziele; die bestehenden Fachmodule bleiben alleinige Hardware-Writer und wenden weiterhin §14a, Parkregler, Netz-, Stations- und Geräteschutz an.</div><div class="nw-os-badges">${statusBadges}${badge(`${resources.length} aktive EOS-Ressourcen`, resources.length ? 'safe' : 'muted')}</div></div>
-
-        <div class="nw-os-section">
-          <div class="nw-os-section__header"><div><div class="nw-os-section__title">App- und Sicherheitsfreigabe</div><div class="nw-os-section__subtitle">Live-Betrieb erfordert alle globalen und ressourcenbezogenen Bestätigungen. Fehlt eine Freigabe oder läuft eine Anforderung ab, greift der definierte Rückfall.</div></div></div>
-          <div class="nw-config-grid">
-            <label class="nw-field"><span>Edition</span><input type="text" value="${eos ? 'EOS Pro' : 'Nicht freigeschaltet'}" disabled></label>
-            <label class="nw-field"><span>AppCenter-Status</span><input type="text" value="${appEnabled ? 'Installiert und aktiviert' : 'Nicht aktiv'}" disabled></label>
-            <label class="nw-field"><span>Betriebsmodus</span><select id="osMode"><option value="observe"${cfg.mode !== 'active' ? ' selected' : ''}>Beobachtung / Simulation</option><option value="active"${cfg.mode === 'active' ? ' selected' : ''}>Aktive Regelanforderungen</option></select></label>
-            <label class="nw-field"><span>Inbetriebnahmestufe</span><select id="osAutoStage"><option value="shadow"${text(record(cfg.autoControl).stage) === 'shadow' ? ' selected' : ''}>Shadow – nur vergleichen</option><option value="commissioning"${text(record(cfg.autoControl).stage) === 'commissioning' ? ' selected' : ''}>Inbetriebnahme – noch keine Übernahme</option><option value="active"${text(record(cfg.autoControl).stage) === 'active' ? ' selected' : ''}>Aktiv – freigegebene Anforderungen anwenden</option></select></label>
-            <label class="nw-field nw-field--switch"><span>Globale Inbetriebnahme bestätigt</span><input id="osCommissioningConfirmed" type="checkbox" ${cfg.commissioningConfirmed ? 'checked' : ''}></label>
-            <label class="nw-field nw-field--switch"><span>Steuerübernahme freigeben</span><input id="osControlTakeoverEnabled" type="checkbox" ${cfg.controlTakeoverEnabled ? 'checked' : ''}></label>
-            <label class="nw-field nw-field--switch"><span>Ausführung über Fachmodule freigeben</span><input id="osWriteExecutionEnabled" type="checkbox" ${cfg.writeExecutionEnabled ? 'checked' : ''}></label>
-            <label class="nw-field"><span>Anforderungs-Gültigkeit</span><input id="osRequestTtlSeconds" type="number" min="3" max="60" value="${esc(record(cfg.autoControl).requestTtlSeconds)}"><small>s</small></label>
-            <label class="nw-field"><span>Globaler Rückfall</span><select id="osGlobalFallback"><option value="standardAuto"${text(record(cfg.autoControl).fallback) !== 'pause' ? ' selected' : ''}>Standard-Automatik / Fachmodul</option><option value="pause"${text(record(cfg.autoControl).fallback) === 'pause' ? ' selected' : ''}>Sicher pausieren</option></select></label>
-            <label class="nw-field nw-field--switch"><span>Nur aktive EOS-Geräte automatisch anzeigen</span><input id="osAutoImportExisting" type="checkbox" ${cfg.autoImportExisting !== false ? 'checked' : ''}></label>
-            <label class="nw-field"><span>Aktives Profil</span><select id="osActiveProfileId">${activeProfileOptions}</select></label>
+        <section class="nw-os-hero" aria-label="Einstellungen der Betriebsstrategie">
+          <div class="nw-os-hero__title">Strategie einrichten</div>
+          <div class="nw-os-hero__text">Wähle ein Profil und die Geräte, für die es gelten soll. Unter „Regeln“ kannst du mit Beispielwerten prüfen, wie die Anlage reagieren würde.</div>
+          <div class="nw-config-grid" style="margin-top:12px">
+            <label class="nw-field"><span>Profil der Anlage</span><select id="osActiveProfileId">${activeProfileOptions}</select><small>Winter und Sommer wechselst du hier von Hand.</small></label>
+            <label class="nw-field"><span>Betriebsmodus</span><select id="osMode"><option value="observe"${cfg.mode !== 'active' ? ' selected' : ''}>Nur beobachten und testen</option><option value="active"${cfg.mode === 'active' ? ' selected' : ''}>Regeln anwenden</option></select></label>
           </div>
-          ${globalLive ? '<div class="nw-os-live-warning"><strong>Live-Betrieb ist vollständig freigegeben.</strong> Nur zusätzlich pro Ressource freigegebene Geräte können Anforderungen erhalten. Ladepunkte benötigen außerdem im Ladepunkt-Reiter „Auto → Betriebsstrategie“.</div>' : '<div class="nw-os-live-warning"><strong>Fail-closed:</strong> Die Freigabekette ist nicht vollständig. Regeln werden nur simuliert oder beobachtet; bestehende Regelungen laufen unverändert weiter.</div>'}
+          <div id="osSetupSummary" class="nw-os-live-warning" role="status">${setupSummary(resources)}</div>
+          <details id="osSetupGates" class="nw-os-system-map"><summary>Freigaben für den Anlagenbetrieb</summary>
+            <div class="nw-config-grid" style="margin-top:10px">
+              <label class="nw-field nw-field--switch"><span>Strategie-Automatik einschalten</span><input id="osAutoEnabled" type="checkbox" ${record(cfg.autoControl).enabled !== false ? 'checked' : ''}></label>
+            <label class="nw-field"><span>Inbetriebnahmestufe</span><select id="osAutoStage"><option value="shadow"${text(record(cfg.autoControl).stage) === 'shadow' ? ' selected' : ''}>Vergleichen</option><option value="commissioning"${text(record(cfg.autoControl).stage) === 'commissioning' ? ' selected' : ''}>Inbetriebnahme prüfen</option><option value="active"${text(record(cfg.autoControl).stage) === 'active' ? ' selected' : ''}>Anwenden</option></select></label>
+            <label class="nw-field nw-field--switch"><span>Inbetriebnahme der Anlage bestätigt</span><input id="osCommissioningConfirmed" type="checkbox" ${cfg.commissioningConfirmed ? 'checked' : ''}></label>
+            <label class="nw-field nw-field--switch"><span>Übergabe an die Gerätesteuerung freigeben</span><input id="osControlTakeoverEnabled" type="checkbox" ${cfg.controlTakeoverEnabled ? 'checked' : ''}></label>
+            <label class="nw-field nw-field--switch"><span>Ausführung durch die Gerätesteuerung freigeben</span><input id="osWriteExecutionEnabled" type="checkbox" ${cfg.writeExecutionEnabled ? 'checked' : ''}></label>
+            <label class="nw-field"><span>Gültigkeitsdauer einer Anforderung</span><input id="osRequestTtlSeconds" type="number" min="3" max="60" value="${esc(record(cfg.autoControl).requestTtlSeconds)}"><small>s</small></label>
+            <label class="nw-field"><span>Bei abgelaufener Anforderung</span><select id="osGlobalFallback"><option value="standardAuto"${text(record(cfg.autoControl).fallback) !== 'pause' ? ' selected' : ''}>Geräteautomatik übernehmen lassen</option><option value="pause"${text(record(cfg.autoControl).fallback) === 'pause' ? ' selected' : ''}>Sicher pausieren</option></select></label>
+            </div>
+          </details>
+        </section>
+
+        <section class="nw-os-section" aria-label="Geräte der Anlage">
+          <div class="nw-os-section__title">Geräte der Anlage</div>
+            <label class="nw-field nw-field--switch"><span>Vorhandene EOS-Geräte einbinden</span><input id="osAutoImportExisting" type="checkbox" ${cfg.autoImportExisting !== false ? 'checked' : ''}><small>Beim Ausschalten endet die Teilnahme. Datenpunkte und Zuordnungen bleiben gespeichert.</small></label>
+          <div id="osExistingResources">${cfg.autoImportExisting !== false ? existingResourcesHtml(resources) : '<div class="nw-os-empty">Die eingebundenen Geräte sind für diese Strategie ausgeschaltet.</div>'}</div>
+          <details class="nw-os-system-map" id="osDeviceHelp"><summary>Wann reagiert welches Gerät?</summary>
+            <div class="nw-os-contract">
+              <div class="nw-os-contract__item"><strong>Wallbox</strong>Wähle hier die Auto-Quelle „EOS Betriebsstrategie“ und am Ladepunkt „Auto → Betriebsstrategie“. Manuell, Boost, PV, Min+PV und Zeit-Ziel folgen der jeweiligen Ladeeinstellung.</div>
+              <div class="nw-os-contract__item"><strong>Heizstab und thermische Geräte</strong>Die Strategie kann die Leistung im PV-Automatikmodus begrenzen. Betriebs- und Schutzgrenzen des Geräts gelten weiterhin.</div>
+              <div class="nw-os-contract__item"><strong>Speicher</strong>Eine Nachtreserve kann die wirksame Untergrenze erhöhen. Eine höhere Schutzgrenze des Speichers hat Vorrang.</div>
+            </div>
+          </details>
+        </section>
+
+        ${typeof ruleBuilder().render === 'function' ? ruleBuilder().render(cfg, catalog) : '<div class="nw-notice nw-notice--warn">Der Regeleditor ist nicht geladen. Lade die Seite erneut, um Regeln zu bearbeiten oder zu testen.</div>'}
+
+        <details class="nw-os-section" id="osProfileSettings"><summary>Profile und Nachtreserve bearbeiten</summary><p>Lege je Profil fest, wie viel Ladung der Speicher bis zum Nachtbeginn zurückhalten soll.</p><button id="osAddProfile" type="button" class="nw-btn">Profil hinzufügen</button><div id="osProfiles">${profilesHtml(list(cfg.profiles), catalog)}</div></details>
+        <details class="nw-os-section" id="osCustomSettings"><summary>Eigenes Gerät für die Simulation anlegen</summary><p>Verwende Datenpunkte eines Geräts, das oben fehlt. Diese Zuordnung dient der Beobachtung und dem Test von Regeln.</p><button id="osAddCustomResource" type="button" class="nw-btn">Ressource hinzufügen</button><div id="osCustomResources">${customResourcesHtml(list(cfg.customResources))}</div></details>
           <details class="nw-os-system-map"><summary>Optionale System-Datenpunkte für Wetter, Prognose und Tarif</summary><div class="nw-config-grid" style="margin-top:10px">${systemMapField('outsideTemperatureReadId', 'Außentemperatur')}${systemMapField('pvForecastReadId', 'PV-Prognose')}${systemMapField('pvSurplusReadId', 'PV-Überschuss')}${systemMapField('gridPowerReadId', 'Netzleistung')}${systemMapField('electricityPriceReadId', 'Strompreis')}${systemMapField('cheapTariffReadId', 'Günstiger Tarif')}</div></details>
-          ${eos ? '' : '<div class="nw-notice nw-notice--warn" style="margin-top:12px">Die Betriebsstrategien-App ist ausschließlich in EOS Pro verfügbar.</div>'}
-        </div>
-
-        <div class="nw-os-section"><div class="nw-os-section__header"><div><div class="nw-os-section__title">Verbindlicher Steuervertrag</div><div class="nw-os-section__subtitle">Die Betriebsstrategie ersetzt keinen Fachregler, sondern liefert nur zeitlich begrenzte Anforderungen.</div></div></div><div class="nw-os-contract"><div class="nw-os-contract__item"><strong>Ladepunkte</strong>Doppeltes Opt-in: Ressource freigeben und am Ladepunkt „Auto → Betriebsstrategie“ wählen.</div><div class="nw-os-contract__item"><strong>Andere Lademodi</strong>Manuell, Boost, PV, Min+PV und Zeit-Ziel bleiben eigenständig.</div><div class="nw-os-contract__item"><strong>Thermik / Heizstab</strong>Eingriff nur im jeweiligen PV-Auto-Modus; Sicherheitsfreigaben bleiben überlegen.</div><div class="nw-os-contract__item"><strong>Speicher</strong>Strategie darf Reservegrenzen nur verschärfen, niemals bestehende Schutzgrenzen absenken.</div></div></div>
-
-        <div class="nw-os-section"><div class="nw-os-section__header"><div><div class="nw-os-section__title">Aktive EOS-Ressourcen</div><div class="nw-os-section__subtitle">Es werden nur installierte, aktivierte und tatsächlich zugeordnete Geräte angezeigt. Leere Thermik-, Heizstab-, Speicher- und Ladepunktplätze bleiben ausgeblendet. Beteiligt: ${linkedCount}.</div></div></div><div id="osExistingResources">${cfg.autoImportExisting !== false ? existingResourcesHtml(resources) : '<div class="nw-os-empty">Automatische Anzeige ist deaktiviert. Gespeicherte, derzeit nicht sichtbare Verknüpfungen werden sicher auf Beobachtung zurückgesetzt.</div>'}</div></div>
-
-        <div class="nw-os-section"><div class="nw-os-section__header"><div><div class="nw-os-section__title">Benutzerdefinierte Ressourcen</div><div class="nw-os-section__subtitle">Für noch nicht nativ im EOS angelegte Geräte. In RC56 können sie planen und simulieren, bleiben aber bei freien Schreibdatenpunkten bewusst read-only.</div></div><button id="osAddCustomResource" type="button" class="nw-btn nw-btn--primary">Ressource hinzufügen</button></div><div id="osCustomResources">${customResourcesHtml(list(cfg.customResources))}</div></div>
-
-        <div class="nw-os-section"><div class="nw-os-section__header"><div><div class="nw-os-section__title">Saison- und Nachtreserveprofile</div><div class="nw-os-section__subtitle">Der Ziel-SoC wird bis Nachtbeginn geschützt; nachts steht die Energie bis zur absoluten Untergrenze für den Grundverbrauch bereit.</div></div><button id="osAddProfile" type="button" class="nw-btn nw-btn--primary">Profil hinzufügen</button></div><div id="osProfiles">${profilesHtml(list(cfg.profiles), catalog)}</div></div>
-
-        ${typeof ruleBuilder().render === 'function' ? ruleBuilder().render(cfg, catalog) : '<div class="nw-os-section"><div class="nw-os-section__title">Regelbaukasten nicht geladen</div><div class="nw-os-section__subtitle">Die Ressourcen- und Profilgrundlage bleibt verfügbar; Live-Steuerung bleibt fail-closed.</div></div>'}
       </div>`;
     }
     function syncLinksFromDom() {
         const existingMap = new Map(list(workingConfig.resourceLinks).map((entry) => [text(entry.sourceId), normalizeLink(entry)]));
-        const rendered = deriveExistingResources(fullConfig);
-        const renderedIds = new Set(rendered.map((entry) => text(entry.sourceId)));
+        const renderedIds = new Set();
         const out = [];
         document.querySelectorAll('[data-os-link-enabled]').forEach((checkbox) => {
             const sourceId = text(checkbox.getAttribute('data-os-link-enabled'));
-            if (!sourceId)
+            const card = checkbox.closest('[data-os-existing-resource]');
+            if (!sourceId || !card)
                 return;
-            const find = (selector, attr) => Array.from(document.querySelectorAll(selector)).find((entry) => text(entry.getAttribute(attr)) === sourceId);
-            const priorityInput = find('[data-os-link-priority]', 'data-os-link-priority');
-            const roleInput = find('[data-os-link-role]', 'data-os-link-role');
-            const modeInput = find('[data-os-link-control-mode]', 'data-os-link-control-mode');
-            const commissioningInput = find('[data-os-link-commissioning]', 'data-os-link-commissioning');
-            const autoSourceInput = find('[data-os-link-auto-source]', 'data-os-link-auto-source');
-            const fallbackInput = find('[data-os-link-fallback]', 'data-os-link-fallback');
-            const staleInput = find('[data-os-link-stale]', 'data-os-link-stale');
+            // Beim Ausschalten die letzten Einträge samt aktuellen Formularwerten übernehmen.
+            renderedIds.add(sourceId);
+            const priorityInput = card.querySelector('[data-os-link-priority]');
+            const roleInput = card.querySelector('[data-os-link-role]');
+            const modeInput = card.querySelector('[data-os-link-control-mode]');
+            const commissioningInput = card.querySelector('[data-os-link-commissioning]');
+            const autoSourceInput = card.querySelector('[data-os-link-auto-source]');
+            const fallbackInput = card.querySelector('[data-os-link-fallback]');
+            const staleInput = card.querySelector('[data-os-link-stale]');
             const previous = record(existingMap.get(sourceId));
             const mappings = normalizeMappings(previous.mappings);
-            document.querySelectorAll('[data-os-link-map-source]').forEach((node) => {
-                if (text(node.getAttribute('data-os-link-map-source')) !== sourceId)
-                    return;
+            card.querySelectorAll('[data-os-link-map-source]').forEach((node) => {
                 const key = text(node.getAttribute('data-os-link-map-key'));
                 if (key)
                     mappings[key] = text(node.value);
@@ -1024,12 +1077,12 @@
                 ...previous,
                 mappings,
                 sourceId,
-                enabled: checkbox.checked,
+                enabled: workingConfig.autoImportExisting !== false && checkbox.checked,
                 priority: integer(priorityInput?.value, 50, 1, 100),
                 roleOverride,
                 autoOnly: sourceId.startsWith('evcs:') || roleOverride === 'chargingPoint',
-                controlMode: text(modeInput?.value) === 'active' ? 'active' : 'observe',
-                commissioningConfirmed: commissioningInput?.checked === true,
+                controlMode: workingConfig.autoImportExisting !== false && text(modeInput?.value) === 'active' ? 'active' : 'observe',
+                commissioningConfirmed: workingConfig.autoImportExisting !== false && commissioningInput?.checked === true,
                 autoSource: text(autoSourceInput?.value) === 'strategy' ? 'strategy' : 'standard',
                 fallback: text(fallbackInput?.value) === 'pause' ? 'pause' : 'standardAuto',
                 staleTimeoutSec: integer(staleInput?.value, sourceId.startsWith('evcs:') ? 30 : 60, 1, 86400),
@@ -1099,6 +1152,7 @@
     function syncGlobalFromDom() {
         const mode = byId('osMode');
         const stage = byId('osAutoStage');
+        const automatic = byId('osAutoEnabled');
         const commissioning = byId('osCommissioningConfirmed');
         const takeover = byId('osControlTakeoverEnabled');
         const execution = byId('osWriteExecutionEnabled');
@@ -1113,6 +1167,8 @@
         if (execution)
             workingConfig.writeExecutionEnabled = execution.checked;
         workingConfig.autoControl = record(workingConfig.autoControl);
+        if (automatic)
+            workingConfig.autoControl.enabled = automatic.checked;
         if (stage)
             workingConfig.autoControl.stage = ['shadow', 'commissioning', 'active'].includes(stage.value) ? stage.value : 'shadow';
         if (ttl)
@@ -1123,19 +1179,7 @@
     function syncFromDom() {
         if (!byId(ROOT_ID))
             return;
-        const getCheck = (id, fallback = false) => byId(id)?.checked ?? fallback;
-        const getValue = (id, fallback = '') => text(byId(id)?.value, fallback);
-        workingConfig.mode = getValue('osMode', 'observe') === 'active' ? 'active' : 'observe';
-        workingConfig.commissioningConfirmed = getCheck('osCommissioningConfirmed', false);
-        workingConfig.controlTakeoverEnabled = getCheck('osControlTakeoverEnabled', false);
-        workingConfig.writeExecutionEnabled = getCheck('osWriteExecutionEnabled', false);
-        workingConfig.autoControl = {
-            ...record(workingConfig.autoControl),
-            enabled: true,
-            stage: ['shadow', 'commissioning', 'active'].includes(getValue('osAutoStage', 'shadow')) ? getValue('osAutoStage', 'shadow') : 'shadow',
-            requestTtlSeconds: integer(getValue('osRequestTtlSeconds', '15'), 15, 3, 60),
-            fallback: getValue('osGlobalFallback', 'standardAuto') === 'pause' ? 'pause' : 'standardAuto',
-        };
+        syncGlobalFromDom();
         const autoImport = byId('osAutoImportExisting');
         if (autoImport)
             workingConfig.autoImportExisting = autoImport.checked;
@@ -1154,10 +1198,15 @@
             workingConfig = builder.syncFromDom(workingConfig, strategyResourceCatalog());
         workingConfig = normalizeConfig(workingConfig);
     }
-    function rerender() {
+    function rerender(preservePanels = true) {
         if (!mountNode)
             return;
+        const opened = new Set(preservePanels ? Array.from(mountNode.querySelectorAll('details[open]'), (panel) => panel.dataset.osDetail || panel.id).filter(Boolean) : []);
         mountNode.innerHTML = renderHtml();
+        for (const panel of mountNode.querySelectorAll('details[id],details[data-os-detail]')) {
+            if (opened.has(panel.dataset.osDetail || panel.id))
+                panel.open = true;
+        }
         bindEvents();
     }
     function bindEvents() {
@@ -1165,12 +1214,15 @@
         if (autoImport)
             autoImport.addEventListener('change', () => {
                 syncFromDom();
+                ruleBuilder().resetSimulationResult?.();
                 rerender();
             });
         const activeProfile = byId('osActiveProfileId');
         if (activeProfile)
             activeProfile.addEventListener('change', () => {
                 workingConfig.activeProfileId = text(activeProfile.value);
+                ruleBuilder().resetSimulationResult?.();
+                updateSetupSummary();
             });
         const addResource = byId('osAddCustomResource');
         if (addResource)
@@ -1184,7 +1236,13 @@
                     controlType: 'monitor',
                     mappings: {},
                 }, index));
+                ruleBuilder().resetSimulationResult?.();
                 rerender();
+                const newResource = byId('osCustomResources')?.querySelector('details:last-of-type');
+                if (newResource) {
+                    newResource.open = true;
+                    newResource.querySelector('[data-os-custom-field="name"]')?.focus();
+                }
                 setStatus('Benutzerdefinierte Ressource angelegt. Datenpunkte können jetzt zugeordnet werden.', 'ok');
             });
         const addProfile = byId('osAddProfile');
@@ -1200,9 +1258,14 @@
                     nightReserve: defaultNightReserve(50),
                 }, index);
                 workingConfig.profiles.push(profile);
-                workingConfig.activeProfileId = profile.id;
+                ruleBuilder().resetSimulationResult?.();
                 rerender();
-                setStatus('Neues Betriebsprofil angelegt.', 'ok');
+                const newProfile = byId('osProfiles')?.querySelector('details:last-of-type');
+                if (newProfile) {
+                    newProfile.open = true;
+                    newProfile.querySelector('[data-os-profile-field="name"]')?.focus();
+                }
+                setStatus('Profil angelegt. Du kannst es oben unter „Profil der Anlage“ auswählen.', 'ok');
             });
         document.querySelectorAll('[data-os-delete-custom]').forEach((button) => button.addEventListener('click', () => {
             syncFromDom();
@@ -1210,6 +1273,7 @@
             if (index < 0 || index >= workingConfig.customResources.length)
                 return;
             workingConfig.customResources.splice(index, 1);
+            ruleBuilder().resetSimulationResult?.();
             rerender();
             setStatus('Benutzerdefinierte Ressource aus der Betriebsstrategien-Konfiguration entfernt.', 'ok');
         }));
@@ -1218,9 +1282,8 @@
             const index = integer(button.getAttribute('data-os-delete-profile'), -1, -1, 10000);
             if (index < 0 || index >= workingConfig.profiles.length || workingConfig.profiles.length <= 1)
                 return;
-            const removed = workingConfig.profiles.splice(index, 1)[0];
-            if (removed && removed.id === workingConfig.activeProfileId)
-                workingConfig.activeProfileId = workingConfig.profiles[0].id;
+            workingConfig.profiles.splice(index, 1);
+            ruleBuilder().resetSimulationResult?.();
             rerender();
             setStatus('Betriebsprofil entfernt.', 'ok');
         }));
@@ -1235,9 +1298,15 @@
         document.querySelectorAll('.nw-os-compact__check').forEach((label) => label.addEventListener('click', (event) => {
             event.stopPropagation();
         }));
-        document.querySelectorAll('#osMode,#osAutoStage,#osCommissioningConfirmed,#osControlTakeoverEnabled,#osWriteExecutionEnabled,#osRequestTtlSeconds,#osGlobalFallback,[data-os-link-enabled],[data-os-link-priority],[data-os-link-role],[data-os-link-control-mode],[data-os-link-commissioning],[data-os-link-auto-source],[data-os-link-fallback],[data-os-link-stale],[data-os-link-map-source],[data-os-system-map],[data-os-custom-field],[data-os-custom-map-key],[data-os-profile-field],[data-os-profile-reserve-field]')
+        document.querySelectorAll('#osMode,#osAutoStage,#osAutoEnabled,#osCommissioningConfirmed,#osControlTakeoverEnabled,#osWriteExecutionEnabled,#osRequestTtlSeconds,#osGlobalFallback,[data-os-link-enabled],[data-os-link-priority],[data-os-link-role],[data-os-link-control-mode],[data-os-link-commissioning],[data-os-link-auto-source],[data-os-link-fallback],[data-os-link-stale],[data-os-link-map-source],[data-os-system-map],[data-os-custom-field],[data-os-custom-map-key],[data-os-profile-field],[data-os-profile-reserve-field]')
             .forEach((node) => node.addEventListener('change', () => {
             syncFromDom();
+            ruleBuilder().resetSimulationResult?.();
+            updateSetupSummary();
+            if (node.id === 'osMode') {
+                const panel = byId('osSetupGates');
+                panel.open = workingConfig.mode === 'active';
+            }
         }));
         const builder = ruleBuilder();
         if (typeof builder.bindEvents === 'function')
@@ -1260,7 +1329,7 @@
         const builder = ruleBuilder();
         if (typeof builder.resetSimulationResult === 'function')
             builder.resetSimulationResult();
-        rerender();
+        rerender(false);
     }
     function apply(config = {}, selectedEdition) {
         if (selectedEdition)
@@ -1271,15 +1340,14 @@
     function collect(existing = {}, enabled = false, selectedEdition) {
         if (selectedEdition)
             getEdition = () => selectedEdition;
-        if (byId(ROOT_ID))
+        const mounted = !!byId(ROOT_ID);
+        if (mounted)
             syncFromDom();
         else
             workingConfig = normalizeConfig(existing);
         const eos = edition() === 'eos';
         const out = normalizeConfig(workingConfig);
         out.enabled = eos && enabled === true;
-        if (!out.enabled)
-            out.mode = 'observe';
         out.controlContract = defaultControlContract();
         const globalLive = out.enabled === true
             && out.mode === 'active'
@@ -1291,18 +1359,18 @@
         const builder = ruleBuilder();
         out.rules = typeof builder.normalizeRules === 'function'
             ? builder.normalizeRules(out.rules, list(out.profiles).map((profile) => text(profile.id)))
-            : [];
+            : clone(list(out.rules));
         out.rules = list(out.rules).map((entry) => ({ ...entry, simulationOnly: !globalLive, executionEnabled: globalLive && entry.enabled !== false }));
         out.simulation = typeof builder.normalizeSimulation === 'function'
             ? builder.normalizeSimulation(out.simulation, out.activeProfileId)
-            : { activeProfileId: out.activeProfileId, resourceStates: {} };
+            : { activeProfileId: out.activeProfileId, resourceStates: {}, ...clone(record(out.simulation)) };
         const activeIds = new Set(deriveExistingResources(fullConfig).map((resource) => text(resource.sourceId)));
         out.resourceLinks = list(out.resourceLinks).map((entry) => {
             const normalized = normalizeLink(entry);
             if (!normalized)
                 return null;
             const nativeLiveSupported = /^(evcs:|thermal:|heatingRod:|storage:|storagefarm:)/.test(normalized.sourceId);
-            const sourceStillActive = activeIds.has(normalized.sourceId);
+            const sourceStillActive = out.autoImportExisting !== false && (!mounted || activeIds.has(normalized.sourceId));
             const linkLive = globalLive && sourceStillActive && nativeLiveSupported && normalized.enabled === true && normalized.controlMode === 'active' && normalized.commissioningConfirmed === true;
             return {
                 ...normalized,
@@ -1333,6 +1401,11 @@
     }
     window.NexoWattOperatingStrategiesAppCenter = {
         setup,
+        setAppEnabled: (enabled) => {
+            appEnabled = enabled === true;
+            if (byId(ROOT_ID))
+                updateSetupSummary();
+        },
         render,
         apply,
         collect,

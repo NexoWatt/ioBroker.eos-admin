@@ -92,7 +92,7 @@ function appConfig() {
         storage: { installed: true, enabled: true },
         charging: { installed: true, enabled: true },
         thermal: { installed: true, enabled: true },
-        heatingRod: { installed: true, enabled: true },
+        heatingrod: { installed: true, enabled: true },
         tariff: { installed: true, enabled: true },
       },
     },
@@ -103,7 +103,7 @@ function appConfig() {
         { sourceId: 'storagefarm:1', enabled: true, priority: 90, roleOverride: 'storage' },
         { sourceId: 'evcs:lp1', enabled: true, priority: 100, roleOverride: 'chargingPoint' },
         { sourceId: 'flow-consumer:1', enabled: true, priority: 90, roleOverride: 'cooling' },
-        { sourceId: 'heatingRod:1', enabled: true, priority: 40, roleOverride: 'heatingRod' },
+        { sourceId: 'heatingRod:3', enabled: true, priority: 40, roleOverride: 'heatingRod' },
       ],
       profiles: [
         { id: 'winter', name: 'Winterbetrieb', enabled: true, season: 'winter', nightReserve: { enabled: true, storageResourceId: 'storagefarm:1', targetSocPct: 40, absoluteMinSocPct: 10, startMode: 'sunset', startTime: '18:00', endMode: 'sunrise', endTime: '07:00' } },
@@ -111,9 +111,11 @@ function appConfig() {
       ],
       rules: [],
     },
+    enableStorageFarm: true, enableStorageControl: true, enableChargingManagement: true,
+    enableThermalControl: true, enableHeatingRodControl: true,
     storageFarm: {
       storages: [{
-        name: 'Farm Speicher 1',
+        enabled: true, name: 'Farm Speicher 1',
         socId: 'storage.farm.1.soc',
         signedPowerId: 'storage.farm.1.power',
         setSignedPowerId: 'storage.farm.1.setPower',
@@ -152,14 +154,20 @@ function appConfig() {
     vis: {
       flowSlots: {
         consumers: [{
-          name: 'Kühlhaus',
+          enabled: true, name: 'Umwälzpumpe',
           consumerType: 'generic',
           ctrl: { switchWriteId: 'coldroom.enable', switchReadId: 'coldroom.running' },
+        }, {
+          enabled: true, name: 'Wärmepumpe', consumerType: 'heatPump',
+          ctrl: { setpointWriteId: 'thermal.1.run', setpointReadId: 'thermal.1.temp' },
+        }, {
+          enabled: true, name: 'Heizstab', consumerType: 'heatingRod',
+          ctrl: { stage1WriteId: 'rod.stage1' },
         }],
       },
     },
-    thermal: { devices: [{ name: 'Wärmepumpe', temperatureId: 'thermal.1.temp', runWriteId: 'thermal.1.run' }] },
-    heatingRod: { devices: [{ name: 'Heizstab', stage1WriteId: 'rod.stage1' }] },
+    thermal: { devices: [{ enabled: false, slot: 1 }, { enabled: true, slot: 2, name: 'Wärmepumpe', temperatureReadId: 'thermal.1.temp' }] },
+    heatingRod: { devices: [{ enabled: false, slot: 1 }, { enabled: false, slot: 2 }, { enabled: true, slot: 3, name: 'Heizstab', stages: [{ writeId: 'rod.stage1' }] }] },
     chargingManagement: { enabled: true, mode: 'auto' },
   };
 }
@@ -197,9 +205,9 @@ window.fetch=async function(url, options){
   return {ok:true,status:200,json:async()=>({ok:true,config:{},items:[],list:[],devices:[],stations:[],states:{}})};
 };
 </script>`;
-  html = html.replace(/<link[^>]+href="\/static\/styles\.css"[^>]*>/i, `<style>${css}</style>`);
+  html = html.replace(/<link[^>]+href="\/static\/styles\.css"[^>]*>/i, () => `<style>${css}</style>`);
   html = html.replace(/\s*<script[^>]+src="\/static\/[^"]+"[^>]*><\/script>/gi, '');
-  html = html.replace(/<\/body>/i, `${mock}<script>${builderJs}</script><script>${appJs}</script><script>${emsJs}</script></body>`);
+  html = html.replace(/<\/body>/i, () => `${mock}<script>${builderJs}</script><script>${appJs}</script><script>${emsJs}</script></body>`);
   return html;
 }
 
@@ -218,8 +226,7 @@ window.fetch=async function(url, options){
   let cdp;
   try {
     const portFile = path.join(profile, 'DevToolsActivePort');
-    await waitFor(() => fs.existsSync(portFile), 15000, 'Chromium DevToolsActivePort');
-    const debugPort = Number(fs.readFileSync(portFile, 'utf8').split(/\r?\n/)[0]);
+    const debugPort = await waitFor(() => Number(fs.readFileSync(portFile, 'utf8').split(/\r?\n/)[0]), 15000, 'Chromium DevToolsActivePort');
     const target = await waitFor(async () => {
       const rows = await (await fetch(`http://127.0.0.1:${debugPort}/json/list`)).json();
       return rows.find((row) => row.type === 'page') || null;
@@ -249,17 +256,16 @@ window.fetch=async function(url, options){
       return state && state.root && state.builder && state.resources >= 6 && state.profiles === 2 ? state : null;
     }, 25000, 'gerenderte RC54-Betriebsstrategien-App');
 
-    assert.match(loaded.text, /Regelbaukasten und sicherer Trockenlauf/i);
-    assert.match(loaded.text, /0 Hardware-Schreibbefehle/);
-    assert.match(loaded.text, /Ladepunkte später nur in Auto/);
-    assert.match(loaded.text, /Manuell, Boost, PV-Überschuss, Min\+PV und Zeit-Ziel/);
-    assert.match(loaded.text, /Regelbausteine und Prioritätskaskade/);
+    assert.equal(await cdp.eval("document.getElementById('osMode').value"), 'observe');
+    assert.equal(await cdp.eval("document.querySelectorAll('[data-os-link-auto-source]').length"), 2);
+    assert.match(loaded.text, /Trockenlauf/);
+    assert.match(loaded.text, /Regeln einrichten/);
     assert.match(loaded.text, /Trockenlauf \/ Simulation/);
     assert.match(loaded.text, /Farm Speicher 1/);
     assert.doesNotMatch(loaded.text, /Einzelspeicher \(darf nicht doppelt erscheinen\)/);
     assert.match(loaded.text, /Auto Ladepunkt/);
     assert.match(loaded.text, /Boost Ladepunkt/);
-    assert.match(loaded.text, /Kühlhaus/);
+    assert.match(loaded.text, /Umwälzpumpe/);
     assert.match(loaded.text, /Wärmepumpe/);
     assert.match(loaded.text, /Heizstab/);
 
@@ -272,12 +278,20 @@ window.fetch=async function(url, options){
       storage:document.querySelector('[data-os-link-role="storagefarm:1"]')?.value,
       charging:document.querySelector('[data-os-link-role="evcs:lp1"]')?.value,
       cooling:document.querySelector('[data-os-link-role="flow-consumer:1"]')?.value,
-      rod:document.querySelector('[data-os-link-role="heatingRod:1"]')?.value
+      rod:document.querySelector('[data-os-link-role="heatingRod:3"]')?.value
     }))()`);
     assert.deepEqual(roleValues, { storage: 'storage', charging: 'chargingPoint', cooling: 'cooling', rod: 'heatingRod' });
 
     await cdp.eval(`document.getElementById('osAddCustomerExample').click(); true`);
     await waitFor(async () => (await cdp.eval(`document.querySelectorAll('#osRules .nw-os-rule').length`)) === 5, 8000, 'fünf Kundenbeispiel-Regeln');
+    const catalogIds = await cdp.eval("window.NexoWattOperatingStrategiesAppCenter.strategyResourceCatalog().filter(row=>row.strategyEnabled).map(row=>row.sourceId)");
+    assert.ok(catalogIds.includes('flow-consumer:1'), 'Die freigegebene Pumpe muss beim Wechsel vom Installer zum Regelbaukasten im Gerätekatalog bleiben');
+    const enabledSelector = '[data-os-rule-field="enabled"]';
+    const exampleFlags = await cdp.eval(`Array.from(document.querySelectorAll('${enabledSelector}'), input => input.checked)`);
+    assert.deepEqual(exampleFlags, [false, false, false, false, false]);
+    for (let index = 0; index < exampleFlags.length; index++) {
+      await cdp.eval(`document.querySelector('${enabledSelector}[data-os-rule-index="${index}"]').click(); true`);
+    }
 
     const rulesUi = await cdp.eval(`(() => ({
       cards:document.querySelectorAll('#osRules .nw-os-rule').length,
@@ -320,7 +334,9 @@ window.fetch=async function(url, options){
     assert.equal(simulationUi.result.simulationOnly, true);
     assert.ok(simulationUi.result.selectedRequests.length >= 2);
     assert.ok(simulationUi.result.decisions.some((row) => row.ruleType === 'nightReserve'));
-    assert.ok(simulationUi.result.decisions.some((row) => row.name.includes('Kühlhaus') && row.status === 'request'));
+    const coolingDecision = simulationUi.result.decisions.find(row => row.name.includes('Kühlhaus'));
+    assert.equal(coolingDecision?.targetResourceId, 'flow-consumer:1');
+    assert.equal(coolingDecision?.status, 'request', JSON.stringify(coolingDecision));
 
     const collected = await cdp.eval(`(() => {
       const out=window.NexoWattOperatingStrategiesAppCenter.collect({},true,'eos');
@@ -366,10 +382,20 @@ window.fetch=async function(url, options){
     if (tail) console.error('[rc54-operating-strategies-browser] Chromium-Log:\n' + tail);
     throw error;
   } finally {
-    if (cdp) cdp.close();
-    try { browser.kill('SIGKILL'); } catch (_) {}
-    await new Promise((resolve) => setTimeout(resolve, 250));
-    fs.rmSync(profile, { recursive: true, force: true });
+    const exited = new Promise(resolve => {
+      if (browser.exitCode !== null || browser.signalCode !== null) return resolve();
+      browser.once('exit', resolve);
+    });
+    const killTimer = setTimeout(() => browser.kill(), 2500);
+    try {
+      if (cdp) void cdp.send('Browser.close').catch(() => browser.kill());
+      else browser.kill();
+      await exited;
+    } finally {
+      clearTimeout(killTimer);
+      if (cdp) cdp.close();
+      fs.rmSync(profile, { recursive: true, force: true, maxRetries: 12, retryDelay: 150 });
+    }
   }
 })().catch((error) => {
   console.error(error && error.stack ? error.stack : error);

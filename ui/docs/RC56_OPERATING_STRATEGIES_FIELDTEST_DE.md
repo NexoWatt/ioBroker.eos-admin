@@ -1,5 +1,15 @@
 # NexoWatt EOS – Betriebsstrategien RC56
 
+## Erste Regel im Installer einrichten
+
+1. **AppCenter → Betriebsstrategien** öffnen. Unter **Profil der Anlage** das gewünschte Profil auswählen und **Nur beobachten und testen** verwenden. Winter und Sommer werden von Hand umgeschaltet.
+2. Unter **Geräte der Anlage** die Teilnahme am gewünschten Gerät einschalten. Vorhandene EOS-Geräte bringen ihre Datenpunktzuordnungen aus der jeweiligen Geräte-App mit.
+3. Unter **Regeln einrichten** beispielsweise **Ladestand erreichen** wählen, **Regel hinzufügen** anklicken und Gerät, Zielwert und Zielzeit eintragen. Weitere Bedingungen erst bei Bedarf aufklappen. Über **Beispielregeln hinzufügen** angelegte Vorlagen sind ausgeschaltet. Prüfe vor dem Einschalten das Zielgerät.
+4. **Beispielwerte laden** und **Simulation berechnen**. Das Ergebnis zeigt für den eingestellten Zeitpunkt, welche Regel gewinnt oder welcher Wert fehlt. Für ein Freitagsfenster von 22:00 bis 06:00 gehört auch Samstag um 05:59 zum Freitag. Ist kein Starttag ausgewählt, bleibt die Regel inaktiv.
+5. Die Einstellungen speichern. Für den Anlagenbetrieb **Regeln anwenden** wählen und den angezeigten Freigaben folgen. Bei einer Wallbox zusätzlich am Ladepunkt **Auto → Betriebsstrategie** wählen. Dort zeigt die Auto-Steuerung im Betrieb den Status, den Grund und die angeforderte Leistung.
+
+Der Status oben im Installer bewertet die Formulareinstellungen. Ein neues Profil kann vorbereitet werden, während das bisher gewählte Profil gilt. Fehlt ein zugeordnetes Profil oder ein Speicher, bleibt die gespeicherte Zuordnung sichtbar. Beim Abschalten von **Vorhandene EOS-Geräte einbinden** werden die Gerätefreigaben zurückgenommen. Datenpunkte und Prioritäten bleiben für die erneute Einrichtung erhalten.
+
 ## Zweck
 
 Die App **Betriebsstrategien** koordiniert Speicher, Ladepunkte, thermische Verbraucher und Heizstäbe über gemeinsame Ziele und Prioritäten. Sie ersetzt die vorhandenen Fachregelungen nicht. Die Strategy Engine plant, während die vorhandenen EOS-Module weiterhin als einzige Geräte-Writer arbeiten.
@@ -68,13 +78,7 @@ Benutzerdefinierte Ressourcen mit frei eingetragenen Schreibdatenpunkten bleiben
 
 ### 2. Beobachtungsbetrieb verwenden
 
-Zu Beginn bleiben:
-
-- globaler Modus: **Beobachtung**,
-- Auto-Stufe: **Shadow/Beobachtung**,
-- einzelne Ressourcen: **Beobachtung**.
-
-In diesem Zustand berechnet das EOS Entscheidungen, gibt aber keine Strategy-Anforderung an die Fachmodule weiter.
+Für die Ersteinrichtung **Nur beobachten und testen** wählen. Im Trockenlauf berechnet EOS die Entscheidungen mit den eingetragenen Testwerten. Die Gerätesteuerungen erhalten dabei keine Anforderungen.
 
 ### 3. Ressourcen prüfen
 
@@ -109,7 +113,7 @@ Nachtende:                07:00 Uhr
 
 Vor dem Nachtbeginn wird der Bereich bis 40 % für die Nacht geschützt. Während der Nacht darf der normale Gebäudeverbrauch diese Energie bis zur absoluten Untergrenze nutzen.
 
-**Hinweis:** Die Auswahl „Sonnenuntergang/Sonnenaufgang“ verwendet in RC56 die im Profil hinterlegten Ersatzzeiten. Eine astronomische Standortberechnung ist noch nicht Bestandteil dieser Feldteststufe.
+Für die Nachtreserve gelten die angezeigten Uhrzeiten **Nachtbeginn** und **Nachtende**. Eine ältere gespeicherte Sonnenstands-Auswahl behält ihre hinterlegten Uhrzeiten.
 
 ### 5. Regeln konfigurieren
 
@@ -188,7 +192,7 @@ Ein alter Sollwert bleibt nicht unbegrenzt aktiv.
 Eine mögliche Kaskade lautet:
 
 1. **MUSS:** Fahrzeug bis zum Folgetag 12:00 Uhr auf 70 % bringen.
-2. **SOLL:** Nachtenergie-Reserve des Speichers sicherstellen.
+2. **MUSS:** Nachtenergie-Reserve des Speichers sicherstellen.
 3. **SOLL:** Kühlhaus unter Temperatur-, Abschaltdauer- und Prognosebedingungen zeitweise pausieren.
 4. **SOLL:** Speicher tagsüber bis 80 % laden.
 5. **KANN:** Fahrzeug bei ausreichendem Überschuss am Wochenende auf 100 % laden.
@@ -231,6 +235,8 @@ Bei Auffälligkeiten:
 Das Deaktivieren der Betriebsstrategien-App entfernt ihre Anforderungen; die vorhandenen Fachregelungen bleiben aktiv.
 
 ## Feldtest-Checkliste
+
+Die Änderung vom 29.11.2026 wurde mit Testdaten im Installer und im EMS geprüft. Der Chrome-Test umfasst das Anlegen eines Ladeziels für 07:00 Uhr, das Umschalten der App, Speichern und erneutes Laden. Die HTTP- und Neustarttests prüfen zusätzlich eingeschränkte Lizenzen, ausgeschaltete Geräte und fehlende Profilzuordnungen. Die EMS- und Simulatortests unterscheiden fehlende Messwerte von null, prüfen Zeitfenster über Mitternacht und die Zuordnung der Nachtreserve zum richtigen Speicher. Die folgenden Punkte betreffen die Abnahme mit realen Geräten.
 
 - [ ] Nur aktive und zugeordnete Geräte werden angezeigt.
 - [ ] Alle Ressourcenkarten sind zunächst eingeklappt.

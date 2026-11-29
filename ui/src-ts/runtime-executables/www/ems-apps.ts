@@ -418,7 +418,7 @@
     { id: 'energyLedger', label: 'Energieherkunft & Ladebilanz', desc: 'Home/Pro: read-only 15-Minuten-Bilanz für Netz, PV, Speicherherkunft und Ladezähler; erzeugt prüfbare Journale, schreibt aber niemals auf Hardware', mandatory: false, hems: true },
     { id: 'meshMicrogrid', label: 'EOS Mesh/Microgrid', desc: 'Trafo-Master und bis zu 99 Haus-Slaves: gemeinsame NVP-Grenzen, schnelle Regelung, Betreiberübersicht und optionales Zählerarchiv', mandatory: false, hems: false },
     { id: 'netOperator', label: 'Netzbetreiber-Schnittstelle', desc: 'EOS: kanonische read-only Schnittstelle hinter einem zertifizierten EZA-/Parkregler; Herstellerregister werden ausschließlich im Treiberprofil gepflegt', mandatory: false, hems: false },
-    { id: 'operatingStrategies', label: 'Betriebsstrategien', desc: 'EOS: modulare Ressourcen, MUSS-/SOLL-/KANN-Regeln, Nachtreserve und kontrollierte Live-Kopplung an bestehende Single-Writer-Regler', mandatory: false, hems: false },
+    { id: 'operatingStrategies', label: 'Betriebsstrategien', desc: 'Ladeziele und Nachtreserve festlegen. MUSS-/SOLL-/KANN-Regeln mit Beispielwerten testen und für einzelne Geräte freigeben.', mandatory: false, hems: false },
     { id: 'tariff', label: 'Tarife', desc: 'Preis-Signal / Ladepark-Budget / Netzladung-Freigabe', mandatory: true, hems: true },
     { id: 'para14a', label: '§14a Steuerung', desc: 'Abregelung/Leistungsdeckel für steuerbare Verbraucher (falls genutzt)', mandatory: false, hems: true },
     { id: 'multiuse', label: 'MultiUse', desc: 'Speicher-Policy mit SoC-Zonen für Reserve, Lastspitzenkappung und Eigenverbrauch; Storage-Control bleibt einziger Batterieschreiber', mandatory: false, hems: false }
@@ -2911,13 +2911,20 @@ http://mesh-peer.local:8188" ${isEos ? '' : 'disabled'}>${_meshHtmlEscape(Array.
       }
     }
     if (refresh('operatingStrategies') && els.operatingStrategiesMount) {
+      const strategy = window.NexoWattOperatingStrategiesAppCenter;
+      const enabled = document.getElementById('app_operatingStrategies_enabled')?.checked
+        ?? currentConfig?.emsApps?.apps?.operatingStrategies?.enabled;
+      const active = isOperatingStrategiesInstalled && enabled === true;
+      if (changedApp && strategy && els.operatingStrategiesMount.querySelector('#nwOperatingStrategiesRoot')) {
+        strategy.setAppEnabled(active);
+        return;
+      }
       els.operatingStrategiesMount.innerHTML = '';
-      if (isOperatingStrategiesInstalled && window.NexoWattOperatingStrategiesAppCenter) {
-        const app = currentConfig && currentConfig.emsApps && currentConfig.emsApps.apps ? currentConfig.emsApps.apps.operatingStrategies : null;
-        window.NexoWattOperatingStrategiesAppCenter.render(
+      if (isOperatingStrategiesInstalled && strategy) {
+        strategy.render(
           els.operatingStrategiesMount,
           currentConfig || {},
-          !!(app && app.installed && app.enabled),
+          active,
         ).catch(() => undefined);
       }
     }
@@ -3217,6 +3224,9 @@ http://mesh-peer.local:8188" ${isEos ? '' : 'disabled'}>${_meshHtmlEscape(Array.
         if (app.id === 'multiuse') {
           tInstalled.inp.addEventListener('change', buildStorageMultiUseUI);
           tEnabled.inp.addEventListener('change', buildStorageMultiUseUI);
+        }
+        if (app.id === 'operatingStrategies') {
+          tEnabled.inp.addEventListener('change', () => window.NexoWattOperatingStrategiesAppCenter?.setAppEnabled(tEnabled.inp.checked && tInstalled.inp.checked));
         }
 
         actions.appendChild(tInstalled.wrap);
@@ -4016,6 +4026,7 @@ http://mesh-peer.local:8188" ${isEos ? '' : 'disabled'}>${_meshHtmlEscape(Array.
 
         const slot = {
           ...(it._eosDevice ? { _eosDevice: it._eosDevice } : {}),
+          ...(typeof it.enabled === 'boolean' ? { enabled: it.enabled } : {}),
           name: (it.name !== undefined && it.name !== null) ? String(it.name) : '',
           icon: (it.icon !== undefined && it.icon !== null) ? String(it.icon) : '',
           ctrl,

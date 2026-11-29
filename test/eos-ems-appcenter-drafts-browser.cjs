@@ -15,7 +15,7 @@ async function run() {
         h.bridge.getLicense = () => ({ valid: true, coreEnabled: true, edition: 'pro', ...editionPolicy('pro') });
         a.config = structuredClone(require('../ui/io-package.json').native);
         a._hostedStartup = { state: 'ready' };
-        const apps = { charging: { installed: true, enabled: true }, meshMicrogrid: { installed: true, enabled: false },
+        const apps = { charging: { installed: true, enabled: true }, operatingStrategies: { installed: true, enabled: true }, meshMicrogrid: { installed: true, enabled: false },
             relay: { installed: false, enabled: false }, energyLedger: { installed: false, enabled: false } };
         const seed = { emsApps: { apps }, nlP1: { staleTimeoutSec: 300 },
             chargeKiosk: { stations: [{ id: 'station1', name: 'Vorhanden', token: 'fixture-station-only' }] } };
@@ -61,6 +61,14 @@ async function run() {
             const p1 = '[data-nlp1-field="staleTimeoutSec"]';
             const kiosk = '[data-ck-field="name"]';
             const initialFrame = document.querySelector('#meshMicrogridConfigSlot iframe');
+            document.querySelector('#osAddRule').click();
+            change('[data-os-rule-field="name"]', 'Ladeziel Kundengarage');
+            change('[data-os-rule-target-field="dueTime"]', '07:00');
+            const toggle = (kind, state) => document.querySelector('[data-toggle-for="app_operatingStrategies_' + kind + '"] [data-value="' + state + '"]').click();
+            toggle('installed', false);
+            toggle('installed', true);
+            toggle('enabled', true);
+            document.querySelector('#osRunSimulation').click();
             change(p1, '471');
             change('#chargeKioskEnabled', 'true');
             change('[data-nlp1-dp="importPowerW"]', 'meter.0.grid.import');
@@ -95,6 +103,12 @@ async function run() {
         assert.equal(saved.chargeKiosk.stations[0].fastPriceEurPerKwh, 0);
         assert.equal(saved.emsApps.apps.relay.installed, true);
         assert.equal(saved.emsApps.apps.energyLedger.installed, true);
+        assert.equal(saved.operatingStrategies.rules[0].name, 'Ladeziel Kundengarage');
+        assert.equal(saved.operatingStrategies.rules[0].target.dueTime, '07:00');
+        assert.equal(saved.operatingStrategies.rules[0].executionEnabled, false);
+        await page.reload();
+        await page.waitForFunction(() => document.querySelector('[data-os-rule-field="name"]')?.value === 'Ladeziel Kundengarage');
+        assert.equal(await page.$eval('[data-os-rule-target-field="dueTime"]', el => el.value), '07:00');
         console.log(JSON.stringify({ browser: await browser.version(), ...evidence, saved: true }));
     } finally {
         if (browser) await browser.close();

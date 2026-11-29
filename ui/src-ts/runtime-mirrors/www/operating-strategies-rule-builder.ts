@@ -24,7 +24,7 @@
  * - Der nächste Schritt ist pro Modul echte Typisierung statt pauschalem No-Check.
  * - Fachliche Kommentare markieren die Abschnitte, die später einzeln migriert werden.
  *
- * Original-Hash: fbf79c1b4a675e890abfad7fed3a7043513b94dd259b8d1578e3a021299ee427
+ * Original-Hash: 21708d1102660509fd681ec5695b9e9e08aa9882244cd9b6f74417de6e18ceca
  */
 
 /**
@@ -45,7 +45,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/www/operating-strategies-rule-builder.ts
- * Quell-Hash: sha256:9c00a23d557bf1f0b9db6117531b641674d99e1f64fd1af915470ee50de0bea8
+ * Quell-Hash: sha256:af08519681f44fb76808cf4559b38b15e41a4ab56cd5880de8eb78a604d0d662
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -58,6 +58,7 @@
  * 2. npm run sync:ts-runtime-executables ausführen.
  * 3. npm run test:runtime-executables prüfen.
  */
+"use strict";
 /**
  * NexoWatt Quellcode-Erklärung (DE)
  * Aufgabe: Übersetzt die Eingaben des Strategie-Regelbauers in die gespeicherte Regelstruktur.
@@ -226,10 +227,10 @@
  * welcher konkrete Code-Abschnitt später typisiert, getestet und übernommen werden muss.
  */
     const nullableNumber = (value, min, max) => {
-        if (value === '' || value === null || value === undefined)
+        if (typeof value !== 'number' && (typeof value !== 'string' || !value.trim()))
             return null;
         const parsed = Number(value);
-        return Number.isFinite(parsed) ? Math.max(min, Math.min(max, parsed)) : null;
+        return Number.isFinite(parsed) && parsed >= min && parsed <= max ? parsed : null;
     };
 /**
  * Code-Teil: integer
@@ -478,7 +479,7 @@
             windowMinutes: integer(source.windowMinutes, defaults.windowMinutes, 1, 1440),
             startTime,
             endTime,
-            weekdays: requestedWeekdays.length ? Array.from(new Set(requestedWeekdays)) : WEEKDAYS.slice(),
+            weekdays: source.weekdays === undefined ? WEEKDAYS.slice() : Array.from(new Set(requestedWeekdays)),
         };
     }
 /**
@@ -624,16 +625,13 @@
  * Die produktive Logik liegt aktuell noch in der JS-Datei. Dieser TS-Spiegel zeigt,
  * welcher konkrete Code-Abschnitt später typisiert, getestet und übernommen werden muss.
  */
-    function normalizeRule(input, index, profileIds = []) {
+    function normalizeRule(input, index) {
         const source = record(input);
         const ruleType = RULE_TYPES.includes(text(source.ruleType)) ? text(source.ruleType) : 'targetSoc';
         const requirement = REQUIREMENTS.includes(text(source.requirement)) ? text(source.requirement) : 'should';
         const targetRaw = record(source.target);
         const safetyRaw = record(source.safety);
-        const profileScopeRaw = text(source.profileScope, 'active');
-        const profileScope = PROFILE_SCOPES.includes(profileScopeRaw) || profileIds.includes(profileScopeRaw.replace(/^profile:/, ''))
-            ? profileScopeRaw
-            : 'active';
+        const profileScope = text(source.profileScope, 'active');
         const defaultTarget = defaultRule(ruleType, index).target;
         const targetValueMax = ruleType === 'targetSoc' ? 100 : 1000000000;
         const targetValueMin = ruleType === 'targetSoc' ? 0 : 0;
@@ -688,8 +686,8 @@
  * Die produktive Logik liegt aktuell noch in der JS-Datei. Dieser TS-Spiegel zeigt,
  * welcher konkrete Code-Abschnitt später typisiert, getestet und übernommen werden muss.
  */
-    function normalizeRules(input, profileIds = []) {
-        return withUniqueIds(list(input).slice(0, MAX_RULES).map((entry, index) => normalizeRule(entry, index, profileIds)), 'rule');
+    function normalizeRules(input) {
+        return withUniqueIds(list(input).slice(0, MAX_RULES).map(normalizeRule), 'rule');
     }
 /**
  * Code-Teil: defaultSimulation
@@ -767,11 +765,11 @@
         return {
             activeProfileId: text(source.activeProfileId, activeProfileId),
             nowLocal: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(text(source.nowLocal)) ? text(source.nowLocal) : localDateTimeValue(),
-            outsideTemperatureC: number(source.outsideTemperatureC, 5, -100, 100),
-            pvForecastKWh: number(source.pvForecastKWh, 20, 0, 1000000),
-            pvSurplusW: number(source.pvSurplusW, 0, -1000000000, 1000000000),
-            gridPowerW: number(source.gridPowerW, 0, -1000000000, 1000000000),
-            electricityPriceCtKWh: number(source.electricityPriceCtKWh, 30, -10000, 10000),
+            outsideTemperatureC: nullableNumber(source.outsideTemperatureC, -100, 100),
+            pvForecastKWh: nullableNumber(source.pvForecastKWh, 0, 1000000),
+            pvSurplusW: nullableNumber(source.pvSurplusW, -1000000000, 1000000000),
+            gridPowerW: nullableNumber(source.gridPowerW, -1000000000, 1000000000),
+            electricityPriceCtKWh: nullableNumber(source.electricityPriceCtKWh, -10000, 10000),
             weekend: source.weekend === true,
             cheapTariff: source.cheapTariff === true,
             resourceStates,
@@ -878,13 +876,37 @@
         const resources = normalizeCatalog(resourcesInput);
         const existing = normalizeRules(existingRulesInput);
         const existingTemplateKeys = new Set(existing.map((entry) => text(entry.templateKey)).filter(Boolean));
-        const storage = resources.find((entry) => entry.resourceType === 'storage');
-        const charging = resources.find((entry) => entry.resourceType === 'chargingPoint');
-        const thermal = resources.find((entry) => entry.resourceSubtype === 'cooling')
-            || resources.find((entry) => entry.resourceType === 'thermal' && entry.resourceSubtype !== 'heatingRod')
-            || resources.find((entry) => entry.resourceType === 'thermal');
-        const heatingRod = resources.find((entry) => entry.resourceSubtype === 'heatingRod')
-            || resources.find((entry) => /heatingrod|heizstab/i.test(`${entry.sourceId} ${entry.name}`));
+/**
+ * Code-Teil: uniqueDevice
+ *
+ * Zweck:
+ * Automatisch markierter Arrow-Funktion-Abschnitt aus der ursprünglichen JavaScript-Datei.
+ * Dieser Kommentar dient als Orientierung für die schrittweise TypeScript-Migration.
+ *
+ * Zusammenhang:
+ * Die produktive Logik liegt aktuell noch in der JS-Datei. Dieser TS-Spiegel zeigt,
+ * welcher konkrete Code-Abschnitt später typisiert, getestet und übernommen werden muss.
+ */
+        const uniqueDevice = (matches) => {
+            const candidates = resources.filter((device) => device.strategyEnabled === true && matches(device));
+            return candidates.length === 1 ? candidates[0] : undefined;
+        };
+        const storage = uniqueDevice((device) => device.resourceType === 'storage');
+        const charging = uniqueDevice((device) => device.resourceType === 'chargingPoint');
+/**
+ * Code-Teil: thermalConsumer
+ *
+ * Zweck:
+ * Automatisch markierter Arrow-Funktion-Abschnitt aus der ursprünglichen JavaScript-Datei.
+ * Dieser Kommentar dient als Orientierung für die schrittweise TypeScript-Migration.
+ *
+ * Zusammenhang:
+ * Die produktive Logik liegt aktuell noch in der JS-Datei. Dieser TS-Spiegel zeigt,
+ * welcher konkrete Code-Abschnitt später typisiert, getestet und übernommen werden muss.
+ */
+        const thermalConsumer = (device) => device.resourceType === 'thermal' || device.resourceType === 'consumer';
+        const cooling = uniqueDevice((device) => thermalConsumer(device) && device.resourceSubtype === 'cooling' && !device.sourceId.startsWith('heatingRod:'));
+        const heatingRod = uniqueDevice((device) => thermalConsumer(device) && device.resourceSubtype === 'heatingRod');
         const generated = [];
 /**
  * Code-Teil: push
@@ -900,7 +922,7 @@
         const push = (templateKey, rule) => {
             if (existingTemplateKeys.has(templateKey))
                 return;
-            generated.push(normalizeRule({ ...rule, templateKey }, existing.length + generated.length));
+            generated.push(normalizeRule({ ...rule, enabled: false, templateKey }, existing.length + generated.length));
         };
         push('customer-cooling-night-pause', {
             id: 'customer-cooling-night-pause',
@@ -908,7 +930,7 @@
             requirement: 'should',
             priority: 90,
             profileScope: 'active',
-            targetResourceId: thermal?.sourceId || '',
+            targetResourceId: cooling?.sourceId || '',
             ruleType: 'thermalPause',
             schedule: { mode: 'dailyTime', atTime: '19:00', windowMinutes: 30, weekdays: WEEKDAYS.slice() },
             target: { state: 'pause' },
@@ -981,10 +1003,11 @@
  * Die produktive Logik liegt aktuell noch in der JS-Datei. Dieser TS-Spiegel zeigt,
  * welcher konkrete Code-Abschnitt später typisiert, getestet und übernommen werden muss.
  */
-    function profileMatches(rule, activeProfileId) {
-        if (rule.profileScope === 'all' || rule.profileScope === 'active')
+    function profileMatches(rule, profiles, activeProfileId) {
+        if (PROFILE_SCOPES.includes(rule.profileScope))
             return true;
-        return rule.profileScope === `profile:${activeProfileId}` || rule.profileScope === activeProfileId;
+        return rule.profileScope.replace(/^profile:/, '') === activeProfileId &&
+            profiles.some((entry) => entry.id === activeProfileId && entry.enabled !== false);
     }
 /**
  * Code-Teil: metricValue
@@ -1116,24 +1139,6 @@
         return start < end ? current >= start && current < end : current >= start || current < end;
     }
 /**
- * Code-Teil: currentWeekday
- *
- * Zweck:
- * Automatisch markierter Funktion-Abschnitt aus der ursprünglichen JavaScript-Datei.
- * Dieser Kommentar dient als Orientierung für die schrittweise TypeScript-Migration.
- *
- * Zusammenhang:
- * Die produktive Logik liegt aktuell noch in der JS-Datei. Dieser TS-Spiegel zeigt,
- * welcher konkrete Code-Abschnitt später typisiert, getestet und übernommen werden muss.
- */
-    function currentWeekday(nowLocal) {
-        const value = new Date(nowLocal);
-        if (Number.isNaN(value.getTime()))
-            return '';
-        const sundayFirst = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
-        return sundayFirst[value.getDay()] || '';
-    }
-/**
  * Code-Teil: scheduleEvaluation
  *
  * Zweck:
@@ -1150,21 +1155,21 @@
         const now = new Date(nowLocal);
         if (Number.isNaN(now.getTime()))
             return { active: false, reason: 'Simulationszeit ist ungültig.' };
-        const weekday = currentWeekday(nowLocal);
-        if (weekday && !schedule.weekdays.includes(weekday))
-            return { active: false, reason: 'Der aktuelle Wochentag ist nicht freigegeben.' };
         const current = now.getHours() * 60 + now.getMinutes();
+        const start = timeMinutes(schedule.mode === 'dailyTime' ? schedule.atTime : schedule.startTime);
+        const end = schedule.mode === 'dailyTime' ? (start + schedule.windowMinutes) % 1440 : timeMinutes(schedule.endTime);
+        const crossesMidnight = schedule.mode === 'dailyTime' ? start + schedule.windowMinutes >= 1440 : schedule.mode === 'timeWindow' && start > end;
+        const startDay = crossesMidnight && current < start ? now.getDay() - 1 : now.getDay();
+        const weekday = WEEKDAYS[(startDay + 6) % 7];
+        if (!schedule.weekdays.includes(weekday))
+            return { active: false, reason: 'Der Starttag ist im Zeitplan nicht ausgewählt.' };
         if (schedule.mode === 'continuous')
             return { active: true, reason: 'Kontinuierliche Bewertung.' };
         if (schedule.mode === 'dailyTime') {
-            const start = timeMinutes(schedule.atTime);
-            const end = (start + schedule.windowMinutes) % 1440;
             return isInTimeWindow(current, start, end)
                 ? { active: true, reason: `Tägliches Prüffenster ${schedule.atTime} + ${schedule.windowMinutes} min.` }
                 : { active: false, reason: `Außerhalb des täglichen Prüffensters ${schedule.atTime} + ${schedule.windowMinutes} min.` };
         }
-        const start = timeMinutes(schedule.startTime);
-        const end = timeMinutes(schedule.endTime);
         return isInTimeWindow(current, start, end)
             ? { active: true, reason: `Aktiv im Zeitfenster ${schedule.startTime}–${schedule.endTime}.` }
             : { active: false, reason: `Außerhalb des Zeitfensters ${schedule.startTime}–${schedule.endTime}.` };
@@ -1207,16 +1212,16 @@
         const resources = normalizeCatalog(resourcesInput);
         const simulation = normalizeSimulation(simulationInput, text(config.activeProfileId));
         const profiles = list(config.profiles);
-        const profile = profiles.find((entry) => text(entry.id) === simulation.activeProfileId) || profiles.find((entry) => entry.enabled !== false);
+        const profile = profiles.find((entry) => text(entry.id) === simulation.activeProfileId);
         if (!profile || profile.enabled === false)
             return null;
         const reserve = record(profile.nightReserve);
         if (reserve.enabled === false)
             return null;
         const explicitStorageId = text(reserve.storageResourceId);
-        const storage = resources.find((entry) => entry.sourceId === explicitStorageId)
-            || resources.find((entry) => entry.resourceType === 'storage' && entry.strategyEnabled === true)
-            || resources.find((entry) => entry.resourceType === 'storage');
+        const storage = explicitStorageId
+            ? resources.find((entry) => entry.sourceId === explicitStorageId && entry.resourceType === 'storage')
+            : resources.find((entry) => entry.resourceType === 'storage' && entry.strategyEnabled === true);
         const storageId = text(storage?.sourceId, explicitStorageId);
         const base = {
             ruleId: `night-reserve-${text(profile.id, 'profile')}`,
@@ -1270,7 +1275,7 @@
             }
             return {
                 ...base,
-                status: 'completed',
+                status: 'request',
                 action: 'release-for-night-load',
                 headline: 'Nachtenergie für den Grundverbrauch freigegeben',
                 details: `Aktuell ${state.socPct.toFixed(1)} %; absolute Untergrenze ${absoluteMin.toFixed(1)} %.`,
@@ -1280,7 +1285,7 @@
         if (state.socPct >= targetSoc) {
             return {
                 ...base,
-                status: 'completed',
+                status: 'request',
                 action: 'protect-reserve',
                 headline: 'Nachtenergie-Reserve gesichert',
                 details: `Aktuell ${state.socPct.toFixed(1)} %, Ziel zum Nachtbeginn ${targetSoc.toFixed(1)} %.`,
@@ -1314,9 +1319,21 @@
  * Die produktive Logik liegt aktuell noch in der JS-Datei. Dieser TS-Spiegel zeigt,
  * welcher konkrete Code-Abschnitt später typisiert, getestet und übernommen werden muss.
  */
-    function validateRule(ruleInput, resourcesInput, activeProfileId = '') {
-        const resources = normalizeCatalog(resourcesInput);
-        const rule = normalizeRule(ruleInput, 0, activeProfileId ? [activeProfileId] : []);
+    function validateRule(ruleInput, resourcesInput) {
+        return validatePreparedRule(normalizeRule(ruleInput, 0), normalizeCatalog(resourcesInput));
+    }
+/**
+ * Code-Teil: validatePreparedRule
+ *
+ * Zweck:
+ * Automatisch markierter Funktion-Abschnitt aus der ursprünglichen JavaScript-Datei.
+ * Dieser Kommentar dient als Orientierung für die schrittweise TypeScript-Migration.
+ *
+ * Zusammenhang:
+ * Die produktive Logik liegt aktuell noch in der JS-Datei. Dieser TS-Spiegel zeigt,
+ * welcher konkrete Code-Abschnitt später typisiert, getestet und übernommen werden muss.
+ */
+    function validatePreparedRule(rule, resources) {
         const target = resources.find((entry) => entry.sourceId === rule.targetResourceId);
         const errors = [];
         const warnings = [];
@@ -1339,15 +1356,15 @@
             warnings.push('Für die spätere Schaltanforderung ist noch kein Stellpfad erkennbar.');
         }
         rule.conditions.forEach((condition, index) => {
-            if (condition.sourceRef !== 'system' && !resources.some((entry) => entry.sourceId === condition.sourceRef)) {
+            if (condition.enabled !== false && condition.sourceRef !== 'system' && !resources.some((entry) => entry.sourceId === condition.sourceRef)) {
                 errors.push(`Bedingung ${index + 1}: Quellressource fehlt.`);
             }
         });
         if (rule.ruleType === 'thermalPause' && rule.safety.maxTemperatureC <= rule.safety.minTemperatureC) {
             errors.push('Maximaltemperatur muss über der Minimaltemperatur liegen.');
         }
-        if (!rule.conditions.length && rule.requirement === 'can')
-            warnings.push('Optionale Regel besitzt keine Freigabebedingung.');
+        if (!rule.conditions.some((condition) => condition.enabled !== false) && rule.requirement === 'can')
+            warnings.push('Diese optionale Regel hat keine aktive Bedingung.');
         return { valid: errors.length === 0, errors, warnings };
     }
 /**
@@ -1361,9 +1378,7 @@
  * Die produktive Logik liegt aktuell noch in der JS-Datei. Dieser TS-Spiegel zeigt,
  * welcher konkrete Code-Abschnitt später typisiert, getestet und übernommen werden muss.
  */
-    function evaluateRule(ruleInput, config, resources, simulation) {
-        const profileIds = list(config.profiles).map((profile) => text(profile.id));
-        const rule = normalizeRule(ruleInput, 0, profileIds);
+    function evaluateRule(rule, config, resources, simulation) {
         const base = {
             ruleId: rule.id,
             name: rule.name,
@@ -1383,9 +1398,9 @@
         };
         if (!rule.enabled)
             return { ...base, headline: 'Regel deaktiviert', reasons: ['Regel ist deaktiviert.'] };
-        if (!profileMatches(rule, simulation.activeProfileId))
-            return { ...base, headline: 'Profil nicht aktiv', reasons: ['Regel gilt nicht für das simulierte Profil.'] };
-        const validation = validateRule(rule, resources, simulation.activeProfileId);
+        if (!profileMatches(rule, list(config.profiles), simulation.activeProfileId))
+            return { ...base, headline: 'Profil nicht aktiv', reasons: ['Die Regel benötigt das zugeordnete, aktivierte Profil.'] };
+        const validation = validatePreparedRule(rule, resources);
         if (!validation.valid)
             return { ...base, status: 'blocked', headline: 'Konfiguration unvollständig', reasons: validation.errors };
         const targetResource = resources.find((entry) => entry.sourceId === rule.targetResourceId) || {};
@@ -1507,7 +1522,7 @@
         const config = record(configInput);
         const resources = normalizeCatalog(resourcesInput);
         const profileIds = list(config.profiles).map((profile) => text(profile.id));
-        const rules = normalizeRules(config.rules, profileIds);
+        const rules = normalizeRules(config.rules);
         const simulation = ensureSimulationStates(simulationInput || config.simulation, resources);
         if (!simulation.activeProfileId)
             simulation.activeProfileId = text(config.activeProfileId, profileIds[0] || '');
@@ -1605,11 +1620,15 @@
  * welcher konkrete Code-Abschnitt später typisiert, getestet und übernommen werden muss.
  */
     function profileOptions(profiles, selected) {
-        const options = [
-            `<option value="active"${selected === 'active' ? ' selected' : ''}>Aktives Profil</option>`,
-            `<option value="all"${selected === 'all' ? ' selected' : ''}>Alle Profile</option>`,
-        ];
-        profiles.forEach((profile) => options.push(`<option value="profile:${esc(profile.id)}"${selected === `profile:${profile.id}` || selected === profile.id ? ' selected' : ''}>Nur ${esc(profile.name)}</option>`));
+        const universalScope = selected === 'all' ? 'all' : 'active';
+        const options = [`<option value="${universalScope}"${PROFILE_SCOPES.includes(selected) ? ' selected' : ''}>Bei jedem Profil</option>`];
+        if (!PROFILE_SCOPES.includes(selected) && !profiles.some((profile) => profile.id === selected.replace(/^profile:/, ''))) {
+            options.push(`<option value="${esc(selected)}" selected>Zugeordnetes Profil fehlt (${esc(selected)})</option>`);
+        }
+        for (const profile of profiles) {
+            const value = selected === profile.id ? selected : `profile:${profile.id}`;
+            options.push(`<option value="${esc(value)}"${value === selected ? ' selected' : ''}>Nur ${esc(profile.name)}${profile.enabled === false ? ' (deaktiviert)' : ''}</option>`);
+        }
         return options.join('');
     }
 /**
@@ -1673,7 +1692,7 @@
  */
     function conditionsHtml(rule, ruleIndex, resources) {
         if (!rule.conditions.length)
-            return '<div class="nw-os-rule-empty">Keine Bedingungen: Die Regel ist grundsätzlich freigegeben, solange Sicherheitsgrenzen nicht blockieren.</div>';
+            return '<div class="nw-os-rule-empty">Die Regel gilt während ihres Zeitplans, sobald Gerätezustand und Freigaben passen.</div>';
         return rule.conditions.map((condition, conditionIndex) => `
       <div class="nw-os-condition">
         <label class="nw-field nw-field--switch"><span>Aktiv</span><input type="checkbox" data-os-condition-rule="${ruleIndex}" data-os-condition-index="${conditionIndex}" data-os-condition-field="enabled" ${condition.enabled !== false ? 'checked' : ''}></label>
@@ -1710,7 +1729,8 @@
           <label class="nw-field"><span>Bewertung</span><select data-os-rule-index="${index}" data-os-rule-schedule-field="mode"><option value="continuous"${schedule.mode === 'continuous' ? ' selected' : ''}>Fortlaufend</option><option value="dailyTime"${schedule.mode === 'dailyTime' ? ' selected' : ''}>Tägliche Prüfzeit</option><option value="timeWindow"${schedule.mode === 'timeWindow' ? ' selected' : ''}>Zeitfenster</option></select></label>
           ${modeFields}
         </div>
-        <div class="nw-os-weekdays"><span>Wochentage</span>${WEEKDAYS.map((day) => `<label><input type="checkbox" data-os-rule-weekday-index="${index}" data-os-rule-weekday="${day}" ${schedule.weekdays.includes(day) ? 'checked' : ''}>${weekdayLabels[day]}</label>`).join('')}</div>
+        <div class="nw-os-weekdays"><span>${schedule.mode === 'continuous' ? 'Wochentage' : 'Starttage'}</span>${WEEKDAYS.map((day) => `<label><input type="checkbox" data-os-rule-weekday-index="${index}" data-os-rule-weekday="${day}" ${schedule.weekdays.includes(day) ? 'checked' : ''}>${weekdayLabels[day]}</label>`).join('')}</div>
+        ${schedule.mode !== 'continuous' ? '<div class="nw-os-schedule-note">Ein Zeitfenster über Mitternacht gehört zum Tag, an dem es beginnt.</div>' : ''}
       </div>`;
     }
 /**
@@ -1759,8 +1779,12 @@
  * Die produktive Logik liegt aktuell noch in der JS-Datei. Dieser TS-Spiegel zeigt,
  * welcher konkrete Code-Abschnitt später typisiert, getestet und übernommen werden muss.
  */
-    function ruleCardHtml(rule, index, profiles, resources, liveEnabled = false) {
-        const validation = validateRule(rule, resources, text(profiles[0]?.id));
+    function ruleCardHtml(rule, index, profiles, resources) {
+        const validation = validatePreparedRule(rule, resources);
+        if (!PROFILE_SCOPES.includes(rule.profileScope) && !profiles.some((entry) => entry.id === rule.profileScope.replace(/^profile:/, ''))) {
+            validation.errors.push('Das zugeordnete Profil fehlt. Wähle ein Profil, damit die Regel wieder gelten kann.');
+            validation.valid = false;
+        }
         const stateBadge = validation.valid
             ? '<span class="nw-os-rule-badge nw-os-rule-badge--ready">Konfiguration plausibel</span>'
             : `<span class="nw-os-rule-badge nw-os-rule-badge--error">${validation.errors.length} Fehler</span>`;
@@ -1771,23 +1795,29 @@
           <div>
             <div class="nw-os-rule__title">${esc(rule.name)}</div>
             <div class="nw-os-rule__subtitle">${esc(ruleTypeLabel(rule.ruleType))} · ${esc(resourceName(resources, rule.targetResourceId))}</div>
-            <div class="nw-os-rule-badges"><span class="nw-os-rule-badge nw-os-rule-badge--${requirementTone(rule.requirement)}">${requirementLabel(rule.requirement)}</span>${stateBadge}${warningBadge}<span class="nw-os-rule-badge nw-os-rule-badge--${liveEnabled ? 'ready' : 'locked'}">${liveEnabled ? 'Live-Anforderung möglich' : 'Nur Simulation'}</span></div>
+            <div class="nw-os-rule-badges"><span class="nw-os-rule-badge nw-os-rule-badge--${requirementTone(rule.requirement)}">${requirementLabel(rule.requirement)}</span>${stateBadge}${warningBadge}</div>
           </div>
           <button type="button" class="nw-btn nw-btn--small" data-os-delete-rule="${index}">Regel löschen</button>
         </div>
         <div class="nw-config-grid">
           <label class="nw-field nw-field--switch"><span>Regel verwenden</span><input type="checkbox" data-os-rule-index="${index}" data-os-rule-field="enabled" ${rule.enabled !== false ? 'checked' : ''}></label>
           <label class="nw-field"><span>Name</span><input type="text" value="${esc(rule.name)}" data-os-rule-index="${index}" data-os-rule-field="name"></label>
-          <label class="nw-field"><span>Klasse</span><select data-os-rule-index="${index}" data-os-rule-field="requirement"><option value="must"${rule.requirement === 'must' ? ' selected' : ''}>MUSS · Schutz/Pflichtziel</option><option value="should"${rule.requirement === 'should' ? ' selected' : ''}>SOLL · Optimierungsziel</option><option value="can"${rule.requirement === 'can' ? ' selected' : ''}>KANN · Überschuss/Komfort</option></select></label>
-          <label class="nw-field"><span>Priorität innerhalb der Klasse</span><input type="number" min="1" max="100" value="${esc(rule.priority)}" data-os-rule-index="${index}" data-os-rule-field="priority"><small>100 = zuerst</small></label>
-          <label class="nw-field"><span>Profil</span><select data-os-rule-index="${index}" data-os-rule-field="profileScope">${profileOptions(profiles, rule.profileScope)}</select></label>
-          <label class="nw-field"><span>Regelbaustein</span><select data-os-rule-index="${index}" data-os-rule-field="ruleType"><option value="thermalPause"${rule.ruleType === 'thermalPause' ? ' selected' : ''}>Thermische Pause</option><option value="targetSoc"${rule.ruleType === 'targetSoc' ? ' selected' : ''}>SoC-Ziel</option><option value="targetEnergy"${rule.ruleType === 'targetEnergy' ? ' selected' : ''}>Energieziel</option><option value="switchState"${rule.ruleType === 'switchState' ? ' selected' : ''}>Ein-/Aus-Anforderung</option><option value="targetPower"${rule.ruleType === 'targetPower' ? ' selected' : ''}>Leistungsziel</option></select></label>
-          <label class="nw-field"><span>Zielressource</span><select data-os-rule-index="${index}" data-os-rule-field="targetResourceId"><option value="">Bitte zuordnen …</option>${catalogOptions(resources, rule.targetResourceId)}</select></label>
+          <label class="nw-field"><span>Was soll das Gerät tun?</span><select data-os-rule-index="${index}" data-os-rule-field="ruleType"><option value="thermalPause"${rule.ruleType === 'thermalPause' ? ' selected' : ''}>Thermisches Gerät pausieren</option><option value="targetSoc"${rule.ruleType === 'targetSoc' ? ' selected' : ''}>Ladestand erreichen</option><option value="targetEnergy"${rule.ruleType === 'targetEnergy' ? ' selected' : ''}>Energiemenge erreichen</option><option value="switchState"${rule.ruleType === 'switchState' ? ' selected' : ''}>Gerät schalten</option><option value="targetPower"${rule.ruleType === 'targetPower' ? ' selected' : ''}>Leistung anfordern</option></select></label>
+          <label class="nw-field"><span>Gerät für diese Regel</span><select data-os-rule-index="${index}" data-os-rule-field="targetResourceId"><option value="">Gerät auswählen …</option>${catalogOptions(resources, rule.targetResourceId)}</select></label>
           ${targetFieldsHtml(rule, index)}
         </div>
         ${scheduleFieldsHtml(rule, index)}
-        <div class="nw-os-rule__conditions-header"><strong>Bedingungen</strong><button type="button" class="nw-btn nw-btn--small" data-os-add-condition="${index}">Bedingung hinzufügen</button></div>
+        <details class="nw-os-form-details" data-os-detail="rule-${esc(rule.id)}-options">
+          <summary>Profil, Priorität und Bedingungen</summary>
+          <p>Bei mehreren Regeln für dasselbe Gerät gilt MUSS vor SOLL vor KANN. Innerhalb einer Klasse hat die höhere Zahl Vorrang. Schutzfreigaben stehen an erster Stelle.</p>
+          <div class="nw-config-grid">
+          <label class="nw-field"><span>Klasse</span><select data-os-rule-index="${index}" data-os-rule-field="requirement"><option value="must"${rule.requirement === 'must' ? ' selected' : ''}>MUSS · Schutz/Pflichtziel</option><option value="should"${rule.requirement === 'should' ? ' selected' : ''}>SOLL · Optimierungsziel</option><option value="can"${rule.requirement === 'can' ? ' selected' : ''}>KANN · Überschuss/Komfort</option></select></label>
+          <label class="nw-field"><span>Priorität innerhalb der Klasse</span><input type="number" min="1" max="100" value="${esc(rule.priority)}" data-os-rule-index="${index}" data-os-rule-field="priority"><small>100 = zuerst</small></label>
+          <label class="nw-field"><span>Profil</span><select data-os-rule-index="${index}" data-os-rule-field="profileScope">${profileOptions(profiles, rule.profileScope)}</select></label>
+          </div>
+        <div class="nw-os-rule__conditions-header"><strong>Bedingungen · alle aktiven müssen erfüllt sein</strong><button type="button" class="nw-btn nw-btn--small" data-os-add-condition="${index}">Bedingung hinzufügen</button></div>
         <div class="nw-os-rule__conditions">${conditionsHtml(rule, index, resources)}</div>
+        </details>
         ${validation.errors.length || validation.warnings.length ? `<div class="nw-os-rule-validation">${validation.errors.map((entry) => `<div class="nw-os-rule-validation__error">${esc(entry)}</div>`).join('')}${validation.warnings.map((entry) => `<div class="nw-os-rule-validation__warn">${esc(entry)}</div>`).join('')}</div>` : ''}
       </div>`;
     }
@@ -1915,6 +1945,9 @@
  */
     function styles() {
         return `<style>
+      #${ROOT_ID} .nw-os-form-details{margin:12px 0}
+      #${ROOT_ID} .nw-os-form-details>summary{cursor:pointer;font-weight:650;padding:6px 0}
+      #${ROOT_ID} .nw-os-form-details[open]>summary{margin-bottom:8px}
       #${ROOT_ID} .nw-os-rule-toolbar{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
       #${ROOT_ID} .nw-os-rule-toolbar .nw-field{min-width:220px}
       #${ROOT_ID} .nw-os-rule{border:1px solid rgba(255,255,255,.12);border-radius:13px;padding:14px;margin-top:12px;background:rgba(255,255,255,.025)}
@@ -1987,41 +2020,38 @@
         const resources = normalizeCatalog(resourcesInput);
         const profiles = list(config.profiles);
         const profileIds = profiles.map((profile) => text(profile.id));
-        const rules = normalizeRules(config.rules, profileIds);
-        const autoControl = record(config.autoControl);
-        const liveEnabled = config.enabled === true
-            && text(config.mode) === 'active'
-            && config.commissioningConfirmed === true
-            && config.controlTakeoverEnabled === true
-            && config.writeExecutionEnabled === true
-            && autoControl.enabled !== false
-            && text(autoControl.stage) === 'active';
+        const rules = normalizeRules(config.rules);
         const simulation = ensureSimulationStates(config.simulation, resources);
         if (!simulation.activeProfileId)
             simulation.activeProfileId = text(config.activeProfileId, profileIds[0] || '');
-        const profileSelect = profiles.map((profile) => `<option value="${esc(profile.id)}"${simulation.activeProfileId === profile.id ? ' selected' : ''}>${esc(profile.name)}</option>`).join('');
+        const profileOptions = profiles.map((profile) => `<option value="${esc(profile.id)}"${simulation.activeProfileId === profile.id ? ' selected' : ''}>${esc(profile.name)}${profile.enabled === false ? ' (deaktiviert)' : ''}</option>`);
+        if (simulation.activeProfileId && !profileIds.includes(simulation.activeProfileId)) {
+            profileOptions.unshift(`<option value="${esc(simulation.activeProfileId)}" selected>Zugeordnetes Profil fehlt (${esc(simulation.activeProfileId)})</option>`);
+        }
         return `${styles()}
       <div class="nw-os-section">
         <div class="nw-os-section__header">
-          <div><div class="nw-os-section__title">Regelbausteine und Prioritätskaskade</div><div class="nw-os-section__subtitle">MUSS schützt Sicherheit und Pflichtziele, SOLL optimiert den Betrieb, KANN nutzt verbleibenden Überschuss. ${liveEnabled ? 'Freigegebene Regeln liefern kurzlebige Anforderungen an die vorhandenen EOS-Fachmodule.' : 'Im aktuellen Betriebszustand werden die Bausteine nur simuliert.'}</div></div>
-          <div class="nw-os-rule-toolbar"><label class="nw-field"><span>Neuer Baustein</span><select id="osNewRuleType"><option value="thermalPause">Thermische Pause</option><option value="targetSoc" selected>SoC-Ziel</option><option value="targetEnergy">Energieziel</option><option value="switchState">Ein-/Aus-Anforderung</option><option value="targetPower">Leistungsziel</option></select></label><button id="osAddRule" type="button" class="nw-btn nw-btn--primary">Regel hinzufügen</button><button id="osAddCustomerExample" type="button" class="nw-btn">Kundenbeispiel vorbereiten</button></div>
+          <div><div class="nw-os-section__title">Regeln einrichten</div><div class="nw-os-section__subtitle">Wähle ein Gerät, ein Ziel und die Zeiten, zu denen die Regel gelten soll. Unter „Profil, Priorität und Bedingungen“ kannst du die Regel weiter einschränken.</div></div>
+          <div class="nw-os-rule-toolbar"><label class="nw-field"><span>Was möchtest du regeln?</span><select id="osNewRuleType"><option value="thermalPause">Thermisches Gerät pausieren</option><option value="targetSoc" selected>Ladestand erreichen</option><option value="targetEnergy">Energiemenge erreichen</option><option value="switchState">Gerät schalten</option><option value="targetPower">Leistung anfordern</option></select></label><button id="osAddRule" type="button" class="nw-btn nw-btn--primary">Regel hinzufügen</button><button id="osAddCustomerExample" type="button" class="nw-btn">Beispielregeln hinzufügen</button></div>
         </div>
-        <div class="nw-os-lock-note">${liveEnabled ? '<strong>Live-Anforderungen sind freigegeben.</strong> Die Strategy Engine schreibt trotzdem keinen Geräte-Datenpunkt direkt; Lade-, Speicher-, Thermik- und Heizstabmodule bleiben Single Writer.' : '<strong>Beobachtungs-/Simulationsbetrieb.</strong> Es werden keine aktiven Anforderungen an Geräte erzeugt.'}</div>
-        <div id="osRules">${rules.length ? rules.map((rule, index) => ruleCardHtml(rule, index, profiles, resources, liveEnabled)).join('') : '<div class="nw-os-rule-empty">Noch keine Regel angelegt.</div>'}</div>
-        <div class="nw-os-section-label">Berechnete Prioritätskaskade</div>
-        <div class="nw-os-cascade">${cascadeHtml(rules, resources)}</div>
+        <div id="osRules">${rules.length ? rules.map((rule, index) => ruleCardHtml(rule, index, profiles, resources)).join('') : '<div class="nw-os-rule-empty">Noch keine Regel angelegt.</div>'}</div>
+        <div class="nw-os-section-label">Reihenfolge der eingeschalteten Regeln</div>
+        <div class="nw-os-cascade" id="osRuleOrder">${cascadeHtml(rules, resources)}</div>
       </div>
 
       <div class="nw-os-section">
         <div class="nw-os-section__header">
-          <div><div class="nw-os-section__title">Trockenlauf / Simulation</div><div class="nw-os-section__subtitle">Manuelle Testwerte prüfen dieselbe Prioritätslogik unabhängig vom Live-Betrieb. Die Simulation selbst schreibt niemals Gerätewerte.</div></div>
+          <div><div class="nw-os-section__title">Trockenlauf / Simulation</div><div class="nw-os-section__subtitle">Wähle Profil und Uhrzeit, trage Testwerte ein und klicke auf „Simulation berechnen“. Ein leeres Messfeld steht für einen fehlenden Wert. Der Trockenlauf bewertet diesen Zeitpunkt ohne Eingriff in die Anlage.</div></div>
           <div class="nw-os-rule-toolbar"><button id="osLoadDemoScenario" type="button" class="nw-btn">Beispielwerte laden</button><button id="osRunSimulation" type="button" class="nw-btn nw-btn--primary">Simulation berechnen</button></div>
         </div>
         <div id="osSimulationResult">${simulationResultHtml(lastSimulationResult)}</div>
-        <div class="nw-os-section-label">System- und Prognosewerte</div>
         <div class="nw-config-grid nw-os-sim-system">
           <label class="nw-field"><span>Simulationszeit</span><input type="datetime-local" value="${esc(simulation.nowLocal)}" data-os-simulation-field="nowLocal"></label>
-          <label class="nw-field"><span>Simuliertes Profil</span><select data-os-simulation-field="activeProfileId">${profileSelect}</select></label>
+          <label class="nw-field"><span>Simuliertes Profil</span><select data-os-simulation-field="activeProfileId">${profileOptions.join('')}</select></label>
+        </div>
+        <details class="nw-os-form-details" data-os-detail="simulation-values">
+          <summary>Testwerte für Anlage und Geräte</summary>
+          <div class="nw-config-grid nw-os-sim-system">
           <label class="nw-field"><span>Außentemperatur</span><input type="number" step="0.1" value="${esc(simulation.outsideTemperatureC)}" data-os-simulation-field="outsideTemperatureC"><small>°C</small></label>
           <label class="nw-field"><span>PV-Prognose</span><input type="number" step="0.1" min="0" value="${esc(simulation.pvForecastKWh)}" data-os-simulation-field="pvForecastKWh"><small>kWh</small></label>
           <label class="nw-field"><span>PV-Überschuss</span><input type="number" step="1" value="${esc(simulation.pvSurplusW)}" data-os-simulation-field="pvSurplusW"><small>W</small></label>
@@ -2030,8 +2060,9 @@
           <label class="nw-field nw-field--switch"><span>Wochenende</span><input type="checkbox" data-os-simulation-field="weekend" ${simulation.weekend ? 'checked' : ''}></label>
           <label class="nw-field nw-field--switch"><span>Günstiger Tarif</span><input type="checkbox" data-os-simulation-field="cheapTariff" ${simulation.cheapTariff ? 'checked' : ''}></label>
         </div>
-        <div class="nw-os-section-label">Ressourcen-Testwerte</div>
+        <div class="nw-os-section-label">Testwerte je Gerät</div>
         <div class="nw-os-sim-resources">${resources.length ? resources.map((resource, index) => simulationResourceHtml(resource, index, simulation.resourceStates[resource.sourceId])).join('') : '<div class="nw-os-rule-empty">Noch keine Ressourcen verfügbar.</div>'}</div>
+        </details>
       </div>`;
     }
 /**
@@ -2047,8 +2078,7 @@
  */
     function syncRulesFromDom(configInput) {
         const config = clone(record(configInput));
-        const profileIds = list(config.profiles).map((profile) => text(profile.id));
-        const rules = normalizeRules(config.rules, profileIds).map((entry) => clone(entry));
+        const rules = normalizeRules(config.rules);
         document.querySelectorAll('[data-os-rule-field]').forEach((node) => {
             const index = integer(node.getAttribute('data-os-rule-index'), -1, -1, MAX_RULES);
             const field = text(node.getAttribute('data-os-rule-field'));
@@ -2092,14 +2122,19 @@
             else if (node instanceof HTMLInputElement || node instanceof HTMLSelectElement)
                 rules[index].schedule[field] = node.value;
         });
-        rules.forEach((rule) => { rule.schedule = record(rule.schedule); rule.schedule.weekdays = []; });
+        const renderedWeekdays = new Map();
         document.querySelectorAll('[data-os-rule-weekday]').forEach((node) => {
             const index = integer(node.getAttribute('data-os-rule-weekday-index'), -1, -1, MAX_RULES);
             const day = text(node.getAttribute('data-os-rule-weekday'));
-            if (index < 0 || !rules[index] || !WEEKDAYS.includes(day) || !node.checked)
+            const rule = rules[index];
+            if (!rule || !WEEKDAYS.includes(day))
                 return;
-            rules[index].schedule.weekdays.push(day);
+            const selected = renderedWeekdays.get(rule) || [];
+            if (node.checked)
+                selected.push(day);
+            renderedWeekdays.set(rule, selected);
         });
+        renderedWeekdays.forEach((days, rule) => { rule.schedule.weekdays = days; });
         document.querySelectorAll('[data-os-condition-field]').forEach((node) => {
             const ruleIndex = integer(node.getAttribute('data-os-condition-rule'), -1, -1, MAX_RULES);
             const conditionIndex = integer(node.getAttribute('data-os-condition-index'), -1, -1, MAX_CONDITIONS);
@@ -2111,7 +2146,7 @@
             else if (node instanceof HTMLInputElement || node instanceof HTMLSelectElement)
                 rules[ruleIndex].conditions[conditionIndex][field] = node.value;
         });
-        config.rules = normalizeRules(rules, profileIds);
+        config.rules = normalizeRules(rules);
         return config;
     }
 /**
@@ -2241,13 +2276,17 @@
                 syncAll();
                 const config = clone(record(getConfig()));
                 const type = text(document.getElementById('osNewRuleType')?.value, 'targetSoc');
-                const rules = normalizeRules(config.rules, list(config.profiles).map((profile) => text(profile.id)));
-                rules.push(normalizeRule(defaultRule(type, rules.length), rules.length, list(config.profiles).map((profile) => text(profile.id))));
+                const rules = normalizeRules(config.rules);
+                if (rules.length >= MAX_RULES) {
+                    setStatus(`Maximal ${MAX_RULES} Regeln möglich.`, 'warn');
+                    return;
+                }
+                rules.push(defaultRule(type, rules.length));
                 config.rules = rules;
                 updateConfig(config);
                 lastSimulationResult = null;
                 rerender();
-                setStatus('Neuer Regelbaustein angelegt. Er bleibt ausschließlich im Simulationsmodus.', 'ok');
+                setStatus('Neue Regel im Entwurf angelegt. Wähle das Gerät und prüfe die Regel im Trockenlauf.', 'ok');
             });
         const customerExample = document.getElementById('osAddCustomerExample');
         if (customerExample)
@@ -2260,7 +2299,7 @@
                 lastSimulationResult = null;
                 rerender();
                 const added = Math.max(0, list(config.rules).length - before);
-                setStatus(added ? `${added} modulare Regeln des Kundenbeispiels vorbereitet. Fehlende Geräte können direkt in den Regeln zugeordnet werden.` : 'Das Kundenbeispiel ist bereits vorhanden.', added ? 'ok' : 'info');
+                setStatus(added ? `${added} ausgeschaltete Beispielregeln hinzugefügt. Prüfe Geräte und Bedingungen. Mit „Regel verwenden“ schaltest du jede Regel einzeln ein.` : 'Keine weiteren Beispielregeln hinzugefügt.', added ? 'ok' : 'info');
             });
         document.querySelectorAll('[data-os-delete-rule]').forEach((button) => button.addEventListener('click', () => {
             syncAll();
@@ -2316,7 +2355,13 @@
         document.querySelectorAll('[data-os-rule-field],[data-os-rule-target-field],[data-os-rule-safety-field],[data-os-rule-schedule-field],[data-os-rule-weekday],[data-os-condition-field],[data-os-simulation-field],[data-os-sim-resource-field]')
             .forEach((node) => node.addEventListener('change', () => {
             syncAll();
-            lastSimulationResult = null;
+            resetSimulationResult();
+            const field = node.getAttribute('data-os-rule-field') || '';
+            if (['enabled', 'requirement', 'priority', 'name', 'targetResourceId'].includes(field)) {
+                const order = document.getElementById('osRuleOrder');
+                if (order)
+                    order.innerHTML = cascadeHtml(list(getConfig().rules), getResources());
+            }
         }));
         const loadDemo = document.getElementById('osLoadDemoScenario');
         if (loadDemo)
@@ -2351,6 +2396,9 @@
  */
     function resetSimulationResult() {
         lastSimulationResult = null;
+        const result = document.getElementById('osSimulationResult');
+        if (result)
+            result.innerHTML = simulationResultHtml(null);
     }
     window.NexoWattOperatingStrategiesRuleBuilder = {
         version: BUILDER_VERSION,

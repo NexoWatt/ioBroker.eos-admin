@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/main.ts
- * Quell-Hash: sha256:7a92625cfd71d45297052b3c467db4495452830344be17b539655d3931053ce2
+ * Quell-Hash: sha256:759e0a5eee312b5c019fe42a9142a7b848ae2b9f8792aa9f47bfee05e6f856d8
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -3543,7 +3543,7 @@ class NexoWattVis extends HostedAdapter {
       return Math.max(min, Math.min(max, safe));
     };
     const nullableNumber = (value, min, max) => {
-      if (value === '' || value === null || value === undefined) return null;
+      if (typeof value !== 'number' && !(typeof value === 'string' && value.trim())) return null;
       const parsed = Number(value);
       return Number.isFinite(parsed) ? Math.max(min, Math.min(max, parsed)) : null;
     };
@@ -3662,6 +3662,7 @@ class NexoWattVis extends HostedAdapter {
         },
       };
     };
+    const autoImportExisting = source.autoImportExisting !== false;
     const normalizeLink = (input) => {
       const raw = asRecord(input);
       const sourceId = asString(raw.sourceId);
@@ -3670,17 +3671,15 @@ class NexoWattVis extends HostedAdapter {
       const roleOverride = roles.includes(asString(raw.roleOverride)) ? asString(raw.roleOverride) : 'auto';
       return {
         sourceId,
-        enabled: raw.enabled === true,
+        enabled: autoImportExisting && raw.enabled === true,
         priority: clampInt(raw.priority, 50, 1, 100),
         roleOverride,
         autoOnly: sourceId.startsWith('evcs:') || roleOverride === 'chargingPoint' ? true : raw.autoOnly === true,
-        controlMode: asString(raw.controlMode) === 'active' ? 'active' : 'observe',
-        commissioningConfirmed: raw.commissioningConfirmed === true,
+        controlMode: autoImportExisting && asString(raw.controlMode) === 'active' ? 'active' : 'observe',
+        commissioningConfirmed: autoImportExisting && raw.commissioningConfirmed === true,
         autoSource: asString(raw.autoSource) === 'strategy' ? 'strategy' : 'standard',
         fallback: asString(raw.fallback) === 'pause' ? 'pause' : 'standardAuto',
         staleTimeoutSec: clampInt(raw.staleTimeoutSec, sourceId.startsWith('evcs:') ? 30 : 60, 1, 86400),
-        observeOnly: asString(raw.controlMode) !== 'active',
-        writeEnabled: raw.writeEnabled === true && raw.commissioningConfirmed === true,
         mappings: normalizeMappings(raw.mappings),
       };
     };
@@ -3699,7 +3698,7 @@ class NexoWattVis extends HostedAdapter {
         windowMinutes: clampInt(raw.windowMinutes, ruleType === 'thermalPause' ? 30 : 15, 1, 1440),
         startTime: validTime(raw.startTime, '19:00'),
         endTime: validTime(raw.endTime, '07:00'),
-        weekdays: requestedWeekdays.length ? Array.from(new Set(requestedWeekdays)) : weekdays.slice(),
+        weekdays: raw.weekdays === undefined ? weekdays.slice() : Array.from(new Set(requestedWeekdays)),
       };
     };
     const systemMetrics = ['outsideTemperatureC', 'pvForecastKWh', 'pvSurplusW', 'gridPowerW', 'electricityPriceCtKWh', 'weekend', 'cheapTariff'];
@@ -3728,7 +3727,7 @@ class NexoWattVis extends HostedAdapter {
         value,
       };
     };
-    const normalizeRule = (input, index, profileIds) => {
+    const normalizeRule = (input, index) => {
       const raw = asRecord(input);
       const ruleTypes = ['thermalPause', 'targetSoc', 'targetEnergy', 'switchState', 'targetPower'];
       const requirements = ['must', 'should', 'can'];
@@ -3739,9 +3738,6 @@ class NexoWattVis extends HostedAdapter {
       const requirement = requirements.includes(requirementRaw) ? requirementRaw : 'should';
       const targetRaw = asRecord(raw.target);
       const safetyRaw = asRecord(raw.safety);
-      const profileScopeRaw = asString(raw.profileScope, 'active');
-      const referencedProfile = profileScopeRaw.replace(/^profile:/, '');
-      const profileScope = ['active', 'all'].includes(profileScopeRaw) || profileIds.has(referencedProfile) ? profileScopeRaw : 'active';
       const defaultTargetValue = ruleType === 'targetSoc' ? 70 : (ruleType === 'targetEnergy' ? 10 : (ruleType === 'targetPower' ? 2000 : 0));
       const targetMax = ruleType === 'targetSoc' ? 100 : 1000000000;
       const targetStateRaw = asString(targetRaw.state);
@@ -3753,7 +3749,8 @@ class NexoWattVis extends HostedAdapter {
         enabled: raw.enabled !== false,
         requirement,
         priority: clampInt(raw.priority, 50, 1, 100),
-        profileScope,
+        // A deleted profile must keep the rule inactive until an installer assigns it again.
+        profileScope: asString(raw.profileScope, 'active'),
         targetResourceId: asString(raw.targetResourceId),
         ruleType,
         schedule: normalizeSchedule(raw.schedule, ruleType),
@@ -3798,23 +3795,23 @@ class NexoWattVis extends HostedAdapter {
         state: asString(raw.state, 'idle'),
       };
     };
-    const normalizeSimulation = (input, activeProfileId, allowedProfileIds) => {
+    const normalizeSimulation = (input, activeProfileId) => {
       const raw = asRecord(input);
+      const reading = (value, fallback, min, max) => value === undefined ? fallback : nullableNumber(value, min, max);
       const resourceStates = {};
       for (const key of Object.keys(asRecord(raw.resourceStates)).slice(0, 250)) {
         const id = asString(key);
         if (id) resourceStates[id] = normalizeResourceState(asRecord(raw.resourceStates)[key]);
       }
       const nowLocalRaw = asString(raw.nowLocal);
-      const requestedProfileId = asString(raw.activeProfileId, activeProfileId);
       return {
-        activeProfileId: allowedProfileIds && allowedProfileIds.has(requestedProfileId) ? requestedProfileId : activeProfileId,
+        activeProfileId: asString(raw.activeProfileId, activeProfileId),
         nowLocal: /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d$/.test(nowLocalRaw) ? nowLocalRaw : '',
-        outsideTemperatureC: clampNumber(raw.outsideTemperatureC, 5, -100, 100),
-        pvForecastKWh: clampNumber(raw.pvForecastKWh, 20, 0, 1000000),
-        pvSurplusW: clampNumber(raw.pvSurplusW, 0, -1000000000, 1000000000),
-        gridPowerW: clampNumber(raw.gridPowerW, 0, -1000000000, 1000000000),
-        electricityPriceCtKWh: clampNumber(raw.electricityPriceCtKWh, 30, -10000, 10000),
+        outsideTemperatureC: reading(raw.outsideTemperatureC, 5, -100, 100),
+        pvForecastKWh: reading(raw.pvForecastKWh, 20, 0, 1000000),
+        pvSurplusW: reading(raw.pvSurplusW, 0, -1000000000, 1000000000),
+        gridPowerW: reading(raw.gridPowerW, 0, -1000000000, 1000000000),
+        electricityPriceCtKWh: reading(raw.electricityPriceCtKWh, 30, -10000, 10000),
         weekend: raw.weekend === true,
         cheapTariff: raw.cheapTariff === true,
         resourceStates,
@@ -3823,9 +3820,9 @@ class NexoWattVis extends HostedAdapter {
 
     const profilesRaw = asArray(source.profiles).slice(0, 50);
     const profiles = makeIdsUnique(profilesRaw.map(normalizeProfile), 'profile');
-    const normalizedProfiles = profiles.length ? profiles : defaultProfiles();
+    const normalizedProfiles = source.profiles === undefined ? defaultProfiles() : profiles;
     const profileIds = new Set(normalizedProfiles.map((profile) => profile.id));
-    const requestedMode = asString(source.mode) === 'active' ? 'active' : 'observe';
+    const mode = asString(source.mode) === 'active' ? 'active' : 'observe';
     const commissioningConfirmed = source.commissioningConfirmed === true;
     const autoRaw = asRecord(source.autoControl);
     const autoControl = {
@@ -3835,7 +3832,6 @@ class NexoWattVis extends HostedAdapter {
       fallback: asString(autoRaw.fallback) === 'pause' ? 'pause' : 'standardAuto',
     };
     const enabled = appEnabled === true;
-    const mode = enabled ? requestedMode : 'observe';
     const controlTakeoverEnabled = mode === 'active' && commissioningConfirmed && source.controlTakeoverEnabled === true;
     const writeExecutionEnabled = mode === 'active' && commissioningConfirmed && source.writeExecutionEnabled === true;
     const liveControl = enabled
@@ -3863,14 +3859,12 @@ class NexoWattVis extends HostedAdapter {
         // Die gewünschte Ressourcenfreigabe bleibt auch im Shadow-/
         // Inbetriebnahmebetrieb erhalten. writeEnabled wird ausschließlich
         // serverseitig aus dem vollständigen Live-Vertrag abgeleitet.
-        controlMode: normalized.controlMode,
         observeOnly: !linkLive,
         writeEnabled: linkLive,
       });
     }
-    const requestedActive = asString(source.activeProfileId, 'winter');
-    const activeProfileId = profileIds.has(requestedActive) ? requestedActive : normalizedProfiles[0].id;
-    const rules = makeIdsUnique(asArray(source.rules).slice(0, 200).map((entry, index) => normalizeRule(entry, index, profileIds)), 'rule')
+    const activeProfileId = asString(source.activeProfileId, profileIds.has('winter') ? 'winter' : normalizedProfiles[0]?.id || '');
+    const rules = makeIdsUnique(asArray(source.rules).slice(0, 200).map(normalizeRule), 'rule')
       .map((entry) => ({
         ...entry,
         simulationOnly: !liveControl,
@@ -3894,7 +3888,7 @@ class NexoWattVis extends HostedAdapter {
       controlTakeoverEnabled,
       writeExecutionEnabled,
       autoControl,
-      autoImportExisting: source.autoImportExisting !== false,
+      autoImportExisting,
       activeProfileId,
       systemMappings,
       controlContract,
@@ -3904,7 +3898,7 @@ class NexoWattVis extends HostedAdapter {
       customResources: makeIdsUnique(asArray(source.customResources).slice(0, 500).map(normalizeCustomResource), 'custom'),
       profiles: normalizedProfiles,
       rules,
-      simulation: normalizeSimulation(source.simulation, activeProfileId, profileIds),
+      simulation: normalizeSimulation(source.simulation, activeProfileId),
       metadata: {
         ...this._nwDeepClone(metadata),
         foundationVersion: '0.8.177',
@@ -4056,7 +4050,7 @@ class NexoWattVis extends HostedAdapter {
       failSafePolicy: 'project-specific',
       transport: { type: 'modbus-tcp', host: '', port: 502, unitId: 1, timeoutMs: 2000, pollIntervalMs: 1000 },
     });
-    ensurePlainObj('operatingStrategies', this.nwNormalizeOperatingStrategies({}, false));
+    ensurePlainObj('operatingStrategies');
     ensurePlainObj('vis', {});
     ensurePlainObj('tsMigration', {
       energyFlowMode: 'ts',
@@ -4364,10 +4358,23 @@ class NexoWattVis extends HostedAdapter {
     // Live-Anforderungen bleiben bei unvollständiger globaler oder ressourcenbezogener
     // Freigabe fail-closed; beliebige Custom-DP-Schreibpfade bleiben gesperrt.
     try {
-      const appState = out.emsApps && out.emsApps.apps ? out.emsApps.apps.operatingStrategies : null;
-      const appActive = this._nwLicenseAllowsAppId('operatingStrategies') && !!(appState && appState.installed && appState.enabled);
+      const licensed = this._nwLicenseAllowsAppId('operatingStrategies');
+      let settings = out.operatingStrategies;
+      if (!licensed) {
+        // At startup the state is authoritative. On edits, including full forms with
+        // license-filtered defaults, retain only the already committed configuration.
+        const previous = this._nwInstallerConfigHydrated === false ? patch : this._nwInstallerConfigPatch;
+        const storedApp = previous?.emsApps?.apps?.operatingStrategies ?? base.emsApps?.apps?.operatingStrategies;
+        settings = previous?.operatingStrategies ?? base.operatingStrategies ?? {};
+        if (storedApp) {
+          const installed = storedApp.installed === true;
+          out.emsApps.apps.operatingStrategies = { installed, enabled: installed && storedApp.enabled !== false };
+        }
+      }
+      const appState = out.emsApps?.apps?.operatingStrategies;
+      const appActive = licensed && !!(appState && appState.installed && appState.enabled);
       const before = JSON.stringify(out.operatingStrategies || {});
-      out.operatingStrategies = this.nwNormalizeOperatingStrategies(out.operatingStrategies, appActive);
+      out.operatingStrategies = this.nwNormalizeOperatingStrategies(settings, appActive);
       if (before !== JSON.stringify(out.operatingStrategies || {})) changed = true;
     } catch (_eOperatingStrategiesNormalize) {
       out.operatingStrategies = this.nwNormalizeOperatingStrategies({}, false);
@@ -4431,8 +4438,19 @@ class NexoWattVis extends HostedAdapter {
 
     // Ensure emsApps + legacy enable flags are consistent at runtime
     try { this.nwApplyEmsAppsToLegacyFlags(out); } catch (_e) {}
+    this._nwSyncOperatingStrategyAvailability(out);
 
     return out;
+  }
+
+  // Re-evaluate derived permissions when a newly applicable license differs from
+  // the one under which the settings were saved. The saved mode remains editable.
+  _nwSyncOperatingStrategyAvailability(config) {
+    const app = config.emsApps?.apps?.operatingStrategies;
+    const available = app?.installed === true && app.enabled === true && this._nwLicenseAllowsAppId('operatingStrategies');
+    if (this._nwIsPlainObject(config.operatingStrategies) && config.operatingStrategies.enabled !== available) {
+      config.operatingStrategies = this.nwNormalizeOperatingStrategies(config.operatingStrategies, available);
+    }
   }
   /**
    * Normalize EMS App installation/enabled state into a canonical structure.
@@ -16256,6 +16274,7 @@ app.get('/api/smarthome/type-detect', requireDpDiscovery, async (req, res) => {
         out[key] = clone(patch[key]);
       }
       out.emsApps = this.nwNormalizeEmsApps(Object.assign({}, this.config || {}, patch));
+      this._nwSyncOperatingStrategyAvailability(out);
       // Auch ein älterer persistierter Entwurf erhält nur in der Antwort einen CAS-Token.
       out.dynamicGridConnection = currentDynamicGridConfig({ config: out });
       out.partnerIntegrations = currentPartnerConfig(out);

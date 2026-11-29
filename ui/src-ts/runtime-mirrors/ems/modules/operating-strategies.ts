@@ -24,7 +24,7 @@
  * - Der nächste Schritt ist pro Modul echte Typisierung statt pauschalem No-Check.
  * - Fachliche Kommentare markieren die Abschnitte, die später einzeln migriert werden.
  *
- * Original-Hash: f7f84930ef5e55e21496ad136155d2b3d87ef3a15c28109adddd57d92369d975
+ * Original-Hash: e8062cd72e48e55ac27591e4bef647e839b8ae2f686e019f4cf0ce9090c5e416
  */
 
 /**
@@ -45,7 +45,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/ems/modules/operating-strategies.ts
- * Quell-Hash: sha256:0a47702a90c28974f4ce3c234527fb3c5c3f3a3429dd183c73022279244bf50f
+ * Quell-Hash: sha256:012397545df1343f4c2a7060830121b920479d4a16534257b9a4c3dd8e0d7478
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -278,8 +278,8 @@ function isInTimeWindow(current, start, end) {
  * Die produktive Logik liegt aktuell noch in der JS-Datei. Dieser TS-Spiegel zeigt,
  * welcher konkrete Code-Abschnitt später typisiert, getestet und übernommen werden muss.
  */
-function weekdayKey(date) {
-    return ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'][date.getDay()] || '';
+function weekdayKey(dayIndex) {
+    return ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'][dayIndex];
 }
 
 /**
@@ -941,6 +941,7 @@ class OperatingStrategiesModule extends BaseModule {
  */
         const readOwn = (id) => this._readOwnState(id, staleTimeoutSec * 1000);
         if (resource.nativeType === 'storage') {
+            const isPrimary = resource.sourceId === 'storage:primary';
 /**
  * Code-Teil: readNative
  *
@@ -957,12 +958,12 @@ class OperatingStrategiesModule extends BaseModule {
                 return Number.isFinite(ts) && ts > 0 && ts <= now && now - ts <= staleTimeoutSec * 1000
                     ? nullableNumber(this.dp.getNumber(key, null)) : null;
             };
-            if (!text(mappings.socReadId)) {
+            if (isPrimary && !text(mappings.socReadId)) {
                 const value = readNative('st.socPct');
                 state.socPct = value !== null && value >= 0 && value <= 100 ? value : null;
                 state.socFresh = state.socPct !== null;
             }
-            if (!text(mappings.powerReadId)) {
+            if (isPrimary && !text(mappings.powerReadId)) {
                 state.powerW = readNative('st.powerW');
                 state.powerFresh = state.powerW !== null;
             }
@@ -1068,9 +1069,8 @@ class OperatingStrategiesModule extends BaseModule {
         const pvSurplusW = mapped.surplusPowerW !== null && mapped.surplusPowerW !== undefined
             ? mapped.surplusPowerW
             : nullableNumber(record(gates.pv).effectiveW);
-        const currentPrice = mapped.energyKWh !== null && mapped.energyKWh !== undefined
-            ? mapped.energyKWh
-            : (Number.isFinite(Number(tariff.currentPriceEurKwh)) ? Number(tariff.currentPriceEurKwh) * 100 : null);
+        const priceEurKWh = nullableNumber(tariff.currentPriceEurKwh);
+        const currentPrice = mapped.energyKWh ?? (priceEurKWh === null ? null : priceEurKWh * 100);
         const cheapMapped = mapped.state === null || mapped.state === undefined ? null : toBool(mapped.state, null);
         return {
             outsideTemperatureC: mapped.temperatureC ?? null,
@@ -1085,30 +1085,41 @@ class OperatingStrategiesModule extends BaseModule {
 
     _schedule(rule, now) {
         const schedule = record(rule.schedule);
-        const weekdays = list(schedule.weekdays);
-        const day = weekdayKey(now);
-        if (weekdays.length && !weekdays.includes(day)) return { active: false, reason: 'weekday-not-enabled' };
         const mode = text(schedule.mode, rule.ruleType === 'thermalPause' ? 'dailyTime' : 'continuous');
-        const current = now.getHours() * 60 + now.getMinutes();
-        if (mode === 'continuous') return { active: true, reason: 'continuous' };
-        if (mode === 'dailyTime') {
-            const start = timeMinutes(schedule.atTime, rule.ruleType === 'thermalPause' ? 19 * 60 : 0);
-            const end = (start + Math.max(1, num(schedule.windowMinutes, 30))) % 1440;
-            return isInTimeWindow(current, start, end)
-                ? { active: true, reason: 'daily-window-active' }
-                : { active: false, reason: 'outside-daily-window' };
+        const weekdays = schedule.weekdays;
+/**
+ * Code-Teil: dayEnabled
+ *
+ * Zweck:
+ * Automatisch markierter Arrow-Funktion-Abschnitt aus der ursprünglichen JavaScript-Datei.
+ * Dieser Kommentar dient als Orientierung für die schrittweise TypeScript-Migration.
+ *
+ * Zusammenhang:
+ * Die produktive Logik liegt aktuell noch in der JS-Datei. Dieser TS-Spiegel zeigt,
+ * welcher konkrete Code-Abschnitt später typisiert, getestet und übernommen werden muss.
+ */
+        const dayEnabled = dayIndex => weekdays === undefined || list(weekdays).includes(weekdayKey(dayIndex));
+        if (mode === 'continuous') {
+            return dayEnabled(now.getDay())
+                ? { active: true, reason: 'continuous' }
+                : { active: false, reason: 'weekday-not-enabled' };
         }
-        const start = timeMinutes(schedule.startTime, 19 * 60);
-        const end = timeMinutes(schedule.endTime, 7 * 60);
-        return isInTimeWindow(current, start, end)
-            ? { active: true, reason: 'time-window-active' }
-            : { active: false, reason: 'outside-time-window' };
+        const current = now.getHours() * 60 + now.getMinutes();
+        const daily = mode === 'dailyTime';
+        const start = daily ? timeMinutes(schedule.atTime, rule.ruleType === 'thermalPause' ? 19 * 60 : 0) : timeMinutes(schedule.startTime, 19 * 60);
+        const end = daily ? (start + Math.min(1440, Math.max(1, num(schedule.windowMinutes, 30)))) % 1440 : timeMinutes(schedule.endTime, 7 * 60);
+        if (!isInTimeWindow(current, start, end)) return { active: false, reason: daily ? 'outside-daily-window' : 'outside-time-window' };
+        // Nach Mitternacht gehört die Fortsetzung zum Starttag, auch bei einer Prüfdauer von 24 Stunden.
+        const continuesYesterday = current < start && (start > end || (daily && start === end));
+        const startDay = continuesYesterday ? (now.getDay() + 6) % 7 : now.getDay();
+        if (!dayEnabled(startDay)) return { active: false, reason: 'weekday-not-enabled' };
+        return { active: true, reason: daily ? 'daily-window-active' : 'time-window-active' };
     }
 
     _profileMatches(rule, activeProfileId) {
         const scope = text(rule.profileScope, 'active');
         if (scope === 'all' || scope === 'active') return true;
-        return scope.replace(/^profile:/, '') === activeProfileId;
+        return Boolean(activeProfileId) && scope.replace(/^profile:/, '') === activeProfileId;
     }
 
     _metricValue(condition, system, states) {
@@ -1382,13 +1393,13 @@ class OperatingStrategiesModule extends BaseModule {
     }
 
     _evaluateNightReserve(cfg, activeProfileId, resourcesById, states, now) {
-        const profile = list(cfg.profiles).find((entry) => text(entry && entry.id) === activeProfileId)
-            || list(cfg.profiles).find((entry) => entry && entry.enabled !== false);
+        const profile = list(cfg.profiles).find((entry) => entry && text(entry.id) === activeProfileId);
         if (!profile || profile.enabled === false) return null;
         const reserve = record(profile.nightReserve);
         if (reserve.enabled === false) return null;
-        let resource = resourcesById[text(reserve.storageResourceId)];
-        if (!resource) resource = Object.values(resourcesById).find((entry) => entry.resourceType === 'storage' && entry.strategyEnabled === true);
+        const storageResourceId = text(reserve.storageResourceId);
+        const resource = storageResourceId ? resourcesById[storageResourceId]
+            : Object.values(resourcesById).find((entry) => entry.resourceType === 'storage' && entry.strategyEnabled === true);
         const base = {
             ruleId: `night-reserve-${text(profile.id, 'profile')}`,
             name: `Nachtenergie-Reserve · ${text(profile.name, 'Profil')}`,
@@ -1406,7 +1417,7 @@ class OperatingStrategiesModule extends BaseModule {
             reasons: [],
             energySourcePolicy: 'pv-preferred',
         };
-        if (!resource) return { ...base, status: 'blocked', headline: 'Speicher für Nachtreserve fehlt' };
+        if (!resource || resource.resourceType !== 'storage') return { ...base, status: 'blocked', headline: 'Speicher für Nachtreserve fehlt' };
         if (resource.strategyEnabled !== true) return { ...base, status: 'blocked', headline: 'Speicher nicht freigegeben' };
         const state = states[resource.sourceId] || {};
         if (state.online !== true || state.fresh !== true || state.alarm === true || state.socFresh !== true || !Number.isFinite(state.socPct)) {
@@ -1504,7 +1515,10 @@ class OperatingStrategiesModule extends BaseModule {
         const config = this.adapter && this.adapter.config ? this.adapter.config : {};
         const global = this._globalControlState(cfg, config);
         const ttlMs = Math.max(3000, Math.min(60000, Math.round(num(record(cfg.autoControl).requestTtlSeconds, 15) * 1000)));
-        const activeProfileId = text(cfg.activeProfileId, text(list(cfg.profiles)[0] && list(cfg.profiles)[0].id, 'winter'));
+        const profiles = list(cfg.profiles);
+        const requestedProfileId = text(cfg.activeProfileId, text(profiles[0] && profiles[0].id, 'winter'));
+        const activeProfile = profiles.find(profile => profile && profile.enabled !== false && text(profile.id) === requestedProfileId);
+        const activeProfileId = activeProfile ? requestedProfileId : '';
         const { resources, aliases } = this._deriveResources(config);
         const linkMap = this._linkMap(cfg);
         const resourcesById = {};
@@ -1532,7 +1546,7 @@ class OperatingStrategiesModule extends BaseModule {
         const decisionsByResource = {};
         decisions.forEach((decision) => {
             const resourceId = text(decision.targetResourceId);
-            if (resourceId && !decisionsByResource[resourceId]) decisionsByResource[resourceId] = decision;
+            if (resourceId && (decision.selected || !decisionsByResource[resourceId])) decisionsByResource[resourceId] = decision;
             if (!decision.selected || !resourceId) return;
             const resource = resourcesById[resourceId];
             const controlEligible = !!(resource && resource.controlEligible);

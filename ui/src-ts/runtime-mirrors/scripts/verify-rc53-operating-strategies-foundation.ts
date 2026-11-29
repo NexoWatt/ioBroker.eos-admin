@@ -24,7 +24,7 @@
  * - Der nächste Schritt ist pro Modul echte Typisierung statt pauschalem No-Check.
  * - Fachliche Kommentare markieren die Abschnitte, die später einzeln migriert werden.
  *
- * Original-Hash: cfed45eb66e103a39a88f727fbe2b3be498b1933cb7f94c4ff8d058fc00a1df0
+ * Original-Hash: 33cedcc34effd6a10012be641dba29519075d649feb042bc8599218ba23bd761
  */
 
 /**
@@ -101,8 +101,6 @@ assert.match(canonicalUi, /writeExecutionEnabled:\s*false/);
 assert.match(canonicalUi, /chargingScope:\s*'auto-only'/);
 assert.match(canonicalUi, /existingChargingModesUntouched:\s*true/);
 assert.match(canonicalUi, /fallbackAutoSource:\s*'standard-auto'/);
-assert.match(canonicalUi, /simulationOnly:\s*true/);
-assert.match(canonicalUi, /executionEnabled:\s*false/);
 
 // 3. Browsernormalisierung real ausführen.
 const context = vm.createContext({
@@ -169,24 +167,27 @@ assert.ok(malicious.customResources.every((row) => row.writeEnabled === false &&
 assert.notEqual(malicious.customResources[0].id, malicious.customResources[1].id);
 assert.notEqual(malicious.profiles[0].id, malicious.profiles[1].id);
 assert.equal(malicious.profiles[0].nightReserve.absoluteMinSocPct, 30);
-assert.equal(JSON.stringify(malicious.rules), '[]');
+assert.ok(malicious.rules.every(rule => rule.simulationOnly === true && rule.executionEnabled === false));
 assert.equal(malicious.controlContract.chargingScope, 'auto-only');
 assert.equal(malicious.controlContract.existingChargingModesUntouched, true);
 
 // 4. Vorhandene Ressourcen werden aus den aktuellen EOS-Konfigurationen abgeleitet.
 const derived = api.deriveExistingResources({
-  emsApps: { apps: { storagefarm: { installed: true }, storage: { installed: true } } },
+  emsApps: { apps: Object.fromEntries(['storagefarm', 'storage', 'charging', 'thermal', 'heatingrod']
+    .map(id => [id, { installed: true, enabled: true }])) },
+  enableStorageFarm: true, enableStorageControl: true, enableChargingManagement: true,
+  enableThermalControl: true, enableHeatingRodControl: true,
   storageFarm: {
-    storages: [{ name: 'Farm Speicher 1', socId: 'farm.soc', signedPowerId: 'farm.power', setSignedPowerId: 'farm.set' }],
+    storages: [{ enabled: true, name: 'Farm Speicher 1', socId: 'farm.soc', signedPowerId: 'farm.power', setSignedPowerId: 'farm.set' }],
   },
   storage: { name: 'Einzelspeicher', datapoints: { socObjectId: 'single.soc', targetPowerObjectId: 'single.set' } },
   settingsConfig: {
     evcsList: [{ name: 'LP 1', enabled: true, stationKey: 'dc-a', connectorNo: 1, powerId: 'ev.power', vehicleSocId: 'ev.soc', setPowerWId: 'ev.set' }],
   },
   datapoints: { consumer1Power: 'flow.consumer.1.power' },
-  vis: { flowSlots: { consumers: [{ name: 'Kühlhaus', consumerType: 'generic', ctrl: { switchWriteId: 'cold.enable', switchReadId: 'cold.run' } }] } },
-  thermal: { devices: [{ name: 'Wärmepumpe', temperatureId: 'hp.temp', runWriteId: 'hp.run' }] },
-  heatingRod: { devices: [{ name: 'Heizstab', stage1WriteId: 'rod.stage1' }] },
+  vis: { flowSlots: { consumers: [{ enabled: true, name: 'Pumpe', consumerType: 'generic', ctrl: { switchWriteId: 'pump.enable', switchReadId: 'pump.run' } }] } },
+  thermal: { devices: [{ enabled: true, slot: 2, name: 'Wärmepumpe', temperatureReadId: 'hp.temp', switchWriteId: 'hp.run' }] },
+  heatingRod: { devices: [{ enabled: true, slot: 3, name: 'Heizstab', stages: [{ writeId: 'rod.stage1' }] }] },
 });
 const ids = derived.map((row) => row.sourceId);
 assert.ok(ids.includes('storagefarm:1'));
@@ -196,15 +197,14 @@ assert.ok(ids.includes('flow-consumer:1'));
 assert.ok(ids.includes('thermal:1'));
 assert.ok(ids.includes('heatingRod:1'));
 const evcs = derived.find((row) => row.sourceId === 'evcs:lp1');
-assert.ok(evcs.capabilities.some((entry) => String(entry).includes('ausschließlich in Auto')));
+assert.ok(evcs.capabilities.some((entry) => String(entry).includes('ausschließlich im Modus Auto')));
 
 // 5. Backend erzwingt denselben Fail-closed-Vertrag und persistiert den neuen Root.
 assert.match(mainTs, /nwNormalizeOperatingStrategies\(configIn, appEnabled = false\)/);
-assert.match(mainTs, /mode:\s*'observe'/);
-assert.match(mainTs, /controlTakeoverEnabled:\s*false/);
-assert.match(mainTs, /writeExecutionEnabled:\s*false/);
-assert.match(mainTs, /simulationOnly:\s*true/);
-assert.match(mainTs, /executionEnabled:\s*false/);
+const { isOperatingStrategiesLiveConfig, isLinkLiveEligible } = require('../ems/services/operating-strategy-runtime');
+assert.equal(isOperatingStrategiesLiveConfig(defaults, true), false);
+assert.equal(isOperatingStrategiesLiveConfig(malicious, true), false);
+assert.equal(isLinkLiveEligible(malicious.resourceLinks[0]), false);
 assert.match(mainTs, /'operatingStrategies'/);
 assert.match(mainTs, /operatingStrategies:\s*this\.nwNormalizeOperatingStrategies\(n\.operatingStrategies, operatingStrategiesActive\)/);
 assert.match(mainTs, /operatingStrategiesApp\.installed && operatingStrategiesApp\.enabled/);
@@ -221,15 +221,12 @@ assert.equal(features.allowsApp('hems', 'operatingStrategies'), false);
 assert.ok(features.eosOnlyFeatures().includes('operatingStrategies'));
 assert.equal(features.homeIncludedApps().includes('operatingStrategies'), false);
 
-// 7. Produktive Fachregler konsumieren die neue Konfiguration in RC53 nicht.
-const unchangedOwners = [
-  'src-ts/runtime-executables/ems/modules/charging-management.ts',
-  'src-ts/runtime-executables/ems/modules/storage-control.ts',
-  'src-ts/runtime-executables/ems/modules/heating-rod-control.ts',
-  'src-ts/runtime-executables/ems/modules/thermal-control.ts',
-];
-for (const file of unchangedOwners) {
-  assert.equal(read(file).includes('operatingStrategies'), false, `${file} must not consume operatingStrategies in RC53`);
+// Die Fachmodule übernehmen zeitlich befristete Anforderungen über ihre bestehenden Regler.
+for (const [owner, overlay] of Object.entries({
+  'charging-management': 'resolveChargingStrategyOverlay', 'storage-control': 'resolveStorageStrategyOverlay',
+  'heating-rod-control': 'resolveHeatingRodStrategyOverlay', 'thermal-control': 'resolveThermalStrategyOverlay',
+})) {
+  assert.ok(read(`src-ts/runtime-executables/ems/modules/${owner}.ts`).includes(overlay), owner);
 }
 
 console.log('[rc53-operating-strategies] OK: AppCenter, resources, DP preparation, night reserve profiles, Pro gate and fail-closed observation contract verified.');

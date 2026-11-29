@@ -24,7 +24,7 @@
  * - Der nächste Schritt ist pro Modul echte Typisierung statt pauschalem No-Check.
  * - Fachliche Kommentare markieren die Abschnitte, die später einzeln migriert werden.
  *
- * Original-Hash: 197a6be00e45a25dc07406cd7534025e8e3a6ec632727afce0ebcecea132b42a
+ * Original-Hash: 08bdccb6fb5f295c363ed2d0c757809db96bbb3a67b46f430390e44d69154756
  */
 
 /**
@@ -175,6 +175,8 @@ let config = app.normalizeConfig({
 });
 config.rules = builder.createCustomerExampleRules(resources, []);
 assert.equal(config.rules.length, 5);
+assert.ok(config.rules.every(rule => rule.enabled === false));
+config.rules = config.rules.map(rule => ({ ...rule, enabled: true }));
 assert.ok(config.rules.some((row) => row.requirement === 'must'));
 assert.ok(config.rules.some((row) => row.requirement === 'should'));
 assert.ok(config.rules.some((row) => row.requirement === 'can'));
@@ -199,7 +201,7 @@ assert.equal(result.simulationOnly, true);
 assert.equal(result.hardwareWrites, 0);
 assert.ok(result.decisions.some((row) => row.name.includes('Fahrzeug: 70') && row.status === 'request' && row.selected));
 assert.ok(result.decisions.some((row) => row.name.includes('Kühlhaus') && row.status === 'request' && row.selected));
-assert.ok(result.decisions.some((row) => row.ruleType === 'nightReserve' && row.status === 'completed'));
+assert.ok(result.decisions.some((row) => row.ruleType === 'nightReserve' && row.status === 'request' && row.action === 'release-for-night-load'));
 assert.ok(result.selectedRequests.every((row) => row.simulationOnly === true));
 
 const outsideWindow = builder.simulate(
@@ -241,13 +243,19 @@ assert.ok(notOptedIn.errors.some((entry) => /nicht ausdrücklich/.test(entry)));
 //    vollständigen, ausdrücklich bestätigten Live-Vertrag.
 assert.match(mainTs, /nwNormalizeOperatingStrategies\(configIn, appEnabled = false\)/);
 assert.match(mainTs, /schemaVersion:\s*3/);
-assert.match(mainTs, /mode:\s*'observe'/);
-assert.match(mainTs, /controlTakeoverEnabled:\s*false/);
-assert.match(mainTs, /writeExecutionEnabled:\s*false/);
-assert.match(mainTs, /simulationOnly:\s*true/);
-assert.match(mainTs, /executionEnabled:\s*false/);
+const { isOperatingStrategiesLiveConfig } = require('../ems/services/operating-strategy-runtime');
+const commissioned = { enabled: true, mode: 'active', commissioningConfirmed: true,
+  controlTakeoverEnabled: true, writeExecutionEnabled: true, autoControl: { enabled: true, stage: 'active' } };
+assert.equal(isOperatingStrategiesLiveConfig(defaults, true), false);
+assert.equal(isOperatingStrategiesLiveConfig(malicious, true), false);
+assert.equal(isOperatingStrategiesLiveConfig(commissioned, true), true);
+assert.equal(isOperatingStrategiesLiveConfig(commissioned, false), false);
+for (const missing of ['enabled', 'mode', 'commissioningConfirmed', 'controlTakeoverEnabled', 'writeExecutionEnabled', 'autoControl']) {
+  const partial = { ...commissioned };
+  delete partial[missing];
+  assert.equal(isOperatingStrategiesLiveConfig(partial, true), false, missing);
+}
 assert.match(mainTs, /ruleBuilderVersion:\s*'0\.8\.178'/);
-assert.match(mainTs, /autoControl\.stage === 'active'/);
 assert.match(mainTs, /commissioningConfirmed/);
 assert.match(mainTs, /storageResourceId/);
 assert.match(mainTs, /minRunDurationMin/);
@@ -263,7 +271,12 @@ const thermalTs = read('src-ts/runtime-executables/ems/modules/thermal-control.t
 const heatingTs = read('src-ts/runtime-executables/ems/modules/heating-rod-control.ts');
 
 assert.match(plannerTs, /hardwareWrites['"]?\s*[:,]\s*0/);
-assert.equal(/\b(?:writeNumber|writeBoolean|setForeignState(?:Async)?|setState(?:Async)?)\s*\(/.test(plannerTs), false, 'Strategieplaner darf keinen Hardware-Datenpunkt beschreiben');
+assert.doesNotMatch(plannerTs, /\b(?:writeNumber|writeBoolean|setForeignState(?:Async)?|setState)\s*\(/);
+const ownWrites = [...plannerTs.matchAll(/\bsetStateAsync\s*\(([^)]+)/g)].map(match => match[1]);
+assert.deepEqual(ownWrites, ['id, normalized, true'], 'Eigene Zusammenfassungen werden ausschließlich bestätigt publiziert');
+for (const call of plannerTs.matchAll(/this\._setStateIfChanged\(([^,]+)/g)) {
+  assert.match(call[1], /^'operatingStrategies\.summary\.[a-zA-Z]+'$/, 'Publikation bleibt auf den eigenen Diagnosekanal begrenzt');
+}
 assert.match(runtimeTs, /isOperatingStrategiesLiveConfig/);
 assert.match(runtimeTs, /isRuntimeRequestFresh/);
 assert.match(runtimeTs, /resolveChargingStrategyOverlay/);

@@ -24,7 +24,7 @@
  * - Der nächste Schritt ist pro Modul echte Typisierung statt pauschalem No-Check.
  * - Fachliche Kommentare markieren die Abschnitte, die später einzeln migriert werden.
  *
- * Original-Hash: fbb3dfd79578ff50430562ba79726b2d07a41e65481aff8bf4a395f54be1459b
+ * Original-Hash: 008ceba10cba303f37d12d453a36563199c046794196295e974c5047200adc37
  */
 
 /**
@@ -127,6 +127,7 @@ const resources = [
 ];
 
 const generated = builder.createCustomerExampleRules(resources, []);
+assert.ok(generated.every(rule => rule.enabled === false));
 assert.equal(generated.length, 5);
 assert.deepEqual(Array.from(generated.map((rule) => rule.requirement)), ['should', 'must', 'should', 'can', 'can']);
 assert.ok(generated.every((rule) => rule.simulationOnly === true && rule.executionEnabled === false));
@@ -151,7 +152,7 @@ const config = app.normalizeConfig({
     { id: 'summer', name: 'Sommer', enabled: true, season: 'summer', nightReserve: { targetSocPct: 60, absoluteMinSocPct: 10 } },
   ],
   activeProfileId: 'winter',
-  rules: generated,
+  rules: generated.map(rule => ({ ...rule, enabled: true })),
 });
 assert.equal(config.schemaVersion, 3);
 assert.equal(config.mode, 'observe');
@@ -276,20 +277,14 @@ assert.equal(backendOut.rules[0].safety.minStopDurationMin, 1440);
 assert.equal(backendOut.rules[0].conditions[0].operator, 'eq');
 assert.equal(backendOut.rules[0].simulationOnly, true);
 assert.equal(backendOut.rules[0].executionEnabled, false);
-assert.equal(backendOut.simulation.activeProfileId, 'winter');
+assert.equal(backendOut.simulation.activeProfileId, 'unknown', 'Eine fehlende Profilzuordnung darf nicht auf das Winterprofil wechseln');
 assert.equal(backendOut.simulation.resourceStates['evcs:lp1'].socPct, 100);
 assert.equal(backendOut.simulation.resourceStates['evcs:lp1'].runDurationMin, 0);
 assert.equal(backendOut.controlContract.chargingScope, 'auto-only');
 assert.equal(backendOut.controlContract.existingChargingModesUntouched, true);
 
-// 5. Produktive Regler konsumieren die neue Planung weiterhin nicht.
-for (const file of [
-  'src-ts/runtime-executables/ems/modules/charging-management.ts',
-  'src-ts/runtime-executables/ems/modules/storage-control.ts',
-  'src-ts/runtime-executables/ems/modules/heating-rod-control.ts',
-  'src-ts/runtime-executables/ems/modules/thermal-control.ts',
-]) {
-  assert.equal(read(file).includes('operatingStrategies'), false, `${file} darf RC54 noch nicht ausführen`);
-}
+// Auch eine angeforderte Live-Ausführung bleibt im Fachmodul ohne Freigabe gesperrt.
+const { isOperatingStrategiesLiveConfig } = require('../ems/services/operating-strategy-runtime');
+assert.equal(isOperatingStrategiesLiveConfig(backendOut, true), false);
 
 console.log('[rc54-operating-strategies] OK: modularer Regelbaukasten, Vorlagen, thermische Sicherheit, Prioritätskaskade, Backend-Persistenz und 0 Hardware-Schreibpfade verifiziert.');

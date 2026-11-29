@@ -24,7 +24,7 @@
  * - Der nächste Schritt ist pro Modul echte Typisierung statt pauschalem No-Check.
  * - Fachliche Kommentare markieren die Abschnitte, die später einzeln migriert werden.
  *
- * Original-Hash: 349ec5c964535cfb1d854a88c2fb69c8f0e82f0aebb38c8d674b432e9f58d3dc
+ * Original-Hash: bdaf3e3c49fee37954b0e9675cc617e3396b7c5205e1168aa4b33de6438f3778
  */
 
 /**
@@ -217,8 +217,7 @@ function html() {
   let cdp;
   try {
     const portFile = path.join(profile, 'DevToolsActivePort');
-    await waitFor(() => fs.existsSync(portFile), 15000, 'DevToolsActivePort');
-    const port = Number(fs.readFileSync(portFile, 'utf8').split(/\r?\n/)[0]);
+    const port = await waitFor(() => Number(fs.readFileSync(portFile, 'utf8').split(/\r?\n/)[0]), 15000, 'DevToolsActivePort');
     const target = await waitFor(async () => (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find((r) => r.type === 'page'), 15000, 'Browser-Target');
     cdp = new CdpClient(target.webSocketDebuggerUrl); await cdp.open();
     await cdp.send('Runtime.enable'); await cdp.send('Page.enable'); await cdp.send('Log.enable');
@@ -237,9 +236,15 @@ function html() {
     assert.match(loaded.text, /Heizstab Aktiv/);
     assert.match(loaded.text, /Allgemeinverbraucher Aktiv/);
     for (const hidden of ['Farm Speicher Inaktiv','Farm Speicher Leer','Einzelspeicher Duplikat','Ladepunkt Inaktiv','Ladepunkt Leer','Thermisches Gerät 2','Thermisches Gerät 10','Heizstab Inaktiv','Verbraucher Inaktiv']) assert.doesNotMatch(loaded.text, new RegExp(hidden));
-    assert.match(loaded.text, /Live-Regelanforderungen aktiv/);
-    assert.match(loaded.text, /Auto → Betriebsstrategie/);
-    assert.match(loaded.text, /Manuell, Boost, PV, Min\+PV und Zeit-Ziel/);
+    assert.match(loaded.text, /Für die Regelung vorbereitet/);
+    assert.match(loaded.text, /Am Gerät freigegeben: 4/);
+    const help = await cdp.eval(`(() => {
+      const panel = document.querySelector('#osDeviceHelp');
+      panel.querySelector('summary').click();
+      return panel.innerText;
+    })()`);
+    assert.match(help, /Auto → Betriebsstrategie/);
+    assert.match(help, /Manuell, Boost, PV, Min\+PV und Zeit-Ziel/);
 
     const layout = await cdp.eval(`(() => { const root=document.getElementById('nwOperatingStrategiesRoot'); const details=[...root.querySelectorAll('#osExistingResources details')]; return {open:details.map(d=>d.open),heights:details.map(d=>Math.round(d.getBoundingClientRect().height)),overflow:root.scrollWidth-root.clientWidth,viewportOverflow:document.documentElement.scrollWidth-innerWidth}; })()`);
     assert.ok(layout.open.every((v) => v === false), `Ressourcenkarten müssen eingeklappt starten: ${JSON.stringify(layout)}`);
@@ -267,13 +272,115 @@ function html() {
     const clickResult = await cdp.eval(`(() => { const d=document.querySelector('#osExistingResources details'); const cb=d.querySelector('.nw-os-compact__check input'); cb.click(); return {open:d.open,checked:cb.checked}; })()`);
     assert.equal(clickResult.open, false);
 
+    const preserved = await cdp.eval(`(async () => {
+      const api = NexoWattOperatingStrategiesAppCenter;
+      const cfg = structuredClone(window.__cfg);
+      cfg.operatingStrategies.autoControl.enabled = false;
+      cfg.operatingStrategies.profiles[0].nightReserve.storageResourceId = 'storagefarm:missing';
+      await api.render(document.querySelector('#mount'), cfg, true);
+/**
+ * Code-Teil: status
+ *
+ * Zweck:
+ * Automatisch markierter Arrow-Funktion-Abschnitt aus der ursprünglichen JavaScript-Datei.
+ * Dieser Kommentar dient als Orientierung für die schrittweise TypeScript-Migration.
+ *
+ * Zusammenhang:
+ * Die produktive Logik liegt aktuell noch in der JS-Datei. Dieser TS-Spiegel zeigt,
+ * welcher konkrete Code-Abschnitt später typisiert, getestet und übernommen werden muss.
+ */
+      const status = () => document.querySelector('#osSetupSummary').innerText;
+/**
+ * Code-Teil: get
+ *
+ * Zweck:
+ * Automatisch markierter Arrow-Funktion-Abschnitt aus der ursprünglichen JavaScript-Datei.
+ * Dieser Kommentar dient als Orientierung für die schrittweise TypeScript-Migration.
+ *
+ * Zusammenhang:
+ * Die produktive Logik liegt aktuell noch in der JS-Datei. Dieser TS-Spiegel zeigt,
+ * welcher konkrete Code-Abschnitt später typisiert, getestet und übernommen werden muss.
+ */
+      const get = () => api.collect(cfg.operatingStrategies, true, 'eos');
+      const initial = get();
+      const before = status();
+      document.querySelector('#osAutoEnabled').click();
+      const after = status();
+      document.querySelector('#osAutoImportExisting').click();
+      const disabled = get();
+      const hidden = status();
+      document.querySelector('#osAutoImportExisting').click();
+      const link = get().resourceLinks.find(r => r.sourceId === 'thermal:1');
+      document.querySelector('#osAddProfile').click();
+      const added = get();
+      return { initialAuto: initial.autoControl.enabled, initialWrites: initial.resourceLinks.some(r => r.writeEnabled),
+        missingStorage: initial.profiles[0].nightReserve.storageResourceId, before, after, hidden,
+        hiddenWrites: disabled.resourceLinks.some(r => r.writeEnabled), link, selected: added.activeProfileId, profiles: added.profiles.length };
+    })()`);
+    assert.equal(preserved.initialAuto, false);
+    assert.equal(preserved.initialWrites, false);
+    assert.equal(preserved.missingStorage, 'storagefarm:missing');
+    assert.match(preserved.before, /Strategie-Automatik einschalten/);
+    assert.match(preserved.after, /Für die Regelung vorbereitet/);
+    assert.match(preserved.hidden, /Gerätefreigabe fehlt/);
+    assert.equal(preserved.hiddenWrites, false);
+    assert.equal(preserved.link.mappings.temperatureReadId, 'cold.temp');
+    assert.equal(preserved.link.priority, 90);
+    assert.equal(preserved.link.enabled, false);
+    assert.equal(preserved.link.commissioningConfirmed, false);
+    assert.equal(preserved.selected, 'winter');
+    assert.ok(preserved.profiles > 1);
+
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: false });
+    const compact = await cdp.eval(`(async () => {
+      const api = NexoWattOperatingStrategiesAppCenter;
+      const cfg = structuredClone(window.__cfg);
+      cfg.operatingStrategies.mode = 'observe';
+      await api.render(document.querySelector('#mount'), cfg, true);
+      const mode = document.querySelector('#osMode'), gates = document.querySelector('#osSetupGates');
+      const initial = { gates: gates.open, status: document.querySelector('#osSetupSummary').innerText,
+        input: mode.getBoundingClientRect().width, overflow: document.documentElement.scrollWidth - innerWidth };
+      mode.value = 'active'; mode.dispatchEvent(new Event('change', {bubbles:true}));
+      return {initial, open: gates.open, status: document.querySelector('#osSetupSummary').innerText};
+    })()`);
+    assert.equal(compact.initial.gates, false);
+    assert.match(compact.initial.status, /Nur beobachten/);
+    assert.ok(compact.initial.input > 80 && compact.initial.overflow <= 4, JSON.stringify(compact));
+    assert.equal(compact.open, true);
+    assert.match(compact.status, /Anlagenfreigabe offen/);
+
+    const withoutEditor = await cdp.eval(`(async () => {
+      const api = NexoWattOperatingStrategiesAppCenter;
+      const cfg = structuredClone(window.__cfg);
+      cfg.operatingStrategies.rules = [{ id: 'existing', enabled: false, target: { value: 73, dueTime: '07:00' } }];
+      cfg.operatingStrategies.simulation = { gridPowerW: null, resourceStates: { point: { socPct: 0 } } };
+      window.NexoWattOperatingStrategiesRuleBuilder = undefined;
+      await api.render(document.querySelector('#mount'), cfg, true);
+      const out = api.collect(cfg.operatingStrategies, true, 'eos');
+      return { warning: document.querySelector('#mount').textContent.includes('Der Regeleditor ist nicht geladen'),
+        target: out.rules[0]?.target, simulated: out.simulation.resourceStates.point, grid: out.simulation.gridPowerW };
+    })()`);
+    assert.deepEqual(withoutEditor, { warning: true, target: { value: 73, dueTime: '07:00' }, simulated: { socPct: 0 }, grid: null });
+
     const exceptions = cdp.events.filter((event) => event.method === 'Runtime.exceptionThrown');
     assert.equal(exceptions.length, 0, `Browser-Ausnahmen: ${JSON.stringify(exceptions)}`);
     console.log('[rc56-operating-strategies-browser] OK: nur aktive Geräte, kompakte Karten, Live-Freigaben und Custom-DP-Sperre im Chromium-Test verifiziert.');
   } catch (error) {
     const tail = logs.join('').split(/\r?\n/).slice(-30).join('\n'); if (tail) console.error(tail); throw error;
   } finally {
-    if (cdp) cdp.close(); try { browser.kill('SIGKILL'); } catch (_) {}
-    await new Promise((resolve) => setTimeout(resolve, 200)); fs.rmSync(profile, { recursive: true, force: true });
+    const exited = new Promise(resolve => {
+      if (browser.exitCode !== null || browser.signalCode !== null) return resolve();
+      browser.once('exit', resolve);
+    });
+    const killTimer = setTimeout(() => browser.kill(), 2500);
+    try {
+      if (cdp) void cdp.send('Browser.close').catch(() => browser.kill());
+      else browser.kill();
+      await exited;
+    } finally {
+      clearTimeout(killTimer);
+      if (cdp) cdp.close();
+      fs.rmSync(profile, { recursive: true, force: true, maxRetries: 12, retryDelay: 150 });
+    }
   }
 })().catch((error) => { console.error(error && error.stack ? error.stack : error); process.exit(1); });
