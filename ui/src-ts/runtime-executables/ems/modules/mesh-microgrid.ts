@@ -2538,7 +2538,7 @@ class MeshMicrogridModule extends BaseModule {
     let gridImportW = 0;
     let gridExportW = 0;
 
-    const p = Number.isFinite(Number(power)) ? Number(power) : null;
+    const p = Number.isFinite(power) ? power : null;
     const surplus = Math.max(0, num(surplusIn, 0));
     const demand = Math.max(0, num(demandIn, 0));
 
@@ -2572,14 +2572,14 @@ class MeshMicrogridModule extends BaseModule {
     if (demand > 0 && node.role !== 'grid') loadW = Math.max(loadW, demand);
     if (surplus > 0 && node.role === 'producer') generationW = Math.max(generationW, surplus);
 
-    const nodeSurplusW = Math.max(0, generationW + storageDischargeW - loadW - storageChargeW);
-    const nodeDemandW = Math.max(0, loadW + storageChargeW - generationW - storageDischargeW);
+    const nodeSurplusW = Math.max(0, generationW - loadW);
+    const nodeDemandW = Math.max(0, loadW - generationW);
     const status = !node.enabled ? 'disabled' : (nodeSurplusW > 0 ? 'surplus' : (nodeDemandW > 0 ? 'demand' : 'balanced'));
 
     return {
       ...node,
       powerW: p === null ? null : round(p, 0),
-      socPercent: Number.isFinite(Number(soc)) ? clamp(Number(soc), 0, 100) : null,
+      socPercent: Number.isFinite(soc) ? clamp(soc, 0, 100) : null,
       generationW: round(generationW, 0),
       loadW: round(loadW, 0),
       storageChargeW: round(storageChargeW, 0),

@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/ems/modules/ai-advisor.ts
- * Quell-Hash: sha256:7f11b877d706895c71fbf400edeac8ad441b04c92c0ed2e24d98b362ef6bb78e
+ * Quell-Hash: sha256:414811f17815df5caf77ab421f1326100e33684794ca2ff0825c0a175661e863
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -2089,9 +2089,12 @@ class AiAdvisorModule extends BaseModule {
         const cfg = this._cfg();
         const now = Date.now();
         if (!cfg.enabled) {
+            this._lastRunMs = 0;
+            this._lastHash = '';
             await this._publishDisabled(cfg, now);
             return;
         }
+        this._lastDisabledWriteMs = 0;
         const minMs = Math.max(10000, Math.round(cfg.minIntervalSec * 1000));
         if (this._lastRunMs && (now - this._lastRunMs) < minMs) return;
         this._lastRunMs = now;

@@ -24,7 +24,7 @@
  * - Der nächste Schritt ist pro Modul echte Typisierung statt pauschalem No-Check.
  * - Fachliche Kommentare markieren die Abschnitte, die später einzeln migriert werden.
  *
- * Original-Hash: dff6bde33f16cfa7391e33c85d9b41c320df4feb4ecf92ab5a89623f82054b2c
+ * Original-Hash: b4cf615aa8687f97f32a712cf48b6fab5a598f56742097636bf4ec56b9d3fb61
  */
 
 /**
@@ -45,7 +45,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/ems/services/netoperator-modbus-tcp.ts
- * Quell-Hash: sha256:0092622132affc9f9a2d664154641b58ee5824e7b6b42f582b72abee9a591395
+ * Quell-Hash: sha256:5f7ca678842dbbe52a092ed6994b414a0b40e024672bb9415518991431ea7897
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -643,8 +643,10 @@ class NetOperatorModbusTcpConnector {
                     if (mapping.timestamp && descriptorMapped(mapping.timestamp)) {
                         const timestampRead = await this.readDescriptor(mapping.timestamp);
                         const parsedTimestamp = finiteOrNull(timestampRead.value);
-                        if (parsedTimestamp !== null)
+                        if (parsedTimestamp !== null && parsedTimestamp > 0)
                             timestamp = parsedTimestamp;
+                        else
+                            quality = 'bad';
                         detail.timestamp = { value: timestampRead.value, bytesHex: timestampRead.bytesHex, address: mapping.timestamp.address };
                     }
                     rawValues[key] = primary.value;

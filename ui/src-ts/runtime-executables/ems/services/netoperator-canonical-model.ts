@@ -95,7 +95,7 @@ export const REQUIRED_READ_KEYS = Object.freeze(Object.values(CANONICAL_FIELDS)
   .map((field) => field.key));
 
 export function strictFinite(value: unknown): number | null {
-  if (value === null || value === undefined) return null;
+  if (typeof value !== 'number' && typeof value !== 'string') return null;
   if (typeof value === 'string' && value.trim() === '') return null;
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : null;
@@ -253,9 +253,13 @@ export function buildCanonicalSnapshot(input: {
   for (const key of CANONICAL_KEYS) {
     const definition = CANONICAL_FIELDS[key];
     if (!definition || definition.access !== 'read') continue;
+    const meta = metadata[key];
+    const stamp = meta?.timestamp === undefined ? receivedAt : strictTimestamp(meta.timestamp);
+    const stale = stamp === null || stamp > receivedAt || receivedAt - stamp > maxAgeMs;
     values[key] = normalizeCanonicalValue(key, rawValues[key], {
-      ...(metadata[key] || {}),
-      timestamp: metadata[key]?.timestamp || receivedAt,
+      ...(meta || {}),
+      ...(stale ? { quality: 'stale' } : {}),
+      timestamp: stamp ?? receivedAt,
       source: metadata[key]?.source || input.source || '',
     });
   }
@@ -281,7 +285,12 @@ export function buildCanonicalSnapshot(input: {
   for (const key of missingRequired) errors.push(`missing-required:${key}`);
   if (!timestampNotFuture) errors.push('controller-timestamp-in-future');
   if (!fresh) errors.push('controller-data-stale');
-  const valid = commOk && fresh && missingRequired.length === 0;
+  const command = evaluateCanonicalCommand(values);
+  // A configured, invalid control input cannot silently release the previous limit
+  // or be replaced by a less restrictive target. A confirmed trip still takes priority.
+  const invalidControl = Object.keys(metadata).filter(key => (key.startsWith('grid.p.') || key === 'controller.timestamp') && !values[key]?.valid);
+  for (const key of invalidControl) errors.push(`invalid-control:${key}`);
+  const valid = commOk && fresh && missingRequired.length === 0 && (!invalidControl.length || command.action === 'trip' || command.action === 'inhibit');
 
   return {
     schema: 'nexowatt.netoperator-canonical.v1',
@@ -294,7 +303,7 @@ export function buildCanonicalSnapshot(input: {
     driverId: String(input.driverId || '').trim(),
     mappingVersion: String(input.mappingVersion || '').trim(),
     values,
-    command: evaluateCanonicalCommand(values),
+    command,
     errors: Array.from(new Set(errors)),
   };
 }

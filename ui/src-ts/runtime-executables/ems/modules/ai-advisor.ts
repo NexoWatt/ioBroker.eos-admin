@@ -2073,9 +2073,12 @@ class AiAdvisorModule extends BaseModule {
         const cfg = this._cfg();
         const now = Date.now();
         if (!cfg.enabled) {
+            this._lastRunMs = 0;
+            this._lastHash = '';
             await this._publishDisabled(cfg, now);
             return;
         }
+        this._lastDisabledWriteMs = 0;
         const minMs = Math.max(10000, Math.round(cfg.minIntervalSec * 1000));
         if (this._lastRunMs && (now - this._lastRunMs) < minMs) return;
         this._lastRunMs = now;

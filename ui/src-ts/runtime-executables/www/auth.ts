@@ -94,6 +94,8 @@
       #nwAuthGate section{max-width:480px;padding:32px;border:1px solid #173a53;border-radius:20px;background:#07192b;box-shadow:0 16px 48px #0005}
       #nwAuthGate h2{margin:0 0 12px;font-size:24px;letter-spacing:-.03em}
       #nwAuthGate p{color:#8ea2b7;margin:0 0 24px}
+      #nwAuthGate .nw-update-reconnect{display:none}
+      html.nw-update-waiting #nwAuthGate[data-unavailable="true"] .nw-update-reconnect{display:block}
       #nwAuthGate .nw-auth-actions{display:flex;gap:12px;flex-wrap:wrap}
       #nwAuthGate button,#nwAuthGate a{border:1px solid #00e676;border-radius:10px;padding:10px 16px;background:#00e676;color:#03130e;font:600 14px/1.5 system-ui,sans-serif;cursor:pointer;text-decoration:none}
       #nwAuthGate button:focus-visible,#nwAuthGate a:focus-visible{outline:3px solid #22b8ff;outline-offset:4px}
@@ -117,10 +119,11 @@
     let gate = document.getElementById('nwAuthGate');
     if (!gate) {
       gate = document.createElement('div'); gate.id = 'nwAuthGate';
-      gate.innerHTML = '<section role="status" aria-live="polite"><h2>Zugriff geschützt</h2><p></p><div class="nw-auth-actions"></div></section>';
+      gate.innerHTML = '<section role="status" aria-live="polite"><h2>Zugriff geschützt</h2><p></p><p class="nw-update-reconnect">Dieser Tab wartet auf den Updateabschluss. Sobald EOS wieder antwortet, wird der Status automatisch geprüft.</p><div class="nw-auth-actions"></div></section>';
       document.body.appendChild(gate);
     }
     gate.hidden = false;
+    gate.dataset.unavailable = String(state.statusError && !loggingOut);
     const description = gate.querySelector('p');
     if (description) description.textContent = message;
     const actions = gate.querySelector('.nw-auth-actions');

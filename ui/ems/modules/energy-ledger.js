@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/ems/modules/energy-ledger.ts
- * Quell-Hash: sha256:86868ada9ece1a64358bf353793db3f916397a155d9e3139d8a98711fed5dc37
+ * Quell-Hash: sha256:f4317b8ef7256440b8788b8d946392aba65bb37f7b4ce6b98b312d6d37d4f355
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -61,6 +61,8 @@
 'use strict';
 
 const { BaseModule } = require('./base');
+const { sessionEnergySources } = require('../services/energy-origin-accounting');
+const { numericMeasurement } = require('../../lib/installer-lifecycle');
 const { EnergyOriginLedgerRuntime } = require('../services/energy-origin-ledger-runtime');
 
 const LEDGER_VERSION = 'nexowatt.local-kwh-ledger.v2';
@@ -287,24 +289,11 @@ function normalizeSessionEntry(station, lpRaw, row) {
   const stationName = String((station && station.name) || stationId);
   const endTs = Math.max(0, Math.round(num(session.endTs || session.endedAt || session.ts || session.startTs, 0)));
   const startTs = Math.max(0, Math.round(num(session.startTs || session.startedAt || 0, 0)));
-  const totalKwh = Math.max(0, round(session.energyKwh !== undefined ? session.energyKwh : (session.totalKwh !== undefined ? session.totalKwh : session.kwh), 3));
-  if (!endTs || totalKwh <= 0) return null;
-
-  let solarKwh = Math.max(0, round(session.solarKwh !== undefined ? session.solarKwh : session.localKwh, 3));
-  let gridKwh = Math.max(0, round(session.gridKwh, 3));
-  if (solarKwh <= 0 && gridKwh <= 0) {
-    const share = Math.max(0, Math.min(100, Math.round(num(session.solarSharePercent, 0))));
-    solarKwh = round(totalKwh * share / 100, 3);
-    gridKwh = round(totalKwh - solarKwh, 3);
-  }
-  if (solarKwh + gridKwh > totalKwh + 0.002) {
-    const scale = totalKwh / Math.max(0.0001, solarKwh + gridKwh);
-    solarKwh = round(solarKwh * scale, 3);
-    gridKwh = round(gridKwh * scale, 3);
-  }
-  if (gridKwh <= 0) gridKwh = Math.max(0, round(totalKwh - solarKwh, 3));
-
-  const solarSharePercent = totalKwh > 0 ? Math.max(0, Math.min(100, Math.round((solarKwh / Math.max(0.0001, totalKwh)) * 100))) : 0;
+  const rawKwh = numericMeasurement(session.energyKwh ?? session.totalKwh ?? session.kwh);
+  if (!endTs || rawKwh === null || rawKwh <= 0) return null;
+  const totalKwh = round(rawKwh, 3);
+  if (totalKwh <= 0) return null;
+  const { solarKwh, gridKwh, solarSharePercent } = sessionEnergySources(totalKwh, session);
   const sessionId = String(session.id || session.sessionId || `${stationId}-${lp}-${startTs || endTs}-${Math.round(totalKwh * 1000)}`);
   const entryId = `${stationId}:${lp}:${sessionId}:${endTs}`;
 

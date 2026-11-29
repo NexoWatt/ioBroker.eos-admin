@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/ems/services/netoperator-canonical-model.ts
- * Quell-Hash: sha256:b997490a0fa835d520393361e08a6da0c541e75eca5b6f6a2c55eede0d402aad
+ * Quell-Hash: sha256:d4316d161667cf042ba8a58f1a6853db8f0f280b6e7aad9c0f9ae551a09fac52
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -65,7 +65,7 @@ exports.REQUIRED_READ_KEYS = Object.freeze(Object.values(exports.CANONICAL_FIELD
     .filter((field) => field.access === 'read' && field.required === true)
     .map((field) => field.key));
 function strictFinite(value) {
-    if (value === null || value === undefined)
+    if (typeof value !== 'number' && typeof value !== 'string')
         return null;
     if (typeof value === 'string' && value.trim() === '')
         return null;
@@ -217,9 +217,13 @@ function buildCanonicalSnapshot(input = {}) {
         const definition = exports.CANONICAL_FIELDS[key];
         if (!definition || definition.access !== 'read')
             continue;
+        const meta = metadata[key];
+        const stamp = meta?.timestamp === undefined ? receivedAt : strictTimestamp(meta.timestamp);
+        const stale = stamp === null || stamp > receivedAt || receivedAt - stamp > maxAgeMs;
         values[key] = normalizeCanonicalValue(key, rawValues[key], {
-            ...(metadata[key] || {}),
-            timestamp: metadata[key]?.timestamp || receivedAt,
+            ...(meta || {}),
+            ...(stale ? { quality: 'stale' } : {}),
+            timestamp: stamp ?? receivedAt,
             source: metadata[key]?.source || input.source || '',
         });
     }
@@ -247,7 +251,13 @@ function buildCanonicalSnapshot(input = {}) {
         errors.push('controller-timestamp-in-future');
     if (!fresh)
         errors.push('controller-data-stale');
-    const valid = commOk && fresh && missingRequired.length === 0;
+    const command = evaluateCanonicalCommand(values);
+    // A configured, invalid control input cannot silently release the previous limit
+    // or be replaced by a less restrictive target. A confirmed trip still takes priority.
+    const invalidControl = Object.keys(metadata).filter(key => (key.startsWith('grid.p.') || key === 'controller.timestamp') && !values[key]?.valid);
+    for (const key of invalidControl)
+        errors.push(`invalid-control:${key}`);
+    const valid = commOk && fresh && missingRequired.length === 0 && (!invalidControl.length || command.action === 'trip' || command.action === 'inhibit');
     return {
         schema: 'nexowatt.netoperator-canonical.v1',
         generatedAt: Date.now(),
@@ -259,7 +269,7 @@ function buildCanonicalSnapshot(input = {}) {
         driverId: String(input.driverId || '').trim(),
         mappingVersion: String(input.mappingVersion || '').trim(),
         values,
-        command: evaluateCanonicalCommand(values),
+        command,
         errors: Array.from(new Set(errors)),
     };
 }

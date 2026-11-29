@@ -360,7 +360,8 @@ export class NetOperatorModbusTcpConnector {
           if (mapping.timestamp && descriptorMapped(mapping.timestamp)) {
             const timestampRead = await this.readDescriptor(mapping.timestamp);
             const parsedTimestamp = finiteOrNull(timestampRead.value);
-            if (parsedTimestamp !== null) timestamp = parsedTimestamp;
+            if (parsedTimestamp !== null && parsedTimestamp > 0) timestamp = parsedTimestamp;
+            else quality = 'bad';
             detail.timestamp = { value: timestampRead.value, bytesHex: timestampRead.bytesHex, address: mapping.timestamp.address };
           }
 

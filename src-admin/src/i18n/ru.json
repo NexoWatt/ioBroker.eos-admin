@@ -311,6 +311,7 @@
     "Connected:": "Соединение:",
     "Connection OK: %s models": "Соединение установлено: %s моделей",
     "Connection password": "Пароль подключения",
+    "EOS Admin update to %s requested. Waiting for reconnection...": "Запрошено обновление EOS Admin до %s. Ожидание подключения…",
     "Connection to admin lost. Waiting for reconnection...": "Соединение с admin потеряно. Ожидание переподключения...",
     "Cook Islands": "Острова Кука",
     "Copied": "Скопировано",

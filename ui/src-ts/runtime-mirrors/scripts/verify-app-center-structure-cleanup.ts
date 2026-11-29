@@ -24,7 +24,7 @@
  * - Der nächste Schritt ist pro Modul echte Typisierung statt pauschalem No-Check.
  * - Fachliche Kommentare markieren die Abschnitte, die später einzeln migriert werden.
  *
- * Original-Hash: 9f2a626f36a649c24c086d72de747e8f9f1fdb809612aecf53f5f05ac61cb63e
+ * Original-Hash: 20f1282881716a374b34f75ab943fabad86716ab00a8bbc0883e6dfe7c939fb2
  */
 
 /**
@@ -108,26 +108,18 @@ mustContain(html, 'id="nlP1MappingSlot"', 'Zuordnung-Slot NL P1/DSMR');
 mustContain(html, 'id="chargeKioskEvcsSlot"', 'Ladepunkte-Slot DC Station Display');
 mustContain(html, 'id="meshMicrogridConfigSlot"', 'separater Mesh/Microgrid-Reiter-Slot');
 mustContain(html, 'data-tab="meshmicrogrid"', 'separater Mesh/Microgrid-Reiter');
-mustContain(html, 'Dieser Reiter wird nur eingeblendet, wenn die App installiert ist.', 'Mesh/Microgrid-Reiter-Installationshinweis');
+mustContain(html, 'Dieser Reiter erscheint nur bei installierter App.', 'Mesh/Microgrid-Reiter-Installationshinweis');
 mustContain(html, 'id="nw-emsapps-back-installer"', 'Zurück-zum-Installer-Button');
 
-// 0.8.34: Der Zurück-Button muss auf den Admin-Tab zeigen, nicht auf tab.html
-// des Adapter-Webservers. Der Test schützt vor dem konkreten Fehlerbild
-// „Die Datei /tab.html konnte nicht abgerufen werden“.
-mustContain(html, 'href="/#tab-nexowatt-ui-0"', 'Zurück-Link Admin-Hash-Fallback');
-mustContain(ts, 'tab-nexowatt-ui-', 'Zurück-Button Admin-Hash im TS');
-mustContain(ts, 'detectAdminOrigin', 'Zurück-Button Admin-Origin-Erkennung');
-mustNotContain(ts, "return 'tab.html'", 'alter relativer tab.html-Fallback');
-mustNotContain(js, "return 'tab.html'", 'alter relativer tab.html-Fallback Runtime');
-mustContain(html, 'href="/#tab-nexowatt-ui-0"', 'statischer Fallback für Admin-Tab-Rücksprung');
-mustContain(ts, 'function getInstallerAdminUrl()', 'TS Admin-Rücksprung-URL-Resolver');
-mustContain(ts, '#tab-nexowatt-ui-0', 'TS Admin-Tab-Ziel');
-mustContain(ts, 'adminPort', 'TS Admin-Port-Fallback');
-mustContain(js, 'function getInstallerAdminUrl()', 'Runtime Admin-Rücksprung-URL-Resolver');
-mustContain(js, '#tab-nexowatt-ui-0', 'Runtime Admin-Tab-Ziel');
+// Hosted EOS serves the installer on the same origin.
+mustContain(html, 'href="/installer/"', 'statisches Installer-Ziel');
+for (const source of [ts, js]) {
+  mustContain(source, "function getInstallerAdminUrl() { return '/installer/'; }", 'Installer-Rücksprung');
+  mustNotContain(source, "return 'tab.html'", 'ungültiger relativer Rücksprung');
+}
 
-mustContain(ts, 'function buildAppCenterStructurePanels()', 'TS-Struktur-Renderer');
-mustContain(js, 'function buildAppCenterStructurePanels()', 'Runtime-Struktur-Renderer');
+mustContain(ts, 'function buildAppCenterStructurePanels(changedApp)', 'TS-Struktur-Renderer');
+mustContain(js, 'function buildAppCenterStructurePanels(changedApp)', 'Runtime-Struktur-Renderer');
 mustContain(ts, 'meshMicrogridMount', 'TS Mesh/Microgrid-Mount');
 mustContain(js, 'meshMicrogridMount', 'Runtime Mesh/Microgrid-Mount');
 mustContain(ts, "{ tab: 'meshmicrogrid', app: 'meshMicrogrid' }", 'TS Mesh/Microgrid-Reiter abhängig von Installation');

@@ -311,6 +311,7 @@
     "Connected:": "Conectado:",
     "Connection OK: %s models": "Conexión correcta: %s modelos",
     "Connection password": "Contraseña de conexión",
+    "EOS Admin update to %s requested. Waiting for reconnection...": "Se ha solicitado actualizar EOS Admin a %s. Esperando la reconexión…",
     "Connection to admin lost. Waiting for reconnection...": "Conexión con admin perdida. Esperando la reconexión...",
     "Cook Islands": "Islas Cook",
     "Copied": "Copiado",

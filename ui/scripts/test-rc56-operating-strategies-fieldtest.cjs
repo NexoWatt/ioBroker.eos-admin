@@ -182,12 +182,12 @@ function liveAdapter(runtimeOverrides = {}, linkOverrides = {}) {
 (async () => {
   const now = Date.now();
   const ownStates = new Map([
-    ['chargingManagement.wallboxes.lp1.actualPowerW', { val: 0, ts: now }],
-    ['chargingManagement.wallboxes.lp1.online', { val: true, ts: now }],
-    ['chargingManagement.wallboxes.lp1.vehicleDemandConfirmed', { val: true, ts: now }],
-    ['chargingManagement.wallboxes.lp1.vehicleStateNormalized', { val: 'charging', ts: now }],
-    ['chargingManagement.wallboxes.lp1.sessionEnergyKWh', { val: 0, ts: now }],
-    ['evcs.1.vehicleSoc', { val: 30, ts: now }],
+    ['chargingManagement.wallboxes.lp1.actualPowerW', { val: 0, ack: true, ts: now }],
+    ['chargingManagement.wallboxes.lp1.online', { val: true, ack: true, ts: now }],
+    ['chargingManagement.wallboxes.lp1.vehicleDemandConfirmed', { val: true, ack: true, ts: now }],
+    ['chargingManagement.wallboxes.lp1.vehicleStateNormalized', { val: 'charging', ack: true, ts: now }],
+    ['chargingManagement.wallboxes.lp1.sessionEnergyKWh', { val: 0, ack: true, ts: now }],
+    ['evcs.1.vehicleSoc', { val: 30, ack: true, ts: now }],
   ]);
   const writtenStates = new Map();
   const mapped = new Map();
@@ -203,6 +203,7 @@ function liveAdapter(runtimeOverrides = {}, linkOverrides = {}) {
     getRaw(key, fallback = null) { return objectValues.has(mapped.get(key)) ? objectValues.get(mapped.get(key)) : fallback; },
     getNumber(key, fallback = null) { const value = this.getRaw(key, fallback); return Number.isFinite(Number(value)) ? Number(value) : fallback; },
     getAgeMs() { return 100; },
+    getVerifiedMeasurementTimestampMs(key, ts) { return objectValues.has(mapped.get(key)) ? ts - this.getAgeMs(key) : null; },
     writeNumber() { hardwareWrites += 1; return true; },
     writeBoolean() { hardwareWrites += 1; return true; },
   };
@@ -248,7 +249,7 @@ function liveAdapter(runtimeOverrides = {}, linkOverrides = {}) {
   assert.equal(writtenStates.get('operatingStrategies.summary.hardwareWrites'), 0);
 
   // A stale SoC must block the target rule instead of reusing an old vehicle value.
-  ownStates.set('evcs.1.vehicleSoc', { val: 30, ts: now - 120000 });
+  ownStates.set('evcs.1.vehicleSoc', { val: 30, ack: true, ts: now - 120000 });
   dp.getAgeMs = (key) => mapped.get(key) === 'ev.1.soc' ? 120000 : 100;
   await planner.tick();
   assert.equal(Boolean(adapter._nwOperatingStrategyRuntime.requestsByResource['evcs:lp1']), false);

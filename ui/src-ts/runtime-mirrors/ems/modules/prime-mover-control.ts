@@ -24,7 +24,7 @@
  * - Der nächste Schritt ist pro Modul echte Typisierung statt pauschalem No-Check.
  * - Fachliche Kommentare markieren die Abschnitte, die später einzeln migriert werden.
  *
- * Original-Hash: 98339231447c911ef5c73cec77a2a0b65354febe427af15d630a983f4b1230b8
+ * Original-Hash: 25426da5745f5cbcda2231ef81e38a5bcb1d578efff39bf28cc6ad922d3122ea
  */
 
 /**
@@ -45,7 +45,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/ems/modules/prime-mover-control.ts
- * Quell-Hash: sha256:62ff5e1f7133945ff897ba67fe3cecc23714e8debba9a2daff73f48b067df5c5
+ * Quell-Hash: sha256:afbf1ad83ab7dfecd62c8e31eb1c2ac9beb5283d40664bdf3497a9554dd4ba69
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -101,10 +101,25 @@ function numberOr(value, fallback) {
  * welcher konkrete Code-Abschnitt später typisiert, getestet und übernommen werden muss.
  */
 function finiteNumberOrNull(value) {
-    if (value === null || value === undefined || value === '' || typeof value === 'boolean')
+    if (typeof value !== 'number' && (typeof value !== 'string' || !/^[+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+)(?:e[+-]?\d+)?$/i.test(value.trim())))
         return null;
-    const parsed = Number(value);
+    const parsed = typeof value === 'number' ? value : Number(value.trim().replace(',', '.'));
     return Number.isFinite(parsed) ? parsed : null;
+}
+/**
+ * Code-Teil: percent
+ *
+ * Zweck:
+ * Automatisch markierter Funktion-Abschnitt aus der ursprünglichen JavaScript-Datei.
+ * Dieser Kommentar dient als Orientierung für die schrittweise TypeScript-Migration.
+ *
+ * Zusammenhang:
+ * Die produktive Logik liegt aktuell noch in der JS-Datei. Dieser TS-Spiegel zeigt,
+ * welcher konkrete Code-Abschnitt später typisiert, getestet und übernommen werden muss.
+ */
+function percent(value) {
+    const n = finiteNumberOrNull(value);
+    return n !== null && n >= 0 && n <= 100 ? n : null;
 }
 /**
  * Code-Teil: bounded
@@ -149,7 +164,9 @@ function parseBoolean(value) {
     if (typeof value === 'boolean')
         return value;
     if (typeof value === 'number')
-        return value !== 0;
+        return Number.isFinite(value) ? value !== 0 : null;
+    if (typeof value !== 'string')
+        return null;
     const normalized = text(value).toLowerCase();
     if (['1', 'true', 'on', 'ein', 'running', 'run', 'active'].includes(normalized))
         return true;
@@ -169,8 +186,31 @@ function parseBoolean(value) {
  * welcher konkrete Code-Abschnitt später typisiert, getestet und übernommen werden muss.
  */
 function stateTimestamp(state, field) {
-    const value = Number(state && state[field]);
-    return Number.isFinite(value) && value > 0 ? value : null;
+    const value = state?.[field];
+    return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : null;
+}
+/**
+ * Code-Teil: measuredState
+ *
+ * Zweck:
+ * Automatisch markierter Funktion-Abschnitt aus der ursprünglichen JavaScript-Datei.
+ * Dieser Kommentar dient als Orientierung für die schrittweise TypeScript-Migration.
+ *
+ * Zusammenhang:
+ * Die produktive Logik liegt aktuell noch in der JS-Datei. Dieser TS-Spiegel zeigt,
+ * welcher konkrete Code-Abschnitt später typisiert, getestet und übernommen werden muss.
+ */
+function measuredState(state, maxAgeMs, parse) {
+    if (!state)
+        return emptySnapshot(true);
+    const now = Date.now();
+    const ts = stateTimestamp(state, 'ts');
+    const change = stateTimestamp(state, 'lc');
+    const lc = change !== null && ts !== null && change <= ts ? change : null;
+    const ageMs = ts !== null && ts <= now ? now - ts : null;
+    const value = state.ack === true && (state.q === undefined || state.q === 0) && ageMs !== null ? parse(state.val) : null;
+    return { mapped: true, present: true, fresh: value !== null && ageMs !== null && ageMs <= maxAgeMs,
+        value, ageMs, changeAgeMs: lc !== null && lc <= now ? now - lc : null, ts, lc };
 }
 /**
  * Code-Teil: normalizeCommandProfile
@@ -223,6 +263,8 @@ class PrimeMoverControlModule extends BaseModule {
         this.runtime = new Map();
         this.actuatorContract = new ActuatorCommandContract();
         this.stateCache = new Map();
+        this.pendingPulses = new Map();
+        this.loadedPulseState = new Set();
         this.maxDevices = 10;
         this.inited = false;
         this.adapter = adapter;
@@ -232,6 +274,8 @@ class PrimeMoverControlModule extends BaseModule {
     async init() {
         await this.ensureObjects();
         await this.loadConfig();
+        for (const device of this.devices)
+            await this.restorePulse(device);
         this.inited = true;
     }
     root() { return this.spec.kind; }
@@ -308,6 +352,7 @@ class PrimeMoverControlModule extends BaseModule {
             ['retryCount', 'Wiederholungen', 'number', 'value', 0, ''],
             ['faultLocked', 'Fehlerverriegelung', 'boolean', 'indicator', false, ''],
             ['faultUntil', 'Fehlerverriegelung bis', 'number', 'value.time', 0, ''],
+            ['pulseResetPending', 'Ausstehende Rücknahme eines Start-/Stoppimpulses', 'string', 'json', '', ''],
             ['writeContractStatus', 'Aktor Vertragsstatus', 'string', 'text', '', ''],
             ['minRunRemainingSec', 'Verbleibende Mindestlaufzeit', 'number', 'value.interval', 0, 's'],
             ['minOffRemainingSec', 'Verbleibender Mindeststillstand', 'number', 'value.interval', 0, 's'],
@@ -367,9 +412,8 @@ class PrimeMoverControlModule extends BaseModule {
                 maxRetries: Math.round(bounded(row.maxRetries, 2, 0, 20)),
                 faultLockMs: Math.round(bounded(row.faultLockSec, 300, 1, 86400) * 1000),
                 ownerLeaseMs: Math.round(bounded(row.ownerLeaseSec, 30, 5, 600) * 1000),
-                requireGridImportForAutoStart: typeof row.requireGridImportForAutoStart === 'boolean'
-                    ? row.requireGridImportForAutoStart
-                    : row.requireFreshNvpForStart === true,
+                requireGridImportForAutoStart: row.requireGridImportForAutoStart === true,
+                requireFreshNvpForAutoStart: typeof row.requireGridImportForAutoStart !== 'boolean' && row.requireFreshNvpForStart === true,
                 gridImportStartW: Math.max(0, numberOr(row.gridImportStartW ?? row.minGridImportWForStart, 0)),
                 stopOnGridExportW: Math.max(0, numberOr(row.stopOnGridExportW, 0)),
                 gridMaxAgeMs: Math.round(bounded(row.gridMaxAgeSec ?? row.nvpMaxAgeSec, 15, 1, 3600) * 1000),
@@ -390,8 +434,15 @@ class PrimeMoverControlModule extends BaseModule {
         }
         for (const device of devices) {
             const modeId = `${this.userBase(device)}.mode`;
-            const existing = await this.adapter.getStateAsync(modeId).catch(() => null);
-            if (!existing || existing.val === null || existing.val === undefined || existing.val === '') {
+            let existing;
+            try {
+                existing = await this.adapter.getStateAsync(modeId);
+            }
+            catch {
+                this.adapter.log?.warn?.(`Betriebsmodus ${modeId} konnte nicht gelesen werden.`);
+                continue;
+            }
+            if (!existing) {
                 await this.adapter.setStateAsync(modeId, 'auto', true);
             }
         }
@@ -400,7 +451,7 @@ class PrimeMoverControlModule extends BaseModule {
         const existing = this.runtime.get(id);
         if (existing)
             return existing;
-        const created = { wasRunning: null, stateSinceTs: 0, lastOnMs: 0, lastOffMs: 0, lastCmdMs: 0, lastCmd: '', reconstructed: false };
+        const created = { wasRunning: null, stateSinceTs: 0, lastOnMs: 0, lastOffMs: 0, lastCmdMs: 0, lastCmd: '', restoredPulse: false, reconstructed: false };
         this.runtime.set(id, created);
         return created;
     }
@@ -426,25 +477,9 @@ class PrimeMoverControlModule extends BaseModule {
     async readForeign(objectId, maxAgeMs, parse) {
         if (!objectId || typeof this.adapter?.getForeignStateAsync !== 'function')
             return emptySnapshot(!!objectId);
-        const now = Date.now();
         try {
             const state = await this.adapter.getForeignStateAsync(objectId);
-            if (!state)
-                return emptySnapshot(true);
-            const ts = stateTimestamp(state, 'ts');
-            const lc = stateTimestamp(state, 'lc');
-            const ageMs = ts === null ? null : Math.max(0, now - ts);
-            const changeAgeMs = lc === null ? null : Math.max(0, now - lc);
-            return {
-                mapped: true,
-                present: true,
-                fresh: ageMs !== null && ageMs <= maxAgeMs,
-                value: parse(state.val),
-                ageMs,
-                changeAgeMs,
-                ts,
-                lc,
-            };
+            return measuredState(state, maxAgeMs, parse);
         }
         catch (_error) {
             return emptySnapshot(true);
@@ -466,58 +501,23 @@ class PrimeMoverControlModule extends BaseModule {
             };
         const topology = text(authority?.selectedTopology || 'none').toLowerCase();
         if (topology === 'farm') {
-            // BHKW und Generator muessen dieselbe Farm-Sicht wie Speicherregler,
-            // Tarife und Core-Budget verwenden. Ein alter Einzel-SoC darf einen
-            // fehlenden oder veralteten Farm-SoC niemals kaschieren.
-            let firstPresent = null;
-            const candidates = [
-                { id: 'storageFarm.totalSocOnline', source: 'storage-farm-online' },
-                { id: 'storageFarm.totalSoc', source: 'storage-farm-total' },
-            ];
-            for (const candidate of candidates) {
-                const state = await this.adapter.getStateAsync(candidate.id).catch(() => null);
-                if (!state)
-                    continue;
-                const ts = stateTimestamp(state, 'ts');
-                const ageMs = ts === null ? null : Math.max(0, now - ts);
-                const parsed = finiteNumberOrNull(state.val);
-                const value = parsed !== null && parsed >= 0 && parsed <= 100 ? parsed : null;
-                const snapshot = {
-                    configured: true,
-                    fresh: value !== null && ageMs !== null && ageMs <= maxAgeMs,
-                    value,
-                    ageMs,
-                    source: candidate.source,
-                };
-                if (snapshot.fresh)
-                    return snapshot;
-                if (!firstPresent)
-                    firstPresent = snapshot;
-            }
-            return firstPresent || {
-                configured: true,
-                fresh: false,
-                value: null,
-                ageMs: null,
-                source: `storage-farm-missing:${text(authority?.reason || 'unknown')}`,
-            };
+            const state = await this.adapter.getStateAsync('storageFarm.controlSocPct').catch(() => null);
+            const sample = measuredState(state, maxAgeMs, percent);
+            return { configured: true, fresh: sample.fresh, value: sample.value, ageMs: sample.ageMs,
+                source: sample.value !== null ? 'storage-farm-online' : `storage-farm-missing:${text(authority?.reason || 'unknown')}` };
         }
         if (topology === 'single') {
             const overrideId = text(config.datapoints?.storageSoc);
             if (overrideId) {
-                const age = Number(this.adapter?._nwGetCacheAgeMs?.('storageSoc', now));
-                const value = finiteNumberOrNull(this.adapter?._nwGetNumberFromCacheFresh?.('storageSoc', maxAgeMs, null, now));
-                return { configured: true, fresh: value !== null, value, ageMs: Number.isFinite(age) ? age : null, source: 'appcenter-override' };
+                const sample = await this.readForeign(overrideId, maxAgeMs, percent);
+                return { configured: true, fresh: sample.fresh, value: sample.value, ageMs: sample.ageMs, source: 'appcenter-override' };
             }
             const singleId = text(config.storage?.datapoints?.socObjectId);
-            if (singleId) {
-                const age = Number(this.dp?.getAgeMs?.('st.socPct'));
-                const value = finiteNumberOrNull(this.dp?.getNumberFresh?.('st.socPct', maxAgeMs, null));
-                return { configured: true, fresh: value !== null, value, ageMs: Number.isFinite(age) ? age : null, source: 'single-storage' };
-            }
-            const age = Number(this.adapter?._nwGetCacheAgeMs?.('storageSoc', now));
-            const value = finiteNumberOrNull(this.adapter?._nwGetNumberFromCacheFresh?.('storageSoc', maxAgeMs, null, now));
-            return { configured: false, fresh: value !== null, value, ageMs: Number.isFinite(age) ? age : null, source: value !== null ? 'automatic-single' : 'single-missing' };
+            const ts = this.dp?.getVerifiedMeasurementTimestampMs?.('st.socPct', now);
+            const ageMs = typeof ts === 'number' && ts > 0 && ts <= now ? now - ts : null;
+            const value = ageMs !== null ? percent(this.dp?.getNumber?.('st.socPct', null)) : null;
+            return { configured: !!singleId, fresh: value !== null && ageMs !== null && ageMs <= maxAgeMs, value, ageMs,
+                source: singleId ? 'single-storage' : value !== null ? 'automatic-single' : 'single-missing' };
         }
         return {
             configured: false,
@@ -533,7 +533,7 @@ class PrimeMoverControlModule extends BaseModule {
     async operationalFeedback(device) {
         const power = await this.readForeign(device.powerReadId, device.measurementMaxAgeMs, (value) => {
             const parsed = finiteNumberOrNull(value);
-            return parsed !== null ? Math.abs(parsed * device.powerScale) : null;
+            return parsed !== null ? finiteNumberOrNull(Math.abs(parsed * device.powerScale)) : null;
         });
         const direct = await this.readForeign(device.runningReadId, device.measurementMaxAgeMs, parseBoolean);
         if (direct.mapped) {
@@ -589,6 +589,8 @@ class PrimeMoverControlModule extends BaseModule {
             if (isActuatorAuthorityBlockedResult(result)) {
                 return { accepted: false, blocked: true, error: text(result.reason || 'blocked-by-authority') };
             }
+            if (result === false || result?.accepted === false)
+                return { accepted: false, blocked: false, error: 'write-rejected' };
             return { accepted: true, blocked: false, error: '' };
         }
         catch (error) {
@@ -609,41 +611,123 @@ class PrimeMoverControlModule extends BaseModule {
             releaseAuthority,
         };
     }
-    async pulseWrite(device, objectId, owner, reason, manual) {
-        if (!objectId || this.adapter?._nwShuttingDown)
-            return { accepted: false, blocked: false, error: 'missing-target-or-shutdown' };
-        const attempt = await withActuatorShadowContext(this.adapter, this.writeContext(device, owner, reason, manual, false), () => this.rawWrite(objectId, true));
-        if (!attempt.accepted)
+    async restorePulse(device) {
+        if (this.loadedPulseState.has(device.id))
+            return true;
+        try {
+            const saved = await this.adapter.getStateAsync(`${this.deviceBase(device)}.pulseResetPending`);
+            if (saved?.val) {
+                const entry = JSON.parse(saved.val);
+                const expected = entry?.command === 'start' ? device.startWriteId : entry?.command === 'stop' ? device.stopWriteId : '';
+                if (device.commandProfile !== 'pulse' || !expected || entry.objectId !== expected
+                    || typeof entry.manual !== 'boolean' || !Number.isFinite(entry.issuedAt)) {
+                    await this.setIfChanged(`${this.deviceBase(device)}.writeContractStatus`, 'pulse-reset-mapping-changed');
+                    return false;
+                }
+                const pulse = { objectId: expected, command: entry.command, manual: entry.manual, issuedAt: entry.issuedAt, due: 0, busy: false, released: false, recovered: true };
+                const runtime = this.getRuntime(device.id);
+                runtime.lastCmd = pulse.command;
+                runtime.lastCmdMs = pulse.issuedAt;
+                runtime.restoredPulse = true;
+                this.pendingPulses.set(device.id, pulse);
+                await this.resetPulse(device, pulse);
+            }
+            else if (device.enabled && device.commandProfile === 'pulse') {
+                const base = this.deviceBase(device);
+                const [lastCommand, lastTimestamp] = await Promise.all([
+                    this.adapter.getStateAsync(`${base}.lastCommand`), this.adapter.getStateAsync(`${base}.lastCommandTs`),
+                ]);
+                if ((lastCommand?.val === 'start' || lastCommand?.val === 'stop') && Number.isFinite(lastTimestamp?.val)) {
+                    const runtime = this.getRuntime(device.id);
+                    runtime.lastCmd = lastCommand.val;
+                    runtime.lastCmdMs = lastTimestamp.val;
+                    runtime.restoredPulse = true;
+                }
+            }
+            this.loadedPulseState.add(device.id);
+            return true;
+        }
+        catch (_error) {
+            await this.setIfChanged(`${this.deviceBase(device)}.writeContractStatus`, 'pulse-reset-state-unavailable');
+            return false;
+        }
+    }
+    async resetPulse(device, pulse) {
+        if (this.adapter._nwShuttingDown || pulse.busy || this.pendingPulses.get(device.id) !== pulse)
+            return;
+        pulse.busy = true;
+        try {
+            if (!pulse.released) {
+                const owner = pulse.manual ? this.manualOwner(device) : this.automaticOwner(device);
+                const attempt = await withActuatorShadowContext(this.adapter, {
+                    ...this.writeContext(device, owner, 'pulse-reset', pulse.manual, true),
+                    kind: `${this.root()}-pulse-reset`,
+                }, () => this.rawWrite(pulse.objectId, false));
+                if (!attempt.accepted) {
+                    await this.setIfChanged(`${this.deviceBase(device)}.writeContractStatus`, 'pulse-reset-retry');
+                    return;
+                }
+                pulse.released = true;
+            }
+            // Only acknowledge a recovered manual request after the contact has been lowered.
+            // A failed database read/clear leaves the journal intact for the next attempt.
+            if (pulse.recovered && pulse.manual) {
+                const id = `${this.userBase(device)}.command`;
+                const command = await this.adapter.getStateAsync(id);
+                if (command?.val === pulse.command && Number.isFinite(command.ts) && command.ts <= pulse.issuedAt) {
+                    await this.adapter.setStateAsync(id, '', true);
+                }
+            }
+            await this.adapter.setStateAsync(`${this.deviceBase(device)}.pulseResetPending`, '', true);
+            this.pendingPulses.delete(device.id);
+            const status = `${this.deviceBase(device)}.writeContractStatus`;
+            if (pulse.recovered || this.stateCache.get(status) === 'pulse-reset-retry')
+                await this.setIfChanged(status, 'pulse-reset-complete');
+        }
+        catch (_error) {
+            await this.setIfChanged(`${this.deviceBase(device)}.writeContractStatus`, 'pulse-reset-retry');
+        }
+        finally {
+            pulse.due = Date.now() + Math.max(250, Math.min(5000, device.retryDelayMs));
+            pulse.busy = false;
+        }
+    }
+    async pulseWrite(device, objectId, owner, reason, manual, desiredRunning) {
+        if (!objectId || this.adapter._nwShuttingDown || this.pendingPulses.has(device.id)) {
+            return { accepted: false, blocked: false, error: 'pulse-reset-pending-or-unavailable' };
+        }
+        const entry = { objectId, command: desiredRunning ? 'start' : 'stop', manual, issuedAt: Date.now() };
+        const pulse = { ...entry, due: 0, busy: true, released: false, recovered: false };
+        this.pendingPulses.set(device.id, pulse);
+        try {
+            // Persist before energising: a process or controller restart cannot lose the OFF obligation.
+            await this.adapter.setStateAsync(`${this.deviceBase(device)}.pulseResetPending`, JSON.stringify(entry), true);
+        }
+        catch (_error) {
+            this.pendingPulses.delete(device.id);
+            this.loadedPulseState.delete(device.id);
+            return { accepted: false, blocked: false, error: 'pulse-reset-state-unavailable' };
+        }
+        try {
+            if (this.adapter._nwShuttingDown)
+                return { accepted: false, blocked: false, error: 'shutdown' };
+            const attempt = await withActuatorShadowContext(this.adapter, this.writeContext(device, owner, reason, manual, false), () => this.rawWrite(objectId, true));
+            if (!attempt.accepted) {
+                // A rejected authority request never reached the output. Transport errors may have.
+                pulse.released = attempt.blocked;
+                pulse.busy = false;
+                await this.resetPulse(device, pulse);
+                return attempt;
+            }
+            pulse.due = Date.now() + device.pulseMs;
+            const schedule = this.adapter._nwSetTimeout || this.adapter.setTimeout;
+            if (typeof schedule === 'function')
+                schedule.call(this.adapter, () => { void this.resetPulse(device, pulse); }, device.pulseMs);
             return attempt;
-/**
- * Code-Teil: reset
- *
- * Zweck:
- * Automatisch markierter Arrow-Funktion-Abschnitt aus der ursprünglichen JavaScript-Datei.
- * Dieser Kommentar dient als Orientierung für die schrittweise TypeScript-Migration.
- *
- * Zusammenhang:
- * Die produktive Logik liegt aktuell noch in der JS-Datei. Dieser TS-Spiegel zeigt,
- * welcher konkrete Code-Abschnitt später typisiert, getestet und übernommen werden muss.
- */
-        const reset = async () => {
-            if (this.adapter?._nwShuttingDown)
-                return;
-            // Der Puls-Reset gehoert zum selben Aktorvertrag wie der Start-/Stop-Puls.
-            // Ein kuenstlicher Safety-Owner wuerde mit einer laufenden manuellen Lease
-            // konkurrieren und koennte den Reset selbst blockieren.
-            await withActuatorShadowContext(this.adapter, {
-                ...this.writeContext(device, owner, `${reason}:pulse-reset`, manual, true),
-                kind: `${this.root()}-pulse-reset`,
-            }, () => this.rawWrite(objectId, false));
-        };
-        if (typeof this.adapter?._nwSetTimeout === 'function')
-            this.adapter._nwSetTimeout(() => { void reset(); }, device.pulseMs);
-        else if (typeof this.adapter?.setTimeout === 'function' && !this.adapter._nwShuttingDown)
-            this.adapter.setTimeout(() => { void reset(); }, device.pulseMs);
-        else
-            this.adapter?.log?.warn?.(`[${this.root()}] pulse reset for '${objectId}' could not be scheduled safely`);
-        return attempt;
+        }
+        finally {
+            pulse.busy = false;
+        }
     }
     async writeDesired(device, desiredRunning, owner, reason, manual) {
         if (device.commandProfile === 'run-level') {
@@ -665,7 +749,7 @@ class PrimeMoverControlModule extends BaseModule {
                 return neutral;
             return withActuatorShadowContext(this.adapter, this.writeContext(device, owner, reason, manual, !desiredRunning), () => this.rawWrite(active, true));
         }
-        return this.pulseWrite(device, desiredRunning ? device.startWriteId : device.stopWriteId, owner, reason, manual);
+        return this.pulseWrite(device, desiredRunning ? device.startWriteId : device.stopWriteId, owner, reason, manual, desiredRunning);
     }
     async requestState(device, desiredRunning, reason, manual, readback) {
         const owner = manual ? this.manualOwner(device) : this.automaticOwner(device);
@@ -679,7 +763,7 @@ class PrimeMoverControlModule extends BaseModule {
             return confirmed;
         }
         const runtime = this.getRuntime(device.id);
-        if (!manual && device.requireReadback !== true && runtime.lastCmd === command && runtime.lastCmdMs > 0) {
+        if (!manual && (device.requireReadback !== true || runtime.restoredPulse) && runtime.lastCmd === command && runtime.lastCmdMs > 0) {
             const settleRemainingMs = device.commandTimeoutMs - (now - runtime.lastCmdMs);
             if (settleRemainingMs > 0) {
                 const deferred = this.actuatorContract.defer(key, desiredRunning, now, settleRemainingMs, 'command-settle-wait');
@@ -717,6 +801,7 @@ class PrimeMoverControlModule extends BaseModule {
             });
             runtime.lastCmdMs = Date.now();
             runtime.lastCmd = command;
+            runtime.restoredPulse = false;
             await this.setIfChanged(`${this.deviceBase(device)}.lastCommand`, command);
             await this.setIfChanged(`${this.deviceBase(device)}.lastCommandTs`, runtime.lastCmdMs);
             await this.setIfChanged(`${this.deviceBase(device)}.reason`, reason);
@@ -753,7 +838,7 @@ class PrimeMoverControlModule extends BaseModule {
             return 'manual';
         if (mode === 'aus')
             return 'off';
-        return mode === 'manual' || mode === 'off' ? mode : 'auto';
+        return mode === 'manual' || mode === 'off' || mode === 'auto' ? mode : null;
     }
     canActuate(device) {
         if (device.commandProfile === 'run-level')
@@ -765,6 +850,14 @@ class PrimeMoverControlModule extends BaseModule {
             return;
         const now = Date.now();
         for (const device of this.devices) {
+            if (!await this.restorePulse(device))
+                continue;
+            const pending = this.pendingPulses.get(device.id);
+            if (pending && pending.due <= now) {
+                await this.resetPulse(device, pending);
+                if (this.pendingPulses.has(device.id))
+                    continue;
+            }
             if (!device.enabled)
                 continue;
             const base = this.deviceBase(device);
@@ -784,14 +877,17 @@ class PrimeMoverControlModule extends BaseModule {
             const minOffRemainingSec = running.value === false && runtime.lastOffMs
                 ? Math.max(0, Math.ceil((minOffMs - (now - runtime.lastOffMs)) / 1000))
                 : 0;
-            await this.setIfChanged(`${base}.running`, typeof running.value === 'boolean' ? running.value : false);
+            if (running.fresh)
+                await this.setIfChanged(`${base}.running`, running.value);
             await this.setIfChanged(`${base}.runningFresh`, running.fresh);
             await this.setIfChanged(`${base}.runningAgeMs`, running.ageMs);
             await this.setIfChanged(`${base}.runningSource`, feedback.source);
-            await this.setIfChanged(`${base}.powerW`, typeof power.value === 'number' ? Math.round(power.value) : null);
+            if (power.fresh && power.value !== null)
+                await this.setIfChanged(`${base}.powerW`, Math.round(power.value));
             await this.setIfChanged(`${base}.powerFresh`, power.fresh);
             await this.setIfChanged(`${base}.powerAgeMs`, power.ageMs);
-            await this.setIfChanged(`${base}.socPct`, typeof soc.value === 'number' ? Math.round(soc.value * 10) / 10 : null);
+            if (soc.fresh && soc.value !== null)
+                await this.setIfChanged(`${base}.socPct`, Math.round(soc.value * 10) / 10);
             await this.setIfChanged(`${base}.socFresh`, soc.fresh);
             await this.setIfChanged(`${base}.socAgeMs`, soc.ageMs);
             await this.setIfChanged(`${base}.socSource`, soc.source);
@@ -805,14 +901,22 @@ class PrimeMoverControlModule extends BaseModule {
             await this.setIfChanged(`${base}.minOffRemainingSec`, minOffRemainingSec);
             const modeState = await this.adapter.getStateAsync(`${user}.mode`).catch(() => null);
             const mode = this.normalizeMode(modeState?.val);
+            if (mode === null) {
+                await this.setIfChanged(`${base}.status`, 'Betriebsmodus unklar');
+                await this.setIfChanged(`${base}.reason`, 'mode:unavailable');
+                continue;
+            }
             const commandState = await this.adapter.getStateAsync(`${user}.command`).catch(() => null);
             const command = text(commandState?.val).toLowerCase();
-            if (command === 'start' || command === 'stop') {
+            if ((command === 'start' || command === 'stop') && !this.pendingPulses.has(device.id)) {
                 if (mode === 'manual')
                     await this.requestState(device, command === 'start', `manual:${command}`, true, running);
                 else
                     await this.setIfChanged(`${base}.reason`, 'manual:ignored_not_manual');
-                await this.setIfChanged(`${user}.command`, '');
+                // A new manual command can arrive during the device write; consume only the observed request.
+                const current = await this.adapter.getStateAsync(`${user}.command`);
+                if (current?.val === commandState?.val && current?.ts === commandState?.ts)
+                    await this.adapter.setStateAsync(`${user}.command`, '', true);
             }
             let status = '';
             let reason = '';
@@ -845,7 +949,7 @@ class PrimeMoverControlModule extends BaseModule {
                 const stopAt = Math.max(device.socStartPct, device.socStopPct);
                 const canStartByTime = !runtime.lastOffMs || now - runtime.lastOffMs >= minOffMs;
                 const canStopByTime = !runtime.lastOnMs || now - runtime.lastOnMs >= minRunMs;
-                const startNeedsNvp = device.requireGridImportForAutoStart || device.gridImportStartW > 0;
+                const startNeedsNvp = device.requireFreshNvpForAutoStart || device.requireGridImportForAutoStart || device.gridImportStartW > 0;
                 const gridImportW = nvp.usable ? Math.max(0, Number(nvp.netW) || 0) : 0;
                 const gridExportW = nvp.usable ? Math.max(0, -(Number(nvp.netW) || 0)) : 0;
                 if (running.value && device.stopOnGridExportW > 0 && nvp.usable && gridExportW >= device.stopOnGridExportW) {
@@ -860,7 +964,7 @@ class PrimeMoverControlModule extends BaseModule {
                         reason = 'auto:start_blocked_min_off';
                     else if (startNeedsNvp && !nvp.usable)
                         reason = 'auto:start_blocked_stale_nvp';
-                    else if (device.gridImportStartW > 0 && gridImportW < device.gridImportStartW)
+                    else if ((device.requireGridImportForAutoStart && gridImportW <= 0) || gridImportW < device.gridImportStartW)
                         reason = 'auto:start_blocked_grid_import';
                     else {
                         reason = 'auto:start_soc_low';

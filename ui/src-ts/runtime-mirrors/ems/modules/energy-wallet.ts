@@ -24,7 +24,7 @@
  * - Der nächste Schritt ist pro Modul echte Typisierung statt pauschalem No-Check.
  * - Fachliche Kommentare markieren die Abschnitte, die später einzeln migriert werden.
  *
- * Original-Hash: ba0e07998a63399236caba111116cd8e4bf46f21a28058887ac9481eaf97d437
+ * Original-Hash: e8424e614c1fc01c35397a4c8d8c23e62db980848e803b9c29b7d04b726da3af
  */
 
 /**
@@ -45,7 +45,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/ems/modules/energy-wallet.ts
- * Quell-Hash: sha256:1629e8483f74a54c179ef86821aaa37e90a2b71ad1a3ad246ad38c4c9241e65e
+ * Quell-Hash: sha256:8a25193411b02969c0fddce091f8f64dbaa3d42214f846300bb69321d7074ffb
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -110,6 +110,8 @@
  */
 'use strict';
 const { BaseModule } = require('./base');
+const { tariffPriceNumber } = require('../../lib/tariff-price');
+const { numericMeasurement } = require('../../lib/installer-lifecycle');
 /**
  * Code-Teil: num
  *
@@ -221,13 +223,13 @@ function yearKeyLocal(date = new Date()) {
  * Die produktive Logik liegt aktuell noch in der JS-Datei. Dieser TS-Spiegel zeigt,
  * welcher konkrete Code-Abschnitt später typisiert, getestet und übernommen werden muss.
  */
-function normalizePriceEurPerKwh(value, fallback) {
-  const n = num(value, fallback);
+function normalizePriceEurPerKwh(value, fallback, explicitEur = false) {
+  const n = tariffPriceNumber(value);
   if (!Number.isFinite(n)) return fallback;
   const abs = Math.abs(n);
   // Installer geben Preise häufig in ct/kWh ein. Werte >2 und <=500 interpretieren wir als ct/kWh.
-  const eur = abs > 2 && abs <= 500 ? n / 100 : n;
-  if (!Number.isFinite(eur) || eur < -2 || eur > 5) return fallback;
+  const eur = !explicitEur && abs > 2 && abs <= 500 ? n / 100 : n;
+  if (!Number.isFinite(eur) || (explicitEur ? Math.abs(eur) > 100 : eur < -2 || eur > 5)) return fallback;
   return eur;
 }
 
@@ -264,6 +266,7 @@ function emptyAcc() {
 }
 
 const ACC_KEYS = Object.keys(emptyAcc());
+const SIGNED_VALUE_KEYS = new Set(['avoidedGridCostEur', 'feedInValueEur', 'evcsValueEur']);
 
 /**
  * Code-Teil: EnergyWalletModule
@@ -311,8 +314,7 @@ class EnergyWalletModule extends BaseModule {
 
   async init() {
     await this._ensureStates();
-    await this._primeFromStates();
-    await this._publish('init');
+    if (await this._primeFromStates()) await this._publish('init');
   }
 
   async _ensureStates() {
@@ -469,23 +471,29 @@ class EnergyWalletModule extends BaseModule {
   }
 
   async _primeFromStates() {
-    if (this._primed) return;
-    this._primed = true;
-    const a = this.adapter;
-    if (!a || typeof a.getStateAsync !== 'function') return;
+    if (this._primed) return true;
     const now = new Date();
-    this._dayKey = todayKeyLocal(now);
-    this._monthKey = monthKeyLocal(now);
-    this._yearKey = yearKeyLocal(now);
-    try {
-      this._acc = await this._primePeriod('energyWallet.today', 'dayKey', this._dayKey);
-      this._monthAcc = await this._primePeriod('energyWallet.month', 'monthKey', this._monthKey);
-      this._yearAcc = await this._primePeriod('energyWallet.year', 'yearKey', this._yearKey);
-    } catch (_e) {
-      this._acc = emptyAcc();
-      this._monthAcc = emptyAcc();
-      this._yearAcc = emptyAcc();
+    const day = todayKeyLocal(now), month = monthKeyLocal(now), year = yearKeyLocal(now);
+    if (typeof this.adapter?.getStateAsync === 'function') {
+      try {
+        const today = await this._primePeriod('energyWallet.today', 'dayKey', day);
+        const thisMonth = await this._primePeriod('energyWallet.month', 'monthKey', month);
+        const thisYear = await this._primePeriod('energyWallet.year', 'yearKey', year);
+        this._acc = today;
+        this._monthAcc = thisMonth;
+        this._yearAcc = thisYear;
+      } catch {
+        if (!this._restorePending) this.adapter.log?.warn?.('[energyWallet] Gespeicherte Summen derzeit nicht lesbar. Erneuter Versuch im nächsten Zyklus.');
+        this._restorePending = true;
+        return false;
+      }
     }
+    this._dayKey = day;
+    this._monthKey = month;
+    this._yearKey = year;
+    this._primed = true;
+    this._restorePending = false;
+    return true;
   }
 
   async _primePeriod(prefix, keyName, expectedKey) {
@@ -498,7 +506,7 @@ class EnergyWalletModule extends BaseModule {
       const stateId = `${prefix}.${key}`;
       const s = await a.getStateAsync(stateId);
       const v = num(s && s.val, null);
-      if (Number.isFinite(v)) acc[key] = Math.max(0, v);
+      if (Number.isFinite(v)) acc[key] = SIGNED_VALUE_KEYS.has(key) ? v : Math.max(0, v);
     }
     return acc;
   }
@@ -522,15 +530,17 @@ class EnergyWalletModule extends BaseModule {
     const positive = options.positive === true;
     const now = Date.now();
     const staleSeen = [];
+    const cache = this.adapter?.stateCache;
 
     for (const key of list) {
-      const rec = this._cacheEntry(key);
-      if (!rec) continue;
-      const vRaw = rec && typeof rec === 'object' && Object.prototype.hasOwnProperty.call(rec, 'value') ? rec.value : rec;
-      let v = num(vRaw, null);
-      if (!Number.isFinite(v)) continue;
-      const ts = Number(rec && rec.ts ? rec.ts : now);
-      if (Number.isFinite(ts) && staleMs > 0 && now - ts > staleMs) {
+      const rec = cache && Object.hasOwn(cache, key) ? cache[key] : null;
+      if (!rec || typeof rec !== 'object' || !Object.hasOwn(rec, 'value')
+        || rec.ack === false || (rec.q !== undefined && rec.q !== 0)) continue;
+      let v = numericMeasurement(rec.value);
+      if (v === null) continue;
+      const ts = rec.ts;
+      if (!Number.isFinite(ts) || ts <= 0 || ts > now) continue;
+      if (staleMs > 0 && now - ts > staleMs) {
         staleSeen.push(String(key));
         continue;
       }
@@ -563,37 +573,34 @@ class EnergyWalletModule extends BaseModule {
       const rec = this._cacheEntry(key);
       if (!rec) continue;
       const raw = rec && typeof rec === 'object' && Object.prototype.hasOwnProperty.call(rec, 'value') ? rec.value : rec;
-      const n = Number(raw);
-      if (Number.isFinite(n)) return n;
+      const n = tariffPriceNumber(raw);
+      if (n !== null) return n;
     }
     return fallback;
   }
 
 
-  _readStateCandidate(keys) {
-    // 0.8.24: Für dynamische Tarifpreise reicht der Zahlenwert allein nicht mehr.
-    // Das Wertkonto muss auch wissen, welcher State verwendet wurde und wie alt der
-    // Preis ist. Nur so kann die LIVE-Karte eine nachvollziehbare Preisquelle zeigen
-    // und ein alter Zeittarif sauber auf den festen Preis zurückfallen.
+  _readStateCandidate(keys, maxAgeSec = 7200) {
+    // A missing derived budget price must not hide a real current provider price.
+    // Inspect every candidate's own timestamp; retain a stale candidate only for
+    // diagnosis after all fresher fallbacks have been considered.
     const list = Array.isArray(keys) ? keys : [keys];
     const now = Date.now();
+    let staleCandidate = null;
     for (const key of list) {
-      const rec = this._cacheEntry(key);
-      if (!rec) continue;
+      const cached = this.adapter?.stateCache && Object.prototype.hasOwnProperty.call(this.adapter.stateCache, key) ? Reflect.get(this.adapter.stateCache, key) : null;
+      const rec = cached && typeof cached === 'object' && !Array.isArray(cached) ? cached : null;
+      if (!rec || (rec.q !== undefined && rec.q !== 0)) continue;
       const raw = rec && typeof rec === 'object' && Object.prototype.hasOwnProperty.call(rec, 'value') ? rec.value : rec;
-      const n = Number(raw);
-      if (!Number.isFinite(n)) continue;
-      const tsRaw = rec && typeof rec === 'object' ? Number(rec.ts || rec.lc || 0) : 0;
-      const ts = Number.isFinite(tsRaw) && tsRaw > 0 ? tsRaw : now;
-      return {
-        found: true,
-        key: String(key),
-        value: n,
-        ts,
-        ageSec: Math.max(0, Math.round((now - ts) / 1000)),
-      };
+      const n = tariffPriceNumber(raw);
+      if (n === null) continue;
+      const ts = typeof rec.ts === 'number' ? rec.ts : null;
+      if (ts === null || !Number.isFinite(ts) || ts <= 0 || ts > now + 1000) continue;
+      const candidate = { found: true, key: String(key), value: n, ts, ageSec: Math.max(0, Math.round((now - ts) / 1000)) };
+      if (candidate.ageSec <= maxAgeSec) return candidate;
+      if (!staleCandidate) staleCandidate = candidate;
     }
-    return { found: false, key: '', value: null, ts: 0, ageSec: 0 };
+    return staleCandidate || { found: false, key: '', value: null, ts: 0, ageSec: 0 };
   }
 
 
@@ -781,6 +788,8 @@ class EnergyWalletModule extends BaseModule {
     // - Quelle, Alter und Fallback-Grund werden veröffentlicht, damit Nutzerkarte und
     //   Installateurdiagnose nicht dieselbe Warnsprache verwenden müssen.
     const dynamicTariffActive = this._readStateBool(['settings.dynamicTariff', 'dynamicTariff'], false);
+    const maxAgeSecRaw = cfg.dynamicTariffMaxAgeSec !== undefined ? Number(cfg.dynamicTariffMaxAgeSec) : 7200;
+    const maxAgeSec = Math.round(clamp(Number.isFinite(maxAgeSecRaw) ? maxAgeSecRaw : 7200, 60, 86400));
     const tariffCandidate = this._readStateCandidate([
       'ems.budget.tariff.currentPriceEurKwh',
       'tarif.preisAktuellEurProKwh',
@@ -788,12 +797,15 @@ class EnergyWalletModule extends BaseModule {
       'priceCurrent',
       'tarif.priceCurrent',
       'tariff.priceCurrent',
-    ]);
-    const tariffNow = tariffCandidate.found ? normalizePriceEurPerKwh(tariffCandidate.value, null) : null;
-    const maxAgeSecRaw = cfg.dynamicTariffMaxAgeSec !== undefined ? Number(cfg.dynamicTariffMaxAgeSec) : 7200;
-    const maxAgeSec = Math.round(clamp(Number.isFinite(maxAgeSecRaw) ? maxAgeSecRaw : 7200, 60, 86400));
-    const tariffFinite = Number.isFinite(Number(tariffNow));
-    const tariffFresh = tariffFinite && (!tariffCandidate.found || tariffCandidate.ageSec <= maxAgeSec);
+    ], maxAgeSec);
+    const canonicalEurPrice = ['ems.budget.tariff.currentPriceEurKwh', 'tarif.preisAktuellEurProKwh', 'historie.tariff.providerCurrentEurPerKwh'].includes(tariffCandidate.key);
+    const tariffNow = tariffCandidate.found ? normalizePriceEurPerKwh(tariffCandidate.value, null, canonicalEurPrice) : null;
+    const tariffFinite = tariffCandidate.found && typeof tariffNow === 'number' && Number.isFinite(tariffNow);
+    // A recent mirror/history write is not a new valid provider observation.
+    // Preserve legacy mappings without this flag, but honour explicit revocation
+    // of the current tariff across every fallback candidate.
+    const tariffSourceFresh = this._readStateBool(['tarif.currentPriceFresh'], true);
+    const tariffFresh = tariffFinite && tariffSourceFresh && tariffCandidate.ageSec <= maxAgeSec;
     const dynamicTariffAvailable = dynamicTariffActive && tariffFinite && tariffFresh;
 
     const fixedInput = this._readStateNumber([
@@ -827,7 +839,9 @@ class EnergyWalletModule extends BaseModule {
     );
 
     let dynamicTariffWarning = '';
-    if (dynamicTariffActive && !tariffCandidate.found) {
+    if (dynamicTariffActive && !tariffSourceFresh) {
+      dynamicTariffWarning = 'Die Tarifquelle meldet keinen gültigen aktuellen Preis. Das Wertkonto nutzt den festen Netzstrompreis.';
+    } else if (dynamicTariffActive && !tariffCandidate.found) {
       dynamicTariffWarning = 'Dynamischer Zeittarif ist aktiv, aber es wurde kein aktueller Tarifpreis gefunden. Das Wertkonto nutzt den festen Netzstrompreis.';
     } else if (dynamicTariffActive && tariffCandidate.found && !tariffFinite) {
       dynamicTariffWarning = `Dynamischer Tarifpreis aus ${tariffCandidate.key} ist nicht plausibel. Das Wertkonto nutzt den festen Netzstrompreis.`;
@@ -1004,11 +1018,13 @@ class EnergyWalletModule extends BaseModule {
 
   async tick() {
     if (!this._isEnabled()) {
+      this._lastTs = 0;
       this._lastDiagnostics = this._emptyDiagnostics('disabled');
       try { await this.adapter.setStateAsync('energyWallet.enabled', false, true); } catch (_e) {}
       return;
     }
 
+    if (!this._primed && !await this._primeFromStates()) return;
     const now = Date.now();
     const date = new Date(now);
     const currentDay = todayKeyLocal(date);
@@ -1114,7 +1130,9 @@ class EnergyWalletModule extends BaseModule {
   _addDelta(target, delta) {
     for (const key of ACC_KEYS) {
       const v = Number(delta[key]);
-      if (Number.isFinite(v)) target[key] = Math.max(0, Number(target[key] || 0) + v);
+      if (!Number.isFinite(v)) continue;
+      const sum = Number(target[key] || 0) + v;
+      target[key] = SIGNED_VALUE_KEYS.has(key) ? sum : Math.max(0, sum);
     }
   }
 

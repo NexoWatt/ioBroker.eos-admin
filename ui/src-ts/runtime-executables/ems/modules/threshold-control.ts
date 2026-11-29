@@ -859,9 +859,9 @@ class ThresholdControlModule extends BaseModule {
                 } else {
                     // ON -> OFF
                     if (r.compare === 'above') {
-                        if (input <= offThr) want = false;
+                        if (input < offThr || (hyst > 0 && input === offThr)) want = false;
                     } else {
-                        if (input >= offThr) want = false;
+                        if (input > offThr || (hyst > 0 && input === offThr)) want = false;
                     }
                 }
 
@@ -870,8 +870,8 @@ class ThresholdControlModule extends BaseModule {
                 const canUserMinOn = (typeof r.userCanSetMinOnSec === 'boolean') ? !!r.userCanSetMinOnSec : !!r.userCanSetThreshold;
                 const canUserMinOff = (typeof r.userCanSetMinOffSec === 'boolean') ? !!r.userCanSetMinOffSec : !!r.userCanSetThreshold;
 
-                const userMinOnSec = (this.dp && canUserMinOn) ? dp.getNumberFresh(`thr.user.r${idx}.minOnSec`, 7 * 24 * 3600 * 1000, null) : null;
-                const userMinOffSec = (this.dp && canUserMinOff) ? dp.getNumberFresh(`thr.user.r${idx}.minOffSec`, 7 * 24 * 3600 * 1000, null) : null;
+                const userMinOnSec = (this.dp && canUserMinOn) ? dp.getNumber(`thr.user.r${idx}.minOnSec`, null) : null;
+                const userMinOffSec = (this.dp && canUserMinOff) ? dp.getNumber(`thr.user.r${idx}.minOffSec`, null) : null;
 
                 const effMinOnSec = (userMinOnSec !== null && userMinOnSec !== undefined && Number.isFinite(userMinOnSec)) ? userMinOnSec : Number(r.minOnSec || 0);
                 const effMinOffSec = (userMinOffSec !== null && userMinOffSec !== undefined && Number.isFinite(userMinOffSec)) ? userMinOffSec : Number(r.minOffSec || 0);
@@ -984,7 +984,8 @@ class ThresholdControlModule extends BaseModule {
                     if (want) mem.lastOnMs = now; else mem.lastOffMs = now;
                     await this._setStateIfChanged(`threshold.rules.r${idx}.lastChange`, now);
                 }
-                status = safetyStatusOverride || (isManual ? (want ? 'manual_on' : 'manual_off') : (want ? 'active' : 'inactive'));
+                if (safetyStatusOverride) status = safetyStatusOverride;
+                else if (!status.startsWith('pending_')) status = isManual ? (want ? 'manual_on' : 'manual_off') : (want ? 'active' : 'inactive');
             } else if (!accepted) {
                 status = 'write_blocked_or_failed';
                 if (r.safetyRelevant === true && (effectiveBefore === true || (safetyDecision && Number(safetyDecision.requestedW) > 0))) {

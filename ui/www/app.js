@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/www/app.ts
- * Quell-Hash: sha256:a492f9b8dcb93dca77938222c56805e2fdc83ddaf8340f703189a9fbeddf39b3
+ * Quell-Hash: sha256:b347c4c077a416222a03804eba57fa8afcaf5864abf62e649fbfc7d316ea480b
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -7494,7 +7494,7 @@ function initRelayModal() {
       return;
     }
 
-    setHint('Alle sichtbaren Ausgänge sind im Frontend steuerbar.', false);
+    setHint('', false);
 
     /**
      * Code-Teil: Arrow-Funktion `mkRow`
@@ -7577,14 +7577,14 @@ function initRelayModal() {
       ctl.style.gap = '8px';
 
       if (r.type === 'boolean') {
-        const can = true;
+        const can = r.userCanToggle !== false;
 
         // Use the same button style as other VIS controls (Aus/An) instead of a checkbox
         const btnWrap = document.createElement('div');
         btnWrap.className = 'nw-evcs-mode-buttons';
         btnWrap.style.alignSelf = 'flex-start';
 
-        const curBool = !!r.val;
+        const curBool = r.val;
         /**
          * Code-Teil: Arrow-Funktion `mkBtn`
          * Zweck: stellt Objekte/States/Strukturen sicher, ohne bestehende Konfiguration unnötig zu überschreiben.
@@ -7605,7 +7605,7 @@ function initRelayModal() {
           // Ereignis-Kommentar: Bindet das UI-Ereignis 'click' an b. Beim Umbau prüfen, welche DOM-Elemente/States dadurch geändert werden.
           b.addEventListener('click', async () => {
             if (!can) return;
-            if ((!!r.val) === val) return;
+            if (r.val === val) return;
             const ok = await apiSet(idx, 'switch', val);
             if (ok) setTimeout(() => { try { renderModal(); } catch(_e) {} }, 200);
           });
@@ -7624,7 +7624,7 @@ function initRelayModal() {
           ctl.appendChild(lock);
         }
       } else {
-        const can = true;
+        const can = r.userCanSetValue !== false;
         const box = document.createElement('div');
         const l = document.createElement('div');
         l.style.fontSize = '0.78rem';
@@ -7634,15 +7634,15 @@ function initRelayModal() {
         inp.type = 'number';
         inp.className = 'input';
         inp.style.width = '100%';
-        if (Number.isFinite(Number(r.min))) inp.min = String(r.min);
-        if (Number.isFinite(Number(r.max))) inp.max = String(r.max);
-        if (Number.isFinite(Number(r.step))) inp.step = String(r.step);
+        if (Number.isFinite(r.min)) inp.min = String(r.min);
+        if (Number.isFinite(r.max)) inp.max = String(r.max);
+        if (Number.isFinite(r.step)) inp.step = String(r.step);
         inp.disabled = !can;
         inp.value = (r.val === undefined || r.val === null) ? '' : String(r.val);
         // Ereignis-Kommentar: Bindet das UI-Ereignis 'change' an inp. Beim Umbau prüfen, welche DOM-Elemente/States dadurch geändert werden.
         inp.addEventListener('change', async () => {
           const n = Number(inp.value);
-          if (!Number.isFinite(n)) {
+          if (!inp.value.trim() || !Number.isFinite(n)) {
             setHint('Ungültiger Wert.', true);
             return;
           }

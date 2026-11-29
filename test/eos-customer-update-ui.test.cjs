@@ -43,6 +43,11 @@ function fixture(t, initialHandler) {
     }
     const gear = new Anchor(); gear.href = 'settings.html';
     const document = new EventTargetFixture(); document.hidden = false; document.readyState = 'complete';
+    const classes = new Set();
+    document.documentElement = { classList: {
+        toggle(key, enabled) { if (enabled) classes.add(key); else classes.delete(key); },
+        remove(key) { classes.delete(key); }, contains(key) { return classes.has(key); },
+    } };
     document.getElementById = id => elements.get(id) || null;
     document.querySelector = selector => selector === 'a.topbar-gear' ? gear : null;
     document.createElement = tag => tag === 'span' ? new Span() : new Element();
@@ -118,6 +123,35 @@ test('expired authentication before sending the start issues no order and keeps 
     x.handle(call => { if (call.path === '/api/auth/status') return response({ authenticated: false }); });
     await x.click('eosUpdateStart'); assert.match(x.get('eosUpdateStatus').textContent, /anmelden/);
     assert.equal(startCalls(x).length, 0); assert.equal(x.get('eosUpdateStart').disabled, true); assert.equal(x.get('eosUpdateCheck').disabled, false);
+});
+
+test('an open tab keeps the last confirmed update on a lost connection, retries reads and confirms the target version', async t => {
+    const x = fixture(t); await ready(x);
+    x.setStatus(responseView('installing')); await x.refresh();
+    x.handle(() => { throw new Error('server unavailable'); });
+    await x.fireTimer(3000);
+    const offline = x.get('eosUpdateStatus').textContent;
+    assert.match(offline, /9\.0\.22.*zuletzt um .*bestätigt/);
+    assert.match(offline, /automatisch geprüft/);
+    assert.equal(x.get('eosUpdateNotice').textContent, offline);
+    assert.equal(x.document.documentElement.classList.contains('nw-update-waiting'), true);
+    await x.fireTimer(6000); await x.fireTimer(12000);
+    assert.equal(x.get('eosUpdateStatus').textContent, offline);
+    x.handle(undefined); x.setStatus(responseView('installed', { installedVersion: '9.0.22' }));
+    await x.fireTimer(15000);
+    assert.equal(x.get('eosUpdateInstalled').textContent, '9.0.22');
+    assert.match(x.get('eosUpdateNotice').textContent, /Installation.*bestätigt/);
+    assert.equal(x.document.documentElement.classList.contains('nw-update-waiting'), false);
+    assert.ok(x.calls.every(call => call.method === 'GET'));
+});
+
+test('responding again on the old version cannot confirm the requested update', async t => {
+    const x = fixture(t); await ready(x); x.setStatus(responseView('installing')); await x.refresh();
+    x.setStatus(responseView('installed', { installedVersion: '9.0.21' })); await x.refresh();
+    assert.match(x.get('eosUpdateStatus').textContent, /nicht bestätigt/);
+    await x.refresh(); assert.match(x.get('eosUpdateStatus').textContent, /nicht bestätigt/);
+    assert.equal(x.get('eosUpdateInstalled').textContent, '9.0.21');
+    assert.ok(x.calls.every(call => call.method === 'GET'));
 });
 test('expired session after lost start never falsely declares the earlier order unissued', async t => {
     const x = fixture(t); await ready(x); await prepare(x);

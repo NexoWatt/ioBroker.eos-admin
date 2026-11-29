@@ -181,8 +181,12 @@ assert.ok(moduleManagerTs.indexOf("key: 'operatingStrategies'") < moduleManagerT
 assert.ok(moduleManagerTs.indexOf("key: 'operatingStrategies'") < moduleManagerTs.indexOf("key: 'thermalControl'"));
 assert.match(runtimeTs, /strategy-link-auto-source-standard/);
 assert.match(runtimeTs, /charging-auto-source-standard/);
-assert.match(chargingTs, /strategyOwnsAutoTarget/);
-assert.match(chargingTs, /normalizeWallboxModeOverride\(w\.userMode\) === 'auto'/);
+assert.match(chargingTs, /applyStrategyOverlay\(\{/);
+const { applyStrategyOverlay } = require('../ems/services/forecast-target-runtime-bridge');
+const requestedStop = { strategy: { active: true, action: 'pause' }, targetW: 3700, targetA: 16 };
+assert.equal(applyStrategyOverlay({ ...requestedStop, userMode: 'auto', autoSource: 'strategy' }).targetW, 0);
+assert.equal(applyStrategyOverlay({ ...requestedStop, userMode: 'auto', autoSource: 'standard' }).targetW, 3700);
+assert.equal(applyStrategyOverlay({ ...requestedStop, userMode: 'normal', autoSource: 'strategy' }).targetW, 3700);
 assert.match(storageTs, /selfMinSoc = Math\.max\(selfMinSoc/);
 assert.match(thermalTs, /requestedPowerW = Math\.min\(requestedPowerW/);
 assert.match(rodTs, /_maxStageForStrategyPower/);

@@ -1,0 +1,9 @@
+{
+  "files": 9907,
+  "changed": [
+    "test/eos-ui-config-ack.test.cjs"
+  ],
+  "previousSha256": "46c4340b2fc816ba2f63dd5d6535f09a95e8b10d537d30edf85e83dd73084004",
+  "finalSha256": "4937c3ec51652e49d55e626b558bee26c6cbe24d0cf4a82cf2fcde45bc71934f",
+  "compiledChanges": 0
+}

@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/ems/services/energy-origin-ledger-runtime.ts
- * Quell-Hash: sha256:74264003023faff00ec893bfcf0ca38162dba293d3566130375e108b3208ea68
+ * Quell-Hash: sha256:f72fd616d0a53c47844397a70754ba130b9ecc91c88ca7b81d89122408c2ac21
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -206,20 +206,21 @@ class EnergyOriginLedgerRuntime {
             intervalMinutes: bounds.intervalMinutes,
             startedAt: Number(extra.startedAt || now),
             lastUpdatedAt: now,
+            sampleQualityVersion: 2,
             startSamples: startSamples || {},
             lastSamples: lastSamples || {},
             gapDetected: extra.gapDetected === true,
             configChanged: extra.configChanged === true,
         };
     }
-    _boundarySamples(meters, previousSamples, currentSamples, boundaryTs) {
+    _boundarySamples(config, previousSamples, currentSamples, boundaryTs) {
         const out = {};
-        for (const meter of meters || []) {
+        for (const meter of config.meters || []) {
             const prev = previousSamples && previousSamples[meter.id];
             const cur = currentSamples && currentSamples[meter.id];
-            const sample = interpolateCumulativeSample(prev, cur, boundaryTs) || cur || prev || null;
+            const sample = interpolateCumulativeSample(prev, cur, boundaryTs, config.staleSeconds * 1000);
             if (sample)
-                out[meter.id] = { ...sample, ts: boundaryTs };
+                out[meter.id] = sample;
         }
         return out;
     }
@@ -351,26 +352,26 @@ class EnergyOriginLedgerRuntime {
             if (configChanged) {
                 this._recordConfig(config, this._configHash ? 'configuration-changed' : 'configuration-initialized');
                 this._configHash = config.configHash;
-                this._currentInterval = this._intervalState(config, bounds, samples, samples, now, { configChanged: true });
+                this._currentInterval = this._intervalState(config, bounds, this._boundarySamples(config, {}, samples, bounds.startTs), samples, now, { configChanged: true });
                 if (!this._storageInventory || !this._storageInventory.schema)
                     this._storageInventory = emptyStorageInventory(config.storage);
                 await this._publish(config, 'collecting', statusRows, null, now);
                 return;
             }
-            if (!this._currentInterval || this._currentInterval.configHash !== config.configHash) {
-                this._currentInterval = this._intervalState(config, bounds, samples, samples, now);
+            if (!this._currentInterval || this._currentInterval.configHash !== config.configHash || this._currentInterval.sampleQualityVersion !== 2) {
+                this._currentInterval = this._intervalState(config, bounds, this._boundarySamples(config, {}, samples, bounds.startTs), samples, now);
                 await this._publish(config, 'collecting', statusRows, null, now);
                 return;
             }
             let lastInterval = null;
             const current = this._currentInterval;
             if (now >= Number(current.endTs || 0)) {
-                const boundarySamples = this._boundarySamples(config.meters, current.lastSamples || current.startSamples || {}, samples, Number(current.endTs));
+                const boundarySamples = this._boundarySamples(config, current.lastSamples || current.startSamples || {}, samples, Number(current.endTs));
                 lastInterval = await this._finalizeInterval(config, current, boundarySamples);
                 const nextBounds = intervalBounds(now, config.intervalMinutes);
                 const gapDetected = nextBounds.startTs > Number(current.endTs || 0);
                 const startSamples = gapDetected
-                    ? this._boundarySamples(config.meters, current.lastSamples || boundarySamples, samples, nextBounds.startTs)
+                    ? this._boundarySamples(config, current.lastSamples || boundarySamples, samples, nextBounds.startTs)
                     : boundarySamples;
                 this._currentInterval = this._intervalState(config, nextBounds, startSamples, samples, now, { gapDetected });
             }

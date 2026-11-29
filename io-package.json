@@ -1,7 +1,7 @@
 {
   "common": {
     "name": "eos-admin",
-    "version": "9.0.43",
+    "version": "9.0.44",
     "titleLang": {
       "en": "NexoWatt EOS",
       "de": "NexoWatt EOS",
@@ -18,6 +18,10 @@
     "connectionType": "local",
     "dataSource": "push",
     "news": {
+      "9.0.44": {
+        "en": "Keep the update status visible across an EOS restart. Preserve EMS settings and energy balances, and validate control feedback and meter data.",
+        "de": "Updateanzeige über den EOS-Neustart erhalten. EMS-Einstellungen und Energie-Wertkonto bewahren sowie Messwerte und Geräterückmeldungen prüfen."
+      },
       "9.0.43": {
         "en": "Coordinate staged heating and PV charging under zero export. Allow PV-only charging power above a configured grid allowance.",
         "de": "Heizstufen und PV-Laden bei Nulleinspeisung koordinieren. Zusätzliche Ladeleistung oberhalb des Netzanteils auf PV begrenzen."
@@ -93,10 +97,6 @@
       "9.0.25": {
         "en": "Fix startup blocked by optional external OCPP migration; add persistent runtime process controls.",
         "de": "Startsperre durch optionale externe OCPP-Übernahme behoben; dauerhafte Prozesssteuerung ergänzt."
-      },
-      "9.0.24": {
-        "en": "Integrated OCPP, EEBUS and Devices in independent processes within one EOS adapter; dashboard kiosk with protected Admin login; verified cleanup of obsolete npm publish assets.",
-        "de": "OCPP, EEBUS und Devices in eigenen Prozessen innerhalb eines EOS-Adapters; Dashboard-Kioskmodus mit geschütztem Admin-Zugang; geprüfte Bereinigung alter Dateien vor npm-Publish."
       }
     },
     "desc": {
@@ -134,7 +134,7 @@
     "icon": "admin.svg",
     "messagebox": true,
     "enabled": true,
-    "extIcon": "https://unpkg.com/iobroker.eos-admin@9.0.43/admin/admin.svg",
+    "extIcon": "https://unpkg.com/iobroker.eos-admin@9.0.44/admin/admin.svg",
     "keywords": [
       "NexoWatt",
       "EOS",
@@ -145,7 +145,7 @@
       "licensed"
     ],
     "compact": false,
-    "readme": "https://unpkg.com/iobroker.eos-admin@9.0.43/README.md",
+    "readme": "https://unpkg.com/iobroker.eos-admin@9.0.44/README.md",
     "authors": [
       "NexoWatt"
     ],
@@ -157,7 +157,7 @@
     "type": "general",
     "licenseInformation": {
       "type": "paid",
-      "link": "https://unpkg.com/iobroker.eos-admin@9.0.43/LICENSE"
+      "link": "https://unpkg.com/iobroker.eos-admin@9.0.44/LICENSE"
     },
     "logTransporter": true,
     "stopBeforeUpdate": true,

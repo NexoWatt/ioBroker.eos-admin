@@ -24,7 +24,7 @@
  * - Der nächste Schritt ist pro Modul echte Typisierung statt pauschalem No-Check.
  * - Fachliche Kommentare markieren die Abschnitte, die später einzeln migriert werden.
  *
- * Original-Hash: 693390128fbe3b0abf4d4dc2a4dcbb95dbc7f6d3df7ff1601cf4423761051977
+ * Original-Hash: 3beb3f2f1d4ac70ebdad30deed2f064a5f175cc85a8162991e398621f5c5480a
  */
 
 /**
@@ -46,10 +46,9 @@
 /**
  * RC91-Cross-App-Katalogregression.
  *
- * Der AppCenter führt drei Darstellungen des App-Katalogs:
+ * Der AppCenter führt zwei Darstellungen des App-Katalogs:
  * 1. den sichtbaren Browser-Katalog,
- * 2. den Normalisierungskatalog beim Adapterstart und
- * 3. den Installer-HTTP-Roundtrip-Katalog.
+ * 2. den gemeinsamen Normalisierungskatalog für Adapterstart und Installer-HTTP.
  *
  * Fehlt eine ID in einem Backend-Katalog, kann ein späterer Speichervorgang den
  * Installiert-/Aktiv-Zustand stillschweigend entfernen. Der Test prüft deshalb
@@ -116,38 +115,33 @@ const appTs = read('src-ts/runtime-executables/www/ems-apps.ts');
 const ioPackage = read('io-package.json');
 
 const visibleBlock = sliceBetween(appTs, 'const APP_CATALOG = [', '\n  ];', 'Browserkatalog');
-const classMethod = sliceBetween(mainTs, 'nwNormalizeEmsApps(nativeObj)', '\n  nwApplyEmsAppsToLegacyFlags(nativeObj)', 'Adapter-Normalisierung');
+const classMethod = sliceBetween(mainTs, 'nwNormalizeEmsApps(nativeObj, previousApps)', '\n  nwApplyEmsAppsToLegacyFlags(nativeObj)', 'Adapter-Normalisierung');
 const classBlock = sliceBetween(classMethod, 'const CATALOG = [', '\n    ];', 'Adapterkatalog');
-const httpBlock = sliceBetween(mainTs, 'const _nwAppCatalog = [', '\n    ];', 'HTTP-Katalog');
 
 const visibleIds = idsFromCatalog(visibleBlock, 'Browserkatalog');
 const classIds = idsFromCatalog(classBlock, 'Adapterkatalog');
-const httpIds = idsFromCatalog(httpBlock, 'HTTP-Katalog');
 
 for (const id of visibleIds) {
   assert.ok(classIds.includes(id), `Sichtbare App ${id} fehlt in der Adapter-Normalisierung`);
-  assert.ok(httpIds.includes(id), `Sichtbare App ${id} fehlt im Installer-HTTP-Roundtrip`);
 }
 
 // chargeKiosk wird absichtlich im Reiter Ladepunkte konfiguriert. Beide Backend-Kataloge
 // müssen den Zustand trotzdem erhalten, obwohl keine zusätzliche Apps-Karte sichtbar ist.
 assert.equal(visibleIds.includes('chargeKiosk'), false, 'chargeKiosk darf nicht doppelt als Apps-Karte erscheinen');
 assert.ok(classIds.includes('chargeKiosk'), 'chargeKiosk fehlt in der Adapter-Normalisierung');
-assert.ok(httpIds.includes('chargeKiosk'), 'chargeKiosk fehlt im HTTP-Roundtrip');
-assert.match(httpBlock, /id:\s*'chargeKiosk'[\s\S]*?hidden:\s*true/, 'chargeKiosk muss als absichtlich verborgen dokumentiert sein');
 
 for (const id of ['energyLedger', 'meshMicrogrid']) {
   assert.ok(visibleIds.includes(id), `${id} muss im AppCenter sichtbar sein`);
   assert.ok(classIds.includes(id), `${id} muss beim Adapterstart erhalten bleiben`);
-  assert.ok(httpIds.includes(id), `${id} muss einen Installer-Save überleben`);
 }
 
 assert.match(classBlock, /id:\s*'energyLedger',\s*enableFlag:\s*'enableEnergyLedger'/, 'Energy Ledger braucht den Legacy-Kompatibilitätsflag');
-assert.match(httpBlock, /id:\s*'energyLedger'[\s\S]*?enableFlag:\s*'enableEnergyLedger'/, 'HTTP-Normalisierung braucht den Energy-Ledger-Flag');
 assert.match(ioPackage, /\"enableEnergyLedger\":\s*false/, 'io-package native braucht einen expliziten Energy-Ledger-Default');
 assert.match(mainTs, /enableEnergyLedger:\s*\(typeof n\.enableEnergyLedger === 'boolean'\)/, 'Installer-GET muss enableEnergyLedger liefern');
 assert.match(mainTs, /energyLedger:\s*\(n\.energyLedger && typeof n\.energyLedger === 'object'\)/, 'Installer-GET muss energyLedger-Konfiguration liefern');
-assert.equal((mainTs.match(/'enableEnergyLedger'/g) || []).length >= 5, true, 'Energy-Ledger-Flag fehlt in Save-/Backup-Allowlisten');
+const flagLists = mainTs.split('\n').filter(line => line.includes("'enableChargingManagement','enablePeakShaving'"));
+assert.equal(flagLists.length, 2);
+assert.ok(flagLists.every(list => list.includes("'enableEnergyLedger'")), 'Energy-Ledger-Flag fehlt in Save-/Backup-Allowlisten');
 assert.equal((mainTs.match(/'aiAdvisor','energyWallet','energyLedger','chargeKiosk','meshMicrogrid'/g) || []).length, 2, 'Energy-Ledger-Konfiguration fehlt in Save oder Backup');
 
 assert.match(mainTs, /\['energyLedger', 'energyLedger'\][\s\S]*?\['chargeKiosk', 'chargeKiosk'\][\s\S]*?\['meshMicrogrid', 'meshMicrogrid'\]/, 'Nested enabled-Synchronisierung für Cross-App-Module fehlt');
@@ -156,6 +150,9 @@ assert.match(appTs, /patch\.energyLedger\.enabled\s*=\s*!!\(ledgerAppState && le
 // main.ts ist eine textstabile Runtime-Quelle. TypeScript-only Assertions würden
 // unverändert nach main.js kopiert und den Adapter bereits vor onReady() stoppen.
 assert.equal(mainTs.includes('this as any'), false, 'main.ts darf keine TypeScript-only Assertion in der textstabilen Runtime enthalten');
+const lifecycle = spawnSync(process.execPath, ['--test', path.join(root, 'test/unified/ems-appcenter-catalog.test.cjs')], { encoding: 'utf8' });
+assert.equal(lifecycle.status, 0, lifecycle.stdout + lifecycle.stderr);
+
 const syntax = spawnSync(process.execPath, ['--check', path.join(root, 'main.js')], { encoding: 'utf8' });
 assert.equal(syntax.status, 0, `main.js Syntaxfehler: ${syntax.stderr || syntax.stdout}`);
 

@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/ems/modules/threshold-control.ts
- * Quell-Hash: sha256:4d064c20b3d07f3ef038a96e30f7da80c6da8b6c42a8c21c031b6209c03d6d3f
+ * Quell-Hash: sha256:4decd378008e55d25490c05c4d7bdbfac8e54ee3d796894831f5fa4a2d11eb62
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -808,11 +808,11 @@ class ThresholdControlModule extends BaseModule {
                 else {
                     // ON -> OFF
                     if (r.compare === 'above') {
-                        if (input <= offThr)
+                        if (input < offThr || (hyst > 0 && input === offThr))
                             want = false;
                     }
                     else {
-                        if (input >= offThr)
+                        if (input > offThr || (hyst > 0 && input === offThr))
                             want = false;
                     }
                 }
@@ -820,8 +820,8 @@ class ThresholdControlModule extends BaseModule {
                 // Optional: these parameters can be Endkunden-tunable via VIS (if enabled per rule)
                 const canUserMinOn = (typeof r.userCanSetMinOnSec === 'boolean') ? !!r.userCanSetMinOnSec : !!r.userCanSetThreshold;
                 const canUserMinOff = (typeof r.userCanSetMinOffSec === 'boolean') ? !!r.userCanSetMinOffSec : !!r.userCanSetThreshold;
-                const userMinOnSec = (this.dp && canUserMinOn) ? dp.getNumberFresh(`thr.user.r${idx}.minOnSec`, 7 * 24 * 3600 * 1000, null) : null;
-                const userMinOffSec = (this.dp && canUserMinOff) ? dp.getNumberFresh(`thr.user.r${idx}.minOffSec`, 7 * 24 * 3600 * 1000, null) : null;
+                const userMinOnSec = (this.dp && canUserMinOn) ? dp.getNumber(`thr.user.r${idx}.minOnSec`, null) : null;
+                const userMinOffSec = (this.dp && canUserMinOff) ? dp.getNumber(`thr.user.r${idx}.minOffSec`, null) : null;
                 const effMinOnSec = (userMinOnSec !== null && userMinOnSec !== undefined && Number.isFinite(userMinOnSec)) ? userMinOnSec : Number(r.minOnSec || 0);
                 const effMinOffSec = (userMinOffSec !== null && userMinOffSec !== undefined && Number.isFinite(userMinOffSec)) ? userMinOffSec : Number(r.minOffSec || 0);
                 const minOnMs = Math.max(0, Math.round(effMinOnSec * 1000));
@@ -942,7 +942,10 @@ class ThresholdControlModule extends BaseModule {
                         mem.lastOffMs = now;
                     await this._setStateIfChanged(`threshold.rules.r${idx}.lastChange`, now);
                 }
-                status = safetyStatusOverride || (isManual ? (want ? 'manual_on' : 'manual_off') : (want ? 'active' : 'inactive'));
+                if (safetyStatusOverride)
+                    status = safetyStatusOverride;
+                else if (!status.startsWith('pending_'))
+                    status = isManual ? (want ? 'manual_on' : 'manual_off') : (want ? 'active' : 'inactive');
             }
             else if (!accepted) {
                 status = 'write_blocked_or_failed';

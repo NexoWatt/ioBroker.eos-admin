@@ -14,7 +14,26 @@ const { createEosUiProcess } = require(path.join(compiled, 'eosUiProcess'));
 test.after(() => fs.rmSync(compiled, { recursive: true, force: true }));
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 const deferred = () => { let resolve; const promise = new Promise(done => { resolve = done; }); return { promise, resolve }; };
-async function until(check, timeout = 5000) { const deadline = Date.now() + timeout; while (!check()) { if (Date.now() > deadline) throw new Error('condition not reached'); await delay(20); } }
+async function until(check, timeout = 5000) {
+  const deadline = performance.now() + timeout;
+  while (!check()) {
+    if (performance.now() > deadline) throw new Error('condition not reached');
+    await delay(20);
+  }
+}
+
+test('transport observation uses elapsed time across a wall-clock correction', async t => {
+  const originalNow = Date.now.bind(Date);
+  let corrected = false;
+  t.mock.method(Date, 'now', () => originalNow() + (corrected ? 60000 : 0));
+  let observed = false;
+  await until(() => {
+    corrected = true;
+    if (observed) return true;
+    observed = true;
+    return false;
+  });
+});
 
 async function fixture(t, options = {}) {
   const entered = deferred(), released = deferred(); let committed = false, calls = 0;

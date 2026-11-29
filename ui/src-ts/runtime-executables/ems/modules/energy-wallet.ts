@@ -124,6 +124,7 @@ function emptyAcc() {
 }
 
 const ACC_KEYS = Object.keys(emptyAcc());
+const SIGNED_VALUE_KEYS = new Set(['avoidedGridCostEur', 'feedInValueEur', 'evcsValueEur']);
 
 class EnergyWalletModule extends BaseModule {
   constructor(adapter, dpRegistry) {
@@ -160,8 +161,7 @@ class EnergyWalletModule extends BaseModule {
 
   async init() {
     await this._ensureStates();
-    await this._primeFromStates();
-    await this._publish('init');
+    if (await this._primeFromStates()) await this._publish('init');
   }
 
   async _ensureStates() {
@@ -307,23 +307,29 @@ class EnergyWalletModule extends BaseModule {
   }
 
   async _primeFromStates() {
-    if (this._primed) return;
-    this._primed = true;
-    const a = this.adapter;
-    if (!a || typeof a.getStateAsync !== 'function') return;
+    if (this._primed) return true;
     const now = new Date();
-    this._dayKey = todayKeyLocal(now);
-    this._monthKey = monthKeyLocal(now);
-    this._yearKey = yearKeyLocal(now);
-    try {
-      this._acc = await this._primePeriod('energyWallet.today', 'dayKey', this._dayKey);
-      this._monthAcc = await this._primePeriod('energyWallet.month', 'monthKey', this._monthKey);
-      this._yearAcc = await this._primePeriod('energyWallet.year', 'yearKey', this._yearKey);
-    } catch (_e) {
-      this._acc = emptyAcc();
-      this._monthAcc = emptyAcc();
-      this._yearAcc = emptyAcc();
+    const day = todayKeyLocal(now), month = monthKeyLocal(now), year = yearKeyLocal(now);
+    if (typeof this.adapter?.getStateAsync === 'function') {
+      try {
+        const today = await this._primePeriod('energyWallet.today', 'dayKey', day);
+        const thisMonth = await this._primePeriod('energyWallet.month', 'monthKey', month);
+        const thisYear = await this._primePeriod('energyWallet.year', 'yearKey', year);
+        this._acc = today;
+        this._monthAcc = thisMonth;
+        this._yearAcc = thisYear;
+      } catch {
+        if (!this._restorePending) this.adapter.log?.warn?.('[energyWallet] Gespeicherte Summen derzeit nicht lesbar. Erneuter Versuch im nächsten Zyklus.');
+        this._restorePending = true;
+        return false;
+      }
     }
+    this._dayKey = day;
+    this._monthKey = month;
+    this._yearKey = year;
+    this._primed = true;
+    this._restorePending = false;
+    return true;
   }
 
   async _primePeriod(prefix, keyName, expectedKey) {
@@ -336,7 +342,7 @@ class EnergyWalletModule extends BaseModule {
       const stateId = `${prefix}.${key}`;
       const s = await a.getStateAsync(stateId);
       const v = num(s && s.val, null);
-      if (Number.isFinite(v)) acc[key] = Math.max(0, v);
+      if (Number.isFinite(v)) acc[key] = SIGNED_VALUE_KEYS.has(key) ? v : Math.max(0, v);
     }
     return acc;
   }
@@ -815,11 +821,13 @@ class EnergyWalletModule extends BaseModule {
 
   async tick() {
     if (!this._isEnabled()) {
+      this._lastTs = 0;
       this._lastDiagnostics = this._emptyDiagnostics('disabled');
       try { await this.adapter.setStateAsync('energyWallet.enabled', false, true); } catch (_e) {}
       return;
     }
 
+    if (!this._primed && !await this._primeFromStates()) return;
     const now = Date.now();
     const date = new Date(now);
     const currentDay = todayKeyLocal(date);
@@ -925,7 +933,9 @@ class EnergyWalletModule extends BaseModule {
   _addDelta(target, delta) {
     for (const key of ACC_KEYS) {
       const v = Number(delta[key]);
-      if (Number.isFinite(v)) target[key] = Math.max(0, Number(target[key] || 0) + v);
+      if (!Number.isFinite(v)) continue;
+      const sum = Number(target[key] || 0) + v;
+      target[key] = SIGNED_VALUE_KEYS.has(key) ? sum : Math.max(0, sum);
     }
   }
 

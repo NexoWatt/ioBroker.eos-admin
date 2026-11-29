@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/ems/modules/peak-shaving.ts
- * Quell-Hash: sha256:257ae314328c65c6d31665c4ff363c0519831ddc67f1440c3a1025bc1d8f791b
+ * Quell-Hash: sha256:441594dd678995fd4c3626ce1a2cf4ab433f13c2a7e84e234efe8c510be53b40
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -1929,7 +1929,7 @@ class PeakShavingModule extends BaseModule {
 
     _actuatorContractCfg(a) {
         return {
-            requireReadback: a.requireReadback === true && !!a.readbackKey,
+            requireReadback: a.requireReadback === true,
             ackTimeoutMs: Math.max(250, Math.round(num(a.readbackTimeoutSec, 5) * 1000)),
             retryDelayMs: Math.max(250, Math.round(num(a.retryDelaySec, 3) * 1000)),
             maxRetries: Math.max(0, Math.round(num(a.maxRetries, 3))),
@@ -1940,19 +1940,19 @@ class PeakShavingModule extends BaseModule {
     _readActuatorReadback(a, safeId) {
         try {
             const staleMs = Math.max(250, Math.round(num(a.readbackMaxAgeSec, 15) * 1000));
-            if (a.readbackKey) {
-                if (a.mode === 'onOff') {
-                    const value = this.dp.getBoolean(a.readbackKey, null);
-                    const age = this.dp.getAgeMs ? this.dp.getAgeMs(a.readbackKey) : null;
-                    return (value === null || (Number.isFinite(age) && age > staleMs)) ? null : !!value;
-                }
-                const value = this.dp.getNumberFresh(a.readbackKey, staleMs, null);
-                return Number.isFinite(Number(value)) ? Number(value) : null;
+            const key = a.readbackKey || (a.mode === 'onOff' && a.measurePowerId ? `ps.act.${safeId}.measureW` : '');
+            if (!key) return null;
+            const now = Date.now();
+            const ts = this.dp.getVerifiedMeasurementTimestampMs?.(key, now);
+            if (!Number.isFinite(ts) || ts <= 0 || ts > now || now - ts > staleMs) return null;
+            if (a.readbackKey && a.mode === 'onOff') {
+                const raw = this.dp.getRaw(key);
+                const value = typeof raw === 'string' ? raw.trim().toLowerCase() : raw;
+                if (![true, false, 1, 0, '1', '0', 'true', 'false', 'on', 'off', 'enabled', 'disabled'].includes(value)) return null;
+                return this.dp.getBoolean(key, null);
             }
-            if (a.mode === 'onOff' && a.measurePowerId) {
-                const value = this.dp.getNumberFresh(`ps.act.${safeId}.measureW`, staleMs, null);
-                return Number.isFinite(Number(value)) ? Number(value) : null;
-            }
+            const value = this.dp.getNumberFresh(key, staleMs, null);
+            return Number.isFinite(value) ? value : null;
         } catch (_e) {}
         return null;
     }

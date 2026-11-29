@@ -31,6 +31,8 @@ class FakeDp {
     return this.getNumber(key, fallback);
   }
   getBoolean(key, fallback = false) { return this.values.has(key) ? !!this.values.get(key) : fallback; }
+  getVerifiedMeasurementTimestampMs(key, now) { return this.values.has(key) ? now - this.getAgeMs(key) : null; }
+  getRaw(key) { return this.values.get(key) ?? null; }
   getAgeMs(key) { return this.ages.has(key) ? this.ages.get(key) : 0; }
   async writeNumber(key, value) { this.writes.push({ key, value: Number(value) }); return this.writeOk; }
   async writeBoolean(key, value) { this.writes.push({ key, value: !!value }); return this.writeOk; }

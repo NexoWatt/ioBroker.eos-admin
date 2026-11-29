@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/ems/modules/netoperator-interface.ts
- * Quell-Hash: sha256:b07ebde6888e9f35d1961d21f80844be771ff3bdcba51a1e23570d1261566955
+ * Quell-Hash: sha256:fa4c25f6a8a49ea5d8173b9c1ae97b35e49d7abaf380a9ae117432daf76caaf8
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -359,6 +359,10 @@ class NetOperatorInterfaceModule {
         const state = await this.adapter.getForeignStateAsync(objectId);
         if (!state)
             throw new Error('state-missing');
+        if (state.ack !== true || (state.q !== undefined && state.q !== 0))
+            throw new Error('state-unconfirmed-or-bad-quality');
+        if (typeof state.ts !== 'number' || !Number.isFinite(state.ts) || state.ts <= 0 || state.ts > Date.now())
+            throw new Error('state-invalid-timestamp');
         return { state, value: transformStateValue(state.val, descriptor), objectId };
     }
     async readStateMap(profile) {
@@ -379,20 +383,21 @@ class NetOperatorInterfaceModule {
             try {
                 const primary = await this.readStateDescriptor(mapping);
                 successfulReads += 1;
-                let quality = Number(primary.state.q) > 0 ? 'bad' : 'good';
-                let timestamp = Number(primary.state.ts) || Date.now();
+                let quality = 'good';
+                let timestamp = primary.state.ts;
                 const detail = { objectId, value: primary.value, ack: primary.state.ack === true, ts: Number(primary.state.ts) || 0, q: primary.state.q ?? null };
                 const qualityDescriptor = mapping.quality;
                 if (qualityDescriptor && descriptorObjectId(qualityDescriptor)) {
                     const qualityRead = await this.readStateDescriptor(qualityDescriptor);
-                    quality = Number(qualityRead.state.q) > 0 ? 'bad' : (0, netoperator_modbus_tcp_1.classifyQuality)(qualityRead.value, qualityDescriptor);
+                    quality = (0, netoperator_modbus_tcp_1.classifyQuality)(qualityRead.value, qualityDescriptor);
+                    timestamp = Math.min(timestamp, qualityRead.state.ts);
                     detail.quality = { objectId: qualityRead.objectId, value: qualityRead.value, classification: quality, ts: Number(qualityRead.state.ts) || 0, q: qualityRead.state.q ?? null };
                 }
                 if (mapping.timestamp && descriptorObjectId(mapping.timestamp)) {
                     const timestampRead = await this.readStateDescriptor(mapping.timestamp);
                     const parsed = (0, netoperator_canonical_model_1.strictTimestamp)(timestampRead.value);
-                    if (parsed !== null)
-                        timestamp = parsed;
+                    if (parsed !== null && parsed <= Date.now())
+                        timestamp = Math.min(timestamp, parsed, timestampRead.state.ts);
                     else
                         quality = 'bad';
                     detail.timestamp = { objectId: timestampRead.objectId, value: timestampRead.value, parsed, ts: Number(timestampRead.state.ts) || 0, q: timestampRead.state.q ?? null };
@@ -442,7 +447,10 @@ class NetOperatorInterfaceModule {
         const maxAgeMs = this.maxAgeMs(cfg, extra.profile);
         const controllerTimestamp = (0, netoperator_canonical_model_1.strictTimestamp)((0, netoperator_canonical_model_1.canonicalValue)(snapshot, 'controller.timestamp')) || snapshot.receivedAt;
         const lastUpdate = Math.max(0, Math.round(controllerTimestamp || snapshot.receivedAt || snapshot.generatedAt || Date.now()));
-        const validUntil = lastUpdate + maxAgeMs;
+        const proofTimes = Object.values(snapshot.values)
+            .filter(value => value.valid && (netoperator_canonical_model_1.REQUIRED_READ_KEYS.includes(value.key) || value.key.startsWith('grid.p.') || value.key === 'controller.timestamp'))
+            .map(value => value.timestamp);
+        const validUntil = Math.min(lastUpdate, ...proofTimes) + maxAgeMs;
         const source = safeText((0, netoperator_canonical_model_1.canonicalValue)(snapshot, 'controller.source') || snapshot.source || 'EZA-/Parkregler');
         const quality = this.envelopeQuality(snapshot);
         const allowedExportPowerW = this.allowedExportPowerW(snapshot);

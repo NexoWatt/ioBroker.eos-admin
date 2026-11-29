@@ -1,17 +1,20 @@
 {
-  "version": "9.0.43",
+  "version": "9.0.44",
   "channel": "next",
   "baseFrontend": "Rebuilt from official Admin 8.3.5 sources plus reviewed EOS integration using React 19 and Vite; see source-bound frontend manifest.",
   "runtimeEntry": "vite-manifest",
-  "releaseType": "unified-zero-export",
-  "release": "unified-zero-export",
-  "label": "v9-0-43",
+  "releaseType": "unified-ems-apps",
+  "release": "unified-ems-apps",
+  "label": "v9-0-44",
   "notes": [
-    "Test channel for zero-export load control."
+    "Test channel for EMS AppCenter, regulation and energy accounting."
   ],
   "changes": [
-    "Coordinate measured PV availability and staged loads",
-    "Support a PV-only supplement to the grid share for EV charging"
+    "Preserve unedited EMS configuration and kiosk access flow",
+    "Validate grid and device measurements before dispatch",
+    "Keep unknown charging origins explicit and restore stored wallet balances after transient failures",
+    "Keep the browser update status visible while the adapter restarts and resume status checks when it returns.",
+    "Recognize an Admin self-update on the local host in the connection dialog."
   ],
   "brandingCacheVersion": 7110,
   "shellCacheVersion": 7110,
@@ -25,7 +28,7 @@
     "commit": "6f77eedf525813a7a61d79188d1ff05dffd05086"
   },
   "product": "NexoWatt EOS",
-  "status": "9.0.43 test build. See docs/reports/unified-9.0.43 for test results and pending field validation.",
+  "status": "9.0.44 test build. See docs/reports/unified-9.0.44 for test results and pending field validation.",
   "sourceComponents": {
     "admin": "8.0.2",
     "ui": "1.0.38",
@@ -35,5 +38,5 @@
     "backup": "1.0.10",
     "ocpp": "0.4.4 integrated hosted module, based on iobroker.ocpp21 0.4.3"
   },
-  "repositoryEntry": "nexowatt-eos-admin-repository-entry-v9-0-43.json"
+  "repositoryEntry": "nexowatt-eos-admin-repository-entry-v9-0-44.json"
 }

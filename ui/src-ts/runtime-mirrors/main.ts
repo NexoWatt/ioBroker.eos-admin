@@ -473,6 +473,7 @@ const os = require('os');
 // JSON bleibt unkomprimiert: inflate:false verhindert Dekompressionsfehler auch mit älteren ioBroker-Abhängigkeitsbäumen.
 const bodyParser = express.json({ limit: '5mb', inflate: false });
 const crypto = require('crypto');
+const { sessionEnergySources } = require('./ems/services/energy-origin-accounting');
 const https = require('https');
 const pkg = require('./package.json');
 const { defaultEnergyOriginConfig, registerEnergyOriginApi } = require('./lib/energy-origin-api');
@@ -16508,153 +16509,6 @@ app.get('/api/smarthome/type-detect', requireDpDiscovery, async (req, res) => {
     // Derselbe geprüfte Merge schützt auch ältere Aufrufpfade vor Prototyp-Mutation.
     const _nwDeepMerge = (target, patch) => this.nwDeepMerge(target, patch);
 
-    // --- EMS App-Center (Phase 2) ---
-    // We treat each EMS capability as an installable "App" for this site/instance.
-    // The runtime remains backward compatible by mapping App states to existing enable* flags.
-    const _nwAppCatalog = [
-      { id: 'charging', label: 'Lademanagement', desc: 'PV-Überschussladen, Budget, Ladepunkte/Connectors', enableFlag: 'enableChargingManagement', mandatory: false },
-      { id: 'peak', label: 'Peak-Shaving', desc: 'Lastspitzenkappung / Import-Limit / Atypische HLZF', enableFlag: 'enablePeakShaving', mandatory: false },
-      { id: 'storage', label: 'Speicherregelung', desc: 'Eigenverbrauch / Speicher-Setpoints (herstellerunabhängig)', enableFlag: 'enableStorageControl', mandatory: false },
-      { id: 'storagefarm', label: 'Speicherfarm', desc: 'Mehrere Speichersysteme als Pool/Gruppen', enableFlag: 'enableStorageFarm', mandatory: false },
-      { id: 'dynamicGrid', label: 'Dynamischer Netzanschluss', desc: 'Bereichsbezogene Netzlimits und frei zugeordnete Speicher', enableFlag: 'enableDynamicGrid', mandatory: false, noLegacyDefault: true },
-      { id: 'arbitrage', label: 'Arbitrage', desc: 'Freigegebener Speicherhandel im Haushalt oder als eigenständiger Speicherbetrieb', enableFlag: 'enableArbitrage', mandatory: false, noLegacyDefault: true },
-      { id: 'thermal', label: 'Wärmepumpe & Klima', desc: 'PV-Überschuss-Steuerung (Setpoint, On/Off oder SG-Ready) mit Schnellsteuerung', enableFlag: 'enableThermalControl', mandatory: false },
-      { id: 'heatingrod', label: 'Heizstab', desc: 'Native 1..12 Stufen Heizstab-Regelung über Relais / KNX-Aktoren', enableFlag: 'enableHeatingRodControl', mandatory: false },
-      { id: 'bhkw', label: 'BHKW', desc: 'BHKW-Steuerung (Start/Stop, SoC-geführt) mit Schnellsteuerung', enableFlag: 'enableBhkwControl', mandatory: false },
-      { id: 'generator', label: 'Generator', desc: 'Generator-Steuerung (Notstrom/Netzparallelbetrieb, SoC-geführt) mit Schnellsteuerung', enableFlag: 'enableGeneratorControl', mandatory: false },
-      { id: 'threshold', label: 'Schwellwertsteuerung', desc: 'Regeln (Wenn X > Y dann Schalten/Setzen) – optional mit Endkunden-Anpassung', enableFlag: 'enableThresholdControl', mandatory: false },
-      { id: 'relay', label: 'Relaissteuerung', desc: 'Manuelle Relais / generische Ausgänge (optional endkundentauglich)', enableFlag: 'enableRelayControl', mandatory: false },
-      { id: 'grid', label: 'Netzlimits', desc: 'Dauerhafter Netzanschlussschutz mit Import-Soft-/Hard-Limit; 0‑Einspeisung bleibt optional', enableFlag: 'enableGridConstraints', mandatory: true },
-      { id: 'aiAdvisor', label: 'KI‑Energieberater', desc: 'Beratende KI‑Optimierung / Energie‑Tipps ohne automatische Schaltbefehle', enableFlag: 'enableAiAdvisor', mandatory: false },
-      { id: 'energyWallet', label: 'Energie-Wertkonto', desc: 'PV-Wert, Eigenverbrauchswert und Einspeisewert für das Kundenfrontend (Home + EOS)', enableFlag: 'enableEnergyWallet', mandatory: true },
-      { id: 'energyLedger', label: 'Energieherkunft & Ladebilanz', desc: 'Read-only 15-Minuten-Bilanz und Herkunftsjournal', enableFlag: 'enableEnergyLedger', mandatory: false },
-      // Verborgener AppCenter-Zustand: Das Stationsdisplay wird unter Ladepunkte konfiguriert.
-      // Die Normalisierung muss es trotzdem erhalten, wenn ein anderer AppCenter-Reiter speichert.
-      { id: 'chargeKiosk', label: 'DC-Stationsdisplay', desc: 'Tokenisierte Stationsseiten für DC-Ladepunkte', enableFlag: 'enableChargeKiosk', mandatory: false, hidden: true },
-      { id: 'meshMicrogrid', label: 'EOS Mesh/Microgrid', desc: 'Lokale Energie-Knoten, Cluster und sichere Feldsteuerung', enableFlag: 'enableMeshMicrogrid', mandatory: false },
-      // tariff is a shared helper module (provider + budget). Keep it always present.
-      { id: 'tariff', label: 'Tarife', desc: 'Preis-Signal / Ladepark-Budget / Netzladung-Freigabe', enableFlag: null, mandatory: true },
-      { id: 'para14a', label: '§14a Steuerung', desc: 'Abregelung/Leistungsdeckel für steuerbare Verbraucher (falls aktiviert)', enableFlag: null, mandatory: false },
-      { id: 'multiuse', label: 'MultiUse', desc: 'Weitere interne Logik-Bausteine', enableFlag: 'enableMultiUse', mandatory: false },
-      { id: 'netOperator', label: 'Netzbetreiber-Schnittstelle', desc: 'Kanonische read-only Schnittstelle hinter einem zertifizierten EZA-/Parkregler', enableFlag: 'enableNetOperatorInterface', mandatory: false },
-      { id: 'operatingStrategies', label: 'Betriebsstrategien', desc: 'EOS: modulare Ressourcen, DP-Zuordnung, Saisonprofile und Nachtenergie-Reserve', enableFlag: null, mandatory: false },
-    ];
-    /**
-     * Code-Teil: _nwNormalizeEmsApps
-     * Zweck: Kapselt einen lokalen Verarbeitungsschritt, damit Aufrufer nicht direkt in Detaildaten eingreifen.
-     * Zusammenhang: Teil von Adapterkern: Lifecycle, Webserver, API, States, EMS-Engine; Aufrufstellen und abhängige States/APIs beim Ändern mitprüfen.
-     * TypeScript: Parameter, Rückgabewert und verwendete Config-/State-Objekte später explizit typisieren.
-     */
-    const _nwNormalizeEmsApps = (nativeObj) => {
-      const n = nativeObj && typeof nativeObj === 'object' ? nativeObj : {};
-      const stored = (n.emsApps && typeof n.emsApps === 'object') ? n.emsApps : {};
-      const appsStored = (stored.apps && typeof stored.apps === 'object') ? stored.apps : {};
-
-      const out = {
-        schemaVersion: 1,
-        apps: {},
-      };
-
-      for (const a of _nwAppCatalog) {
-        const s = (appsStored && appsStored[a.id] && typeof appsStored[a.id] === 'object') ? appsStored[a.id] : {};
-
-        // Defaults: if no stored state exists, derive from legacy enable flags.
-        let installed = (typeof s.installed === 'boolean') ? s.installed : undefined;
-        let enabled = (typeof s.enabled === 'boolean') ? s.enabled : undefined;
-
-        // Installed defaults:
-        // - mandatory apps: always installed
-        // - charging: installed by default because it provides runtime states used by the VIS (EVCS UI)
-        // - others: derive from legacy enable flags
-        if (installed === undefined) {
-          if (a.mandatory) installed = true;
-          else if (a.id === 'charging') installed = true;
-          else if (!a.noLegacyDefault && a.enableFlag && typeof n[a.enableFlag] === 'boolean') installed = !!n[a.enableFlag];
-          else installed = false;
-        }
-
-        // Enabled defaults:
-        // - mandatory apps: enabled
-        // - derive from legacy enable flags if present
-        // - otherwise: disabled by default
-        if (enabled === undefined) {
-          if (a.mandatory) enabled = true;
-          else if (!a.noLegacyDefault && a.enableFlag && typeof n[a.enableFlag] === 'boolean') enabled = !!n[a.enableFlag];
-          else enabled = false;
-        }
-
-        // Mandatory apps cannot be uninstalled/disabled
-        if (a.mandatory) {
-          installed = true;
-          enabled = true;
-        }
-
-        // Safety rule: an app that is not installed must never be enabled.
-        // This avoids "ghost" runtime activation if a stale config contained enabled=true while installed=false.
-        if (!installed) {
-          enabled = false;
-        }
-
-        out.apps[a.id] = {
-          installed: !!installed,
-          enabled: !!enabled,
-          // app-specific config is currently stored in existing native keys
-        };
-      }
-
-      // Preserve optional meta fields
-      if (stored.groups && typeof stored.groups === 'object') out.groups = stored.groups;
-      if (stored.meta && typeof stored.meta === 'object') out.meta = stored.meta;
-
-      try { return this._nwApplyLicenseLimitsToEmsApps(out); } catch (_e) { return out; }
-    };
-    /**
-     * Code-Teil: _nwApplyEmsAppsToLegacyFlags
-     * Zweck: Kapselt einen lokalen Verarbeitungsschritt, damit Aufrufer nicht direkt in Detaildaten eingreifen.
-     * Zusammenhang: Teil von Adapterkern: Lifecycle, Webserver, API, States, EMS-Engine; Aufrufstellen und abhängige States/APIs beim Ändern mitprüfen.
-     * TypeScript: Parameter, Rückgabewert und verwendete Config-/State-Objekte später explizit typisieren.
-     */
-    const _nwApplyEmsAppsToLegacyFlags = (nativeObj) => {
-      const n = nativeObj && typeof nativeObj === 'object' ? nativeObj : {};
-      const emsApps = _nwNormalizeEmsApps(n);
-
-      // Map app enabled-state to legacy enable flags so the existing EMS runtime works unchanged.
-      for (const a of _nwAppCatalog) {
-        if (!a.enableFlag) continue;
-        const st = emsApps.apps && emsApps.apps[a.id] ? emsApps.apps[a.id] : null;
-        const enabled = a.id === 'grid'
-          ? true
-          : (this._nwLicenseAllowsAppId(a.id) && !!(st && st.installed && st.enabled));
-        n[a.enableFlag] = enabled;
-      }
-
-      // Verschachtelte Modulschalter mit emsApps synchronisieren. Dadurch bleiben
-      // Herkunftsjournal, DC-Display und Mesh beim Speichern anderer Reiter erhalten.
-      for (const [appId, configKey] of [
-        ['energyLedger', 'energyLedger'],
-        ['chargeKiosk', 'chargeKiosk'],
-        ['meshMicrogrid', 'meshMicrogrid'],
-      ]) {
-        const st = emsApps.apps && emsApps.apps[appId] ? emsApps.apps[appId] : null;
-        const enabled = this._nwLicenseAllowsAppId(appId) && !!(st && st.installed && st.enabled);
-        n[configKey] = (n[configKey] && typeof n[configKey] === 'object') ? n[configKey] : {};
-        n[configKey].enabled = enabled;
-      }
-
-      // §14a is controlled via installerConfig.para14a
-      try {
-        const p = emsApps.apps && emsApps.apps.para14a ? emsApps.apps.para14a : null;
-        const active = this._nwLicenseAllowsAppId('para14a') && !!(p && p.installed && p.enabled);
-        n.installerConfig = (n.installerConfig && typeof n.installerConfig === 'object') ? n.installerConfig : {};
-        n.installerConfig.para14a = active;
-      } catch (_e) {
-        // ignore
-      }
-
-      // Persist normalized emsApps object back into native so UI stays consistent.
-      n.emsApps = _nwNormalizeEmsApps(n);
-      return n;
-    };
     /**
      * Code-Teil: _nwPickInstallerConfig
      * Zweck: Kapselt einen lokalen Verarbeitungsschritt, damit Aufrufer nicht direkt in Detaildaten eingreifen.
@@ -16663,7 +16517,7 @@ app.get('/api/smarthome/type-detect', requireDpDiscovery, async (req, res) => {
      */
     const _nwPickInstallerConfig = (nativeObj) => {
       const n = nativeObj && typeof nativeObj === 'object' ? nativeObj : {};
-      const normalizedApps = _nwNormalizeEmsApps(n);
+      const normalizedApps = this.nwNormalizeEmsApps(n);
       const operatingStrategiesApp = normalizedApps.apps && normalizedApps.apps.operatingStrategies
         ? normalizedApps.apps.operatingStrategies
         : null;
@@ -16699,6 +16553,7 @@ app.get('/api/smarthome/type-detect', requireDpDiscovery, async (req, res) => {
 
         // KI‑Energieberater
         aiAdvisor: (n.aiAdvisor && typeof n.aiAdvisor === 'object') ? n.aiAdvisor : undefined,
+        nlP1: this._nwIsPlainObject(n.nlP1) ? n.nlP1 : {},
         energyWallet: (n.energyWallet && typeof n.energyWallet === 'object') ? n.energyWallet : {},
         energyLedger: (n.energyLedger && typeof n.energyLedger === 'object') ? n.energyLedger : { enabled: false },
         chargeKiosk: (n.chargeKiosk && typeof n.chargeKiosk === 'object') ? n.chargeKiosk : { enabled: false, displayBasePath: '/display/station/', stations: [] },
@@ -16768,7 +16623,7 @@ app.get('/api/smarthome/type-detect', requireDpDiscovery, async (req, res) => {
         if (runtimeOnly.has(key) || !Object.prototype.hasOwnProperty.call(out, key)) continue;
         out[key] = clone(patch[key]);
       }
-      out.emsApps = _nwNormalizeEmsApps(Object.assign({}, this.config || {}, patch));
+      out.emsApps = this.nwNormalizeEmsApps(Object.assign({}, this.config || {}, patch));
       // Auch ein älterer persistierter Entwurf erhält nur in der Antwort einen CAS-Token.
       out.dynamicGridConnection = currentDynamicGridConfig({ config: out });
       out.partnerIntegrations = currentPartnerConfig(out);
@@ -17064,6 +16919,20 @@ app.get('/api/smarthome/type-detect', requireDpDiscovery, async (req, res) => {
       return next;
     };
 
+    // Installer saves and backup imports share the read-only P1 mapping contract.
+    const validNlP1Patch = config => {
+      if (!this._nwIsPlainObject(config)) return false;
+      const validNumber = (value, min, max) => typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max;
+      if (config.enabled !== undefined && typeof config.enabled !== 'boolean') return false;
+      if (config.staleTimeoutSec !== undefined && (!Number.isInteger(config.staleTimeoutSec) || !validNumber(config.staleTimeoutSec, 30, 86400))) return false;
+      if (config.returnValueEurPerKwh !== undefined && !validNumber(config.returnValueEurPerKwh, -5, 5)) return false;
+      if (config.returnCostEurPerKwh !== undefined && !validNumber(config.returnCostEurPerKwh, 0, 5)) return false;
+      if (config.datapoints === undefined) return true;
+      if (!this._nwIsPlainObject(config.datapoints)) return false;
+      const fields = ['importPowerW', 'exportPowerW', 'netPowerW', 'importEnergyKwh', 'exportEnergyKwh', 'gasM3', 'activeTariff'];
+      return Object.entries(config.datapoints).every(([field, id]) => fields.includes(field) &&
+        typeof id === 'string' && id.length <= 1024 && !/[\x00-\x1f\x7f*]/.test(id));
+    };
     /** Neue/geänderte Stations-Bearer verlangen ein langes URL-sicheres Format.
      * Unveränderte Alt-Tokens bleiben bis zur bewussten Neuverknüpfung verwendbar;
      * kein automatisches Abschalten bestehender Kiosks oder Hardware-Regelung.
@@ -17134,6 +17003,9 @@ app.get('/api/smarthome/type-detect', requireDpDiscovery, async (req, res) => {
         const body = req.body || {};
         const patch = body.patch && typeof body.patch === 'object' ? body.patch : {};
         const restartEms = body.restartEms !== false; // default true
+        if (Object.hasOwn(patch, 'nlP1') && !validNlP1Patch(patch.nlP1)) {
+          return res.status(400).json({ ok: false, error: 'INVALID_NL_P1_CONFIG', message: 'P1-Zuordnung, Zeitgrenze oder Rücklieferwerte sind ungültig.' });
+        }
         const tokenError = nwValidateStationTokenChanges(patch);
         if (tokenError) return res.status(400).json({ ok: false, error: 'invalid_station_token', message: tokenError });
 
@@ -17150,7 +17022,7 @@ app.get('/api/smarthome/type-detect', requireDpDiscovery, async (req, res) => {
           'emsApps',
 
           // Scheduler + base mapping
-          'schedulerIntervalMs','installerConfig','countryProfile','energyWallet','tariffProvider','chargeKiosk','meshMicrogrid','netOperatorInterface','operatingStrategies','datapoints','vis','settings',
+          'schedulerIntervalMs','installerConfig','countryProfile','nlP1','energyWallet','tariffProvider','chargeKiosk','meshMicrogrid','netOperatorInterface','operatingStrategies','datapoints','vis','settings',
 
           // App/module configs
           'peakShaving','gridConstraints','nvpTopology','dynamicGridConnection','partnerIntegrations','storageFarm','storage','thermal','heatingRod','bhkw','generator','threshold','relay','aiAdvisor','energyWallet','energyLedger','chargeKiosk','meshMicrogrid','netOperatorInterface','operatingStrategies','chargingManagement',
@@ -17449,6 +17321,9 @@ app.get('/api/smarthome/type-detect', requireDpDiscovery, async (req, res) => {
           res.status(400).json({ ok: false, error: 'invalid backup/patch' });
           return;
         }
+        if (Object.hasOwn(patch, 'nlP1') && !validNlP1Patch(patch.nlP1)) {
+          return res.status(400).json({ ok: false, error: 'INVALID_NL_P1_CONFIG', message: 'P1-Zuordnung, Zeitgrenze oder Rücklieferwerte sind ungültig.' });
+        }
         const tokenError = nwValidateStationTokenChanges(patch);
         if (tokenError) return res.status(400).json({ ok: false, error: 'invalid_station_token', message: tokenError });
 
@@ -17460,7 +17335,7 @@ app.get('/api/smarthome/type-detect', requireDpDiscovery, async (req, res) => {
           'emsApps',
 
           // Scheduler + base mapping
-          'schedulerIntervalMs','installerConfig','countryProfile','energyWallet','tariffProvider','chargeKiosk','meshMicrogrid','netOperatorInterface','operatingStrategies','datapoints','vis','settings',
+          'schedulerIntervalMs','installerConfig','countryProfile','nlP1','energyWallet','tariffProvider','chargeKiosk','meshMicrogrid','netOperatorInterface','operatingStrategies','datapoints','vis','settings',
 
           // App/module configs
           'peakShaving','gridConstraints','nvpTopology','dynamicGridConnection','partnerIntegrations','storageFarm','storage','thermal','heatingRod','bhkw','generator','threshold','relay','aiAdvisor','energyWallet','energyLedger','chargeKiosk','meshMicrogrid','netOperatorInterface','operatingStrategies','chargingManagement',
@@ -21974,16 +21849,7 @@ const _nwDisplayNormalizeSessionRecord = (station, lpKey, row, fallbackPrice = 0
   if (!row || typeof row !== 'object') return null;
   const price = Math.max(0, _nwDisplayNum(row.priceEurPerKwh, fallbackPrice));
   const energyKwh = Math.max(0, _nwDisplayRound(_nwDisplayNum(row.energyKwh, 0), 3));
-  const rawSolarKwh = Number(row.solarKwh);
-  const rawGridKwh = Number(row.gridKwh);
-  const solarShareRaw = Number(row.solarSharePercent);
-  let solarKwh = Number.isFinite(rawSolarKwh) ? Math.max(0, _nwDisplayRound(rawSolarKwh, 3)) : 0;
-  let gridKwh = Number.isFinite(rawGridKwh) ? Math.max(0, _nwDisplayRound(rawGridKwh, 3)) : Math.max(0, _nwDisplayRound(energyKwh - solarKwh, 3));
-  if (energyKwh > 0 && !Number.isFinite(rawSolarKwh) && Number.isFinite(solarShareRaw)) {
-    solarKwh = Math.max(0, _nwDisplayRound(energyKwh * Math.max(0, Math.min(100, solarShareRaw)) / 100, 3));
-    gridKwh = Math.max(0, _nwDisplayRound(energyKwh - solarKwh, 3));
-  }
-  const solarSharePercent = energyKwh > 0 ? Math.max(0, Math.min(100, Math.round((solarKwh / energyKwh) * 100))) : (Number.isFinite(solarShareRaw) ? Math.max(0, Math.min(100, Math.round(solarShareRaw))) : 0);
+  const { solarKwh, gridKwh, solarSharePercent } = sessionEnergySources(energyKwh, row);
   const costEur = Number.isFinite(Number(row.costEur)) ? Math.max(0, _nwDisplayRound(Number(row.costEur), 2)) : _nwDisplayRound(energyKwh * price, 2);
   const startTs = Number(row.startTs) || 0;
   const endTs = Number(row.endTs) || 0;
@@ -22662,7 +22528,7 @@ const _nwDisplayPersistSessionOperatorStates = async (station, payload) => {
             energyKwh: Math.max(0, Math.round((Number(last.energyKwh) || 0) * 1000) / 1000),
             solarKwh: Math.max(0, Math.round((Number(last.solarKwh) || 0) * 1000) / 1000),
             gridKwh: Math.max(0, Math.round((Number(last.gridKwh) || 0) * 1000) / 1000),
-            solarSharePercent: Math.max(0, Math.min(100, Math.round(Number(last.solarSharePercent) || 0))),
+            solarSharePercent: last.solarSharePercent ?? null,
             costEur: Math.max(0, Math.round((Number(last.costEur) || 0) * 100) / 100),
             priceEurPerKwh: Math.max(0, Math.round((Number(last.priceEurPerKwh) || 0) * 10000) / 10000),
             maxKw: Math.max(0, Math.round((Number(last.maxKw) || 0) * 100) / 100),
@@ -24744,11 +24610,11 @@ settingsConfig: {
               const showInLive = (typeof it.showInLive === 'boolean') ? !!it.showInLive : true;
               const type = (String(it.type || '').toLowerCase() === 'boolean' || String(it.type || '').toLowerCase() === 'bool' || String(it.type || '').toLowerCase() === 'switch') ? 'boolean' : 'number';
               const configured = !!String(it.writeId || it.writeObjectId || '').trim();
-              const userCanToggle = true;
-              const userCanSetValue = true;
-              const min = Number.isFinite(Number(it.min)) ? Number(it.min) : null;
-              const max = Number.isFinite(Number(it.max)) ? Number(it.max) : null;
-              const step = Number.isFinite(Number(it.step)) ? Number(it.step) : null;
+              const userCanToggle = relayOperatorAllowed(req.nwSession, it.userCanToggle);
+              const userCanSetValue = relayOperatorAllowed(req.nwSession, it.userCanSetValue);
+              const min = actuatorNumber(it.min);
+              const max = actuatorNumber(it.max);
+              const step = actuatorNumber(it.step);
               const unit = String(it.unit || '').trim();
               out.push({ idx, name, enabled, showInLive, type, configured, userCanToggle, userCanSetValue, min, max, step, unit });
             }
@@ -24849,7 +24715,7 @@ settingsConfig: {
         // Hinweis: keine Datenpunkt-IDs/Secrets – nur Flags.
         emsApps: (() => {
           try {
-            const ea = (typeof _nwNormalizeEmsApps === 'function') ? _nwNormalizeEmsApps(cfg) : null;
+            const ea = this.nwNormalizeEmsApps(cfg);
             if (ea && typeof ea === 'object' && ea.apps && typeof ea.apps === 'object') {
               const out = { apps: {} };
               for (const [id, v] of Object.entries(ea.apps)) {
@@ -25550,6 +25416,21 @@ settingsConfig: {
       }
     });
 
+    const actuatorNumber = value => {
+      if (typeof value !== 'number' && (typeof value !== 'string' || !value.trim())) return null;
+      const n = Number(value);
+      return Number.isFinite(n) ? n : null;
+    };
+    const actuatorSwitch = value => {
+      if (typeof value === 'boolean') return value;
+      const raw = typeof value === 'string' ? value.trim().toLowerCase() : value;
+      if (raw === 0 || raw === '0' || raw === 'false' || raw === 'off') return false;
+      if (raw === 1 || raw === '1' || raw === 'true' || raw === 'on') return true;
+      return null;
+    };
+    const relayOperatorAllowed = (session, permission) =>
+      permission !== false || session?.role === 'admin' || session?.role === 'installer';
+
     // generic setter for customer-facing settings and commands
     // API-Kommentar: POST-Route. Zweck: stellt einen Web-/API-Endpunkt bereit. Zusammenhang: Frontend-Dateien in www/* können diesen Endpunkt direkt nutzen. Route/Handler: '/api/set', requireAuth, async (req, res) => {
     app.post('/api/set', requireAuth, async (req, res) => {
@@ -25967,7 +25848,8 @@ settingsConfig: {
           const m = k.match(/^b(\d+)\.(mode|command)$/i);
           if (!m) return res.status(400).json({ ok: false, error: 'bad request' });
 
-          const idx = Math.max(1, Math.min(10, Math.round(Number(m[1] || 0)) || 0));
+          const idx = Number(m[1]);
+          if (!Number.isInteger(idx) || idx < 1 || idx > 10) return res.status(400).json({ ok: false, error: 'bad request' });
           const prop = String(m[2] || '').toLowerCase();
           const bhkwRows = Array.isArray(cfg.bhkw?.devices) ? cfg.bhkw.devices : [];
           const bhkwDevice = bhkwRows.find((row, rowIndex) => {
@@ -25981,10 +25863,10 @@ settingsConfig: {
           // Endkunden-Frontend: sichtbare und im AppCenter freigegebene BHKW-Schnellsteuerung bleibt ohne Passwort bedienbar.
 
           if (prop === 'mode') {
-            let v = String(value === null || value === undefined ? 'auto' : value).trim().toLowerCase();
+            let v = typeof value === 'string' ? value.trim().toLowerCase() : '';
             if (v === 'manuell') v = 'manual';
             if (v === 'aus') v = 'off';
-            if (!['auto', 'manual', 'off'].includes(v)) v = 'auto';
+            if (!['auto', 'manual', 'off'].includes(v)) return res.status(400).json({ ok: false, error: 'invalid_mode' });
 
             const id = `bhkw.user.b${idx}.mode`;
             try {
@@ -25997,10 +25879,11 @@ settingsConfig: {
           }
 
           if (prop === 'command') {
-            let v = String(value === null || value === undefined ? '' : value).trim().toLowerCase();
+            if (typeof value !== 'string') return res.status(400).json({ ok: false, error: 'invalid_command' });
+            let v = value.trim().toLowerCase();
             if (v === 'on') v = 'start';
             if (v === 'off') v = 'stop';
-            if (!['start', 'stop', ''].includes(v)) v = '';
+            if (!['start', 'stop', ''].includes(v)) return res.status(400).json({ ok: false, error: 'invalid_command' });
 
             const id = `bhkw.user.b${idx}.command`;
             try {
@@ -26027,7 +25910,8 @@ settingsConfig: {
           const m = k.match(/^g(\d+)\.(mode|command)$/i);
           if (!m) return res.status(400).json({ ok: false, error: 'bad request' });
 
-          const idx = Math.max(1, Math.min(10, Math.round(Number(m[1] || 0)) || 0));
+          const idx = Number(m[1]);
+          if (!Number.isInteger(idx) || idx < 1 || idx > 10) return res.status(400).json({ ok: false, error: 'bad request' });
           const prop = String(m[2] || '').toLowerCase();
           const generatorRows = Array.isArray(cfg.generator?.devices) ? cfg.generator.devices : [];
           const generatorDevice = generatorRows.find((row, rowIndex) => {
@@ -26041,10 +25925,10 @@ settingsConfig: {
           // Endkunden-Frontend: sichtbare und im AppCenter freigegebene Generator-Schnellsteuerung bleibt ohne Passwort bedienbar.
 
           if (prop === 'mode') {
-            let v = String(value === null || value === undefined ? 'auto' : value).trim().toLowerCase();
+            let v = typeof value === 'string' ? value.trim().toLowerCase() : '';
             if (v === 'manuell') v = 'manual';
             if (v === 'aus') v = 'off';
-            if (!['auto', 'manual', 'off'].includes(v)) v = 'auto';
+            if (!['auto', 'manual', 'off'].includes(v)) return res.status(400).json({ ok: false, error: 'invalid_mode' });
 
             const id = `generator.user.g${idx}.mode`;
             try {
@@ -26057,10 +25941,11 @@ settingsConfig: {
           }
 
           if (prop === 'command') {
-            let v = String(value === null || value === undefined ? '' : value).trim().toLowerCase();
+            if (typeof value !== 'string') return res.status(400).json({ ok: false, error: 'invalid_command' });
+            let v = value.trim().toLowerCase();
             if (v === 'on') v = 'start';
             if (v === 'off') v = 'stop';
-            if (!['start', 'stop', ''].includes(v)) v = '';
+            if (!['start', 'stop', ''].includes(v)) return res.status(400).json({ ok: false, error: 'invalid_command' });
 
             const id = `generator.user.g${idx}.command`;
             try {
@@ -26090,7 +25975,8 @@ settingsConfig: {
           const m = k.match(/^r(\d+)\.(enabled|threshold|mode|minOnSec|minOffSec)$/i);
           if (!m) return res.status(400).json({ ok: false, error: 'bad request' });
 
-          const idx = Math.max(1, Math.min(10, Math.round(Number(m[1] || 0)) || 0));
+          const idx = Number(m[1]);
+          if (!Number.isInteger(idx) || idx < 1 || idx > 10) return res.status(400).json({ ok: false, error: 'bad request' });
           const prop = String(m[2] || '').toLowerCase();
 
           // Frontend-Regeln sind bedienbar, sobald sie im LIVE-Frontend sichtbar sind.
@@ -26117,9 +26003,8 @@ settingsConfig: {
           } catch (_e) {}
 
           if (prop === 'mode') {
-            const mv = Number(value);
-            if (!Number.isFinite(mv)) return res.status(400).json({ ok: false, error: 'bad request' });
-            const mode = Math.max(0, Math.min(2, Math.round(mv)));
+            const mode = actuatorNumber(value);
+            if (mode !== 0 && mode !== 1 && mode !== 2) return res.status(400).json({ ok: false, error: 'invalid_mode' });
 
             await this.setStateAsync(`threshold.user.r${idx}.mode`, { val: mode, ack: false });
             try { this.updateValue(`threshold.user.r${idx}.mode`, mode, Date.now()); } catch(_e) {}
@@ -26132,7 +26017,8 @@ settingsConfig: {
           }
 
           if (prop === 'enabled') {
-            const b = !!value;
+            const b = actuatorSwitch(value);
+            if (b === null) return res.status(400).json({ ok: false, error: 'bad request' });
             await this.setStateAsync(`threshold.user.r${idx}.enabled`, { val: b, ack: false });
             try { this.updateValue(`threshold.user.r${idx}.enabled`, b, Date.now()); } catch(_e) {}
 
@@ -26149,8 +26035,8 @@ settingsConfig: {
           }
 
           if (prop === 'minonsec') {
-            const n = Number(value);
-            if (!Number.isFinite(n)) return res.status(400).json({ ok: false, error: 'bad request' });
+            const n = actuatorNumber(value);
+            if (n === null) return res.status(400).json({ ok: false, error: 'bad request' });
             const v = Math.max(0, Math.min(86400, Math.round(n)));
             await this.setStateAsync(`threshold.user.r${idx}.minOnSec`, { val: v, ack: false });
             try { this.updateValue(`threshold.user.r${idx}.minOnSec`, v, Date.now()); } catch(_e) {}
@@ -26158,8 +26044,8 @@ settingsConfig: {
           }
 
           if (prop === 'minoffsec') {
-            const n = Number(value);
-            if (!Number.isFinite(n)) return res.status(400).json({ ok: false, error: 'bad request' });
+            const n = actuatorNumber(value);
+            if (n === null) return res.status(400).json({ ok: false, error: 'bad request' });
             const v = Math.max(0, Math.min(86400, Math.round(n)));
             await this.setStateAsync(`threshold.user.r${idx}.minOffSec`, { val: v, ack: false });
             try { this.updateValue(`threshold.user.r${idx}.minOffSec`, v, Date.now()); } catch(_e) {}
@@ -26167,8 +26053,8 @@ settingsConfig: {
           }
 
           // threshold
-          const n = Number(value);
-          if (!Number.isFinite(n)) return res.status(400).json({ ok: false, error: 'bad request' });
+          const n = actuatorNumber(value);
+          if (n === null) return res.status(400).json({ ok: false, error: 'bad request' });
           await this.setStateAsync(`threshold.user.r${idx}.threshold`, { val: n, ack: false });
           try { this.updateValue(`threshold.user.r${idx}.threshold`, n, Date.now()); } catch(_e) {}
           return res.json({ ok: true });
@@ -26186,7 +26072,8 @@ settingsConfig: {
           const m = k.match(/^r(\d+)\.(switch|value)$/i);
           if (!m) return res.status(400).json({ ok: false, error: 'bad request' });
 
-          const idx = Math.max(1, Math.min(10, Math.round(Number(m[1] || 0)) || 0));
+          const idx = Number(m[1]);
+          if (!Number.isInteger(idx) || idx < 1 || idx > 10) return res.status(400).json({ ok: false, error: 'bad request' });
           const prop = String(m[2] || '').toLowerCase();
 
           const r = (cfg.relay && typeof cfg.relay === 'object') ? cfg.relay : {};
@@ -26206,6 +26093,7 @@ settingsConfig: {
           const writeId = String(it.writeId || it.writeObjectId || '').trim();
           if (!writeId) return res.status(409).json({ ok: false, error: 'not_ready' });
 
+          if (!relayOperatorAllowed(req.nwSession, prop === 'switch' ? it.userCanToggle : it.userCanSetValue)) return res.status(403).json({ ok: false, error: 'forbidden' });
           const invert = (typeof it.invert === 'boolean') ? !!it.invert : false;
           const relayOwner = `manual.relay.r${idx}`;
           const writeRelayValue = (rawValue, valueKind) => withActuatorShadowContext(this, {
@@ -26221,7 +26109,8 @@ settingsConfig: {
           if (prop === 'switch') {
             if (type !== 'boolean') return res.status(400).json({ ok: false, error: 'bad request' });
 
-            let b = !!value;
+            let b = actuatorSwitch(value);
+            if (b === null) return res.status(400).json({ ok: false, error: 'bad request' });
             if (invert) b = !b;
 
             try {
@@ -26258,17 +26147,24 @@ settingsConfig: {
           // value
           if (type !== 'number') return res.status(400).json({ ok: false, error: 'bad request' });
 
-          const n = Number(value);
-          if (!Number.isFinite(n)) return res.status(400).json({ ok: false, error: 'bad request' });
+          const n = actuatorNumber(value);
+          if (n === null) return res.status(400).json({ ok: false, error: 'bad request' });
 
-          const min = Number.isFinite(Number(it.min)) ? Number(it.min) : null;
-          const max = Number.isFinite(Number(it.max)) ? Number(it.max) : null;
-          const step = Number.isFinite(Number(it.step)) ? Number(it.step) : null;
+          const min = actuatorNumber(it.min);
+          const max = actuatorNumber(it.max);
+          const step = actuatorNumber(it.step);
 
+          if (min !== null && max !== null && min > max) return res.status(409).json({ ok: false, error: 'invalid_limits' });
           let v = n;
           if (min !== null) v = Math.max(min, v);
           if (max !== null) v = Math.min(max, v);
-          if (step !== null && step > 0) v = Math.round(v / step) * step;
+          if (step !== null && step > 0) {
+            const origin = min ?? 0;
+            const nearest = Math.round((v - origin) / step);
+            const highest = max === null ? nearest : Math.floor((max - origin) / step);
+            v = origin + Math.min(nearest, highest) * step;
+            if (!Number.isFinite(v)) return res.status(400).json({ ok: false, error: 'invalid_step' });
+          }
           if (invert) v = -v;
 
           try {
@@ -27337,17 +27233,8 @@ return res.json(out);
           } catch (_e) { val = null; }
 
           const invert = (typeof it.invert === 'boolean') ? !!it.invert : false;
-          let active = false;
-          if (type === 'boolean') {
-            let b = !!val;
-            if (invert) b = !b;
-            active = b;
-          } else {
-            let n = Number(val);
-            if (!Number.isFinite(n)) n = 0;
-            if (invert) n = -n;
-            active = Math.abs(n) > 1e-9;
-          }
+          const observed = type === 'boolean' ? actuatorSwitch(val) : actuatorNumber(val);
+          const active = observed === null ? null : (type === 'boolean' ? (invert ? !observed : observed) : Math.abs(observed) > 1e-9);
           if (active) on++;
 
           out.push({ idx, active });
@@ -27386,8 +27273,8 @@ return res.json(out);
           const readId = String(it.readId || it.readObjectId || '').trim();
           const configured = !!writeId;
 
-          const userCanToggle = true;
-          const userCanSetValue = true;
+          const userCanToggle = relayOperatorAllowed(req.nwSession, it.userCanToggle);
+          const userCanSetValue = relayOperatorAllowed(req.nwSession, it.userCanSetValue);
 
           let val = null;
           let ts = 0;
@@ -27409,20 +27296,12 @@ return res.json(out);
 
           // Apply invert for display
           const invert = (typeof it.invert === 'boolean') ? !!it.invert : false;
-          if (type === 'boolean' && val !== null) {
-            let b = !!val;
-            if (invert) b = !b;
-            val = b;
-          } else if (type === 'number' && val !== null) {
-            let n = Number(val);
-            if (!Number.isFinite(n)) n = 0;
-            if (invert) n = -n;
-            val = n;
-          }
+          val = type === 'boolean' ? actuatorSwitch(val) : actuatorNumber(val);
+          if (invert && val !== null) val = type === 'boolean' ? !val : -val;
 
-          const min = Number.isFinite(Number(it.min)) ? Number(it.min) : null;
-          const max = Number.isFinite(Number(it.max)) ? Number(it.max) : null;
-          const step = Number.isFinite(Number(it.step)) ? Number(it.step) : null;
+          const min = actuatorNumber(it.min);
+          const max = actuatorNumber(it.max);
+          const step = actuatorNumber(it.step);
           const unit = String(it.unit || '').trim();
 
           out.push({ idx, name, type, enabled, showInLive, configured, userCanToggle, userCanSetValue, val, ts, ack, min, max, step, unit });

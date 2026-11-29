@@ -32,6 +32,7 @@ class FakeDp {
   getEntry(key) { return this.entries.get(key) || null; }
   setValue(key, value, ageMs = 0) { this.values.set(key, { value, ts: Date.now() - ageMs }); }
   getRaw(key, fallback = null) { return this.values.has(key) ? this.values.get(key).value : fallback; }
+  getVerifiedMeasurementTimestampMs(key) { return this.values.get(key)?.ts ?? null; }
   getAgeMs(key) { return this.values.has(key) ? Math.max(0, Date.now() - this.values.get(key).ts) : null; }
   getNumberFresh(key, maxAgeMs, fallback = null) {
     const age = this.getAgeMs(key);

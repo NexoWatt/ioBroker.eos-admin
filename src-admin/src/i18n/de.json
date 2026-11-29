@@ -310,6 +310,7 @@
     "Connected:": "Verbindung:",
     "Connection OK: %s models": "Verbindung OK: %s Modelle",
     "Connection password": "Verbindungspasswort",
+    "EOS Admin update to %s requested. Waiting for reconnection...": "Update von EOS Admin auf %s angefordert. Warte auf die erneute Verbindung …",
     "Connection to admin lost. Waiting for reconnection...": "Verbindung zu Admin verloren. Warte auf erneute Verbindung...",
     "Continue": "Fortfahren",
     "Cook Islands": "Cookinseln",

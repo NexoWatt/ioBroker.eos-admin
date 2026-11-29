@@ -91,6 +91,7 @@ import WizardDialog from './dialogs/WizardDialog';
 import SystemSettingsDialog from './components/SystemSettings';
 import Login from './login/Login';
 import { logoutUnifiedSession } from './helpers/eosUnifiedSession';
+import { adminInstanceHost, runningEosAdminUpdate } from './helpers/eosAdminUpdateNotice';
 import HostSelectors from './components/HostSelectors';
 import ExpertModeDialog from './dialogs/ExpertModeDialog';
 import NewsAdminDialog, { checkMessages, type DbType, type ShowMessage } from './dialogs/NewsAdminDialog';
@@ -656,6 +657,10 @@ class App extends Router<AppProps, AppState> {
 
     /** When the connection to admin was lost the last time (e.g. by a restart of admin), 0 if never */
     private connectionLostAt = 0;
+
+    private connectedAdminHost = '';
+
+    private disconnectedUpdateVersion?: string;
 
     constructor(props: AppProps) {
         super(props);
@@ -1304,6 +1309,12 @@ class App extends Router<AppProps, AppState> {
                         // set before the cut-off requests fail, so their errors are recognized
                         if (this.state.connected) {
                             this.connectionLostAt = Date.now();
+                            this.disconnectedUpdateVersion = runningEosAdminUpdate(
+                                this.state.cmd,
+                                this.state.commandRunning && !this.state.commandError && !this.state.performed,
+                                this.state.commandHost,
+                                this.connectedAdminHost,
+                            );
                         }
                         this.setState({
                             connected: false,
@@ -1324,6 +1335,7 @@ class App extends Router<AppProps, AppState> {
                             // read settings anew
                             await this.getGUISettings();
 
+                            this.disconnectedUpdateVersion = undefined;
                             const newState: Partial<AppState> = {
                                 connected: true,
                                 progress: 100,
@@ -1350,6 +1362,7 @@ class App extends Router<AppProps, AppState> {
                                     const adminObj = await this.socket.getObject(
                                         `system.adapter.${this.adminInstance}`,
                                     );
+                                    this.connectedAdminHost = adminInstanceHost(adminObj);
                                     // Hide the AI assistant launcher when MCP is disabled in the settings.
                                     newState.disableMcp = true;
                                     // use instance language
@@ -1431,6 +1444,7 @@ class App extends Router<AppProps, AppState> {
                                 console.error('Cannot read admin instance!');
                             }
                             const adminObj = await this.socket.getObject(`system.adapter.${this.adminInstance}`);
+                            this.connectedAdminHost = adminInstanceHost(adminObj);
                             // use instance language
                             if (adminObj?.native?.language) {
                                 I18n.setLanguage(adminObj.native.language);
@@ -2934,6 +2948,12 @@ class App extends Router<AppProps, AppState> {
 
     /** The text of the overlay while the connection is lost. The first connect shows the spinner only */
     getConnectionLostText(): string | undefined {
+        if (this.disconnectedUpdateVersion) {
+            return I18n.t(
+                'EOS Admin update to %s requested. Waiting for reconnection...',
+                this.disconnectedUpdateVersion,
+            );
+        }
         return this.connectionLostAt ? I18n.t('Connection to admin lost. Waiting for reconnection...') : undefined;
     }
 

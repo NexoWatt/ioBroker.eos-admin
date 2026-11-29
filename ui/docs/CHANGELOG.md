@@ -1,3 +1,11 @@
+## EOS Admin 9.0.44 · 29.11.2026
+
+- Die Updateanzeige bleibt beim Neustart des Adapters im geöffneten Browser sichtbar. Nach der Rückkehr prüft sie den laufenden Auftrag erneut. Der Admin-Verbindungsdialog kennzeichnet das Eigenupdate auf dem eigenen Host in elf Sprachen.
+- Beim Speichern eines EMS-App-Entwurfs die zuletzt gespeicherten Werte der anderen Apps erhalten.
+- Unklare Energieherkunft abgeschlossener Ladevorgänge gesondert ausweisen. Viertelstunden mit fehlenden Zählerständen als unvollständig kennzeichnen.
+- Gespeicherte Wallet-Summen nach einem vorübergehenden Lesefehler erneut einlesen und negative Tarifwerte berücksichtigen.
+- Den Beratungsstatus beim Ein- und Ausschalten sofort aktualisieren. [Weitere Änderungen, Prüfungen und Feldabnahme](../../docs/reports/unified-9.0.44/PRUEFBERICHT.md)
+
 ## 1.0.38 - 2026-11-22
 
 - Direktes HTTPS auf dem konfigurierten Web-Port mit expliziter Zertifikatauswahl, begrenztem Lese-/Handshake-Warten und ohne HTTP-Ersatz bei Zertifikatsfehlern.

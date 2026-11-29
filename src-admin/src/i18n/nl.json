@@ -311,6 +311,7 @@
     "Connected:": "Verbonden:",
     "Connection OK: %s models": "Verbinding OK: %s modellen",
     "Connection password": "Verbindingswachtwoord",
+    "EOS Admin update to %s requested. Waiting for reconnection...": "Update van EOS Admin naar %s aangevraagd. Wachten op de verbinding…",
     "Connection to admin lost. Waiting for reconnection...": "Verbinding met admin verbroken. Wachten op herverbinding...",
     "Cook Islands": "Cook Eilanden",
     "Copied": "Gekopieerd",

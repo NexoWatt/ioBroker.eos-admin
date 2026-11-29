@@ -9,7 +9,7 @@
  * AUTO-GENERATED FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/ems/para14a/para14a-constraint.ts
- * Quell-Hash: sha256:ddb4d65d00c590a7669ca45f40e954f0348aff0e7bd367f2b4b882085470e8d4
+ * Quell-Hash: sha256:dbf8b64dfaa5520ffb20aebdc267163964aa41b7d94e9a60e6a32b9a04652b8c
  * Erzeugung: npm run sync:ts-ems-mirrors
  *
  * Zweck:
@@ -78,7 +78,7 @@ function parseBool(value) {
         const text = value.trim().toLowerCase();
         if (['1', 'true', 'on', 'active', 'yes', 'ja'].includes(text))
             return true;
-        if (['0', 'false', 'off', 'inactive', 'no', 'nein', ''].includes(text))
+        if (['0', 'false', 'off', 'inactive', 'no', 'nein'].includes(text))
             return false;
     }
     return null;
@@ -99,7 +99,7 @@ function resolvePara14aSignal(input) {
     const policy = normalizePolicy(input.stalePolicy);
     const lastFreshActive = typeof input.lastFreshActive === 'boolean' ? input.lastFreshActive : null;
     const lastFreshTs = Number.isFinite(Number(input.lastFreshTs)) ? Number(input.lastFreshTs) : null;
-    const ageMs = Number.isFinite(Number(input.ageMs)) ? Math.max(0, Number(input.ageMs)) : null;
+    const ageMs = typeof input.ageMs === 'number' && Number.isFinite(input.ageMs) && input.ageMs >= 0 ? input.ageMs : null;
     if (!input.enabled) {
         return { active: false, fresh: true, stale: false, source: 'disabled', reason: 'feature-disabled', ageMs, lastFreshActive, lastFreshTs, stalePolicy: policy };
     }
@@ -113,7 +113,7 @@ function resolvePara14aSignal(input) {
     const parsed = parseBool(input.rawValue);
     const fresh = parsed !== null && ageMs !== null && ageMs <= Math.max(1000, finite(input.maxAgeMs, 30000));
     if (fresh) {
-        return { active: parsed === true, fresh: true, stale: false, source: 'dp', reason: parsed ? 'fresh-active' : 'fresh-inactive', ageMs, lastFreshActive: parsed, lastFreshTs: now, stalePolicy: policy };
+        return { active: parsed === true, fresh: true, stale: false, source: 'dp', reason: parsed ? 'fresh-active' : 'fresh-inactive', ageMs, lastFreshActive: parsed, lastFreshTs: now - ageMs, stalePolicy: policy };
     }
     if (policy === 'local-pmin') {
         return { active: true, fresh: false, stale: true, source: 'dp-stale', reason: 'stale-local-pmin', ageMs, lastFreshActive, lastFreshTs, stalePolicy: policy };

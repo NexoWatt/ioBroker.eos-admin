@@ -5,6 +5,33 @@ const assert = require('node:assert/strict');
 const { GeneratorControlModule } = require('../ui/ems/modules/generator-control');
 const { BhkwControlModule } = require('../ui/ems/modules/bhkw-control');
 
+test('hosted prime mover controls address the selected device and retain the last accepted setting', async t => {
+    const { createHarness } = require('../ui/test/unified/http-harness.cjs');
+    const h = await createHarness();
+    t.after(() => h.close());
+    const token = await h.login('kunde');
+    h.adapter.config.enableBhkwControl = true;
+    h.adapter.config.enableGeneratorControl = true;
+    for (const [kind, prefix] of [['bhkw', 'b'], ['generator', 'g']]) {
+        h.adapter.config[kind] = { devices: [{ idx: 1, enabled: true }] };
+        const set = (key, value) => h.request('/api/set', { token, method: 'POST', body: { scope: kind, key, value } });
+        const state = key => h.states.get('eos-admin.0.' + kind + '.user.' + prefix + '1.' + key)?.val;
+        for (const [raw, canonical] of [['aus', 'off'], ['auto', 'auto'], ['manuell', 'manual']]) {
+            assert.equal((await set(prefix + '1.mode', raw)).status, 200);
+            assert.equal(state('mode'), canonical);
+        }
+        for (const val of ['', null, {}, ['auto'], 'unknown']) assert.equal((await set(prefix + '1.mode', val)).status, 400);
+        assert.equal(state('mode'), 'manual');
+        assert.equal((await set(prefix + '0.mode', 'auto')).status, 400);
+        assert.equal((await set(prefix + '1.command', 'on')).status, 200);
+        assert.equal(state('command'), 'start');
+        assert.equal((await set(prefix + '1.command', 'invalid')).status, 400);
+        assert.equal(state('command'), 'start');
+        assert.equal((await set(prefix + '1.command', 'off')).status, 200);
+        assert.equal(state('command'), 'stop');
+    }
+});
+
 function plant(kind, command, config = {}) {
     const id = kind === 'bhkw' ? 'b1' : 'g1';
     const base = `${kind}.devices.${id}`;
@@ -155,3 +182,51 @@ test('an unsuccessful falling edge is retried in a later tick without restarting
     assert.equal(p.local.get(p.journal).val, '');
     assert.equal(p.local.get(p.base+'.writeContractStatus').val, 'pulse-reset-complete');
 });
+
+for (const kind of ['generator', 'bhkw']) {
+    test(kind + ': confirmed positive grid import is required when the installer selects import-only auto start', async () => {
+        const p = plant(kind, '', { commandType: 'runLevel', runWriteId: 'motor.run', minOffMin: 0,
+            requireGridImportForAutoStart: true, gridImportStartW: 0 });
+        p.adapter._nwGetStorageControlAuthority = () => ({ selectedTopology: 'farm' });
+        p.adapter._stageAActuatorOwnerById = { 'motor.run': { activeOwners: [kind + '.' + (kind === 'generator' ? 'g1' : 'b1')] } };
+        p.local.set(p.user + '.mode', p.state('auto'));
+        p.local.set('storageFarm.controlSocPct', p.state(10));
+        const mod = await p.init();
+        for (const netW of [-1000, 0]) {
+            p.adapter._nvpFreshnessSnapshot = { usable: true, ts: Date.now(), netW };
+            await mod.tick();
+            assert.deepEqual(p.writes, []);
+            assert.equal(p.local.get(p.base + '.reason').val, 'auto:start_blocked_grid_import');
+        }
+        p.adapter._nvpFreshnessSnapshot = { usable: true, ts: Date.now(), netW: 1 };
+        await mod.tick();
+        assert.deepEqual(p.writes, [['motor.run', true]]);
+    });
+
+    test(kind + ': an unreadable or unknown mode cannot replace a saved manual choice or run the automatic controller', async () => {
+        const p = plant(kind, 'start', { commandType: 'runLevel', runWriteId: 'motor.run', minOffMin: 0 });
+        p.adapter._nwGetStorageControlAuthority = () => ({ selectedTopology: 'farm' });
+        p.adapter._stageAActuatorOwnerById = { 'motor.run': { activeOwners: [kind + '.' + (kind === 'generator' ? 'g1' : 'b1')] } };
+        p.local.set('storageFarm.controlSocPct', p.state(10));
+        const original = p.adapter.getStateAsync.bind(p.adapter);
+        let unreadable = true;
+        p.adapter.getStateAsync = async key => {
+            if (key === p.user + '.mode' && unreadable) throw new Error('mode temporarily unavailable');
+            return original(key);
+        };
+        const mod = await p.init();
+        assert.equal(p.local.get(p.user + '.mode').val, 'manual');
+        await mod.tick();
+        assert.equal(p.local.get(p.user + '.command').val, 'start');
+        assert.deepEqual(p.writes, []);
+        unreadable = false;
+        p.local.set(p.user + '.mode', p.state('invalid'));
+        await mod.tick();
+        assert.deepEqual(p.writes, []);
+        assert.equal(p.local.get(p.user + '.command').val, 'start');
+        p.local.set(p.user + '.mode', p.state('manual'));
+        await mod.tick();
+        assert.deepEqual(p.writes, [['motor.run', true]]);
+        assert.equal(p.local.get(p.user + '.command').val, '');
+    });
+}

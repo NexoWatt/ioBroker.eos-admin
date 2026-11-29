@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/ems/modules/prime-mover-control.ts
- * Quell-Hash: sha256:08652c38f407983f8c05c0dbb71f27298b8dde0910064d11bb50da7728486684
+ * Quell-Hash: sha256:afbf1ad83ab7dfecd62c8e31eb1c2ac9beb5283d40664bdf3497a9554dd4ba69
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -231,9 +231,8 @@ class PrimeMoverControlModule extends BaseModule {
                 maxRetries: Math.round(bounded(row.maxRetries, 2, 0, 20)),
                 faultLockMs: Math.round(bounded(row.faultLockSec, 300, 1, 86400) * 1000),
                 ownerLeaseMs: Math.round(bounded(row.ownerLeaseSec, 30, 5, 600) * 1000),
-                requireGridImportForAutoStart: typeof row.requireGridImportForAutoStart === 'boolean'
-                    ? row.requireGridImportForAutoStart
-                    : row.requireFreshNvpForStart === true,
+                requireGridImportForAutoStart: row.requireGridImportForAutoStart === true,
+                requireFreshNvpForAutoStart: typeof row.requireGridImportForAutoStart !== 'boolean' && row.requireFreshNvpForStart === true,
                 gridImportStartW: Math.max(0, numberOr(row.gridImportStartW ?? row.minGridImportWForStart, 0)),
                 stopOnGridExportW: Math.max(0, numberOr(row.stopOnGridExportW, 0)),
                 gridMaxAgeMs: Math.round(bounded(row.gridMaxAgeSec ?? row.nvpMaxAgeSec, 15, 1, 3600) * 1000),
@@ -254,8 +253,15 @@ class PrimeMoverControlModule extends BaseModule {
         }
         for (const device of devices) {
             const modeId = `${this.userBase(device)}.mode`;
-            const existing = await this.adapter.getStateAsync(modeId).catch(() => null);
-            if (!existing || existing.val === null || existing.val === undefined || existing.val === '') {
+            let existing;
+            try {
+                existing = await this.adapter.getStateAsync(modeId);
+            }
+            catch {
+                this.adapter.log?.warn?.(`Betriebsmodus ${modeId} konnte nicht gelesen werden.`);
+                continue;
+            }
+            if (!existing) {
                 await this.adapter.setStateAsync(modeId, 'auto', true);
             }
         }
@@ -651,7 +657,7 @@ class PrimeMoverControlModule extends BaseModule {
             return 'manual';
         if (mode === 'aus')
             return 'off';
-        return mode === 'manual' || mode === 'off' ? mode : 'auto';
+        return mode === 'manual' || mode === 'off' || mode === 'auto' ? mode : null;
     }
     canActuate(device) {
         if (device.commandProfile === 'run-level')
@@ -714,6 +720,11 @@ class PrimeMoverControlModule extends BaseModule {
             await this.setIfChanged(`${base}.minOffRemainingSec`, minOffRemainingSec);
             const modeState = await this.adapter.getStateAsync(`${user}.mode`).catch(() => null);
             const mode = this.normalizeMode(modeState?.val);
+            if (mode === null) {
+                await this.setIfChanged(`${base}.status`, 'Betriebsmodus unklar');
+                await this.setIfChanged(`${base}.reason`, 'mode:unavailable');
+                continue;
+            }
             const commandState = await this.adapter.getStateAsync(`${user}.command`).catch(() => null);
             const command = text(commandState?.val).toLowerCase();
             if ((command === 'start' || command === 'stop') && !this.pendingPulses.has(device.id)) {
@@ -757,7 +768,7 @@ class PrimeMoverControlModule extends BaseModule {
                 const stopAt = Math.max(device.socStartPct, device.socStopPct);
                 const canStartByTime = !runtime.lastOffMs || now - runtime.lastOffMs >= minOffMs;
                 const canStopByTime = !runtime.lastOnMs || now - runtime.lastOnMs >= minRunMs;
-                const startNeedsNvp = device.requireGridImportForAutoStart || device.gridImportStartW > 0;
+                const startNeedsNvp = device.requireFreshNvpForAutoStart || device.requireGridImportForAutoStart || device.gridImportStartW > 0;
                 const gridImportW = nvp.usable ? Math.max(0, Number(nvp.netW) || 0) : 0;
                 const gridExportW = nvp.usable ? Math.max(0, -(Number(nvp.netW) || 0)) : 0;
                 if (running.value && device.stopOnGridExportW > 0 && nvp.usable && gridExportW >= device.stopOnGridExportW) {
@@ -772,7 +783,7 @@ class PrimeMoverControlModule extends BaseModule {
                         reason = 'auto:start_blocked_min_off';
                     else if (startNeedsNvp && !nvp.usable)
                         reason = 'auto:start_blocked_stale_nvp';
-                    else if (device.gridImportStartW > 0 && gridImportW < device.gridImportStartW)
+                    else if ((device.requireGridImportForAutoStart && gridImportW <= 0) || gridImportW < device.gridImportStartW)
                         reason = 'auto:start_blocked_grid_import';
                     else {
                         reason = 'auto:start_soc_low';

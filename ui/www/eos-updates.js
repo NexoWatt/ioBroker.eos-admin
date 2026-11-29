@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/www/eos-updates.ts
- * Quell-Hash: sha256:8798ee8c678ae1a9ea6777e0334f4cbba9d0fbc9e451a7aa5223cbf0f5b8793d
+ * Quell-Hash: sha256:22fb1bb8da65618c4b3c033c2c297b606907999368326e0b0dd1d34cda0216f9
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -80,6 +80,7 @@
     function start() {
         const panel = document.getElementById('eosUpdatesPanel');
         const status = document.getElementById('eosUpdateStatus');
+        const notice = document.getElementById('eosUpdateNotice');
         const installed = document.getElementById('eosUpdateInstalled');
         const available = document.getElementById('eosUpdateAvailable');
         const checked = document.getElementById('eosUpdateChecked');
@@ -96,6 +97,11 @@
         let busy = false;
         let loading = false;
         let pendingStart = false;
+        let targetVersion = null;
+        let unconfirmedVersion = null;
+        let confirmedAt = null;
+        let missedReplies = 0;
+        let followedResult = false;
         let authRequired = false;
         let stopped = false;
         let generation = 0;
@@ -131,6 +137,37 @@
                 status.textContent = message;
                 status.dataset.error = String(error);
             }
+            if (notice) {
+                notice.hidden = authRequired || !(targetVersion || followedResult);
+                if (!notice.hidden && notice.textContent !== message)
+                    notice.textContent = message;
+            }
+            document.documentElement.classList.toggle('nw-update-waiting', !!targetVersion && !authRequired);
+        }
+        function accept(received) {
+            authRequired = false;
+            missedReplies = 0;
+            if (received.state === 'installing') {
+                targetVersion = targetVersion || received.availableVersion;
+                unconfirmedVersion = null;
+                confirmedAt = Date.now();
+                followedResult = false;
+            }
+            else {
+                // A successful connection alone cannot confirm the requested version.
+                const expected = targetVersion || unconfirmedVersion;
+                if (expected && received.state === 'installed' && received.installedVersion !== expected) {
+                    unconfirmedVersion = expected;
+                    received = { ...received, state: 'interrupted' };
+                }
+                else
+                    unconfirmedVersion = null;
+                followedResult = (followedResult || !!targetVersion) && ['installed', 'failed', 'interrupted'].includes(received.state);
+                targetVersion = null;
+                confirmedAt = null;
+                pendingStart = false;
+            }
+            view = received;
         }
         function planReady() {
             return !!view && view.state === 'prepared' && view.canStart && !!view.planId && !!view.expiresAt && view.expiresAt > Date.now();
@@ -156,8 +193,14 @@
             if (checked)
                 checked.textContent = view.checkedAt ? new Date(view.checkedAt).toLocaleString('de-DE') : 'Noch nicht geprüft';
             const explanation = view.reason ? reasons[view.reason] || 'Bitte die Update-Diagnose durch den Installateur prüfen lassen.' : '';
-            show(pendingStart && view.state !== 'installing' ? pendingMessage
-                : (labels[view.state] || 'Updatestatus wird geladen.') + (explanation ? ` ${explanation}` : ''), ['failed', 'interrupted'].includes(view.state));
+            if (missedReplies && targetVersion && !authRequired) {
+                const last = confirmedAt ? `Installation von EOS ${targetVersion} zuletzt um ${new Date(confirmedAt).toLocaleTimeString('de-DE')} bestätigt.`
+                    : `Die Rückmeldung zum Updateauftrag für EOS ${targetVersion} steht noch aus.`;
+                show(`${last} EOS ist momentan nicht erreichbar. Diesen Tab geöffnet lassen. Die Verbindung wird automatisch geprüft.`);
+            }
+            else
+                show(pendingStart && view.state !== 'installing' ? pendingMessage
+                    : (labels[view.state] || 'Updatestatus wird geladen.') + (explanation ? ` ${explanation}` : ''), ['failed', 'interrupted'].includes(view.state));
             const notice = ['available', 'prepared', 'incompatible'].includes(view.state) && !!view.availableVersion;
             if (gear && notice) {
                 if (!badge) {
@@ -188,7 +231,8 @@
             if (stopped || document.hidden)
                 return;
             const active = !authRequired && (pendingStart || (view && ['preparing', 'installing', 'checking'].includes(view.state)));
-            poll = setTimeout(() => { poll = null; void load(); }, active ? 3000 : panel ? 60000 : 15 * 60000);
+            const retryDelay = Math.min(15000, 3000 * 2 ** Math.min(missedReplies, 3));
+            poll = setTimeout(() => { poll = null; void load(); }, active ? retryDelay : panel ? 60000 : 15 * 60000);
         }
         function errorMessage(error) {
             if (error instanceof Error && error.message === 'UPDATE_AUTH') {
@@ -208,7 +252,12 @@
                 show('Der Updateplan ist nicht mehr gültig oder ein Update läuft bereits. Status neu prüfen.', true);
             }
             else {
-                show(pendingStart ? pendingMessage : 'Updatestatus momentan nicht erreichbar. Bitte später erneut prüfen.', true);
+                if (targetVersion) {
+                    missedReplies = Math.min(missedReplies + 1, 3);
+                    render();
+                }
+                else
+                    show(pendingStart ? pendingMessage : 'Updatestatus momentan nicht erreichbar. Bitte später erneut prüfen.', true);
             }
         }
         async function call(action, body, dispatched) {
@@ -240,13 +289,8 @@
                 const received = await call('status');
                 if (stopped || current !== generation)
                     return;
-                view = received;
-                authRequired = false;
-                // Only a fresh server status resolves an indeterminate start.
-                // It never causes another POST or assumes that installation succeeded.
-                if (view.state !== 'installing')
-                    pendingStart = false;
-                if (view.state !== 'prepared' && confirm instanceof HTMLDialogElement && confirm.open)
+                accept(received);
+                if (received.state !== 'prepared' && confirm instanceof HTMLDialogElement && confirm.open)
                     confirm.close();
             }
             catch (caught) {
@@ -280,21 +324,20 @@
                 show('Updateauftrag wird übermittelt …');
             }
             try {
-                const received = await call(kind, kind === 'prepare' ? { version: target } : kind === 'start' ? { planId: plan, confirm: true } : {}, kind === 'start' ? () => { pendingStart = true; } : undefined);
+                const received = await call(kind, kind === 'prepare' ? { version: target } : kind === 'start' ? { planId: plan, confirm: true } : {}, kind === 'start' ? () => { pendingStart = true; targetVersion = target || null; render(); } : undefined);
                 if (stopped || current !== generation)
                     return;
-                view = received;
-                authRequired = false;
-                if (view.state !== 'installing')
-                    pendingStart = false;
+                accept(received);
                 openConfirmation = kind === 'prepare' && planReady();
             }
             catch (caught) {
                 error = caught;
                 // An explicit server refusal is conclusive; a lost response is not.
                 if (!stopped && current === generation && kind === 'start' && caught instanceof Error
-                    && ['UPDATE_AUTH', 'UPDATE_CONFLICT'].includes(caught.message))
+                    && ['UPDATE_AUTH', 'UPDATE_CONFLICT'].includes(caught.message)) {
                     pendingStart = false;
+                    targetVersion = null;
+                }
             }
             finally {
                 if (!stopped && current === generation) {
@@ -340,6 +383,25 @@
             stopped = false;
             void load();
         } });
+        window.addEventListener('online', () => { if (targetVersion && !stopped)
+            void load(); });
+        window.addEventListener('nw-auth-logout', () => {
+            stopped = true;
+            generation++;
+            activeRequest?.abort();
+            if (poll !== null)
+                clearTimeout(poll);
+            poll = null;
+            targetVersion = null;
+            unconfirmedVersion = null;
+            followedResult = false;
+            confirmedAt = null;
+            pendingStart = false;
+            authRequired = true;
+            document.documentElement.classList.remove('nw-update-waiting');
+            if (notice)
+                notice.hidden = true;
+        });
         document.addEventListener('visibilitychange', () => { if (!document.hidden)
             void load();
         else

@@ -24,7 +24,7 @@
  * - Der nächste Schritt ist pro Modul echte Typisierung statt pauschalem No-Check.
  * - Fachliche Kommentare markieren die Abschnitte, die später einzeln migriert werden.
  *
- * Original-Hash: eb5e40c29db05fc237438b7c95e26c688da56b9e3c45f970dbc2efa05f7ed30d
+ * Original-Hash: 92c14ee00075776dbb08c5e4b22f7a8be8b6cc86a13d2c327a100ea6e1ab9d35
  */
 
 /**
@@ -385,7 +385,9 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   const engineSource = fs.readFileSync(path.join(root, 'src-ts/runtime-executables/ems/engine.ts'), 'utf8');
   const paraSource = fs.readFileSync(path.join(root, 'src-ts/runtime-executables/ems/modules/para14a.ts'), 'utf8');
   assert.match(mainSource, /new Para14aEebusDirectApi\(this\)/);
-  assert.match(mainSource, /this\.on\('message', this\.onMessage\.bind\(this\)\)/);
+  // The single EOS owner forwards messages; the hosted UI registers no second adapter listener.
+  assert.match(mainSource, /onMessage\(message\) \{ return runtime\._hostedOperational && !stopRequested \? runtime\.onMessage\(message\) : false; \}/);
+  assert.match(mainSource, /await this\._para14aEebusApi\.handleMessage\(obj\)/);
   assert.match(engineSource, /_nwFlushPara14aEebusImplementationFeedback/);
   assert.match(engineSource, /requestImmediateTick\(reason = 'external-control', delayMs/);
   assert.match(paraSource, /_nwGetPara14aEebusIngress/);

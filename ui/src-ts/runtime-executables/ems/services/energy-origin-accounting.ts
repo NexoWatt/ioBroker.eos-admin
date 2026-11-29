@@ -31,6 +31,7 @@
 'use strict';
 
 const crypto = require('node:crypto');
+const { numericMeasurement } = require('../../lib/installer-lifecycle');
 
 type AnyRecord = Record<string, any>;
 
@@ -118,6 +119,32 @@ function toKwh(value: any, unit: any = 'kWh', factor: any = 1) {
   const u = normalizeUnit(unit);
   const scale = u === 'Wh' ? 0.001 : (u === 'MWh' ? 1000 : 1);
   return n * scale * finiteNumber(factor, 1);
+}
+
+/** Split a completed session only where the station supplied source data. */
+function sessionEnergySources(totalKwh: number, row: AnyRecord) {
+  const total = Math.max(0, round(totalKwh, 3));
+  const solar = numericMeasurement(row.solarKwh ?? row.localKwh);
+  const grid = numericMeasurement(row.gridKwh);
+  const share = numericMeasurement(row.solarSharePercent);
+  const hasSolar = solar !== null && solar >= 0;
+  const hasGrid = grid !== null && grid >= 0;
+  let solarKwh = hasSolar ? solar : 0;
+  let gridKwh = hasGrid ? grid : 0;
+  const emptyLegacySplit = solar === 0 && grid === 0 && share !== null && share > 0;
+  if (((!hasSolar && !hasGrid) || emptyLegacySplit) && share !== null && share >= 0 && share <= 100) {
+    solarKwh = round(total * share / 100, 3);
+    gridKwh = total - solarKwh;
+  }
+  const sum = solarKwh + gridKwh;
+  if (sum > total) {
+    solarKwh = round(solarKwh / sum * total, 3);
+    gridKwh = total - solarKwh;
+  }
+  solarKwh = round(solarKwh, 3);
+  gridKwh = round(gridKwh, 3);
+  const unknownKwh = Math.max(0, round(total - solarKwh - gridKwh, 3));
+  return { solarKwh, gridKwh, unknownKwh, solarSharePercent: total > 0 && unknownKwh === 0 ? Math.round(100 * solarKwh / total) : null };
 }
 
 function normalizeMeter(row: any, fallbackRole: any, index: any = 0) {
@@ -312,45 +339,43 @@ function normalizeInventory(raw: any, config: any = {}) {
   return out;
 }
 
-function meterSampleFromState(meter: any, state: any, now: any = Date.now()) {
-  const st = state && typeof state === 'object' ? state : {};
-  const raw = st.val;
-  const valueKwh = toKwh(raw, meter.unit, meter.factor);
-  const ts = Math.max(0, finiteNumber(st.ts || st.lc || now, now));
+function meterSampleFromState(meter: AnyRecord, state: AnyRecord | null, now = Date.now()) {
+  const raw = state?.val;
+  const value = numericMeasurement(raw);
+  const ts = state?.ts;
+  const valueKwh = value === null ? NaN : toKwh(value, meter.unit, meter.factor);
+  const valid = value !== null && Number.isFinite(valueKwh) && valueKwh >= 0
+    && Number.isFinite(ts) && ts > 0 && ts <= now && state?.ack === true
+    && (state.q === undefined || state.q === 0);
   return {
-    meterId: meter.id,
-    role: meter.role,
-    dpId: meter.dpId,
-    chargePointId: meter.chargePointId || '',
-    valueKwh,
-    rawValue: raw,
-    ts,
-    lc: Math.max(0, finiteNumber(st.lc, ts)),
-    ack: st.ack !== false,
-    valid: Number.isFinite(valueKwh),
-    unit: meter.unit,
-    factor: meter.factor,
+    meterId: meter.id, role: meter.role, dpId: meter.dpId, chargePointId: meter.chargePointId || '',
+    valueKwh: valid ? valueKwh : null, rawValue: raw, ts: Number.isFinite(ts) ? ts : 0,
+    lc: Number.isFinite(state?.lc) ? state?.lc : 0, ack: state?.ack === true, valid,
+    unit: meter.unit, factor: meter.factor,
   };
 }
 
-function interpolateCumulativeSample(previous: any, current: any, boundaryTs: any) {
-  const p = previous && previous.valid ? previous : null;
-  const c = current && current.valid ? current : null;
-  if (!p && !c) return null;
-  if (!p) return { ...c, ts: boundaryTs };
-  if (!c) return { ...p, ts: boundaryTs };
-  if (c.ts <= p.ts || boundaryTs <= p.ts) return { ...p, ts: boundaryTs };
-  if (boundaryTs >= c.ts) return { ...c, ts: boundaryTs };
-  const delta = c.valueKwh - p.valueKwh;
-  if (!Number.isFinite(delta) || delta < -EPS_KWH) return { ...p, ts: boundaryTs, resetDetected: true };
-  const ratio = clamp((boundaryTs - p.ts) / Math.max(1, c.ts - p.ts), 0, 1);
-  return { ...p, valueKwh: p.valueKwh + delta * ratio, ts: boundaryTs, interpolated: true };
+function interpolateCumulativeSample(previous: AnyRecord | null, current: AnyRecord | null, boundaryTs: number, maxAgeMs = Infinity) {
+  // Only an observed boundary or two readings bracketing it can establish the counter at that instant.
+  const usable = (s: AnyRecord | null) => s?.valid === true && s.fresh !== false && s.ack === true
+    && Number.isFinite(s.valueKwh) && s.valueKwh >= 0 && Number.isFinite(s.ts)
+    && Math.abs(s.ts - boundaryTs) <= maxAgeMs;
+  if (current && usable(current) && current.ts === boundaryTs) return { ...current };
+  if (previous && usable(previous) && previous.ts === boundaryTs) return { ...previous };
+  if (!previous || !current || !usable(previous) || !usable(current)
+    || previous.ts >= boundaryTs || current.ts <= boundaryTs) return null;
+  const delta = current.valueKwh - previous.valueKwh;
+  if (delta < -EPS_KWH) return null;
+  const ratio = (boundaryTs - previous.ts) / (current.ts - previous.ts);
+  return { ...previous, valueKwh: previous.valueKwh + delta * ratio, ts: boundaryTs, interpolated: true };
 }
 
-function deltaFromSamples(start: any, end: any) {
-  if (!start || !end || !start.valid || !end.valid) return { valid: false, deltaKwh: 0, reason: 'missing-sample' };
-  const delta = finiteNumber(end.valueKwh, NaN) - finiteNumber(start.valueKwh, NaN);
-  if (!Number.isFinite(delta)) return { valid: false, deltaKwh: 0, reason: 'invalid-number' };
+function deltaFromSamples(start: AnyRecord | null, end: AnyRecord | null) {
+  if (!start?.valid || !end?.valid || start.fresh === false || end.fresh === false) {
+    return { valid: false, deltaKwh: 0, reason: 'missing-sample' };
+  }
+  if (!Number.isFinite(start.valueKwh) || !Number.isFinite(end.valueKwh)) return { valid: false, deltaKwh: 0, reason: 'invalid-number' };
+  const delta = end.valueKwh - start.valueKwh;
   if (delta < -EPS_KWH) return { valid: false, deltaKwh: 0, reason: 'counter-reset' };
   return { valid: true, deltaKwh: Math.max(0, round(delta, 6)), reason: delta < 0 ? 'rounding' : 'ok' };
 }
@@ -902,6 +927,7 @@ module.exports = {
   intervalBounds,
   normalizeUnit,
   toKwh,
+  sessionEnergySources,
   normalizeMeter,
   normalizeChargePoint,
   normalizeOriginConfig,

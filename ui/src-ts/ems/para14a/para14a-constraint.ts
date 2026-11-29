@@ -146,7 +146,7 @@ function parseBool(value: unknown): boolean | null {
   if (typeof value === 'string') {
     const text = value.trim().toLowerCase();
     if (['1', 'true', 'on', 'active', 'yes', 'ja'].includes(text)) return true;
-    if (['0', 'false', 'off', 'inactive', 'no', 'nein', ''].includes(text)) return false;
+    if (['0', 'false', 'off', 'inactive', 'no', 'nein'].includes(text)) return false;
   }
   return null;
 }
@@ -166,7 +166,7 @@ export function resolvePara14aSignal(input: Para14aSignalInput): Para14aSignalRe
   const policy = normalizePolicy(input.stalePolicy);
   const lastFreshActive = typeof input.lastFreshActive === 'boolean' ? input.lastFreshActive : null;
   const lastFreshTs = Number.isFinite(Number(input.lastFreshTs)) ? Number(input.lastFreshTs) : null;
-  const ageMs = Number.isFinite(Number(input.ageMs)) ? Math.max(0, Number(input.ageMs)) : null;
+  const ageMs = typeof input.ageMs === 'number' && Number.isFinite(input.ageMs) && input.ageMs >= 0 ? input.ageMs : null;
 
   if (!input.enabled) {
     return { active: false, fresh: true, stale: false, source: 'disabled', reason: 'feature-disabled', ageMs, lastFreshActive, lastFreshTs, stalePolicy: policy };
@@ -182,7 +182,7 @@ export function resolvePara14aSignal(input: Para14aSignalInput): Para14aSignalRe
   const parsed = parseBool(input.rawValue);
   const fresh = parsed !== null && ageMs !== null && ageMs <= Math.max(1000, finite(input.maxAgeMs, 30000));
   if (fresh) {
-    return { active: parsed === true, fresh: true, stale: false, source: 'dp', reason: parsed ? 'fresh-active' : 'fresh-inactive', ageMs, lastFreshActive: parsed, lastFreshTs: now, stalePolicy: policy };
+    return { active: parsed === true, fresh: true, stale: false, source: 'dp', reason: parsed ? 'fresh-active' : 'fresh-inactive', ageMs, lastFreshActive: parsed, lastFreshTs: now - ageMs, stalePolicy: policy };
   }
 
   if (policy === 'local-pmin') {

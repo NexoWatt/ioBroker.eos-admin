@@ -24,7 +24,7 @@
  * - Der nächste Schritt ist pro Modul echte Typisierung statt pauschalem No-Check.
  * - Fachliche Kommentare markieren die Abschnitte, die später einzeln migriert werden.
  *
- * Original-Hash: 0230fdc73be83a260209030ecc8f89771959ac2de4a87817e0c64ef1cd38d3e8
+ * Original-Hash: 9c0fe2ba667ce7f2a4d4a4c074194636f81b74990ca612dc7e9fd7c78c80d60c
  */
 
 /**
@@ -45,7 +45,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/www/auth.ts
- * Quell-Hash: sha256:24e1a926914aa75f6362429b2183972e7340c98d083854d301309169a827bfc5
+ * Quell-Hash: sha256:6c8990107b326504517bb4b5083fd40f74d8b9b69749d62d9681d7dbf67a7d55
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -58,6 +58,7 @@
  * 2. npm run sync:ts-runtime-executables ausführen.
  * 3. npm run test:runtime-executables prüfen.
  */
+"use strict";
 /**
  * NexoWatt Quellcode-Erklärung (DE)
  * Aufgabe: Sperrt jede Runtime-Oberfläche bis zur serverseitig bestätigten
@@ -79,6 +80,7 @@
         mode: null, user: null, role: 'none', capabilities: [], isAdmin: false,
         isInstaller: false, isCustomer: false, loginUrl: '', logoutUrl: '',
         _loaded: false, statusError: false,
+        kiosk: false, kioskEnabled: false,
     };
     let csrfToken = '';
     let statusPromise = null;
@@ -195,6 +197,8 @@
       #nwAuthGate section{max-width:480px;padding:32px;border:1px solid #173a53;border-radius:20px;background:#07192b;box-shadow:0 16px 48px #0005}
       #nwAuthGate h2{margin:0 0 12px;font-size:24px;letter-spacing:-.03em}
       #nwAuthGate p{color:#8ea2b7;margin:0 0 24px}
+      #nwAuthGate .nw-update-reconnect{display:none}
+      html.nw-update-waiting #nwAuthGate[data-unavailable="true"] .nw-update-reconnect{display:block}
       #nwAuthGate .nw-auth-actions{display:flex;gap:12px;flex-wrap:wrap}
       #nwAuthGate button,#nwAuthGate a{border:1px solid #00e676;border-radius:10px;padding:10px 16px;background:#00e676;color:#03130e;font:600 14px/1.5 system-ui,sans-serif;cursor:pointer;text-decoration:none}
       #nwAuthGate button:focus-visible,#nwAuthGate a:focus-visible{outline:3px solid #22b8ff;outline-offset:4px}
@@ -222,10 +226,11 @@
         if (!gate) {
             gate = document.createElement('div');
             gate.id = 'nwAuthGate';
-            gate.innerHTML = '<section role="status" aria-live="polite"><h2>Zugriff geschützt</h2><p></p><div class="nw-auth-actions"></div></section>';
+            gate.innerHTML = '<section role="status" aria-live="polite"><h2>Zugriff geschützt</h2><p></p><p class="nw-update-reconnect">Dieser Tab wartet auf den Updateabschluss. Sobald EOS wieder antwortet, wird der Status automatisch geprüft.</p><div class="nw-auth-actions"></div></section>';
             document.body.appendChild(gate);
         }
         gate.hidden = false;
+        gate.dataset.unavailable = String(state.statusError && !loggingOut);
         const description = gate.querySelector('p');
         if (description)
             description.textContent = message;
@@ -290,6 +295,8 @@
     function resetStatus(error) {
         Object.assign(state, { authed: false, authenticated: false, role: 'none', user: null,
             capabilities: [], isAdmin: false, isInstaller: false, isCustomer: false, _loaded: true, statusError: error });
+        state.kiosk = false;
+        state.kioskEnabled = false;
         csrfToken = '';
         updateNavigation();
     }
@@ -331,7 +338,7 @@
         if (!value || typeof value !== 'object' || Array.isArray(value))
             throw new Error('auth_status_invalid');
         const data = value;
-        if (!['iobroker', 'eos'].includes(String(data.mode)) || data.configured !== true || data.enabled !== true || data.protectWrites !== true
+        if (!['iobroker', 'eos', 'kiosk'].includes(String(data.mode)) || data.configured !== true || data.enabled !== true || data.protectWrites !== true
             || typeof data.authed !== 'boolean' || (data.authenticated !== undefined && data.authenticated !== data.authed)
             || !['none', 'customer', 'installer', 'admin'].includes(String(data.role))
             || !Array.isArray(data.capabilities) || data.capabilities.length > 128
@@ -339,14 +346,24 @@
             || (data.user !== null && data.user !== undefined && (typeof data.user !== 'string' || data.user.length > 512)))
             throw new Error('auth_status_invalid');
         const token = typeof data.csrfToken === 'string' ? data.csrfToken : '';
-        if (data.authed && (data.role === 'none' || typeof data.user !== 'string' || !data.user
+        const kioskIdentity = data.kiosk === true && data.mode === 'kiosk' && data.role === 'customer'
+            && data.user === null && data.userId === null && data.capabilities.length === 1 && data.capabilities[0] === 'frontend.open';
+        if (data.authed && !kioskIdentity && (data.role === 'none' || typeof data.user !== 'string' || !data.user
             || !/^[A-Za-z0-9+/_=-]{16,1024}$/.test(token)))
             throw new Error('auth_session_invalid');
+        if ((data.kiosk !== undefined && typeof data.kiosk !== 'boolean')
+            || (data.kioskEnabled !== undefined && typeof data.kioskEnabled !== 'boolean')
+            || (data.mode === 'kiosk' && !kioskIdentity)
+            || (data.kiosk === true && (!kioskIdentity || data.kioskEnabled !== true || !data.authed
+                || !/^[a-f0-9]{64}$/.test(token))))
+            throw new Error('auth_kiosk_invalid');
+        state.kiosk = data.kiosk === true;
+        state.kioskEnabled = data.kioskEnabled === true;
         state.mode = data.mode;
         state.authed = data.authed;
         state.authenticated = data.authed;
         state.role = data.authed ? data.role : 'none';
-        state.user = data.authed ? data.user : null;
+        state.user = data.authed && !kioskIdentity ? data.user : null;
         state.capabilities = data.authed ? data.capabilities.slice() : [];
         state.isAdmin = state.role === 'admin';
         state.isInstaller = state.role === 'installer';
@@ -377,6 +394,14 @@
             else
                 node.style.display = 'none';
         }
+        for (const node of Array.from(document.querySelectorAll('[data-nw-admin-link]'))) {
+            const allowed = state.authed && !state.statusError && !loggingOut && state.role === 'admin';
+            node.hidden = !allowed;
+            if (allowed)
+                node.style.removeProperty('display');
+            else
+                node.style.display = 'none';
+        }
         const header = document.querySelector('header.topbar');
         if (!header)
             return;
@@ -390,15 +415,21 @@
         box.replaceChildren();
         const user = document.createElement('span');
         user.className = 'nw-auth-user';
-        user.textContent = state.authed ? state.user : 'Anmeldung erforderlich';
+        user.textContent = state.kiosk ? 'Kioskmodus' : state.authed ? state.user : 'Anmeldung erforderlich';
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'btn small nw-auth-btn';
-        button.textContent = state.authed ? 'Abmelden' : 'Anmelden';
-        button.addEventListener('click', () => { if (state.authed)
-            void logout();
-        else
-            showLogin(); });
+        button.textContent = state.kiosk ? 'Admin öffnen' : state.authed ? 'Abmelden' : 'Anmelden';
+        button.addEventListener('click', () => {
+            if (state.kiosk) {
+                window.location.assign('/login.html?admin=1&returnTo=/system/');
+                return;
+            }
+            if (state.authed)
+                void logout();
+            else
+                showLogin();
+        });
         box.append(user, button);
     }
     /** Ein Frame fragt keine Kennwörter ab; die Anmeldung wird separat geöffnet. */
@@ -407,6 +438,8 @@
         if (state.statusError || !state._loaded || !state.mode || redirecting)
             return;
         const target = new URL(runtimeRoot() + 'login.html', window.location.origin);
+        if (state.kiosk)
+            target.searchParams.set('admin', '1');
         target.searchParams.set('returnTo', window.location.pathname + window.location.search + window.location.hash);
         if (window.self !== window.top) {
             const link = document.createElement('a');
@@ -445,6 +478,10 @@
         }
         if (!state.authed) {
             showLogin();
+            return;
+        }
+        if (state.kiosk && /^\/settings(?:\.html)?\/?$/.test(currentPath())) {
+            showLogin('Für die Einstellungen bitte mit einem Administratorkonto anmelden.');
             return;
         }
         const capability = requiredPageCapability();
@@ -599,7 +636,11 @@
     if (originalFetch)
         window.fetch = async function (input, init) {
             const path = ownDataPath(input);
-            if (!path || /^\/api\/(?:auth|strict-auth)\/(?:status|login)$/.test(path))
+            // The common idle client must read its session before this page's role
+            // bootstrap completes. Its own activity POST keeps the server-issued CSRF;
+            // all three endpoints remain authenticated and validated by the owner.
+            if (!path || /^\/api\/(?:auth|strict-auth)\/(?:status|login)$/.test(path) ||
+                /^\/api\/auth\/(?:idle|activity|expire)$/.test(path))
                 return originalFetch(input, init);
             const method = String(init?.method || (input instanceof Request ? input.method : 'GET')).toUpperCase();
             const mutation = !['GET', 'HEAD', 'OPTIONS'].includes(method);

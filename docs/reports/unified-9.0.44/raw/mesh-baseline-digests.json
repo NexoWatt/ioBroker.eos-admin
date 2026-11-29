@@ -1,0 +1,16 @@
+{
+  "package.json": "1010096f589dc2db16681a8694e331ae6877df15a7462fec5436fef17267d5aa",
+  "ui/ems/services/measurement-freshness.js": "cef9a712707ce111c80016e58814fc6af88a8160a5205b258a60de56236a04ca",
+  "ui/ems/services/safety-envelope.js": "e5b2f85139150868647af253e0c8812ecb64439470798924c1181b181e019cf5",
+  "ui/lib/http-error-boundary.js": "66f96405a1e83586d78f767b24cd047acce4ca81612a607f81c0a273e6a8a7e0",
+  "ui/lib/mesh-coordinator-contract.js": "82c9959cd034b96511bfac1e0e19df9750af91d0a1614c2135b80d7a7e21e7e6",
+  "ui/lib/mesh-coordinator-protocol.js": "356a151f811481b35e3c8e15dd4bc8cd307cdd0e734a614b07d0af541f1f90f1",
+  "ui/lib/mesh-coordinator-writer.js": "f8e706d46b79b60c1825c8543fa8714b4d61ec54724c90ccfb5d951a81bb1dde",
+  "ui/lib/mesh-coordinator.js": "8f77c2c5fb6509fe567a5ed3e59385bf13b40468638e1026a582845a920537e1",
+  "ui/lib/mesh-energy-journal.js": "f16bbab137531da8eadc41855939ef0fa22399f605f7acc50ae744d72302d414",
+  "ui/lib/mesh-energy-service.js": "a4a38742257fb09fe3f2ef6b1a68dd7ce58e44eb0e9a3ad4a0c9028aa93ae2cd",
+  "ui/lib/mesh-transformer-allocation.js": "056b3ef2f37dbb0bbb6e966c72cdc26f80c8abfef1a507c2fc18d5cbec5960cd",
+  "ui/package.json": "2fd9d457929e4114eee07f9da5ab72aa3ccf5f2930d3f93f5a836ab61cf13c4f",
+  "ui/scripts/check-javascript-syntax.cjs": "43af608bb764d78e45e60ea1a3556a501906d80d29f5c576d87ae2a6119d787d",
+  "ui/scripts/verify-mesh-coordinator.cjs": "5a9a8e114cee54c1c7a82d195009888b9610f574022b524e6150558ecd22402b"
+}

@@ -62,3 +62,50 @@ test('wallet integrates only observed power and falls back across PV and grid ca
     stateCache['ems.budget.pvPowerW'] = { value: null, ts: now };
     assert.equal(wallet._snapshotPower().integratable, false, 'missing PV sample cannot create an accounting interval');
 });
+test('wallet retries a failed restore without publishing or replacing persisted balances', async () => {
+    const state = new Map();
+    const writes = [];
+    const adapter = { config: {}, stateCache: {}, namespace: 'eos-admin.0', async getStateAsync(id) {
+        if (id === 'energyWallet.month.pvKwh' && this.readError) throw Error('offline');
+        return state.get(id) || null;
+    }, async setStateAsync(id, obj) { writes.push(id); if (obj && typeof obj === 'object') state.set(id, obj); } };
+    const wallet = new EnergyWalletModule(adapter, null);
+    for (const [group, field, key] of [['today','dayKey',wallet._dayKey],['month','monthKey',wallet._monthKey],['year','yearKey',wallet._yearKey]]) {
+        state.set('energyWallet.' + group + '.' + field, { val: key });
+        state.set('energyWallet.' + group + '.pvKwh', { val: 45 });
+        state.set('energyWallet.' + group + '.avoidedGridCostEur', { val: -2 });
+    }
+    adapter.readError = true;
+    await wallet.init();
+    await wallet.tick();
+    assert.deepEqual(writes, []);
+    adapter.readError = false;
+    await wallet.tick();
+    assert(writes.length > 0);
+    for (const acc of [wallet._acc,wallet._monthAcc,wallet._yearAcc]) {
+        assert.equal(acc.pvKwh,45);
+        assert.equal(acc.avoidedGridCostEur,-2);
+    }
+});
+
+test('wallet records signed value for solar self-use at a negative price without charging for a disabled interval', async t => {
+    let now = Date.now();
+    t.mock.method(Date, 'now', () => now);
+    const stateCache = {};
+    for (const [id, value] of Object.entries({ 'settings.dynamicTariff':true, 'tarif.currentPriceFresh':true,
+        'tarif.preisAktuellEurProKwh': -0.2, pvPower: 60000, gridPowerW: 0 })) stateCache[id] = { value, ts:now };
+    const adapter = {namespace:'eos-admin.0',config:{},stateCache};
+    const wallet = new EnergyWalletModule(adapter,null);
+    wallet._publish = async () => {};
+    await wallet.tick();
+    now += 60000;
+    await wallet.tick();
+    assert.equal(wallet._acc.localUseKwh,1);
+    assert.equal(wallet._acc.avoidedGridCostEur,-0.2);
+    stateCache['settings.energyWalletEnabled'] = {value:false, ts:now};
+    now += 10000;await wallet.tick();
+    now += 10000;
+    stateCache['settings.energyWalletEnabled'] = {value:true, ts:now};
+    await wallet.tick();
+    assert.equal(wallet._acc.localUseKwh,1);
+});

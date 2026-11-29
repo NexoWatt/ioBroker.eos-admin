@@ -24,7 +24,7 @@
  * - Der nächste Schritt ist pro Modul echte Typisierung statt pauschalem No-Check.
  * - Fachliche Kommentare markieren die Abschnitte, die später einzeln migriert werden.
  *
- * Original-Hash: 75967a6a711e2eead74cef946a43b49e42abbc29e1109dbd657aa4f772c28405
+ * Original-Hash: f7f84930ef5e55e21496ad136155d2b3d87ef3a15c28109adddd57d92369d975
  */
 
 /**
@@ -45,7 +45,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/ems/modules/operating-strategies.ts
- * Quell-Hash: sha256:6f20e1eb8258abc68bed39721d20363b8c6ca16ed43c839e2d442e186cf33236
+ * Quell-Hash: sha256:0a47702a90c28974f4ce3c234527fb3c5c3f3a3429dd183c73022279244bf50f
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -161,7 +161,7 @@ function num(value, fallback = 0) {
  * welcher konkrete Code-Abschnitt später typisiert, getestet und übernommen werden muss.
  */
 function nullableNumber(value) {
-    if (value === null || value === undefined || value === '') return null;
+    if (typeof value !== 'number' && (typeof value !== 'string' || !value.trim())) return null;
     const parsed = Number(value);
     return Number.isFinite(parsed) ? parsed : null;
 }
@@ -824,7 +824,7 @@ class OperatingStrategiesModule extends BaseModule {
                 objectId: id,
                 dataType,
                 direction: 'in',
-                useAliveForStale: true,
+                useAliveForStale: false,
             });
             this._registeredMappings.set(key, id);
         }
@@ -852,32 +852,33 @@ class OperatingStrategiesModule extends BaseModule {
             if (!objectId) continue;
             const key = await this._ensureMappedKey(sourceId, field, objectId, dataType);
             if (!key) continue;
-            let raw = null;
-            let ageMs = null;
-            try {
-                raw = this.dp.getRaw(key, null);
-                const age = this.dp.getAgeMs(key);
-                ageMs = Number.isFinite(age) && age >= 0 ? age : null;
-            } catch (_error) {}
-            if (ageMs !== null && (freshestAgeMs === null || ageMs < freshestAgeMs)) freshestAgeMs = ageMs;
-            if (field === 'alarm' || field === 'online') result[field] = toBool(raw, null);
+            const now = Date.now();
+            const ts = this.dp.getVerifiedMeasurementTimestampMs?.(key, now);
+            const ageMs = Number.isFinite(ts) && ts > 0 && ts <= now ? now - ts : null;
+            const raw = ageMs !== null && ageMs <= staleMs ? this.dp.getRaw(key, null) : null;
+            if (field === 'alarm' && text(raw).toLowerCase() === 'fault') result[field] = true;
+            else if (field === 'alarm' || field === 'online') result[field] = toBool(raw, null);
             else if (field === 'state') result[field] = raw === null || raw === undefined ? null : String(raw);
             else result[field] = nullableNumber(raw);
             result[`${field}AgeMs`] = ageMs;
-            result[`${field}Fresh`] = ageMs !== null && ageMs <= staleMs;
+            if (field === 'socPct' && (result[field] < 0 || result[field] > 100)) result[field] = null;
+            result[`${field}Fresh`] = result[field] !== null;
+            if (result[`${field}Fresh`] && (freshestAgeMs === null || ageMs < freshestAgeMs)) freshestAgeMs = ageMs;
         }
         result.freshestAgeMs = freshestAgeMs;
         result.anyMappedFresh = freshestAgeMs !== null && freshestAgeMs <= staleMs;
         return result;
     }
 
-    async _readOwnState(id) {
+    async _readOwnState(id, maxAgeMs) {
         try {
             const state = await this.adapter.getStateAsync(id);
-            if (!state) return { value: null, ageMs: null, fresh: false };
-            const ts = Number(state.ts || state.lc || 0);
-            const ageMs = ts > 0 ? Math.max(0, Date.now() - ts) : null;
-            return { value: state.val, ageMs, fresh: ageMs !== null };
+            const now = Date.now();
+            if (!state || state.ack !== true || (state.q !== undefined && state.q !== 0)
+                || !Number.isFinite(state.ts) || state.ts <= 0 || state.ts > now || now - state.ts > maxAgeMs) {
+                return { value: null, ageMs: null, fresh: false };
+            }
+            return { value: state.val, ageMs: now - state.ts, fresh: state.val != null };
         } catch (_error) {
             return { value: null, ageMs: null, fresh: false };
         }
@@ -923,29 +924,53 @@ class OperatingStrategiesModule extends BaseModule {
             onlineKnown: mapped.online !== null && mapped.online !== undefined,
             alarmKnown: mapped.alarm !== null && mapped.alarm !== undefined,
             socFresh: mapped.socPctFresh === true,
+            socStale: Number.isFinite(mapped.socPctAgeMs) && mapped.socPctAgeMs > staleTimeoutSec * 1000,
             powerFresh: mapped.powerWFresh === true,
         };
 
+/**
+ * Code-Teil: readOwn
+ *
+ * Zweck:
+ * Automatisch markierter Arrow-Funktion-Abschnitt aus der ursprünglichen JavaScript-Datei.
+ * Dieser Kommentar dient als Orientierung für die schrittweise TypeScript-Migration.
+ *
+ * Zusammenhang:
+ * Die produktive Logik liegt aktuell noch in der JS-Datei. Dieser TS-Spiegel zeigt,
+ * welcher konkrete Code-Abschnitt später typisiert, getestet und übernommen werden muss.
+ */
+        const readOwn = (id) => this._readOwnState(id, staleTimeoutSec * 1000);
         if (resource.nativeType === 'storage') {
-            if (state.socPct === null && this.dp) {
-                try {
-                    const value = this.dp.getNumber('st.socPct', null);
-                    const age = this.dp.getAgeMs('st.socPct');
-                    if (Number.isFinite(value)) state.socPct = clamp(value, 0, 100);
-                    if (Number.isFinite(age)) {
-                        state.socFresh = age <= staleTimeoutSec * 1000;
-                        state.fresh = state.socFresh;
-                    }
-                } catch (_error) {}
+/**
+ * Code-Teil: readNative
+ *
+ * Zweck:
+ * Automatisch markierter Arrow-Funktion-Abschnitt aus der ursprünglichen JavaScript-Datei.
+ * Dieser Kommentar dient als Orientierung für die schrittweise TypeScript-Migration.
+ *
+ * Zusammenhang:
+ * Die produktive Logik liegt aktuell noch in der JS-Datei. Dieser TS-Spiegel zeigt,
+ * welcher konkrete Code-Abschnitt später typisiert, getestet und übernommen werden muss.
+ */
+            const readNative = (key) => {
+                const ts = this.dp?.getVerifiedMeasurementTimestampMs?.(key, now);
+                return Number.isFinite(ts) && ts > 0 && ts <= now && now - ts <= staleTimeoutSec * 1000
+                    ? nullableNumber(this.dp.getNumber(key, null)) : null;
+            };
+            if (!text(mappings.socReadId)) {
+                const value = readNative('st.socPct');
+                state.socPct = value !== null && value >= 0 && value <= 100 ? value : null;
+                state.socFresh = state.socPct !== null;
             }
-            if (state.powerW === null && this.dp) {
-                try {
-                    const value = this.dp.getNumber('st.powerW', null);
-                    if (Number.isFinite(value)) state.powerW = value;
-                } catch (_error) {}
+            if (!text(mappings.powerReadId)) {
+                state.powerW = readNative('st.powerW');
+                state.powerFresh = state.powerW !== null;
             }
-            state.online = state.online === null ? state.fresh : state.online;
-            state.onlineKnown = true;
+            state.fresh = state.fresh || state.socFresh || state.powerFresh;
+            if (!text(mappings.onlineReadId)) {
+                state.online = state.fresh;
+                state.onlineKnown = state.fresh;
+            }
             state.alarm = state.alarm === true;
             state.alarmKnown = state.alarmKnown || false;
             state.active = Number.isFinite(state.powerW) ? Math.abs(state.powerW) > 50 : false;
@@ -953,35 +978,39 @@ class OperatingStrategiesModule extends BaseModule {
             state.source = 'storage-runtime';
         } else if (resource.nativeType === 'chargingPoint') {
             const base = `chargingManagement.wallboxes.${resource.runtimeId}`;
-            const power = await this._readOwnState(`${base}.actualPowerW`);
-            const online = await this._readOwnState(`${base}.online`);
-            const active = await this._readOwnState(`${base}.vehicleDemandConfirmed`);
-            const status = await this._readOwnState(`${base}.vehicleStateNormalized`);
-            const energy = await this._readOwnState(`${base}.sessionEnergyKWh`);
-            const soc = await this._readOwnState(`evcs.${resource.evcsIndex}.vehicleSoc`);
-            if (state.powerW === null && Number.isFinite(Number(power.value))) state.powerW = Number(power.value);
-            if (state.energyKWh === null && Number.isFinite(Number(energy.value))) state.energyKWh = Number(energy.value);
-            if (state.socPct === null && Number.isFinite(Number(soc.value))) state.socPct = clamp(Number(soc.value), 0, 100);
-            if (soc.ageMs !== null) state.socFresh = soc.ageMs <= staleTimeoutSec * 1000;
-            if (state.online === null) state.online = toBool(online.value, false);
-            state.onlineKnown = online.value !== null && online.value !== undefined;
+            const power = text(mappings.powerReadId) ? null : await readOwn(`${base}.actualPowerW`);
+            const online = text(mappings.onlineReadId) ? null : await readOwn(`${base}.online`);
+            const active = await readOwn(`${base}.vehicleDemandConfirmed`);
+            const status = await readOwn(`${base}.vehicleStateNormalized`);
+            if (power) {
+                state.powerW = nullableNumber(power.value);
+                state.powerFresh = state.powerW !== null;
+            }
+            if (!text(mappings.energyReadId)) state.energyKWh = nullableNumber((await readOwn(`${base}.sessionEnergyKWh`)).value);
+            if (!text(mappings.socReadId)) {
+                const soc = nullableNumber((await readOwn(`evcs.${resource.evcsIndex}.vehicleSoc`)).value);
+                state.socPct = soc !== null && soc >= 0 && soc <= 100 ? soc : null;
+                state.socFresh = state.socPct !== null;
+            }
+            if (online) {
+                state.online = toBool(online.value, null);
+                state.onlineKnown = state.online !== null;
+            }
             state.active = toBool(active.value, false) === true;
             state.state = text(status.value, state.active ? 'charging' : 'idle');
-            const ages = [power.ageMs, online.ageMs, active.ageMs].filter((value) => Number.isFinite(value));
-            const freshest = ages.length ? Math.min(...ages) : null;
-            state.fresh = mapped.anyMappedFresh || (freshest !== null && freshest <= staleTimeoutSec * 1000);
+            state.fresh = mapped.anyMappedFresh || state.powerFresh || state.onlineKnown || active.fresh || state.socFresh;
             state.alarm = state.alarm === true;
             state.source = 'charging-runtime';
         } else if (resource.nativeType === 'thermal') {
             const base = `thermal.devices.${resource.runtimeId}`;
-            const measured = await this._readOwnState(`${base}.measuredW`);
-            const applied = await this._readOwnState(`${base}.applied`);
-            const status = await this._readOwnState(`${base}.status`);
-            const enabled = await this._readOwnState(`${base}.effectiveEnabled`);
-            if (state.powerW === null && Number.isFinite(Number(measured.value))) state.powerW = Number(measured.value);
+            const measured = await readOwn(`${base}.measuredW`);
+            const applied = await readOwn(`${base}.applied`);
+            const status = await readOwn(`${base}.status`);
+            const enabled = await readOwn(`${base}.effectiveEnabled`);
+            if (!text(mappings.powerReadId)) state.powerW = nullableNumber(measured.value);
             state.active = toBool(applied.value, false) === true || (Number.isFinite(state.powerW) && state.powerW > 50);
             state.state = text(status.value, state.active ? 'on' : 'off');
-            if (state.online === null) state.online = toBool(enabled.value, true);
+            if (!text(mappings.onlineReadId)) state.online = toBool(enabled.value, null);
             state.alarm = state.alarm === true;
             const ages = [measured.ageMs, status.ageMs, enabled.ageMs].filter((value) => Number.isFinite(value));
             const freshest = ages.length ? Math.min(...ages) : null;
@@ -989,14 +1018,14 @@ class OperatingStrategiesModule extends BaseModule {
             state.source = 'thermal-runtime';
         } else if (resource.nativeType === 'heatingRod') {
             const base = `heatingRod.devices.${resource.runtimeId}`;
-            const measured = await this._readOwnState(`${base}.measuredW`);
-            const stage = await this._readOwnState(`${base}.currentStage`);
-            const status = await this._readOwnState(`${base}.status`);
-            const enabled = await this._readOwnState(`${base}.effectiveEnabled`);
-            if (state.powerW === null && Number.isFinite(Number(measured.value))) state.powerW = Number(measured.value);
+            const measured = await readOwn(`${base}.measuredW`);
+            const stage = await readOwn(`${base}.currentStage`);
+            const status = await readOwn(`${base}.status`);
+            const enabled = await readOwn(`${base}.effectiveEnabled`);
+            if (!text(mappings.powerReadId)) state.powerW = nullableNumber(measured.value);
             state.active = Number(stage.value) > 0 || (Number.isFinite(state.powerW) && state.powerW > 50);
             state.state = text(status.value, state.active ? 'on' : 'off');
-            if (state.online === null) state.online = toBool(enabled.value, true);
+            if (!text(mappings.onlineReadId)) state.online = toBool(enabled.value, null);
             state.alarm = state.alarm === true;
             const ages = [measured.ageMs, stage.ageMs, status.ageMs].filter((value) => Number.isFinite(value));
             const freshest = ages.length ? Math.min(...ages) : null;
@@ -1210,7 +1239,7 @@ class OperatingStrategiesModule extends BaseModule {
             const maxOffDurationMin = Math.max(1, num(safety.maxOffDurationMin, 480));
             const minStopDurationMin = Math.max(0, num(safety.minStopDurationMin, 5));
             const hysteresisC = Math.max(0, num(safety.hysteresisC, 1));
-            if (!Number.isFinite(Number(state.temperatureC))) {
+            if (!Number.isFinite(state.temperatureC)) {
                 return thermalRelease('Sicher freigeben', ['Temperaturwert fehlt.']);
             }
             if (Number(state.temperatureC) >= maxTemperatureC) {
@@ -1288,10 +1317,10 @@ class OperatingStrategiesModule extends BaseModule {
         if (ruleType === 'targetSoc') {
             const safety = record(rule.safety);
             const currentSoc = nullableNumber(state.socPct);
-            if (currentSoc === null) return { ...base, status: 'blocked', headline: 'SoC fehlt', reasons: ['Für das SoC-Ziel ist ein aktueller SoC erforderlich.'] };
-            if (safety.requireFresh !== false && state.socFresh !== true) {
+            if (state.socStale === true || (currentSoc !== null && safety.requireFresh !== false && state.socFresh !== true)) {
                 return { ...base, status: 'blocked', headline: 'SoC veraltet', reasons: ['Das SoC-Ziel wird nur mit einem aktuellen SoC ausgewertet.'] };
             }
+            if (currentSoc === null) return { ...base, status: 'blocked', headline: 'SoC fehlt', reasons: ['Für das SoC-Ziel ist ein aktueller SoC erforderlich.'] };
             const targetSoc = clamp(target.value, 0, 100);
             if (currentSoc >= targetSoc) return { ...base, status: 'completed', headline: `SoC-Ziel ${targetSoc.toFixed(0)} % erreicht`, details: `Aktuell ${currentSoc.toFixed(1)} %.` };
             const capacityKWh = nullableNumber(state.capacityKWh) ?? nullableNumber(resource.usableCapacityKWh);
@@ -1380,7 +1409,7 @@ class OperatingStrategiesModule extends BaseModule {
         if (!resource) return { ...base, status: 'blocked', headline: 'Speicher für Nachtreserve fehlt' };
         if (resource.strategyEnabled !== true) return { ...base, status: 'blocked', headline: 'Speicher nicht freigegeben' };
         const state = states[resource.sourceId] || {};
-        if (state.online !== true || state.fresh !== true || state.alarm === true || !Number.isFinite(Number(state.socPct))) {
+        if (state.online !== true || state.fresh !== true || state.alarm === true || state.socFresh !== true || !Number.isFinite(state.socPct)) {
             return { ...base, status: 'blocked', headline: 'Speicherzustand nicht belastbar', reasons: ['Online-, Frische-, Alarm- oder SoC-Prüfung fehlgeschlagen.'] };
         }
         const targetSocPct = clamp(reserve.targetSocPct, 0, 100);

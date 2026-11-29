@@ -1,5 +1,7 @@
 /* EOS-Updates: eigener Einstellungsbereich im vorhandenen Kundendesign. */
 .topbar-gear { position: relative; }
+.nw-update-notice { margin: 12px 4vw; padding: 10px 16px; border: 1px solid #29616b; border-radius: 10px; background: #09232b; color: #edf6ff; }
+body:has(#eosUpdatesPanel:not(.hidden)) .nw-update-notice { display: none; }
 .nw-update-badge { position: absolute; top: -8px; right: -4px; color: #00e5aa; font-size: 26px; line-height: 1; }
 .nw-update-values { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 14px 0; }
 .nw-update-values div { min-width: 0; padding: 14px; border: 1px solid #294354; border-radius: 12px; background: rgba(11, 35, 46, .65); }

@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/www/ems-apps.ts
- * Quell-Hash: sha256:d5caabc3257d246bb0ff57f096ff9327bd8491a93bd4b0601fae07665ecfe8f5
+ * Quell-Hash: sha256:101ba726125c9e32943b27a95355e8ea537476367ec253af3c66304cd4382bfa
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -2349,6 +2349,81 @@ function collectAiAdvisorConfigFromUI(base) {
     return options.join('');
   }
 
+  function collectChargeKioskConfig() {
+    // EOS DC Station Display / Charge Kiosk (Installer only).
+    // Das normale Nutzerfrontend bekommt keine Konfiguration; die Displayseite nutzt nur Token + zugeordnete LPs.
+    const ckEnabledEl = document.getElementById('chargeKioskEnabled');
+    const ckRows = Array.from(document.querySelectorAll('[data-charge-kiosk-station-row]'));
+    const splitLpList = (raw) => String(raw || '').split(/[;,\s]+/g).map((x) => x.trim()).filter(Boolean).map((x) => {
+      const m = x.toLowerCase().match(/^(?:lp|ladepunkt|connector|evcs)?\s*([0-9]+)$/i) || x.toLowerCase().match(/^lp([0-9]+)$/i);
+      return m ? `lp${Math.max(1, Math.round(Number(m[1]) || 1))}` : x.toLowerCase().replace(/[^a-z0-9_\-]+/g, '_');
+    }).filter((v, i, a) => v && a.indexOf(v) === i);
+    const readCk = (row, field) => {
+      const el = row && row.querySelector(`[data-ck-field="${field}"]`);
+      return el ? String(el.value || '').trim() : '';
+    };
+    const readCkPrice = (row, field) => {
+      const raw = readCk(row, field);
+      if (!raw) return undefined;
+      const n = Number(raw);
+      return Number.isFinite(n) ? Math.max(-1, Math.min(5, Math.round(n * 10000) / 10000)) : undefined;
+    };
+    const readCkInt = (row, field, fallback, min, max) => {
+      const n = Number(readCk(row, field));
+      if (!Number.isFinite(n)) return fallback;
+      return Math.max(min, Math.min(max, Math.round(n)));
+    };
+    const config = deepMerge({}, currentConfig?.chargeKiosk || {});
+    if (!ckEnabledEl) return config;
+    config.enabled = ckEnabledEl.value === 'true';
+    config.displayBasePath = '/display/station/';
+    config.stations = ckRows.map((row, idx) => {
+      const modes = [];
+      if (readCk(row, 'solar') !== 'false') modes.push('solar');
+      if (readCk(row, 'fast') !== 'false') modes.push('fast');
+      const stationKey = readCk(row, 'stationKey');
+      const assignmentMode = readCk(row, 'assignmentMode') === 'manual' ? 'manual' : 'station';
+      const manualChargepoints = splitLpList(readCk(row, 'assignedChargepoints'));
+      const automaticChargepoints = stationKey ? _chargeKioskAssignedForStation(stationKey) : [];
+      const out = {
+        id: readCk(row, 'id') || stationKey || `dc_station_${idx + 1}`,
+        name: readCk(row, 'name') || `DC Ladestation ${idx + 1}`,
+        type: readCk(row, 'type') === 'ac' ? 'ac' : 'dc',
+        token: readCk(row, 'token'),
+        enabled: readCk(row, 'enabled') !== 'false',
+        displayMode: 'station',
+        stationKey,
+        assignmentMode,
+        assignedChargepoints: assignmentMode === 'station' ? automaticChargepoints : manualChargepoints,
+        allowedModes: modes.length ? modes : ['solar', 'fast'],
+        showPrice: true,
+        showSolarShare: true,
+        allowStartStop: readCk(row, 'allowStartStop') !== 'false',
+        maintenanceMode: readCk(row, 'maintenanceMode') === 'true',
+        watchdogTimeoutSec: readCkInt(row, 'watchdogTimeoutSec', 45, 15, 600),
+        displayRefreshSec: readCkInt(row, 'displayRefreshSec', 3, 1, 30),
+        layoutMode: ['single','dual','quad','compact','auto'].includes(readCk(row, 'layoutMode')) ? readCk(row, 'layoutMode') : 'auto',
+        showLanguageSwitch: readCk(row, 'showLanguageSwitch') === 'true',
+        controlBridge: ['charging-management','ems-intent','generic','readonly'].includes(readCk(row, 'controlBridge')) ? readCk(row, 'controlBridge') : 'charging-management',
+        commandStateId: readCk(row, 'commandStateId'),
+        // Steuerprofil bleibt herstelleroffen:
+        // - chargingManagement schreibt nur in die NexoWatt-/EMS-Abstraktion.
+        // - generic erzeugt zusätzlich ein JSON-Kommando für beliebige OCPP-/Modbus-/MQTT-/Herstelleradapter.
+        controlProfile: readCk(row, 'controlBridge') === 'generic' ? 'dual' : 'chargingManagement',
+        writeChargingManagementMirror: true,
+        protocolHint: readCk(row, 'protocolHint') || 'manufacturer-open',
+        languageMode: 'system',
+        theme: 'nexowatt-dark-touch',
+      };
+      const solarPrice = readCkPrice(row, 'solarPriceEurPerKwh');
+      const fastPrice = readCkPrice(row, 'fastPriceEurPerKwh');
+      if (solarPrice !== undefined) out.solarPriceEurPerKwh = solarPrice;
+      if (fastPrice !== undefined) out.fastPriceEurPerKwh = fastPrice;
+      return out;
+    });
+    return config;
+  }
+
   function buildChargeKioskCard() {
     const card = document.createElement('div');
     card.className = 'nw-config-card nw-charge-kiosk-card';
@@ -2402,8 +2477,8 @@ function collectAiAdvisorConfigFromUI(base) {
             <label class="nw-config-field"><span class="nw-config-label">Schnell laden</span><select class="nw-config-input" data-ck-field="fast"><option value="true" ${fast ? 'selected' : ''}>Erlaubt</option><option value="false" ${!fast ? 'selected' : ''}>Aus</option></select></label>
           </div>
           <div class="nw-config-grid" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-top:10px;align-items:end;">
-            <label class="nw-config-field"><span class="nw-config-label">Solarpreis €/kWh optional</span><input class="nw-config-input" type="number" step="0.0001" min="-1" max="5" data-ck-field="solarPriceEurPerKwh" value="${Number.isFinite(Number(r.solarPriceEurPerKwh)) ? Number(r.solarPriceEurPerKwh) : ''}" /></label>
-            <label class="nw-config-field"><span class="nw-config-label">Schnellladepreis €/kWh optional</span><input class="nw-config-input" type="number" step="0.0001" min="-1" max="5" data-ck-field="fastPriceEurPerKwh" value="${Number.isFinite(Number(r.fastPriceEurPerKwh)) ? Number(r.fastPriceEurPerKwh) : ''}" /></label>
+            <label class="nw-config-field"><span class="nw-config-label">Solarpreis €/kWh optional</span><input class="nw-config-input" type="number" step="0.0001" min="-1" max="5" data-ck-field="solarPriceEurPerKwh" value="${r.solarPriceEurPerKwh != null && String(r.solarPriceEurPerKwh).trim() !== '' && Number.isFinite(Number(r.solarPriceEurPerKwh)) ? Number(r.solarPriceEurPerKwh) : ''}" /></label>
+            <label class="nw-config-field"><span class="nw-config-label">Schnellladepreis €/kWh optional</span><input class="nw-config-input" type="number" step="0.0001" min="-1" max="5" data-ck-field="fastPriceEurPerKwh" value="${r.fastPriceEurPerKwh != null && String(r.fastPriceEurPerKwh).trim() !== '' && Number.isFinite(Number(r.fastPriceEurPerKwh)) ? Number(r.fastPriceEurPerKwh) : ''}" /></label>
             <label class="nw-config-field"><span class="nw-config-label">Start/Stop am Display</span><select class="nw-config-input" data-ck-field="allowStartStop"><option value="true" ${r.allowStartStop !== false ? 'selected' : ''}>Erlaubt</option><option value="false" ${r.allowStartStop === false ? 'selected' : ''}>Nur Anzeige</option></select></label>
           </div>
           <div class="nw-config-grid" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-top:10px;align-items:end;">
@@ -2480,8 +2555,8 @@ function collectAiAdvisorConfigFromUI(base) {
       let secureToken;
       try { secureToken = _chargeKioskToken(); }
       catch (error) { window.alert(error && error.message ? error.message : 'Token konnte nicht sicher erzeugt werden.'); return; }
-      currentConfig.chargeKiosk = currentConfig.chargeKiosk || {};
-      const list = Array.isArray(currentConfig.chargeKiosk.stations) ? currentConfig.chargeKiosk.stations.slice() : [];
+      currentConfig.chargeKiosk = collectChargeKioskConfig();
+      const list = currentConfig.chargeKiosk.stations.slice();
       const next = list.length + 1;
       const usedStationKeys = new Set(list.map((entry) => String(entry && entry.stationKey || '').trim()).filter(Boolean));
       const catalog = _chargeKioskStationCatalog();
@@ -2508,9 +2583,8 @@ function collectAiAdvisorConfigFromUI(base) {
         protocolHint: 'manufacturer-open'
       });
       currentConfig.chargeKiosk.stations = list;
-      try { initInstallerBackLink(); } catch (_e) {}
-
-  buildAppsUI();
+      card.replaceWith(buildChargeKioskCard());
+      setDirty();
     });
     return card;
   }
@@ -2767,7 +2841,8 @@ http://mesh-peer.local:8188" ${isEos ? '' : 'disabled'}>${_meshHtmlEscape(Array.
     return card;
   }
 
-  function buildAppCenterStructurePanels() {
+  function buildAppCenterStructurePanels(changedApp) {
+    const refresh = appId => !changedApp || changedApp === appId;
     const mount = (el, card) => {
       if (!el) return;
       el.innerHTML = '';
@@ -2800,7 +2875,9 @@ http://mesh-peer.local:8188" ${isEos ? '' : 'disabled'}>${_meshHtmlEscape(Array.
       const cb = document.getElementById('app_arbitrage_installed');
       return cb ? !!cb.checked : !!currentConfig?.emsApps?.apps?.arbitrage?.installed;
     })();
-    const isLedgerInstalled = _isAppLicensed('energyLedger') && !!currentConfig?.emsApps?.apps?.energyLedger?.installed;
+    const ledgerInstalledInput = document.getElementById('app_energyLedger_installed');
+    const isLedgerInstalled = _isAppLicensed('energyLedger')
+      && (ledgerInstalledInput ? ledgerInstalledInput.checked : !!currentConfig?.emsApps?.apps?.energyLedger?.installed);
     const isOperatingStrategiesInstalled = _isAppLicensed('operatingStrategies') && (() => {
       const cb = document.getElementById('app_operatingStrategies_installed');
       if (cb) return !!cb.checked;
@@ -2818,20 +2895,27 @@ http://mesh-peer.local:8188" ${isEos ? '' : 'disabled'}>${_meshHtmlEscape(Array.
       return !!(app && app.installed);
     })();
 
-    mount(els.systemProfileMount, buildSystemProfileCard());
-    mount(els.nlP1Mount, buildNlP1Card());
-    mount(els.chargeKioskMount, buildChargeKioskCard());
-    mount(els.meshMicrogridMount, isMeshInstalled ? buildMeshMicrogridCard() : null);
-    // Ein bereits geöffnetes Formular behält seinen Entwurf bei anderen App-Schaltern.
-    if (!isDynamicGridInstalled) mount(els.dynamicGridMount, null);
-    else if (els.dynamicGridMount && !els.dynamicGridMount.querySelector('iframe')) mount(els.dynamicGridMount, buildDynamicGridCard());
-    // Bestehende Partnerformulare behalten ihren Entwurf bis zum ausdrücklichen Neuladen.
-    if (!isArbitrageInstalled) mount(els.arbitrageMount, null);
-    else if (els.arbitrageMount && !els.arbitrageMount.querySelector('iframe')) mount(els.arbitrageMount, buildPartnerIntegrationCard('arbitrage'));
-    if (!isLedgerInstalled) mount(els.ledgerPartnerMount, null);
-    else if (els.ledgerPartnerMount && !els.ledgerPartnerMount.querySelector('iframe')) mount(els.ledgerPartnerMount, buildPartnerIntegrationCard('energyLedger'));
-    if (els.directMarketingPartnerMount && !els.directMarketingPartnerMount.querySelector('iframe')) mount(els.directMarketingPartnerMount, buildPartnerIntegrationCard('directMarketing'));
-    if (els.netOperatorMount) {
+    if (!changedApp) {
+      mount(els.systemProfileMount, buildSystemProfileCard());
+      mount(els.nlP1Mount, buildNlP1Card());
+      mount(els.chargeKioskMount, buildChargeKioskCard());
+    }
+    if (refresh('meshMicrogrid')) mount(els.meshMicrogridMount, isMeshInstalled ? buildMeshMicrogridCard() : null);
+    // Other app switches must preserve the current document and its unsaved form.
+    if (refresh('dynamicGrid')) {
+      if (!isDynamicGridInstalled) mount(els.dynamicGridMount, null);
+      else if (els.dynamicGridMount && !els.dynamicGridMount.querySelector('iframe')) mount(els.dynamicGridMount, buildDynamicGridCard());
+    }
+    if (refresh('arbitrage')) {
+      if (!isArbitrageInstalled) mount(els.arbitrageMount, null);
+      else if (els.arbitrageMount && !els.arbitrageMount.querySelector('iframe')) mount(els.arbitrageMount, buildPartnerIntegrationCard('arbitrage'));
+    }
+    if (refresh('energyLedger')) {
+      if (!isLedgerInstalled) mount(els.ledgerPartnerMount, null);
+      else if (els.ledgerPartnerMount && !els.ledgerPartnerMount.querySelector('iframe')) mount(els.ledgerPartnerMount, buildPartnerIntegrationCard('energyLedger'));
+    }
+    if (!changedApp && els.directMarketingPartnerMount && !els.directMarketingPartnerMount.querySelector('iframe')) mount(els.directMarketingPartnerMount, buildPartnerIntegrationCard('directMarketing'));
+    if (refresh('netOperator') && els.netOperatorMount) {
       els.netOperatorMount.innerHTML = '';
       if (isNetOperatorInstalled && window.NexoWattNetOperatorAppCenter) {
         const app = currentConfig && currentConfig.emsApps && currentConfig.emsApps.apps ? currentConfig.emsApps.apps.netOperator : null;
@@ -2842,7 +2926,7 @@ http://mesh-peer.local:8188" ${isEos ? '' : 'disabled'}>${_meshHtmlEscape(Array.
         ).catch(() => undefined);
       }
     }
-    if (els.operatingStrategiesMount) {
+    if (refresh('operatingStrategies') && els.operatingStrategiesMount) {
       els.operatingStrategiesMount.innerHTML = '';
       if (isOperatingStrategiesInstalled && window.NexoWattOperatingStrategiesAppCenter) {
         const app = currentConfig && currentConfig.emsApps && currentConfig.emsApps.apps ? currentConfig.emsApps.apps.operatingStrategies : null;
@@ -3142,7 +3226,8 @@ http://mesh-peer.local:8188" ${isEos ? '' : 'disabled'}>${_meshHtmlEscape(Array.
           // Live UI: Zuordnungs-/Spezialreiter reagieren sofort auf Install/Uninstall.
           // Mesh/Microgrid ist bewusst nicht mehr als Detailkarte im Apps-Reiter,
           // sondern nur im eigenen Reiter vorhanden, sobald die App installiert ist.
-          try { buildAppCenterStructurePanels(); } catch (_e) {}
+          updateNavigation(installed);
+          try { buildAppCenterStructurePanels(app.id); } catch (_e) {}
           try { applyAppDependentVisibility(); } catch (_e) {}
         });
         if (app.id === 'multiuse') {
@@ -3171,10 +3256,15 @@ http://mesh-peer.local:8188" ${isEos ? '' : 'disabled'}>${_meshHtmlEscape(Array.
       // Installiert/Aktiv und optional ein kompakter Sprung in den zuständigen
       // Reiter oder die Betreiberansicht. Fachliche Einstellungen, Mappingfelder,
       // Preise, Stationsseiten und Mesh-Knoten werden nie in dieser Karte gerendert.
-      appendAppConfigNavigation(body, app, st);
+      function updateNavigation(installed) {
+        body.replaceChildren();
+        appendAppConfigNavigation(body, app, { installed });
+        if (body.childElementCount > 0) card.appendChild(body);
+        else body.remove();
+      }
 
       card.appendChild(header);
-      if (body.childElementCount > 0) card.appendChild(body);
+      updateNavigation(st.installed);
 
       els.appsList.appendChild(card);
     }
@@ -13670,7 +13760,9 @@ http://mesh-peer.local:8188" ${isEos ? '' : 'disabled'}>${_meshHtmlEscape(Array.
       return el ? String(el.value || '').trim() : '';
     };
     const nlp1Number = (name, fallback, min, max) => {
-      const n = Number(readNlP1(name));
+      const raw = readNlP1(name);
+      if (!raw) return fallback;
+      const n = Number(raw);
       if (!Number.isFinite(n)) return fallback;
       return Math.max(min, Math.min(max, Math.round(n * 10000) / 10000));
     };
@@ -13678,7 +13770,7 @@ http://mesh-peer.local:8188" ${isEos ? '' : 'disabled'}>${_meshHtmlEscape(Array.
     const nlp1AppState = patch.emsApps && patch.emsApps.apps && patch.emsApps.apps.nlP1 ? patch.emsApps.apps.nlP1 : null;
     patch.nlP1.enabled = nlp1EnabledEl ? nlp1EnabledEl.value === 'true' : !!(nlp1AppState && nlp1AppState.installed && nlp1AppState.enabled);
     patch.nlP1.staleTimeoutSec = Math.max(30, Math.min(86400, Math.round(Number(readNlP1('staleTimeoutSec')) || Number(patch.nlP1.staleTimeoutSec) || 300)));
-    patch.nlP1.returnValueEurPerKwh = nlp1Number('returnValueEurPerKwh', Number(patch.nlP1.returnValueEurPerKwh) || 0.08, -5, 5);
+    patch.nlP1.returnValueEurPerKwh = nlp1Number('returnValueEurPerKwh', patch.nlP1.returnValueEurPerKwh ?? 0.08, -5, 5);
     patch.nlP1.returnCostEurPerKwh = nlp1Number('returnCostEurPerKwh', Number(patch.nlP1.returnCostEurPerKwh) || 0, 0, 5);
     patch.nlP1.datapoints = {
       importPowerW: readNlP1Dp('importPowerW'),
@@ -13849,75 +13941,16 @@ http://mesh-peer.local:8188" ${isEos ? '' : 'disabled'}>${_meshHtmlEscape(Array.
 
     } // Nur tatsächlich gerenderte Legacy-Bridge-Felder übernehmen.
 
-    // EOS DC Station Display / Charge Kiosk (Installer only).
-    // Das normale Nutzerfrontend bekommt keine Konfiguration; die Displayseite nutzt nur Token + zugeordnete LPs.
-    const ckEnabledEl = document.getElementById('chargeKioskEnabled');
-    const ckRows = Array.from(document.querySelectorAll('[data-charge-kiosk-station-row]'));
-    const splitLpList = (raw) => String(raw || '').split(/[;,\s]+/g).map((x) => x.trim()).filter(Boolean).map((x) => {
-      const m = x.toLowerCase().match(/^(?:lp|ladepunkt|connector|evcs)?\s*([0-9]+)$/i) || x.toLowerCase().match(/^lp([0-9]+)$/i);
-      return m ? `lp${Math.max(1, Math.round(Number(m[1]) || 1))}` : x.toLowerCase().replace(/[^a-z0-9_\-]+/g, '_');
-    }).filter((v, i, a) => v && a.indexOf(v) === i);
-    const readCk = (row, field) => {
-      const el = row && row.querySelector(`[data-ck-field="${field}"]`);
-      return el ? String(el.value || '').trim() : '';
-    };
-    const readCkPrice = (row, field) => {
-      const raw = readCk(row, field);
-      const n = Number(raw);
-      return Number.isFinite(n) ? Math.max(-1, Math.min(5, Math.round(n * 10000) / 10000)) : undefined;
-    };
-    const readCkInt = (row, field, fallback, min, max) => {
-      const n = Number(readCk(row, field));
-      if (!Number.isFinite(n)) return fallback;
-      return Math.max(min, Math.min(max, Math.round(n)));
-    };
-    patch.chargeKiosk = deepMerge({}, (currentConfig && currentConfig.chargeKiosk) ? currentConfig.chargeKiosk : {});
-    patch.chargeKiosk.enabled = ckEnabledEl ? ckEnabledEl.value === 'true' : !!patch.chargeKiosk.enabled;
-    patch.chargeKiosk.displayBasePath = '/display/station/';
-    patch.chargeKiosk.stations = ckRows.map((row, idx) => {
-      const modes = [];
-      if (readCk(row, 'solar') !== 'false') modes.push('solar');
-      if (readCk(row, 'fast') !== 'false') modes.push('fast');
-      const stationKey = readCk(row, 'stationKey');
-      const assignmentMode = readCk(row, 'assignmentMode') === 'manual' ? 'manual' : 'station';
-      const manualChargepoints = splitLpList(readCk(row, 'assignedChargepoints'));
-      const automaticChargepoints = stationKey ? _chargeKioskAssignedForStation(stationKey) : [];
-      const out = {
-        id: readCk(row, 'id') || stationKey || `dc_station_${idx + 1}`,
-        name: readCk(row, 'name') || `DC Ladestation ${idx + 1}`,
-        type: readCk(row, 'type') === 'ac' ? 'ac' : 'dc',
-        token: readCk(row, 'token'),
-        enabled: readCk(row, 'enabled') !== 'false',
-        displayMode: 'station',
-        stationKey,
-        assignmentMode,
-        assignedChargepoints: assignmentMode === 'station' ? automaticChargepoints : manualChargepoints,
-        allowedModes: modes.length ? modes : ['solar', 'fast'],
-        showPrice: true,
-        showSolarShare: true,
-        allowStartStop: readCk(row, 'allowStartStop') !== 'false',
-        maintenanceMode: readCk(row, 'maintenanceMode') === 'true',
-        watchdogTimeoutSec: readCkInt(row, 'watchdogTimeoutSec', 45, 15, 600),
-        displayRefreshSec: readCkInt(row, 'displayRefreshSec', 3, 1, 30),
-        layoutMode: ['single','dual','quad','compact','auto'].includes(readCk(row, 'layoutMode')) ? readCk(row, 'layoutMode') : 'auto',
-        showLanguageSwitch: readCk(row, 'showLanguageSwitch') === 'true',
-        controlBridge: ['charging-management','ems-intent','generic','readonly'].includes(readCk(row, 'controlBridge')) ? readCk(row, 'controlBridge') : 'charging-management',
-        commandStateId: readCk(row, 'commandStateId'),
-        // Steuerprofil bleibt herstelleroffen:
-        // - chargingManagement schreibt nur in die NexoWatt-/EMS-Abstraktion.
-        // - generic erzeugt zusätzlich ein JSON-Kommando für beliebige OCPP-/Modbus-/MQTT-/Herstelleradapter.
-        controlProfile: readCk(row, 'controlBridge') === 'generic' ? 'dual' : 'chargingManagement',
-        writeChargingManagementMirror: true,
-        protocolHint: readCk(row, 'protocolHint') || 'manufacturer-open',
-        languageMode: 'system',
-        theme: 'nexowatt-dark-touch',
+    patch.chargeKiosk = collectChargeKioskConfig();
+    const kioskSwitch = document.getElementById('chargeKioskEnabled');
+    if (kioskSwitch && !kioskSwitch.disabled) {
+      const stored = patch.emsApps.apps.chargeKiosk || {};
+      patch.emsApps.apps.chargeKiosk = {
+        ...stored,
+        installed: patch.chargeKiosk.enabled || stored.installed === true,
+        enabled: patch.chargeKiosk.enabled,
       };
-      const solarPrice = readCkPrice(row, 'solarPriceEurPerKwh');
-      const fastPrice = readCkPrice(row, 'fastPriceEurPerKwh');
-      if (solarPrice !== undefined) out.solarPriceEurPerKwh = solarPrice;
-      if (fastPrice !== undefined) out.fastPriceEurPerKwh = fastPrice;
-      return out;
-    });
+    }
 
     // Plant
     const gcp = Number(els.gridConnectionPower.value);

@@ -319,13 +319,16 @@ async function main() {
   assert.match(operatorHtml, /zertifizierten EZA-\/Parkregler/);
   assert.match(operatorHtml, /netopLastValidTelegram/);
 
-  // 13. Der read-only Envelope darf ausschließlich vom bestehenden Export Guard
-  // konsumiert werden. Das Netzbetreiber-Modul selbst führt keine Hardware-Writes aus.
+  // 13. Der Export Guard nutzt die Vorgabe. Auch die Nulleinspeisung prüft
+  // die gültige Freigabe vor dem Start einer Last.
   const envelopeConsumers = walk(path.join(root, 'ems'))
     .filter((file) => /\.(?:js|cjs|mjs)$/i.test(file))
     .filter((file) => !file.endsWith(path.join('ems', 'modules', 'netoperator-interface.js')))
     .filter((file) => read(path.relative(root, file)).includes('_netOperatorEnvelope'));
-  assert.deepEqual(envelopeConsumers.map((file) => path.relative(root, file)), [path.join('ems', 'modules', 'grid-constraints.js')]);
+  assert.deepEqual(envelopeConsumers.map((file) => path.relative(root, file)).sort(), [
+    path.join('ems', 'modules', 'grid-constraints.js'),
+    path.join('ems', 'services', 'zero-export-pv-coordinator.js'),
+  ].sort());
 
   module.stop();
   assert.equal(adapter._netOperatorEnvelope, null);

@@ -24,7 +24,7 @@
  * - Der nächste Schritt ist pro Modul echte Typisierung statt pauschalem No-Check.
  * - Fachliche Kommentare markieren die Abschnitte, die später einzeln migriert werden.
  *
- * Original-Hash: 24fe34392de1201deae67d172018cdf53d84bb3f5ddadd0b5482ff3bcfbd4e22
+ * Original-Hash: 485d59a5c67c8d4f748dd2179e641cd3266c14c1e7b35b5805896ac5714c3774
  */
 
 /**
@@ -80,6 +80,7 @@ class FakeDp {
   getEntry(key) { return this.entries.get(key) || null; }
   setValue(key, value, ageMs = 0) { this.values.set(key, { value, ts: Date.now() - ageMs }); }
   getRaw(key, fallback = null) { return this.values.has(key) ? this.values.get(key).value : fallback; }
+  getVerifiedMeasurementTimestampMs(key) { return this.values.get(key)?.ts ?? null; }
   getAgeMs(key) { return this.values.has(key) ? Math.max(0, Date.now() - this.values.get(key).ts) : null; }
   getNumberFresh(key, maxAgeMs, fallback = null) {
     const age = this.getAgeMs(key);

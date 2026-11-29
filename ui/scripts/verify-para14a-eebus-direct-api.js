@@ -304,7 +304,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   const paraSource = fs.readFileSync(path.join(root, 'src-ts/runtime-executables/ems/modules/para14a.ts'), 'utf8');
   assert.match(mainSource, /new Para14aEebusDirectApi\(this\)/);
   // The single EOS owner forwards messages; the hosted UI registers no second adapter listener.
-  assert.match(mainSource, /onMessage\(message\) \{ return runtime\._hostedOperational && !stopping \? runtime\.onMessage\(message\) : false; \}/);
+  assert.match(mainSource, /onMessage\(message\) \{ return runtime\._hostedOperational && !stopRequested \? runtime\.onMessage\(message\) : false; \}/);
   assert.match(mainSource, /await this\._para14aEebusApi\.handleMessage\(obj\)/);
   assert.match(engineSource, /_nwFlushPara14aEebusImplementationFeedback/);
   assert.match(engineSource, /requestImmediateTick\(reason = 'external-control', delayMs/);

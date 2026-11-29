@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/ems/modules/para14a.ts
- * Quell-Hash: sha256:7219232d9d414842c9c091a7400cf28db294467aa79bda6698d1df401c49c169
+ * Quell-Hash: sha256:e9ff6f1f577a073156c9450627de6bc9e3326f33aa9225b4484790e64b7fd32c
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -1427,7 +1427,9 @@ class Para14aModule extends BaseModule {
         const maxAgeMs = Math.max(1000, Math.round(num(cfg.para14aSignalMaxAgeSec, 30) * 1000));
         const mapped = !!(this._activeDpKey && this.dp);
         const rawValue = mapped ? this.dp.getRaw(this._activeDpKey, null) : null;
-        const ageMs = mapped && typeof this.dp.getAgeMs === 'function' ? this.dp.getAgeMs(this._activeDpKey) : null;
+        const now = Date.now();
+        const ts = mapped ? this.dp.getVerifiedMeasurementTimestampMs?.(this._activeDpKey, now) : null;
+        const ageMs = Number.isFinite(ts) && ts > 0 && ts <= now ? now - ts : null;
         const resolution = resolvePara14aSignal({
             enabled: !!cfg.para14a,
             mapped,
@@ -1438,7 +1440,7 @@ class Para14aModule extends BaseModule {
             stalePolicy: cfg.para14aStalePolicy || 'local-pmin',
             lastFreshActive: this._signalMemory.lastFreshActive,
             lastFreshTs: this._signalMemory.lastFreshTs,
-            nowMs: Date.now(),
+            nowMs: now,
         });
         if (resolution.fresh) {
             this._signalMemory.lastFreshActive = resolution.lastFreshActive;
@@ -1589,7 +1591,10 @@ class Para14aModule extends BaseModule {
             && directLimitW >= 0
             ? directLimitW
             : null;
-        const mappedTotalSetpointRaw = !communicationFallbackActive && signal.active && mode === 'ems' && !directIngress && this._emsSetpointDpKey && this.dp
+        const setpointNow = Date.now();
+        const needsMappedSetpoint = !communicationFallbackActive && signal.active && mode === 'ems' && !directIngress && this._emsSetpointDpKey && this.dp;
+        const setpointTs = needsMappedSetpoint ? this.dp.getVerifiedMeasurementTimestampMs?.(this._emsSetpointDpKey, setpointNow) : null;
+        const mappedTotalSetpointRaw = Number.isFinite(setpointTs) && setpointTs > 0 && setpointTs <= setpointNow && setpointNow - setpointTs <= setpointMaxAgeMs
             ? this.dp.getNumberFresh(this._emsSetpointDpKey, setpointMaxAgeMs, null)
             : null;
         const mappedTotalSetpointW = finiteOrNull(mappedTotalSetpointRaw);

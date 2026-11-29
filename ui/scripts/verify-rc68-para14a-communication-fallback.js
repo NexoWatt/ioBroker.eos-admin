@@ -42,6 +42,7 @@ class FakeDp {
   getEntry(key) { return this.entries.get(key) || null; }
   setValue(key, value, ageMs = 0) { this.values.set(key, { value, ts: Date.now() - Math.max(0, ageMs) }); }
   getRaw(key, fallback = null) { return this.values.has(key) ? this.values.get(key).value : fallback; }
+  getVerifiedMeasurementTimestampMs(key) { return this.values.get(key)?.ts ?? null; }
   getAgeMs(key) { return this.values.has(key) ? Math.max(0, Date.now() - this.values.get(key).ts) : null; }
   getMeasurementAgeMs(key) { return this.getAgeMs(key) ?? 0; }
   getConnectionStatus() { return true; }
