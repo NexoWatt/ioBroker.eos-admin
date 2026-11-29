@@ -188,28 +188,30 @@ export function registerEosTlsRoutes(options: Options): void {
     app.get('/api/eos/tls', guard(), (_req, res): void => {
         res.json({ ...manager.status(), csrfToken: res.locals.eosTlsCsrf as unknown });
     });
+    // The body may finish after the account or its permissions have changed.
+    const authorizeWrite = (limit: string): RequestHandler[] => [
+        guard(true),
+        json({ limit, strict: true }),
+        guard(true),
+    ];
     app.post(
         '/api/eos/tls/request',
-        guard(true),
-        json({ limit: '128kb', strict: true }),
+        ...authorizeWrite('128kb'),
         action(req => manager.createRequest(req.body as unknown)),
     );
     app.post(
         '/api/eos/tls/certificate',
-        guard(true),
-        json({ limit: '128kb', strict: true }),
+        ...authorizeWrite('128kb'),
         action(req => manager.importCertificate(req.body as unknown)),
     );
     app.post(
         '/api/eos/tls/local',
-        guard(true),
-        json({ limit: '16kb', strict: true }),
+        ...authorizeWrite('16kb'),
         action(req => manager.createLocalCertificate(req.body as unknown)),
     );
     app.post(
         '/api/eos/tls/local/activate',
-        guard(true),
-        json({ limit: '2kb', strict: true }),
+        ...authorizeWrite('2kb'),
         action(req => manager.activateLocalCertificate(req.body as unknown)),
     );
     for (const [kind, filename] of [

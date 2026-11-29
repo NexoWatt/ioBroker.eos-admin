@@ -121,11 +121,26 @@ test('license endpoints authorize before body parser, service calls and static f
     assert.deepEqual(h.calls, []);
 });
 
+test('each license change requires current admin authority after the parser completes', async () => {
+    for (const [route, body] of [
+        ['activate', { token: 'license-fixture' }], ['remove', {}],
+        ['trust/import', { keys: { test: 'fixture' } }], ['trust/recheck', {}],
+    ]) {
+        let checks = 0;
+        const h = harness({ authorize: async () => ++checks === 1 });
+        const response = await h.dispatch('POST', `/nexowatt/license/${route}`, { body });
+        assert.equal(response.status, 403, route);
+        assert.equal(response.body.error, 'LICENSE_ADMIN_REQUIRED');
+        assert.equal(checks, 2);
+        assert.deepEqual(h.calls, []);
+    }
+});
+
 test('secure admin activation invokes parser after authorization and returns no submitted token', async () => {
     const h = harness();
     const response = await h.dispatch('POST', '/nexowatt/license/activate', { body: { token: '  NWL2.private-test-input.signature  ' } });
     assert.equal(response.status, 200);
-    assert.deepEqual(h.order, ['authorize', 'parse']);
+    assert.deepEqual(h.order, ['authorize', 'parse', 'authorize']);
     assert.deepEqual(h.calls, [['activate', 'NWL2.private-test-input.signature']]);
     assert.equal(response.body.valid, true);
     assert.ok(!JSON.stringify(response).includes('private-test-input'));
@@ -321,7 +336,7 @@ test('trust import has a dedicated parser and accepts only a bounded exact keys 
     const h = harness();
     const keys = { vendor: 'PUBLIC_PEM' };
     assert.equal((await h.dispatch('POST', '/nexowatt/license/trust/import', { body: { keys } })).status, 200);
-    assert.deepEqual(h.order, ['authorize', 'trust-parse']);
+    assert.deepEqual(h.order, ['authorize', 'trust-parse', 'authorize']);
     assert.deepEqual(h.calls, [['importTrust', keys]]);
     for (const body of [undefined, null, [], 'text', {}, { publicKeys: keys }, { keys, path: '/etc/trust' },
         { keys: null }, { keys: [] }, { keys: {} }, { keys: 'text' }, { keys: { vendor: 123 } },

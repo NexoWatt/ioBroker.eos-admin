@@ -112,7 +112,7 @@ function registerEosModuleRoutes({ app, host, baseDir, jsonParser, authorize, cs
             res.status(404).json({ error: 'EOS_MODULE_ASSET_UNAVAILABLE' });
     });
     const vendor = {
-        'jquery.js': 'lib/js/jquery-3.2.1.min.js', 'materialize.js': 'lib/js/materialize.js',
+        'jquery.js': 'lib/js/jquery-3.8.0.min.js', 'materialize.js': 'lib/js/materialize.js',
         'materialize.css': 'lib/css/materialize.css', 'adapter.css': 'css/adapter.css',
     };
     const migrationReport = () => bounded(Promise.resolve().then(() => host.migrationStatus()))
@@ -254,7 +254,7 @@ function registerEosModuleRoutes({ app, host, baseDir, jsonParser, authorize, cs
             return host.importLegacy(id, req.body?.instance);
         }));
         if (id !== 'ocpp')
-            app.post(`${api}/command`, guard(true), jsonParser, action(req => host.command(id, req.body?.command, req.body?.payload)));
+            app.post(`${api}/command`, guard(true), jsonParser, guard(true), action(req => host.command(id, req.body?.command, req.body?.payload)));
         app.get(`/modules/${id}`, guard(false, true), (req, res, next) => {
             // Express is non-strict by default: only the actual slashless URL
             // redirects, so relative scripts/vendor assets keep their module base.
@@ -341,9 +341,19 @@ function registerEosModuleRoutes({ app, host, baseDir, jsonParser, authorize, cs
                 },
                 flush(callback) { callback(transferred === archive.size ? null : new Error('EOS_BACKUP_DOWNLOAD_SIZE')); },
             });
-            const failed = () => { finish(); res.destroy(); };
+            const failed = () => { if (!finished) {
+                finish();
+                res.destroy();
+            } };
             source.once('error', failed);
+            // Module shutdown closes the source without an error or an end-of-stream event.
+            source.once('close', () => { if (!source.readableEnded)
+                failed(); });
             limiter.once('error', failed);
+            if (source.destroyed && !source.readableEnded) {
+                failed();
+                return;
+            }
             source.pipe(limiter).pipe(res);
         }).catch(() => {
             if (finished)

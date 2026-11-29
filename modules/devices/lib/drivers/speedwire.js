@@ -750,22 +750,12 @@ class SpeedwireDriver {
     return undefined;
   }
 
-  _computeNetActivePower() {
-    // kW: import - export
-    const imp = this._getObisValue({ obis: { c: 1, d: 4, e: 0 } });
-    const exp = this._getObisValue({ obis: { c: 2, d: 4, e: 0 } });
-    const a = (typeof imp === 'number' && Number.isFinite(imp)) ? imp : 0;
-    const b = (typeof exp === 'number' && Number.isFinite(exp)) ? exp : 0;
-    return a - b;
-  }
-
-  _computeNetActiveEnergy() {
-    // kWh: import - export
-    const imp = this._getObisValue({ obis: { c: 1, d: 8, e: 0 } });
-    const exp = this._getObisValue({ obis: { c: 2, d: 8, e: 0 } });
-    const a = (typeof imp === 'number' && Number.isFinite(imp)) ? imp : 0;
-    const b = (typeof exp === 'number' && Number.isFinite(exp)) ? exp : 0;
-    return a - b;
+  /** @param {4|8} d OBIS type for active power or active energy. */
+  _netImportMinusExport(d) {
+    const imported = this._getObisValue({ obis: { c: 1, d, e: 0 } });
+    const exported = this._getObisValue({ obis: { c: 2, d, e: 0 } });
+    // The null explicitly invalidates the previous net measurement downstream.
+    return Number.isFinite(imported) && Number.isFinite(exported) ? imported - exported : null;
   }
 
   async readDatapoints(datapoints) {
@@ -867,8 +857,8 @@ class SpeedwireDriver {
         if (src.field === 'ageMs') val = ageMs;
         if (src.field === 'stale') val = isStale;
       } else if (src.computed) {
-        if (src.computed === 'netActivePower') val = this._computeNetActivePower();
-        if (src.computed === 'netActiveEnergy') val = this._computeNetActiveEnergy();
+        if (src.computed === 'netActivePower') val = this._netImportMinusExport(4);
+        if (src.computed === 'netActiveEnergy') val = this._netImportMinusExport(8);
       } else if (src.obis) {
         val = this._getObisValue(src);
       }

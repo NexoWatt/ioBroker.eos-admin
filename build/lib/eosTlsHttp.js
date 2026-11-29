@@ -160,10 +160,16 @@ function registerEosTlsRoutes(options) {
     app.get('/api/eos/tls', guard(), (_req, res) => {
         res.json({ ...manager.status(), csrfToken: res.locals.eosTlsCsrf });
     });
-    app.post('/api/eos/tls/request', guard(true), (0, express_1.json)({ limit: '128kb', strict: true }), action(req => manager.createRequest(req.body)));
-    app.post('/api/eos/tls/certificate', guard(true), (0, express_1.json)({ limit: '128kb', strict: true }), action(req => manager.importCertificate(req.body)));
-    app.post('/api/eos/tls/local', guard(true), (0, express_1.json)({ limit: '16kb', strict: true }), action(req => manager.createLocalCertificate(req.body)));
-    app.post('/api/eos/tls/local/activate', guard(true), (0, express_1.json)({ limit: '2kb', strict: true }), action(req => manager.activateLocalCertificate(req.body)));
+    // The body may finish after the account or its permissions have changed.
+    const authorizeWrite = (limit) => [
+        guard(true),
+        (0, express_1.json)({ limit, strict: true }),
+        guard(true),
+    ];
+    app.post('/api/eos/tls/request', ...authorizeWrite('128kb'), action(req => manager.createRequest(req.body)));
+    app.post('/api/eos/tls/certificate', ...authorizeWrite('128kb'), action(req => manager.importCertificate(req.body)));
+    app.post('/api/eos/tls/local', ...authorizeWrite('16kb'), action(req => manager.createLocalCertificate(req.body)));
+    app.post('/api/eos/tls/local/activate', ...authorizeWrite('2kb'), action(req => manager.activateLocalCertificate(req.body)));
     for (const [kind, filename] of [
         ['device', 'NexoWatt-EOS-Gerätezertifikat.pem'],
         ['root', 'NexoWatt-EOS-Stammzertifikat.pem'],

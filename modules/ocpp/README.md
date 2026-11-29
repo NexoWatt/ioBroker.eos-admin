@@ -2,6 +2,16 @@
 
 Dieses Modul ist seit NexoWatt EOS 9.0.24 Teil der gemeinsamen Installation. Es enthält den gelieferten und geprüften OCPP-Kern 0.4.3 unter MIT-Lizenz sowie eine neue typisierte Prozessgrenze. Eine zweite Installation von `iobroker.ocpp21` ist für neue Anlagen nicht erforderlich. Herkunft, Originalprüfsummen und Änderungen stehen in `provenance.json`.
 
+## Gesamtleistung aus Phasenwerten
+
+Für OCPP 2.0.1 und 2.1 berücksichtigt EOS die vom Ladepunkt im laufenden Vorgang gemeldete Phasenzahl (`TransactionEvent.numberOfPhasesUsed`). Bei bestätigter Dreiphasigkeit braucht der abgeleitete Gesamtwert alle drei Phasen vom selben Messzeitpunkt. Ein einzelner späterer Phasenwert aktualisiert seine eigene Messung. Der bisherige vollständige Gesamtwert behält seine Messzeit und läuft mit dem Telemetriezeitfenster ab. Eine explizite Gesamtmessung der Station und die Messung eines bestätigt einphasigen Ladevorgangs werden weiterhin verarbeitet.
+
+Für OCPP 1.6 und für OCPP-2.x-Stationen ohne Phasenrückmeldung kann EOS aus einem einzelnen L1-Wert allein nicht erkennen, ob weitere Phasen fehlen. Bei diesen Stationen kann der abgeleitete Gesamtwert die Ladeleistung unterschätzen. Für die Feldprüfung den von der Wallbox gemeldeten direkten Gesamtwert oder einen unabhängigen Ladezähler heranziehen.
+
+## Fahrzeugwechsel und nachgelieferte Messungen
+
+Wenn ein Fahrzeug am selben Anschluss wechselt, prüft EOS die Transaktionskennung vor der Übernahme der Live-Daten. Bei OCPP 2.0.1 und 2.1 berücksichtigt die Prüfung auch die Sequenznummer. Ein zum früheren Fahrzeug gehörender Ladezustand, eine alte Phasenzahl oder die Nulllast in dessen Schlussmeldung können dadurch den laufenden Vorgang nicht überschreiben. Ein nachgelieferter Endzähler kann weiterhin den Verbrauch seines früher gespeicherten Vorgangs abschließen. Bei OCPP 1.6 bleiben eigenständige Zählermeldungen ohne Transaktionskennung als Anschlussmessung nutzbar.
+
 ## Stationszustand im LIVE-Dashboard ab EOS 9.0.35
 
 Ein Boot, Heartbeat oder empfangener Status- bzw. Messwert bestätigt die OCPP-Sitzung. Nach einem Verbindungsabbruch oder nach Ablauf des vorhandenen OCPP-Aktivitätsfensters meldet der Worker eine bestätigte Station als offline. Beim Wiederverbinden wartet er auf die erste Stationsmeldung. Eine betriebsbereite Station ohne Fahrzeug gilt als online.

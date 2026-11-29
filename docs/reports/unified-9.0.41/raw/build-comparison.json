@@ -1,0 +1,19 @@
+{
+  "profileFiles": [
+    999,
+    999
+  ],
+  "identical": 998,
+  "profileDifferences": {
+    "ui/release-manifests/admin-bundle-components.json": {
+      "generatedAt": [
+        "2026-11-28T20:29:09.333Z",
+        "2026-11-28T20:29:03.473Z"
+      ]
+    }
+  },
+  "newOrChanged": [
+    "ui/release-manifests/admin-bundle-components.json"
+  ],
+  "obsolete": []
+}

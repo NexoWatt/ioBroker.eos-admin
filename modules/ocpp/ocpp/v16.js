@@ -117,7 +117,11 @@ function registerHandlers(client, ctx) {
   handle('MeterValues', ({ params }) => {
     const p = params || {};
     const { evseId, connectorId } = map16Connector(p.connectorId);
-    defer('MeterValues', () => applyMeterValues(ctx, id, evseId, connectorId, p.meterValue, protocol), { droppable: true });
+    defer('MeterValues', () => {
+      if (p.transactionId != null && connectorId > 0 &&
+          ctx.runtime?.acceptsTransactionEvent?.(id, { type: 'Meter', txId: p.transactionId, evseId, connectorId }) === false) return;
+      return applyMeterValues(ctx, id, evseId, connectorId, p.meterValue, protocol);
+    }, { droppable: true });
     return {};
   });
 
@@ -175,13 +179,18 @@ function registerHandlers(client, ctx) {
     if (txKey && client._transactions instanceof Map) client._transactions.delete(txKey);
 
     defer('StopTransaction', async () => {
-      if (Array.isArray(p.transactionData)) await applyMeterValues(ctx, id, 1, connectorId, p.transactionData, protocol);
-      await ctx.states.pushTransactionEvent(id, {
+      const event = {
         type: 'Stop', txId, evseId: 1, connectorId,
         idTag: p.idTag || (txMeta && txMeta.idTag),
         meterStop: Number.isFinite(Number(p.meterStop)) ? Number(p.meterStop) : undefined,
         reason: p.reason, chargingState: 'Idle', ts,
-      });
+      };
+      if (ctx.runtime?.acceptsTransactionEvent?.(id, event) === false) {
+        await ctx.states.completeSupersededTransaction?.(id, event);
+        return;
+      }
+      if (Array.isArray(p.transactionData)) await applyMeterValues(ctx, id, 1, connectorId, p.transactionData, protocol);
+      await ctx.states.pushTransactionEvent(id, event);
     });
     return { idTagInfo: { status: 'Accepted' } };
   });

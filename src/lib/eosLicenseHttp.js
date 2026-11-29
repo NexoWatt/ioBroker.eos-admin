@@ -45,6 +45,17 @@ function registerLicenseRoutes(
 ) {
     const configuredOrigin = publicOriginValue(publicOrigin);
     const rates = new Map();
+    const currentAdmin = async (req, res) => {
+        try {
+            if (await authorize(req)) {
+                return true;
+            }
+            res.status(403).json({ error: 'LICENSE_ADMIN_REQUIRED' });
+        } catch {
+            res.status(503).json({ error: 'SERVICE_UNAVAILABLE' });
+        }
+        return false;
+    };
     const guard =
         (write = false) =>
         async (req, res, next) => {
@@ -52,8 +63,8 @@ function registerLicenseRoutes(
             res.setHeader('Pragma', 'no-cache');
             res.setHeader('X-Content-Type-Options', 'nosniff');
             try {
-                if (!(await authorize(req))) {
-                    return res.status(403).json({ error: 'LICENSE_ADMIN_REQUIRED' });
+                if (!(await currentAdmin(req, res))) {
+                    return;
                 }
                 // UUIDs and activation tokens must not travel over plaintext LAN.
                 if ((!secure || configuredOrigin) && !req.socket?.encrypted && !isLocal(req.socket?.remoteAddress)) {
@@ -85,6 +96,12 @@ function registerLicenseRoutes(
                 res.status(503).json({ error: 'SERVICE_UNAVAILABLE' });
             }
         };
+    // Re-read account authority after parsing. Charge the per-client rate limit only at admission.
+    const confirmAdmin = async (req, res, next) => {
+        if (await currentAdmin(req, res)) {
+            next();
+        }
+    };
     const handle =
         (operation, attachment = false) =>
         (req, res) => {
@@ -136,6 +153,7 @@ function registerLicenseRoutes(
         '/nexowatt/license/trust/import',
         guard(true),
         trustJsonParser,
+        confirmAdmin,
         handle(req => {
             const body = req.body;
             const keys = body?.keys;
@@ -164,6 +182,7 @@ function registerLicenseRoutes(
         '/nexowatt/license/trust/recheck',
         guard(true),
         jsonParser,
+        confirmAdmin,
         handle(req => {
             if (
                 !req.body ||
@@ -180,6 +199,7 @@ function registerLicenseRoutes(
         '/nexowatt/license/activate',
         guard(true),
         jsonParser,
+        confirmAdmin,
         handle(req => {
             if (
                 !req.body ||
@@ -197,6 +217,7 @@ function registerLicenseRoutes(
         '/nexowatt/license/remove',
         guard(true),
         jsonParser,
+        confirmAdmin,
         handle(req => {
             if (!req.body || Array.isArray(req.body) || Object.keys(req.body).length !== 0) {
                 throw Object.assign(new Error('LICENSE_FORMAT'), { code: 'LICENSE_FORMAT' });

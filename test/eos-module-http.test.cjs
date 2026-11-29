@@ -3,6 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const http = require('node:http');
+const { createHash } = require('node:crypto');
 const express = require('express');
 const { Readable } = require('node:stream');
 const { UnifiedSessions } = require('../src/lib/eosUnifiedBoundary');
@@ -70,7 +71,12 @@ async function fixture(t) {
 test('real module pages and vendor assets are available through the guarded same-origin routes', async t => {
     const f = await fixture(t);
     for (const url of ['/modules/devices/', '/modules/eebus/', '/modules/devices/vendor/jquery.js', '/modules/devices/templates.json', '/modules/shared/eos-module.css']) {
-        const response = await f.request(url); assert.equal(response.status, 200, url); await response.arrayBuffer();
+        const response = await f.request(url); assert.equal(response.status, 200, url);
+        const bytes = await response.arrayBuffer();
+        if (url === '/modules/devices/vendor/jquery.js') {
+            // Match the reviewed upstream distribution served on the same-origin route.
+            assert.equal(createHash('sha256').update(bytes).digest('hex'), '42c9beb67d11f78edb63796d0d9bfb074d0fc1a20b47ad72fcb7fb0f3dc6a6fe');
+        }
     }
     for (const id of ['devices', 'eebus']) {
         const response = await f.request(`/modules/${id}`);
@@ -111,6 +117,26 @@ test('slow backup downloads have bounded admission and release their stream afte
     assert.equal(f.streams[0].destroyed, true);
     f.holdDownloads(false);
     assert.equal((await f.request('/api/eos/modules/backup/download/eos-backup-fixture.nwb')).status, 200);
+});
+
+test('stopping one backup source aborts its response and releases exactly one download slot', async t => {
+    const f = await fixture(t);
+    const url = '/api/eos/modules/backup/download/eos-backup-fixture.nwb';
+    assert.equal(await (await f.request(url)).text(), 'fixture-backup');
+    f.holdDownloads(true);
+    const first = await f.openDownload();
+    const second = await f.openDownload();
+    t.after(() => { first.destroy(); second.destroy(); });
+    const aborted = new Promise((resolve, reject) => {
+        const limit = setTimeout(() => reject(new Error('premature source close did not abort the HTTP response')), 3000);
+        first.once('aborted', () => { clearTimeout(limit); resolve(); });
+    });
+    f.streams[1].destroy(); // The module host uses destroy without an error during a regular stop.
+    await aborted;
+    assert.equal(first.complete, false);
+    const replacement = await f.openDownload();
+    t.after(() => replacement.destroy());
+    assert.equal((await f.request(url)).status, 429);
 });
 
 test('backup byte-count mismatches abort the response without exposing an unbounded stream', async t => {
@@ -170,6 +196,27 @@ test('first-login password requirement and invalid expired sessions do not expos
     assert.equal((await f.request('/api/eos/modules/eebus')).status, 403);
     const page = await f.request('/modules/eebus/'); assert.equal(page.headers.get('location'), '/system/?passwordSetup');
     f.first(false); f.revoke(); assert.equal((await f.request('/api/eos/modules/eebus')).status, 401);
+});
+
+test('module command dispatch uses the current role after parsing', async () => {
+    const app = express();
+    let role = 'admin', commands = 0;
+    registerEosModuleRoutes({ app, baseDir: path.resolve(__dirname, '..'),
+        host: { command: () => { commands++; return {}; } },
+        jsonParser: (_req, _res, next) => { role = 'installer'; next(); },
+        authorize: async () => ({ authenticated: true, role }), csrfAllowed: () => true, requestAllowed: () => true });
+    for (const id of ['devices', 'eebus', 'backup']) {
+        role = 'admin';
+        const url = `/api/eos/modules/${id}/command`;
+        const route = app.router.stack.find(layer => layer.route?.path === url && layer.route.methods.post).route;
+        const result = await new Promise((resolve, reject) => {
+            const res = { locals: {}, code: 200, setHeader() {}, status(code) { this.code = code; return this; },
+                json(body) { resolve([this.code, body]); } };
+            route.dispatch({ method: 'POST', path: url, body: {} }, res, reject);
+        });
+        assert.deepEqual(result, [403, { error: 'ADMIN_REQUIRED' }], id);
+        assert.equal(commands, 0);
+    }
 });
 
 test('invalid and oversized module JSON and internal exceptions are contained without leaking bodies', async t => {

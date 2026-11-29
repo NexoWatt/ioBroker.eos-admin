@@ -68,8 +68,9 @@ function makeArbiterAdapter() {
     writes: [],
     async upsert(){},
     getBoolean(key, fallback){ if (key === 'thr.user.r1.enabled') return true; if (key === 'thr.r1.out') return this.out; return fallback; },
-    getNumber(key, fallback){ if (key === 'thr.user.r1.mode') return 1; return fallback; },
-    getNumberFresh(key, _age, fallback){ if (key === 'thr.r1.in') return 200; return fallback; },
+    getNumber(key, fallback){ if (key === 'thr.user.r1.mode') return 1; if (key === 'thr.r1.in') return 200; return fallback; },
+    getNumberFresh(_key, _age, fallback){ return fallback; },
+    getVerifiedMeasurementTimestampMs(key, now){ return key === 'thr.r1.in' ? now : null; },
     async writeBoolean(key, value){
       this.writes.push({ key, value: !!value });
       // Eine unvollstaendige Regel mit bereits gemapptem Ausgang muss nach RC39

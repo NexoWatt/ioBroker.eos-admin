@@ -433,12 +433,16 @@ function meterRecords(supplied, protocol, scoped, allowInlet, receiveTime, maxAg
   return records.filter(record => record.readings.length).sort((a, b) => a.time - b.time);
 }
 
-async function applyMeterValues(ctx, identity, evseId, connectorId, meterValueArray, protocol) {
+async function applyMeterValues(ctx, identity, evseId, connectorId, meterValueArray, protocol, phaseEvent) {
   if (!ctx || (!ctx.setStateFreshAsync && !ctx.setStateChangedAsync) || !ctx.states) return;
   const id = identity;
   const scoped = typeof ctx.runtime?.publishScopedMeter === 'function';
   const receiveTime = Date.now();
   const maxAge = Math.max(15, Number(ctx.config?.telemetryMaxAgeSec) || 90) * 1000;
+  let phaseReport = ctx.runtime?.getMeterPhaseReport?.(id, evseId, connectorId, phaseEvent?.txId);
+  if (phaseEvent?.txId && Number.isInteger(phaseEvent.count) && phaseEvent.count >= 1 && phaseEvent.count <= 3 &&
+      Number.isFinite(phaseEvent.at) && phaseEvent.at > 0 && phaseEvent.at <= receiveTime &&
+      (!phaseReport || phaseEvent.at >= phaseReport.at)) phaseReport = phaseEvent;
   const supplied = Array.isArray(meterValueArray) ? meterValueArray : [];
   const arr = meterRecords(supplied, protocol, scoped, evseId === 0 || connectorId === 0, receiveTime, maxAge);
   if (scoped && !arr.length) return;
@@ -525,7 +529,7 @@ async function applyMeterValues(ctx, identity, evseId, connectorId, meterValueAr
         latestSocTs = ts;
       }
 
-      const unit = conv.unit || rawUnit || '';
+      const unit = conv.unit;
       const category = _metricCategory(measurand, unit);
       const phase = sv && sv.phase;
       const { id: measurementId, definition } = await ensureMeasurement(measurandName, phase, unit);
@@ -587,6 +591,13 @@ async function applyMeterValues(ctx, identity, evseId, connectorId, meterValueAr
   // Derive total active power/current when a station only reports phases.
   for (const [measurand, data] of phaseTotals.entries()) {
     if (totalSeen.has(measurand)) continue;
+    // A partial measurement cannot replace an earlier confirmed aggregate. Its
+    // per-phase values still carry the individual source times. When reported
+    // topology is old or newer than this sample, only all three phases suffice.
+    if (phaseReport && scoped) {
+      const current = data.sourceAt >= phaseReport.at && receiveTime - phaseReport.at <= maxAge;
+      if (data.values.size < (current ? phaseReport.count : 3)) continue;
+    }
     let derived;
     if (!scoped && ctx.runtime && typeof ctx.runtime.getPhaseMetricTotal === 'function') {
       derived = ctx.runtime.getPhaseMetricTotal(id, evseId, connectorId, measurand);
@@ -605,7 +616,7 @@ async function applyMeterValues(ctx, identity, evseId, connectorId, meterValueAr
   }
 
   const ps = [...phasesSeen];
-  if (ps.length > 0) {
+  if (ps.length > 0 && !phaseReport) {
     let n = 1;
     if (ps.some((phase) => /L3/i.test(phase))) n = 3;
     else if (ps.some((phase) => /L2/i.test(phase))) n = 2;

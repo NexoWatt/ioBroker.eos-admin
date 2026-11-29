@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "nexowatt-ui",
-    "version": "9.0.40",
+    "version": "9.0.41",
     "news": {
+      "9.0.41": {
+        "en": "Preserve the effective storage reserve on unrelated installer saves. Correct farm dispatch, OCPP metering, meter data quality and handling of revoked permissions.",
+        "de": "Eigenverbrauchsgrenze beim Speichern anderer Einstellungen erhalten. Speicherverteilung, OCPP-Messungen, Zählermesswerte und Prüfung entzogener Bedienrechte korrigiert."
+      },
       "9.0.40": {
         "en": "Preserve saved settings and reconcile confirmed device state on restart. Check charging preferences and process permissions during updates. Correct kiosk sign-in for settings and reduce repeated work in the live display and charging control.",
         "de": "Gespeicherte Einstellungen und bestätigten Gerätezustand beim Wiederanlauf berücksichtigen. Ladeziele und Prozessfreigaben beim Update vergleichen. Kioskanmeldung für Einstellungen korrigiert und wiederholte Arbeit in Liveanzeige und Laderegelung reduziert."

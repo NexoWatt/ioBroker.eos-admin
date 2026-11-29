@@ -47,7 +47,7 @@ test('real farm state/API snapshot excludes stale SoC and power, preserves exist
     { enabled: true, name: 'B', signedPowerId: 'alias.0.b.power', socId: 'alias.0.b.soc', pvPowerId: 'alias.0.b.pv', capacityKWh: 30 },
   ] };
   await a.ensureStorageFarmStates();
-  for (const key of ['overviewJson', 'displayMeanSoc', 'totalCapacityKWh', 'totalBatteryChargePowerW', 'totalBatteryDischargePowerW']) {
+  for (const key of ['overviewJson', 'displayMeanSoc', 'controlSocPct', 'totalCapacityKWh', 'totalBatteryChargePowerW', 'totalBatteryDischargePowerW']) {
     assert.ok(h.objects.has(`eos-admin.0.storageFarm.${key}`));
     assert.equal(h.states.has(`eos-admin.0.storageFarm.${key}`), false, 'object creation cannot fabricate measurements');
   }
@@ -57,11 +57,22 @@ test('real farm state/API snapshot excludes stale SoC and power, preserves exist
     h.objects.set(`alias.0.${id}`, { type: 'state', common: { type: 'number', unit }, native: {} });
   }
   h.states.get('alias.0.a.power').ts = now-2000;
+  h.states.get('alias.0.a.soc').ts = now-4000;
   h.states.get('alias.0.a.pv').ts = now-3000;
+  // The HTTP fixture's database stamps all writes with receipt time.
+  // Inspect the actual state sent to ioBroker to verify the source timestamp.
+  let controlWrite;
+  const publish = a.setStateAsync.bind(a);
+  a.setStateAsync = (id, ...args) => {
+    if (id === 'storageFarm.controlSocPct') controlWrite = args[0];
+    return publish(id, ...args);
+  };
   await a.updateStorageFarmDerived('overview-fixture');
   assert.equal(a.stateCache['storageFarm.totalBatteryPowerW'].ts,now-2000);
   assert.equal(a.stateCache['storageFarm.totalPvPowerW'].ts,now-3000);
   const value = key => h.states.get(`eos-admin.0.storageFarm.${key}`).val;
+  assert.equal(value('controlSocPct'), 50);
+  assert.equal(controlWrite.ts, now-4000);
   let overview = JSON.parse(value('overviewJson'));
   assert.equal(overview.battery.netW, 0); assert.equal(overview.battery.chargeW, 5000); assert.equal(overview.battery.dischargeW, 5000);
   assert.equal(value('totalBatteryChargePowerW'), 5000); assert.equal(value('totalBatteryDischargePowerW'), 5000);
@@ -83,6 +94,19 @@ test('real farm state/API snapshot excludes stale SoC and power, preserves exist
   await a.updateStorageFarmDerived('overview-invalid');
   overview = JSON.parse(value('overviewJson'));
   assert.equal(overview.soc.meanPct, null); assert.equal(overview.battery.valid, 0);
+
+  // The power channel remains live. Neither communication nor a retained
+  // historical percentage is a new SoC sample for an automatic start.
+  h.states.set('alias.0.a.power', { val: 1000, ts: now, ack: true });
+  h.states.set('alias.0.b.power', { val: 1000, ts: now, ack: true });
+  for (const sample of [{ ts: now-600000 }, { ts: now+60000 }, { q: 0x40 }, { ack: false }, { val: 'error 0' }]) {
+    for (const id of ['a','b']) h.states.set(`alias.0.${id}.soc`, { val: 0, ts: now, ack: true, ...sample });
+    await a.updateStorageFarmDerived('invalid-control-soc');
+    assert.equal(value('controlSocPct'), null);
+  }
+  for (const id of ['a','b']) h.states.set(`alias.0.${id}.soc`, { val: 0, ts: now, ack: true });
+  await a.updateStorageFarmDerived('confirmed-empty');
+  assert.equal(value('controlSocPct'), 0);
 });
 
 test('license normalization preserves absent optional limits and explicit zero/null without poisoning next device plan', async t => {

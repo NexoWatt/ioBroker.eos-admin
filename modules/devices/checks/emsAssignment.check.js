@@ -26,7 +26,7 @@ test('Devices EMS form: wallbox default, meter/PV targets, storage choice, durab
     ], futureModuleSetting: { retain: true } };
     const assets = {
         '/modules/devices/': 'modules/devices/admin/index.html',
-        '/modules/devices/vendor/jquery.js': 'adminWww/lib/js/jquery-3.2.1.min.js',
+        '/modules/devices/vendor/jquery.js': 'adminWww/lib/js/jquery-3.8.0.min.js',
         '/modules/devices/vendor/materialize.js': 'adminWww/lib/js/materialize.js',
         '/modules/devices/vendor/materialize.css': 'adminWww/lib/css/materialize.css',
         '/modules/devices/vendor/adapter.css': 'adminWww/css/adapter.css',
@@ -61,9 +61,12 @@ test('Devices EMS form: wallbox default, meter/PV targets, storage choice, durab
     server.listen(0, '127.0.0.1'); await new Promise(resolve => server.once('listening', resolve));
     t.after(() => { server.closeAllConnections(); return new Promise(resolve => server.close(resolve)); });
     const userDataDir = await fs.mkdtemp(path.join(os.tmpdir(), 'eos-devices-ui-'));
-    t.after(() => fs.rm(userDataDir, { recursive: true, force: true }));
-    const browser = await puppeteer.launch({ executablePath: process.env.CHROMIUM_PATH || '/usr/bin/chromium', userDataDir, headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
-    t.after(() => browser.close());
+    let browser;
+    t.after(async () => {
+        try { await browser?.close(); }
+        finally { await fs.rm(userDataDir, { recursive: true, force: true }); }
+    });
+    browser = await puppeteer.launch({ executablePath: process.env.CHROMIUM_PATH || '/usr/bin/chromium', userDataDir, headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
     const page = await browser.newPage(); page.on('pageerror', error => errors.push(error.message));
     await page.setViewport({ width: 1440, height: 1050 });
     await page.goto(`http://127.0.0.1:${server.address().port}/modules/devices/`);

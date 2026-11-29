@@ -1,0 +1,30 @@
+{
+  "version": "9.0.41",
+  "test": "tmp/eos-9041-work/storage-installer-browser.cjs",
+  "node": "v24.22.1",
+  "result": "passed",
+  "runAt": "2026-11-28T20:26:39.535Z",
+  "browser": "Chrome/158.0.8127.88",
+  "scope": "Shipped Installer page and JavaScript, real configuration HTTP handler and serialization, simulated logged-in installer, ioBroker database and EMS process; no device IO.",
+  "schedulerIntervalMs": {
+    "before": 1000,
+    "persisted": 750,
+    "reloaded": 750
+  },
+  "standaloneMinSocPct": {
+    "initial": 5,
+    "posted": 5,
+    "response": 5,
+    "persisted": 5,
+    "reloaded": 5
+  },
+  "multiUseBlockPresentAtAnyStep": false,
+  "saveHttpStatus": 200,
+  "pageErrors": [],
+  "hashes": {
+    "ui/www/ems-apps.js": "0b2dde361b7f9792db144781b10ee09b5f7aaad232da09fe292b491feafb1658",
+    "ui/www/ems-apps.html": "3b68e0772a0535be54b31c0fcdb2874a3f9269f6215aaa9da8a3d6b014804dea",
+    "ui/main.js": "6931d8baf64c08202852a35d726a45f9a1c02773f78bc513721a94c8747733fb",
+    "ui/ems/services/storage-self-consumption-policy.js": "d861195916dd2ff703c346e499423aae9332e164d0cb9cce9ee142c818a4e61e"
+  }
+}

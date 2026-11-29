@@ -4,5 +4,5 @@
     "module": "node16", "moduleResolution": "node16", "resolveJsonModule": true, "skipLibCheck": true,
     "types": ["node"], "strictNullChecks": true, "noImplicitAny": true
   },
-  "files": ["index.js", "operation-guard.js", "lib/operationContext.js", "lib/alfenRestart.js", "contracts.d.ts"]
+  "files": ["index.js", "operation-guard.js", "lib/operationContext.js", "lib/alfenRestart.js", "lib/drivers/mbusReadResponse.js", "contracts.d.ts"]
 }

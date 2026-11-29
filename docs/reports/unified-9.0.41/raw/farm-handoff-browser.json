@@ -1,0 +1,18 @@
+{
+  "browser": "Chrome/158.0.8127.88",
+  "scope": "Real installer HTML, JavaScript, Save click and HTTP endpoint with synthetic session and simulated device/adapter states.",
+  "control": "Aktiv checkbox, Speicher 1",
+  "requestedSilently": false,
+  "firstStatus": 409,
+  "firstCode": "EOS_STORAGE_FARM_WATCHDOG_PENDING",
+  "responseMessage": "Bisherige FEMS-Zuordnung bleibt gespeichert. Der Geräte-Watchdog läuft aus. In 5 s erneut speichern. Ohne Übernahme setzt die bisherige Regelung 30 s später wieder ein.",
+  "displayedHint": {
+    "text": "Speichern fehlgeschlagen: Bisherige FEMS-Zuordnung bleibt gespeichert. Der Geräte-Watchdog läuft aus. In 5 s erneut speichern. Ohne Übernahme setzt die bisherige Regelung 30 s später wieder ein.",
+    "visible": true
+  },
+  "retryStatus": 200,
+  "elapsedMsSinceLastNativeCommand": 5559,
+  "resultingMemberEnabled": false,
+  "retainedGridTargetW": 500,
+  "pageErrors": []
+}

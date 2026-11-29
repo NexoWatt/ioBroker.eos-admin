@@ -36,3 +36,29 @@ test('wallet retains true zero, negative prices and legacy sources without a fre
         }
     }
 });
+
+test('wallet integrates only observed power and falls back across PV and grid candidates', () => {
+    const now = Date.now();
+    const stateCache = { pvPower: { value: '2.4e3', ts: now-1000 }, gridPowerW: { value: -400, ts: now-2000 } };
+    const wallet = new EnergyWalletModule({ namespace: 'eos-admin.0', config: {}, stateCache }, null);
+    for (const invalid of [0, { value: null, ts: now }, { value: '', ts: now }, { value: false, ts: now },
+        { value: 0, q: 128, ts: now }, { value: 0, ack: false, ts: now }, { value: 0 },
+        { value: 0, ts: 'invalid' }, { value: 0, ts: now+60000 }, { value: 0, ts: now-3600000 }]) {
+        stateCache['ems.budget.pvPowerW'] = invalid;
+        stateCache['ems.gridPowerRawW'] = invalid;
+        const sample = wallet._snapshotPower();
+        assert.equal(sample.pvW, 2400);
+        assert.equal(sample.gridExportW, 400);
+        assert.equal(sample.diagnostics.activeSources.pv, 'pvPower');
+        assert.equal(sample.diagnostics.activeSources.gridSigned, 'gridPowerW');
+        assert.equal(sample.integratable, true);
+    }
+    stateCache['ems.budget.pvPowerW'] = { value: 0, q: 0, ts: now };
+    stateCache['ems.gridPowerRawW'] = { value: 0, q: 0, ts: now };
+    assert.equal(wallet._snapshotPower().pvW, 0);
+    assert.equal(wallet._snapshotPower().gridExportW, 0);
+    assert.equal(wallet._snapshotPower().integratable, true);
+    delete stateCache.pvPower;
+    stateCache['ems.budget.pvPowerW'] = { value: null, ts: now };
+    assert.equal(wallet._snapshotPower().integratable, false, 'missing PV sample cannot create an accounting interval');
+});

@@ -13,7 +13,7 @@ test('full hosted device editor loads profiles, edits and saves through the auth
         devices: [{ id: 'battery1', enabled: true, name: 'Initial', category: 'BATTERY', templateId: 'battery.bmw.BatteryBmwImpl', protocol: 'modbusTcp', connection: { host: '192.0.2.1', port: 502, unitId: 1, password: '__EOS_SECRET_UNCHANGED__', customRetainedOption: 7 } }] };
     const assets = {
         '/modules/devices/': 'modules/devices/admin/index.html',
-        '/modules/devices/vendor/jquery.js': 'adminWww/lib/js/jquery-3.2.1.min.js',
+        '/modules/devices/vendor/jquery.js': 'adminWww/lib/js/jquery-3.8.0.min.js',
         '/modules/devices/vendor/materialize.js': 'adminWww/lib/js/materialize.js',
         '/modules/devices/vendor/materialize.css': 'adminWww/lib/css/materialize.css',
         '/modules/devices/vendor/adapter.css': 'adminWww/css/adapter.css',
@@ -21,10 +21,11 @@ test('full hosted device editor loads profiles, edits and saves through the auth
         '/modules/shared/eos-module.css': 'modules/shared/eos-module.css',
         '/system/img/eos/nexowatt-eos-brand-wide.png': 'adminWww/img/eos/nexowatt-eos-brand-wide.png',
     };
-    for (const file of ['host-bridge.js', 'index_m.js', 'style.css', 'words.js']) assets[`/modules/devices/${file}`] = `modules/devices/admin/${file}`;
+    for (const file of ['host-bridge.js', 'ems-assignment.js', 'index_m.js', 'style.css', 'words.js']) assets[`/modules/devices/${file}`] = `modules/devices/admin/${file}`;
     const server = http.createServer(async (req, res) => {
         try {
             const url = new URL(req.url, 'http://localhost');
+            if (url.pathname === '/eos-session-idle.js') { res.setHeader('Content-Type', 'text/javascript'); res.end(); return; }
             if (url.pathname.startsWith('/api/eos/modules/devices')) {
                 res.setHeader('Content-Type', 'application/json');
                 if (req.method === 'GET') { res.end(JSON.stringify({ config, status: { state: 'disabled' }, csrfToken: 'test-csrf' })); return; }
@@ -42,7 +43,7 @@ test('full hosted device editor loads profiles, edits and saves through the auth
         } catch (error) { errors.push(String(error)); res.writeHead(500).end(); }
     });
     server.listen(0, '127.0.0.1'); await new Promise(resolve => server.once('listening', resolve));
-    t.after(() => new Promise(resolve => server.close(resolve)));
+    t.after(() => { server.closeAllConnections(); return new Promise(resolve => server.close(resolve)); });
     const browser = await puppeteer.launch({ executablePath: process.env.CHROMIUM_PATH || '/usr/bin/chromium', headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
     t.after(() => browser.close());
     const page = await browser.newPage();
@@ -57,8 +58,12 @@ test('full hosted device editor loads profiles, edits and saves through the auth
     await page.waitForSelector('#dev_name', { visible: true });
     await page.$eval('#dev_name', element => { element.value = 'Updated in EOS'; element.dispatchEvent(new Event('input', { bubbles: true })); });
     await page.click('#btnSaveDevice');
-    await page.click('#eosModuleSave');
-    await page.waitForFunction(() => document.getElementById('eosModuleStatus').textContent.startsWith('Gerätemodul:'));
+    await page.waitForSelector('#modalDevice', { hidden: true });
+    await page.waitForSelector('.modal-overlay', { hidden: true });
+    const saved = page.waitForResponse(response => new URL(response.url()).pathname === '/api/eos/modules/devices'
+        && response.request().method() === 'PUT' && response.status() === 200);
+    await Promise.all([saved, page.click('#eosModuleSave')]);
+    await page.waitForFunction(() => document.getElementById('eosModuleStatus').textContent.includes('Gerätekonfiguration geladen'));
     assert.equal(config.devices[0].name, 'Updated in EOS');
     assert.equal(config.devices[0].connection.password, '__EOS_SECRET_UNCHANGED__');
     assert.equal(config.devices[0].connection.customRetainedOption, 7);

@@ -213,6 +213,16 @@ function main(args) {
     const runtime = selectRuntime(full, pkg, lock);
     const output = enrich(runtime.bom, pkg, JSON.parse(provenanceBytes), HASH(provenanceBytes));
     output.bom = enrichModules(output.bom, pkg);
+    // The same-origin device editor serves this browser distribution as a static file.
+    const jqueryFile = 'adminWww/lib/js/jquery-3.8.0.min.js';
+    const jqueryHash = HASH(readRegular(jqueryFile, 256 * 1024));
+    if (jqueryHash !== '42c9beb67d11f78edb63796d0d9bfb074d0fc1a20b47ad72fcb7fb0f3dc6a6fe') throw new Error('SBOM_JQUERY_DIGEST_INVALID');
+    const jqueryRef = 'nexowatt:browser:jquery@3.8.0';
+    output.bom.components.push({ type: 'library', 'bom-ref': jqueryRef, name: 'jquery', version: '3.8.0',
+        scope: 'required', purl: 'pkg:npm/jquery@3.8.0', licenses: [{ license: { id: 'MIT' } }],
+        hashes: [{ alg: 'SHA-256', content: jqueryHash }], evidence: { occurrences: [{ location: jqueryFile }] } });
+    output.bom.dependencies.find(row => row.ref === output.bom.metadata.component['bom-ref']).dependsOn.push(jqueryRef);
+    output.bom.dependencies.push({ ref: jqueryRef, dependsOn: [] });
     const serialized = Buffer.from(JSON.stringify(output.bom, null, 2) + '\n');
     const changed = !bytes || !serialized.equals(bytes);
     if (args[0] === '--check' && changed) throw new Error('SBOM_VENDOR_ENRICHMENT_REQUIRED');

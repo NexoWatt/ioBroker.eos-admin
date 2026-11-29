@@ -1,0 +1,290 @@
+{
+  "version": "9.0.41",
+  "node": "v24.22.1",
+  "platform": "win32",
+  "scope": "Productive installer HTTP routes and farm dispatch with authenticated local test sessions and simulated ioBroker device states. Driver ACK is simulated. No field test.",
+  "sourceSha256": "6931d8baf64c08202852a35d726a45f9a1c02773f78bc513721a94c8747733fb",
+  "testSha256": "fe1627971129ba2d76d3f35a788d5e64ec04e0723bad9bbc454a7eb0797f3b4c",
+  "testCount": 8,
+  "passed": 8,
+  "failed": 0,
+  "skipped": 0,
+  "statusColumns": [
+    "configuredMemberCount",
+    "firstMemberEnabled",
+    "memberTargetsW"
+  ],
+  "cases": [
+    {
+      "test": "installer removal drains previous writes, requires the old driver ACK and retains the other active member",
+      "httpStatuses": [
+        200
+      ],
+      "observedStatusAfterRequest": [
+        [
+          1,
+          true,
+          [
+            0,
+            400
+          ]
+        ]
+      ],
+      "lastObservedTargetsW": [
+        0,
+        600
+      ],
+      "neutralAck": {
+        "requestedAtMs": 304,
+        "confirmedAtMs": 415,
+        "confirmedTargetsW": [
+          0,
+          400
+        ],
+        "saveReturnedAtMs": 457
+      }
+    },
+    {
+      "test": "unconfirmed release rejects the installer commit and an unrelated edit preserves both running setpoints",
+      "httpStatuses": [
+        409,
+        200
+      ],
+      "observedStatusAfterRequest": [
+        [
+          2,
+          true,
+          [
+            0,
+            300
+          ]
+        ],
+        [
+          2,
+          true,
+          [
+            300,
+            300
+          ]
+        ]
+      ],
+      "lastObservedTargetsW": [
+        300,
+        300
+      ]
+    },
+    {
+      "test": "all disabled or intentionally removed members cannot return from the previous runtime mirror",
+      "httpStatuses": [
+        200,
+        200
+      ],
+      "observedStatusAfterRequest": [
+        [
+          2,
+          false,
+          [
+            0,
+            0
+          ]
+        ],
+        [
+          0,
+          null,
+          [
+            0,
+            0
+          ]
+        ]
+      ],
+      "lastObservedTargetsW": [
+        0,
+        0
+      ]
+    },
+    {
+      "test": "a new mapping or device identity cannot supersede an active external writer via installer import",
+      "httpStatuses": [
+        409,
+        409,
+        200
+      ],
+      "observedStatusAfterRequest": [
+        [
+          2,
+          true,
+          [
+            715,
+            300
+          ]
+        ],
+        [
+          2,
+          true,
+          [
+            715,
+            300
+          ]
+        ],
+        [
+          2,
+          true,
+          [
+            0,
+            300
+          ]
+        ]
+      ],
+      "lastObservedTargetsW": [
+        0,
+        300
+      ]
+    },
+    {
+      "test": "a revoked installer cannot commit a device change after a delayed driver confirmation",
+      "httpStatuses": [
+        403
+      ],
+      "observedStatusAfterRequest": [
+        [
+          2,
+          true,
+          [
+            0,
+            300
+          ]
+        ]
+      ],
+      "lastObservedTargetsW": [
+        0,
+        300
+      ]
+    },
+    {
+      "test": "a partial merge import retains an untouched farm and can explicitly apply an old module flag",
+      "httpStatuses": [
+        200,
+        200
+      ],
+      "observedStatusAfterRequest": [
+        [
+          2,
+          true,
+          [
+            300,
+            300
+          ]
+        ],
+        [
+          2,
+          true,
+          [
+            300,
+            300
+          ]
+        ]
+      ],
+      "lastObservedTargetsW": [
+        300,
+        300
+      ]
+    },
+    {
+      "test": "an exclusive FEMS command expires without renewal or a zero grid write before the mapping changes",
+      "httpStatuses": [
+        409,
+        409,
+        401,
+        200
+      ],
+      "observedStatusAfterRequest": [
+        [
+          1,
+          true,
+          [
+            400,
+            null
+          ]
+        ],
+        [
+          1,
+          true,
+          [
+            400,
+            null
+          ]
+        ],
+        [
+          1,
+          true,
+          [
+            400,
+            null
+          ]
+        ],
+        [
+          1,
+          false,
+          [
+            400,
+            null
+          ]
+        ]
+      ],
+      "lastObservedTargetsW": [
+        400,
+        null
+      ],
+      "watchdog": {
+        "issuedMessage": "Bisherige FEMS-Zuordnung bleibt gespeichert. Der Geräte-Watchdog läuft aus. In 5 s erneut speichern. Ohne Übernahme setzt die bisherige Regelung 30 s später wieder ein.",
+        "watchdogMs": 5000,
+        "retryWindowMs": 30000,
+        "elapsedBetweenFirstRefusalAndSaveMs": 5130,
+        "retryAuthenticated": true,
+        "gridTargetBeforeAndAfterW": [
+          400,
+          400
+        ]
+      }
+    },
+    {
+      "test": "an abandoned native transfer resumes the previous assignment after the bounded retry window",
+      "httpStatuses": [
+        409
+      ],
+      "observedStatusAfterRequest": [
+        [
+          1,
+          true,
+          [
+            400,
+            null
+          ]
+        ]
+      ],
+      "lastObservedTargetsW": [
+        800,
+        null
+      ],
+      "note": "The abandonment test advances the monotonic clock to the end of the retry window."
+    }
+  ],
+  "browser": {
+    "browser": "Chrome/158.0.8127.88",
+    "scope": "Real installer HTML, JavaScript, Save click and HTTP endpoint with synthetic session and simulated device/adapter states.",
+    "control": "Aktiv checkbox, Speicher 1",
+    "requestedSilently": false,
+    "firstStatus": 409,
+    "firstCode": "EOS_STORAGE_FARM_WATCHDOG_PENDING",
+    "responseMessage": "Bisherige FEMS-Zuordnung bleibt gespeichert. Der Geräte-Watchdog läuft aus. In 5 s erneut speichern. Ohne Übernahme setzt die bisherige Regelung 30 s später wieder ein.",
+    "displayedHint": {
+      "text": "Speichern fehlgeschlagen: Bisherige FEMS-Zuordnung bleibt gespeichert. Der Geräte-Watchdog läuft aus. In 5 s erneut speichern. Ohne Übernahme setzt die bisherige Regelung 30 s später wieder ein.",
+      "visible": true
+    },
+    "retryStatus": 200,
+    "elapsedMsSinceLastNativeCommand": 5559,
+    "resultingMemberEnabled": false,
+    "retainedGridTargetW": 500,
+    "pageErrors": []
+  }
+}

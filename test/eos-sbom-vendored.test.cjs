@@ -1,6 +1,9 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { createHash } = require('node:crypto');
+const { readFileSync } = require('node:fs');
+const { join } = require('node:path');
 const { enrich, selectRuntime } = require('../tools/eos-sbom-vendored.cjs');
 const provenance = require('../tools/vendor/webserver-3.4.0-source.provenance.json');
 const sha = 'a'.repeat(64);
@@ -78,4 +81,14 @@ test('npm alias components are linked through their upstream identity without in
     const output = enrich(input, pkg, provenance, sha).bom;
     assert.ok(output.dependencies.at(-1).dependsOn.includes('oauth2-server'));
     assert.equal(output.components.at(-1).purl, undefined);
+});
+test('runtime SBOM identifies the JavaScript actually delivered to the device editor', () => {
+    const bom = require('../release-manifests/unified/runtime.cdx.json');
+    const component = bom.components.find(row => row.purl === 'pkg:npm/jquery@3.8.0');
+    assert.ok(component);
+    const asset = component.evidence.occurrences[0].location;
+    assert.equal(asset, 'adminWww/lib/js/jquery-3.8.0.min.js');
+    const digest = createHash('sha256').update(readFileSync(join(__dirname, '..', asset))).digest('hex');
+    assert.deepEqual(component.hashes, [{ alg: 'SHA-256', content: digest }]);
+    assert.ok(bom.dependencies.find(row => row.ref === bom.metadata.component['bom-ref']).dependsOn.includes(component['bom-ref']));
 });

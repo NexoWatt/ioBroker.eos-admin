@@ -77,6 +77,86 @@ async function startStation(t, protocol = 'ocpp1.6', namespace) {
   return { ...f, module, client, limits, write, port: listenerPort };
 }
 
+for (const protocol of ['ocpp2.0.1', 'ocpp2.1']) {
+  test(`hosted ${protocol} keeps a new vehicle's power, SoC and transaction details when earlier events arrive late`, async t => {
+    const f = await startStation(t, protocol);
+    const base = Date.now() - 8000;
+    const send = async (tx, type, seqNo, second, power, soc, count = 1) => {
+      const timestamp = new Date(base + second * 1000).toISOString();
+      await f.client.call('TransactionEvent', {
+        eventType: type, seqNo, timestamp, triggerReason: 'MeterValuePeriodic',
+        transactionInfo: { transactionId: tx, chargingState: 'Charging' },
+        evse: { id: 1, connectorId: 1 }, numberOfPhasesUsed: count,
+        meterValue: [{ timestamp, sampledValue: [
+          { measurand: 'Power.Active.Import', value: power, unitOfMeasure: { unit: 'W' } },
+          { measurand: 'SoC', value: soc, unitOfMeasure: { unit: 'Percent' } },
+          { measurand: 'Energy.Active.Import.Register', value: 1000 + second * 100, unitOfMeasure: { unit: 'Wh' } },
+        ] }],
+      });
+    };
+    const flush = async status => {
+      await f.client.call('FirmwareStatusNotification', { status });
+      await until(() => f.states.get('cp.info.firmwareStatus')?.val, v => v === status);
+    };
+    const read = key => f.states.get('cp.' + key)?.val;
+    await send('first', 'Started', 0, 1, 9000, 90, 3);
+    await send('first', 'Ended', 2, 2, 0, 95, 3);
+    await send('next', 'Started', 0, 2, 3600, 20);
+    // Stations with second-resolution timestamps can report the two sessions in the same second.
+    await send('first', 'Updated', 1, 2, 11000, 96, 3);
+    await flush('Downloaded');
+    assert.equal(read('measurements.powerW'), 3600);
+    assert.equal(read('vehicle.socPercent'), 20);
+    assert.equal(read('transactions.lastId'), 'next');
+    assert.equal(read('transactions.numberPhases'), 1);
+    await send('next', 'Updated', 3, 5, 4100, 22);
+    await send('next', 'Updated', 2, 6, 8000, 80, 3);
+    await send('next', 'Ended', 1, 4, 0, 99, 3);
+    await send('first', 'Started', 0, 1, 9000, 90, 3);
+    await send('first', 'Ended', 2, 2, 0, 100, 3);
+    await flush('Installed');
+    assert.equal(read('measurements.powerW'), 4100);
+    assert.equal(read('vehicle.socPercent'), 22);
+    assert.equal(read('transactions.seqNo'), 3);
+    assert.equal(read('transactions.numberPhases'), 1);
+    assert.equal(read('transactions.transactionActive'), true);
+    await send('next', 'Ended', 4, 8, 0, 23);
+    await flush('Idle');
+    assert.equal(read('transactions.transactionActive'), false);
+    assert.equal(read('measurements.powerW'), 0);
+    assert.equal(read('transactions.lastTransactionConsumption'), 600);
+  });
+}
+
+test('hosted OCPP 1.6 ignores transaction-bound readings from a different vehicle while retaining connector-only meters', async t => {
+  const f = await startStation(t);
+  const time = new Date().toISOString();
+  const start = async idTag => (await f.client.call('StartTransaction',
+    { connectorId: 1, idTag, meterStart: 1000, timestamp: time })).transactionId;
+  const message = (watts, soc) => [{ timestamp: time, sampledValue: [
+    { measurand: 'Power.Active.Import', value: String(watts), unit: 'W' },
+    { measurand: 'SoC', value: String(soc), unit: 'Percent' },
+  ] }];
+  const read = key => f.states.get('cp.' + key)?.val;
+  const old = await start('first');
+  const current = await start('second');
+  await f.client.call('MeterValues', { connectorId: 1, transactionId: current, meterValue: message(3600, 20) });
+  await f.client.call('MeterValues', { connectorId: 1, transactionId: old, meterValue: message(11000, 95) });
+  await f.client.call('StopTransaction', {
+    transactionId: old, meterStop: 1800, timestamp: time, transactionData: message(0, 99),
+  });
+  await f.client.call('FirmwareStatusNotification', { status: 'Downloaded' });
+  await until(() => read('info.firmwareStatus'), v => v === 'Downloaded');
+  assert.equal(read('measurements.powerW'), 3600);
+  assert.equal(read('vehicle.socPercent'), 20);
+  assert.equal(read('transactions.lastId'), String(current));
+  assert.equal(read('transactions.transactionActive'), true);
+  assert.equal(read('transactions.lastTransactionConsumption'), 800);
+  await f.client.call('MeterValues', { connectorId: 1, meterValue: message(0, 21) });
+  await until(() => read('vehicle.socPercent'), v => v === 21);
+  assert.equal(read('measurements.powerW'), 0);
+});
+
 test('hosted config preserves native defaults and rejects unsafe or unsupported migration settings', async () => {
   assert.equal(validateConfig({}).enabled, false);
   assert.equal(validateConfig({}).maximumPhaseVoltageV, 253);

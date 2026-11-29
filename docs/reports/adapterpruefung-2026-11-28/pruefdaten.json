@@ -1,0 +1,117 @@
+{
+  "baseCommit": "a5306485877fd0aea819ab7784d724369b3f9f56",
+  "versionAtStart": "9.0.40",
+  "baseInventory": {
+    "tracked": 9773,
+    "text": 9404,
+    "code": 3177,
+    "syntaxDiagnostics": [],
+    "credentialPatterns": []
+  },
+  "npmAuditCountsByLockfile": {
+    "root-prod": {
+      "info": 0,
+      "low": 0,
+      "moderate": 2,
+      "high": 0,
+      "critical": 0,
+      "total": 2
+    },
+    "root": {
+      "info": 0,
+      "low": 0,
+      "moderate": 16,
+      "high": 0,
+      "critical": 0,
+      "total": 16
+    },
+    "ui": {
+      "info": 0,
+      "low": 0,
+      "moderate": 12,
+      "high": 0,
+      "critical": 0,
+      "total": 12
+    },
+    "frontend": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    },
+    "installer": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    }
+  },
+  "observedInstallation": {
+    "scope": "Same shipped 9.0.40 archive in two isolated local Linux Node24 installations. Recursively resolved installed regular and optional dependencies from the EOS entry point; peer-only edges not enumerated.",
+    "lockfileNames": 292,
+    "ioBrokerNames": 292,
+    "versionSetDifferences": 44,
+    "npmAdvisoriesByPackage": {
+      "ajv": [
+        "https://github.com/advisories/GHSA-2g4f-4pwh-qvx6"
+      ]
+    }
+  },
+  "sourceTestBuildOverlaySha256": "448fe741486ff6418b44377a17ac2851abd99bf62dbcc399a9d58d61f5b9d7ed",
+  "changedFilesInTestOverlay": 61,
+  "browserAndModuleHttp": {
+    "tests": 13,
+    "pass": 13,
+    "fail": 0,
+    "skipped": 0,
+    "cancelled": 0,
+    "todo": 0
+  },
+  "initialNode22Unified": {
+    "tests": 2200,
+    "pass": 2196,
+    "fail": 2,
+    "skipped": 2,
+    "cancelled": 0,
+    "todo": 0
+  },
+  "testEnvironments": {
+    "node22": "22.23.4",
+    "node24": "24.22.1",
+    "platform": "unprivileged Linux"
+  },
+  "checks": {
+    "typecheck": {
+      "exitCode": 0,
+      "logSha256": "d5493b559429062056f7afacc02bdeb03fda1988435897d10bb77391c15b0e69"
+    },
+    "lint": {
+      "exitCode": 0,
+      "logSha256": "2ddea3658458963f4419ef76657058b784daca66a669265d9a75a36a60f16109"
+    },
+    "node22": {
+      "exitCode": 0,
+      "logSha256": "8b47f1a95deeae0fa53083cccbeafea2db643dd8105b4cf3eedb24ae173330d7",
+      "tests": 3094,
+      "pass": 3092,
+      "fail": 0,
+      "skipped": 2,
+      "cancelled": 0,
+      "todo": 0
+    },
+    "node24": {
+      "exitCode": 0,
+      "logSha256": "200c3b87bda2eaadbe04c65a91b0100f0f10522b789b1411954f9ecea38dd610",
+      "tests": 3094,
+      "pass": 3092,
+      "fail": 0,
+      "skipped": 2,
+      "cancelled": 0,
+      "todo": 0
+    }
+  }
+}

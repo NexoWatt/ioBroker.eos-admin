@@ -57,6 +57,7 @@
 'use strict';
 const { BaseModule } = require('./base');
 const { tariffPriceNumber } = require('../../lib/tariff-price');
+const { numericMeasurement } = require('../../lib/installer-lifecycle');
 function num(v, fallback = null) {
   const n = Number(v);
   return Number.isFinite(n) ? n : fallback;
@@ -359,15 +360,17 @@ class EnergyWalletModule extends BaseModule {
     const positive = options.positive === true;
     const now = Date.now();
     const staleSeen = [];
+    const cache = this.adapter?.stateCache;
 
     for (const key of list) {
-      const rec = this._cacheEntry(key);
-      if (!rec) continue;
-      const vRaw = rec && typeof rec === 'object' && Object.prototype.hasOwnProperty.call(rec, 'value') ? rec.value : rec;
-      let v = num(vRaw, null);
-      if (!Number.isFinite(v)) continue;
-      const ts = Number(rec && rec.ts ? rec.ts : now);
-      if (Number.isFinite(ts) && staleMs > 0 && now - ts > staleMs) {
+      const rec = cache && Object.hasOwn(cache, key) ? cache[key] : null;
+      if (!rec || typeof rec !== 'object' || !Object.hasOwn(rec, 'value')
+        || rec.ack === false || (rec.q !== undefined && rec.q !== 0)) continue;
+      let v = numericMeasurement(rec.value);
+      if (v === null) continue;
+      const ts = rec.ts;
+      if (!Number.isFinite(ts) || ts <= 0 || ts > now) continue;
+      if (staleMs > 0 && now - ts > staleMs) {
         staleSeen.push(String(key));
         continue;
       }

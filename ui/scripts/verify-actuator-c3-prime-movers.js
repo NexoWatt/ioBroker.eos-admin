@@ -46,6 +46,7 @@ class FakeAdapter {
       const now = Date.now();
       this.local.set('storageFarm.totalSocOnline', { val: farmSoc, ack: true, ts: now - farmSocAgeMs, lc: now - farmSocAgeMs });
       this.local.set('storageFarm.totalSoc', { val: farmSoc, ack: true, ts: now - farmSocAgeMs, lc: now - farmSocAgeMs });
+      this.local.set('storageFarm.controlSocPct', { val: farmSoc, ack: true, ts: now - farmSocAgeMs, lc: now - farmSocAgeMs });
     }
     this.objects = new Map();
     this.writes = [];
@@ -80,7 +81,7 @@ class FakeAdapter {
     this.writes.push({ id, value: row.val, ack: row.ack, ts: now });
     return true;
   }
-  async getForeignStateAsync(id) { return this.foreign.get(id) || null; }
+  async getForeignStateAsync(id) { return this.foreign.get(id) || (id === 'storage.soc' ? state(this.soc) : null); }
   updateValue() {}
   _nwGetCacheAgeMs(key) { return key === 'storageSoc' ? 0 : null; }
   _nwGetNumberFromCacheFresh(key, maxAge, fallback) { return key === 'storageSoc' ? this.soc : fallback; }
@@ -219,8 +220,7 @@ async function makeModule(kind, row, options = {}) {
   {
     const row = device({ commandType: 'runLevel', startWriteId: '', stopWriteId: '', runWriteId: 'device.run' });
     const { adapter, module } = await makeModule('generator', row, { soc: 20, running: false });
-    adapter._nwGetCacheAgeMs = () => 120000;
-    adapter._nwGetNumberFromCacheFresh = () => null;
+    adapter.foreign.set('storage.soc', state(20, { ageMs: 120000 }));
     await module.tick();
     assert(!adapter.writes.some((write) => write.id === 'device.run' && write.value === true), 'Staler SoC darf Auto-Start nicht erlauben');
     assert.strictEqual(adapter.local.get('generator.devices.g1.reason').val, 'auto:stale_soc');

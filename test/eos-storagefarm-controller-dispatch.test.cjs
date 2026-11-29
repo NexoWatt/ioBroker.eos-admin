@@ -18,6 +18,12 @@ async function fixture(t, options = {}) {
     a.config.storage = { ...a.config.storage, controlMode: 'targetPower',
         standaloneSelfDischargeEnabled: true, standaloneSelfMinSocPct: 10, standaloneSelfMaxSocPct: 100,
         staleTimeoutSec: 15, maxDeltaWPerTick: 5000, stepW: 1 };
+    if (options.neverActiveMultiUse) {
+        a.config.installerConfig.storageMultiUse = { enabled: false, selfMinSocPct: 50 };
+        for (const key of ['standaloneSelfDischargeEnabled', 'standaloneSelfMinSocPct', 'standaloneSelfMaxSocPct',
+            'multiUsePolicyApplied', 'multiUsePolicySource']) delete a.config.storage[key];
+    }
+    if (options.standaloneMinSoc !== undefined) a.config.storage.standaloneSelfMinSocPct = options.standaloneMinSoc;
     if (options.multiUse) a.config.installerConfig.storageMultiUse = {
         enabled: true, reserveEnabled: true, reserveMinSocPct: 10, reserveTargetSocPct: 10,
         peakEnabled: true, lskMinSocPct: 10, lskMaxSocPct: 50, selfEnabled: true, selfMinSocPct: 50, selfMaxSocPct: 100,
@@ -96,6 +102,62 @@ test('both members below configured minimum receive no discharge command', async
     assert.ok(h.writes.every(row => row.value <= 0));
     assert.equal(h.state('speicher.regelung.farmAcceptedW'), 0);
     assert.match(h.state('speicher.regelung.grund'), /SoC|Min-SoC/);
+});
+
+test('inactive MultiUse: two batteries at 690 W grid import stop at the standalone floor and resume at the hysteresis edge', async t => {
+    let now = Date.now();
+    t.mock.method(Date, 'now', () => now);
+    const h = await fixture(t, { gridW: 690, socs: [9, 9], neverActiveMultiUse: true });
+    for (const [soc, allowed] of [[9, false], [10, false], [10.2, false], [10.5, true], [10.2, true], [10, false]]) {
+        now += 1000;
+        for (const row of h.rows) h.set(row.socId, soc, '%');
+        await h.adapter.updateStorageFarmDerived('farm-reserve-regression');
+        const commands = await h.tick();
+        assert.equal(h.state('speicher.regelung.socPct'), soc);
+        assert.equal(h.state('speicher.regelung.selfMinSocPct'), 10);
+        assert.equal(h.state('speicher.regelung.aktivAutoMultiUse'), false);
+        assert.equal(h.state('speicher.regelung.policySource'), 'standalone-default-inactive-multiuse');
+        const reason = h.state('speicher.regelung.policyBlockReason');
+        if (allowed) {
+            assert.equal(h.state('speicher.regelung.farmAcceptedW'), 690);
+            for (const row of h.rows) assert.ok(commands.get(row.setSignedPowerId) > 0);
+        } else {
+            assert.equal(h.state('speicher.regelung.farmAcceptedW'), 0);
+            for (const row of h.rows) assert.equal(commands.get(row.setSignedPowerId), 0);
+            assert.match(reason, /Standarduntergrenze der Speicherregelung bei inaktivem MultiUse/);
+            assert.doesNotMatch(reason, /standalone-default-inactive-multiuse/);
+            if (soc <= 10) assert.ok(reason.includes(`SoC ${soc}% <= Min-SoC 10%`), reason);
+            else {
+                assert.match(reason, /SoC 10\.2%.*Min-SoC 10%.*Hysterese.*wieder ab 10\.5%/);
+                assert.doesNotMatch(reason, /<=/);
+            }
+        }
+    }
+});
+
+test('explicit standalone floor is respected with inactive MultiUse and a device discharge veto', async t => {
+    const h = await fixture(t, { gridW: 690, socs: [10, 10], neverActiveMultiUse: true, standaloneMinSoc: 5, deniedMember: 0 });
+    const commands = await h.tick();
+    assert.equal(h.state('speicher.regelung.policySource'), 'storage.standaloneSelf');
+    assert.equal(h.state('speicher.regelung.selfMinSocPct'), 5);
+    assert.equal(commands.get(h.rows[0].setSignedPowerId), 0);
+    assert.equal(commands.get(h.rows[1].setSignedPowerId), 690);
+});
+
+test('commissioned strategy can raise an explicit standalone floor for the farm', async t => {
+    const h = await fixture(t, { gridW: 690, socs: [10, 10], neverActiveMultiUse: true, standaloneMinSoc: 5 });
+    const sourceId = 'storagefarm:2';
+    h.adapter.config.operatingStrategies = { resourceLinks: [{ sourceId, enabled: true, controlMode: 'active',
+        commissioningConfirmed: true, writeEnabled: true }] };
+    h.adapter._nwOperatingStrategyRuntime = { activeControl: true, storageOverlaysByResource: {
+        [sourceId]: { controlEligible: true, expiresAt: Date.now() + 60000, minSocPct: 15 },
+    } };
+    const commands = await h.tick();
+    assert.equal(h.state('speicher.regelung.policySource'), 'storage.standaloneSelf');
+    assert.equal(h.state('speicher.regelung.selfMinSocPct'), 15);
+    assert.equal(h.state('speicher.regelung.farmAcceptedW'), 0);
+    assert.match(h.state('speicher.regelung.policyBlockReason'), /Min-SoC 15%.*aktive[nr]? Betriebsstrategie/);
+    for (const row of h.rows) assert.equal(commands.get(row.setSignedPowerId), 0);
 });
 
 for (const capW of [0, 250]) test(`eligible member's explicit${capW}W limit remains binding`, async t => {

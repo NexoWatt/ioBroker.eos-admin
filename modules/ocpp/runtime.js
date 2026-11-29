@@ -3,7 +3,7 @@
 function createOcppRuntime(AdapterBase) {
 const { randomUUID, createHash } = require('node:crypto');
 const { OcppRpcServer } = require('./ocpp/server');
-const { StationTelemetry, normalizeEosLimit, shouldSendLimit } = require('./ocpp/eos-contract');
+const { StationTelemetry, normalizeEosLimit, shouldSendLimit, scopeKey } = require('./ocpp/eos-contract');
 const {
   sanitizeStationIdentity,
   deriveConnectionHealth,
@@ -569,6 +569,34 @@ class NexoWattOcppAdapter extends AdapterBase {
     }
     const value = aggregatePhaseValues(measurand, samples);
     return Number.isFinite(value) ? { value, unit, phaseCount: samples.length } : undefined;
+  }
+
+  async _finishTransactionMeter(identity, event, superseded = false) {
+    const entry = this.runtimeIndex.get(identity);
+    const txId = String(event.txId ?? '');
+    const starts = entry?.transactionMeterStarts;
+    const startWh = starts?.get(txId);
+    if (superseded) {
+      const current = entry?.telemetry?.transactions.get(scopeKey(entry.proto, event.evseId, event.connectorId));
+      // Only account a known older session. An out-of-sequence Stop for the
+      // current one must leave its start counter available for the actual end.
+      if (!current || current.id === txId) return false;
+      if (!Number.isFinite(startWh)) return true;
+    }
+    starts?.delete(txId);
+    const stopWh = event.meterStop;
+    if (!Number.isFinite(stopWh)) return true;
+    const base = `${identity}.transactions`;
+    await this._setStateFreshAsync(`${base}.lastMeterStopWh`, stopWh, true, 'counter');
+    await this._setStateFreshAsync(`${base}.lastMeterStopKWh`, stopWh / 1000, true, 'counter');
+    await this._setStateFreshAsync(`${base}.transactionEndMeter`, stopWh, true, 'counter');
+    await this._setStateFreshAsync(`${base}.transactionEndMeter_kWh`, stopWh / 1000, true, 'counter');
+    if (Number.isFinite(startWh)) {
+      const consumptionWh = Math.max(0, stopWh - startWh);
+      await this._setStateFreshAsync(`${base}.lastTransactionConsumption`, consumptionWh, true, 'counter');
+      await this._setStateFreshAsync(`${base}.lastTransactionConsumption_kWh`, consumptionWh / 1000, true, 'counter');
+    }
+    return true;
   }
 
   async _noteTransaction(identity, evt) {
@@ -2990,6 +3018,7 @@ class NexoWattOcppAdapter extends AdapterBase {
           if (patch.vendorErrorCode !== undefined) await this._setStateFreshAsync(`${base}.vendorErrorCode`, patch.vendorErrorCode, true, 'status');
           if (patch.vendorId !== undefined) await this._setStateFreshAsync(`${base}.vendorId`, patch.vendorId, true, 'status');
         },
+        completeSupersededTransaction: (id, event) => this._finishTransactionMeter(id, event, true),
         pushTransactionEvent: async (id, evt) => {
           await this.ensureStructure(id, evt.evseId || 1, evt.connectorId || 1);
           const base = `${id}.transactions`;
@@ -3017,20 +3046,7 @@ class NexoWattOcppAdapter extends AdapterBase {
             await this._setStateFreshAsync(`${id}.transactions.transactionStartMeter`, wh, true, 'counter');
             await this._setStateFreshAsync(`${id}.transactions.transactionStartMeter_kWh`, wh / 1000, true, 'counter');
           }
-          if (evt.meterStop !== undefined && Number.isFinite(Number(evt.meterStop))) {
-            const whStop = Number(evt.meterStop);
-            await this._setStateFreshAsync(`${base}.lastMeterStopWh`, whStop, true, 'counter');
-            await this._setStateFreshAsync(`${base}.lastMeterStopKWh`, whStop / 1000, true, 'counter');
-            await this._setStateFreshAsync(`${id}.transactions.transactionEndMeter`, whStop, true, 'counter');
-            await this._setStateFreshAsync(`${id}.transactions.transactionEndMeter_kWh`, whStop / 1000, true, 'counter');
-            const startWh = meterStarts?.get(meterTxKey);
-            meterStarts?.delete(meterTxKey);
-            if (Number.isFinite(startWh)) {
-              const consumptionWh = Math.max(0, whStop - startWh);
-              await this._setStateFreshAsync(`${id}.transactions.lastTransactionConsumption`, consumptionWh, true, 'counter');
-              await this._setStateFreshAsync(`${id}.transactions.lastTransactionConsumption_kWh`, consumptionWh / 1000, true, 'counter');
-            }
-          }
+          if (evt.type === 'Stop') await this._finishTransactionMeter(id, evt);
           if (evt.reason !== undefined) {
             await this._setStateFreshAsync(`${base}.lastReason`, evt.reason, true, 'transaction');
             if (evt.type === 'Stop') await this._setStateFreshAsync(`${id}.health.lastTransactionStopReason`, String(evt.reason || ''), true, 'health');
@@ -3070,6 +3086,11 @@ class NexoWattOcppAdapter extends AdapterBase {
         noteHeartbeat: this._noteHeartbeat.bind(this),
         noteStatus: this._noteStatus.bind(this),
         noteMeterValue: this._noteMeterValue.bind(this),
+        acceptsTransactionEvent: (id, event) => {
+          const entry = this.runtimeIndex.get(id);
+          return !!entry?.client && entry.socketConnected && this._getStationTelemetry(id, entry).acceptsTransactionEvent(event);
+        },
+        getMeterPhaseReport: (id, evse, connector, txId) => this.runtimeIndex.get(id)?.telemetry?.phaseReport(evse, connector, txId),
         publishScopedMeter: this._publishScopedMeter.bind(this),
         publishScopedSoc: this._publishScopedSoc.bind(this),
         noteSoc: this._noteSoc.bind(this),

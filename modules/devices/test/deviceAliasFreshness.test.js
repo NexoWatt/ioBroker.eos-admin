@@ -40,6 +40,33 @@ function createRuntime(templateId, protocol = 'modbusTcp', config = {}) {
 
 function lastWrite(writes, suffix) { return writes.findLast(item => item.id.endsWith(suffix)); }
 
+test('SMA net power uses both directions from the same telegram and clears the measured aliases on an incomplete sample', async t => {
+  const { SpeedwireDriver, isLikelyMeterTelegram } = require('../lib/drivers/speedwire');
+  const { runtime, writes, template, cfg, adapter } = createRuntime('meter.sma.SmaEnergyMeterSpeedwireImpl', 'speedwire');
+  const driver = new SpeedwireDriver(adapter, cfg, template);
+  runtime.driver = driver;
+  let now = 100000;
+  t.mock.method(Date, 'now', () => now);
+  t.mock.method(driver, '_ensureListener', async () => {});
+  async function sample(obis, expectedKw) {
+    now += 2000;
+    driver.lastSeen = now;
+    driver.lastParsed = { valuesByCde: new Map(obis) };
+    assert.equal(isLikelyMeterTelegram(driver.lastParsed), true);
+    const values = await driver.readDatapoints(template.datapoints);
+    assert.equal(values.aCTIVE_POWER, expectedKw);
+    await runtime._updateAliases(values, { connected: true });
+    assert.equal(lastWrite(writes, '.aliases.r.power').val, expectedKw);
+    assert.equal(lastWrite(writes, '.aliases.v1.r.power').val, expectedKw === null ? null : expectedKw * 1000);
+  }
+  await sample([['1.4.0', 4], ['2.4.0', 0]], 4);
+  await sample([['1.8.0', 23]], null);
+  await sample([['1.4.0', 4]], null);
+  await sample([['2.4.0', 1]], null);
+  await sample([['1.4.0', 0], ['2.4.0', 0]], 0);
+  await sample([['1.4.0', 0], ['2.4.0', 2.5]], -2.5);
+});
+
 test('constant SMA grid samples stay fresh for 30 minutes; cached telegrams, failed polls and counters do not', async t => {
   let now = 100000;
   t.mock.method(Date, 'now', () => now);

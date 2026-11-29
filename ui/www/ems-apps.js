@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/www/ems-apps.ts
- * Quell-Hash: sha256:37d6314852d395e8517ecf272ce39e01ea349bd0d91e0e010d7fec81f036a92a
+ * Quell-Hash: sha256:a16bead3ef8f531b447f22e487055ee76b44e92dd46087e498e24238b9232bb5
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -1813,7 +1813,9 @@ function _collectFlowPowerDpIsWFromUI() {
       if (err === 'EOS_INSTALLER_CONFIG_CHANGED') {
         throw new Error('Die EMS-Zuordnung wurde inzwischen geändert. Deine Eingaben bleiben erhalten. Bitte den aktuellen Stand über „Neu laden“ laden und die Änderungen vor erneutem Speichern vergleichen.');
       }
-      if (['EOS_EMS_OBJECT_PROVISION_FAILED', 'EOS_EMS_APPLY_FAILED'].includes(err) && typeof data.message === 'string') {
+      if (['EOS_EMS_OBJECT_PROVISION_FAILED', 'EOS_EMS_APPLY_FAILED', 'EOS_STORAGE_FARM_OWNERSHIP_LOST',
+        'EOS_STORAGE_FARM_DISPATCH_BUSY', 'EOS_STORAGE_FARM_RELEASE_UNCONFIRMED', 'EOS_STORAGE_FARM_WATCHDOG_PENDING'
+      ].includes(err) && typeof data.message === 'string') {
         throw new Error(data.message.slice(0, 500));
       }
       throw new Error(err === 'DYNAMIC_GRID_VERSION_CONFLICT' ? dynamicGridReloadNotice : err);
@@ -10259,22 +10261,14 @@ http://mesh-peer.local:8188" ${isEos ? '' : 'disabled'}>${_meshHtmlEscape(Array.
   // MultiUse (Speicher) – SoC‑Zonen
   // ------------------------------
     /**
-     * Code-Teil: _ensureStorageMultiUseCfg
+     * Code-Teil: storageMultiUseFormValues
      * Zweck: Verarbeitet Speicherwerte; signed DP, Split-DPs und Fallbacks müssen konsistent bleiben.
      * Zusammenhang: Teil von Installer/App-Center: Konfiguration und DP-Zuordnung; Aufrufstellen und abhängige States/APIs beim Ändern mitprüfen.
      * TypeScript: Parameter, Rückgabewert und verwendete Config-/State-Objekte später explizit typisieren.
      */
-    function _ensureStorageMultiUseCfg() {
-    currentConfig = currentConfig || {};
-    currentConfig.installerConfig = (currentConfig.installerConfig && typeof currentConfig.installerConfig === 'object') ? currentConfig.installerConfig : {};
-    const ic = currentConfig.installerConfig;
-
-    ic.storageMultiUse = (ic.storageMultiUse && typeof ic.storageMultiUse === 'object') ? ic.storageMultiUse : {};
-    const mu = ic.storageMultiUse;
-
-    const apps = (currentConfig && currentConfig.emsApps && currentConfig.emsApps.apps) ? currentConfig.emsApps.apps : {};
-    const a = (apps && typeof apps.multiuse === 'object') ? apps.multiuse : { installed: false, enabled: false };
-    const appActive = !!(a.installed && a.enabled);
+    function storageMultiUseFormValues(stored, appActive) {
+    // Rendering must not change the presence or values of a persisted SoC policy.
+    const mu = stored && typeof stored === 'object' && !Array.isArray(stored) ? { ...stored } : {};
 
     // default: follow app state on first install
     if (typeof mu.enabled !== 'boolean') mu.enabled = appActive;
@@ -10371,8 +10365,6 @@ http://mesh-peer.local:8188" ${isEos ? '' : 'disabled'}>${_meshHtmlEscape(Array.
     const apps = (currentConfig && currentConfig.emsApps && currentConfig.emsApps.apps) ? currentConfig.emsApps.apps : {};
     const a = (apps && typeof apps.multiuse === 'object') ? apps.multiuse : { installed: false, enabled: false };
 
-    _ensureStorageMultiUseCfg();
-
     /**
      * Code-Teil: Arrow-Funktion `setDisabled`
      * Zweck: schreibt Werte in ioBroker-States, DOM-Felder oder lokale Laufzeitstrukturen.
@@ -10413,7 +10405,7 @@ http://mesh-peer.local:8188" ${isEos ? '' : 'disabled'}>${_meshHtmlEscape(Array.
      * TypeScript: Parameter, Rückgabewert und verwendete Config-/State-Objekte später explizit typisieren.
      */
     const syncFromCfgToUi = () => {
-      const mu2 = _ensureStorageMultiUseCfg();
+      const mu2 = storageMultiUseFormValues(currentConfig?.installerConfig?.storageMultiUse, !!(a.installed && a.enabled));
 
       if (els.muStorageEnabled) els.muStorageEnabled.checked = !!mu2.enabled;
       if (els.muReserveEnabled) els.muReserveEnabled.checked = (mu2.reserveEnabled !== false);
@@ -10444,7 +10436,7 @@ http://mesh-peer.local:8188" ${isEos ? '' : 'disabled'}>${_meshHtmlEscape(Array.
      * TypeScript: Parameter, Rückgabewert und verwendete Config-/State-Objekte später explizit typisieren.
      */
     const syncFromUiToCfg = () => {
-      const mu2 = _ensureStorageMultiUseCfg();
+      const mu2 = storageMultiUseFormValues(currentConfig?.installerConfig?.storageMultiUse, !!(a.installed && a.enabled));
 
       mu2.enabled = !!(els.muStorageEnabled && els.muStorageEnabled.checked);
       mu2.reserveEnabled = !!(els.muReserveEnabled && els.muReserveEnabled.checked);
@@ -10476,6 +10468,7 @@ http://mesh-peer.local:8188" ${isEos ? '' : 'disabled'}>${_meshHtmlEscape(Array.
       mu2.reserveToSocPct = reserveMin;
       mu2.peakToSocPct = lskMax;
       mu2.selfToSocPct = selfMax;
+      currentConfig.installerConfig = { ...currentConfig.installerConfig, storageMultiUse: mu2 };
 
       // Push normalized values back into UI (prevents invalid ranges)
       if (els.muReserveMinSoc) els.muReserveMinSoc.value = numOrEmpty(reserveMin);
@@ -14153,6 +14146,12 @@ http://mesh-peer.local:8188" ${isEos ? '' : 'disabled'}>${_meshHtmlEscape(Array.
 
     // Keep installerConfig as single source of truth for installer-only features
     finalPatch.installerConfig = deepMerge({}, (currentConfig && currentConfig.installerConfig) ? currentConfig.installerConfig : {}, finalPatch.installerConfig || {});
+    const previousMultiUse = currentConfig?.emsApps?.apps?.multiuse;
+    const nextMultiUse = finalPatch.emsApps?.apps?.multiuse;
+    if (nextMultiUse?.installed && nextMultiUse.enabled && !(previousMultiUse?.installed && previousMultiUse.enabled)
+        && finalPatch.installerConfig.storageMultiUse === undefined) {
+      finalPatch.installerConfig.storageMultiUse = storageMultiUseFormValues(undefined, true);
+    }
 
     return applyReleaseSafetyGateToPatch(finalPatch);
   }

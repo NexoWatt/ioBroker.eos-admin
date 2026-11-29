@@ -390,19 +390,26 @@ export class EosCustomerUpdates {
                 }
             }
         }
-        if (!this.operation && !this.activeStarted && performance.now() - this.lastAttemptMonotonic >= CACHE_MS) {
-            return this.check();
-        }
-        if (this.plan && this.plan.expiresMonotonic <= performance.now()) {
-            this.plan = null;
-            this.state = 'available';
-            this.reason = 'EOS_UPDATE_PLAN_EXPIRED';
+        if (!this.operation) {
+            this.expirePreparedPlan();
+            if (!this.activeStarted && performance.now() - this.lastAttemptMonotonic >= CACHE_MS) {
+                return this.check();
+            }
         }
         return this.view();
     }
 
+    private expirePreparedPlan(): void {
+        if (this.state === 'prepared' && this.plan && this.plan.expiresMonotonic <= performance.now()) {
+            this.plan = null;
+            this.state = 'available';
+            this.reason = 'EOS_UPDATE_PLAN_EXPIRED';
+        }
+    }
+
     check(): Promise<EosUpdateStatus> {
         return this.exclusive(async () => {
+            this.expirePreparedPlan();
             if (this.activeStarted || this.state === 'prepared') {
                 return this.view();
             }

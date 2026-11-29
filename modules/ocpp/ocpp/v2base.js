@@ -122,14 +122,6 @@ function registerV2Handlers(client, ctx, protocol) {
     const txInfo = p.transactionInfo || {};
     const txId = txInfo.transactionId;
     const txKey = String(txId ?? '');
-    if (!(client._eosTxScopes instanceof Map)) client._eosTxScopes = new Map();
-    const previous = client._eosTxScopes.get(txKey);
-    const evseId = Number(p.evse?.id ?? previous?.evseId);
-    const connectorId = Number(p.evse?.connectorId ?? previous?.connectorId ?? 0);
-    if (txKey && Number.isSafeInteger(evseId) && evseId > 0 && Number.isSafeInteger(connectorId) && connectorId >= 0) {
-      if (p.eventType === 'Ended') client._eosTxScopes.delete(txKey);
-      else if (client._eosTxScopes.size < 1000 || previous) client._eosTxScopes.set(txKey, { evseId, connectorId });
-    }
     const idTag = p.idToken && p.idToken.idToken;
     const idTokenType = p.idToken && p.idToken.type;
     const ts = p.timestamp || new Date().toISOString();
@@ -137,10 +129,14 @@ function registerV2Handlers(client, ctx, protocol) {
     const type = p.eventType === 'Started' ? 'Start' : p.eventType === 'Ended' ? 'Stop' : 'Update';
 
     defer('TransactionEvent', async () => {
-      if (p.offline === true || !Number.isSafeInteger(evseId) || evseId <= 0) return;
-      if (type === 'Stop' && Array.isArray(p.meterValue)) await applyMeterValues(ctx, id, evseId, connectorId, p.meterValue, protocol);
-      if (typeof p.numberOfPhasesUsed === 'number') await write(`${id}.transactions.numberPhases`, p.numberOfPhasesUsed, 'status');
-      await ctx.states.pushTransactionEvent(id, {
+      if (p.offline === true || !txKey) return;
+      if (!(client._eosTxScopes instanceof Map)) client._eosTxScopes = new Map();
+      const previous = client._eosTxScopes.get(txKey);
+      const evseId = Number(p.evse?.id ?? previous?.evseId);
+      const connectorId = Number(p.evse?.connectorId ?? previous?.connectorId ?? 0);
+      if (!Number.isSafeInteger(evseId) || evseId <= 0 || !Number.isSafeInteger(connectorId) || connectorId < 0) return;
+      const phaseEvent = { txId: txKey, count: p.numberOfPhasesUsed, at: Date.parse(p.timestamp) };
+      const event = {
         type, txId, evseId, connectorId, idTag, idTokenType,
         meterStart: type === 'Start' ? wh : undefined,
         meterStop: type === 'Stop' ? wh : undefined,
@@ -148,9 +144,25 @@ function registerV2Handlers(client, ctx, protocol) {
         chargingState: txInfo.chargingState,
         triggerReason: p.triggerReason,
         seqNo: p.seqNo,
+        numberOfPhasesUsed: p.numberOfPhasesUsed,
+        phaseReportedAt: phaseEvent.at,
         ts,
-      });
-      if (type !== 'Stop' && Array.isArray(p.meterValue)) await applyMeterValues(ctx, id, evseId, connectorId, p.meterValue, protocol);
+      };
+      if (ctx.runtime?.acceptsTransactionEvent?.(id, event) === false) {
+        if (type === 'Stop' && await ctx.states.completeSupersededTransaction?.(id, event)) client._eosTxScopes.delete(txKey);
+        return;
+      }
+      if (type === 'Stop') client._eosTxScopes.delete(txKey);
+      else if (client._eosTxScopes.size < 1000 || previous) client._eosTxScopes.set(txKey, { evseId, connectorId });
+      if (type === 'Stop' && Array.isArray(p.meterValue)) await applyMeterValues(ctx, id, evseId, connectorId, p.meterValue, protocol, phaseEvent);
+      if (Number.isInteger(p.numberOfPhasesUsed) && p.numberOfPhasesUsed >= 1 && p.numberOfPhasesUsed <= 3) {
+        await write(`${id}.transactions.numberPhases`, p.numberOfPhasesUsed, 'status');
+      }
+      await ctx.states.pushTransactionEvent(id, event);
+      if (type !== 'Stop' && Array.isArray(p.meterValue)) {
+        // The transaction model has accepted or rejected the event's sequence before metering.
+        await applyMeterValues(ctx, id, evseId, connectorId, p.meterValue, protocol, { txId: txKey });
+      }
     });
     return p.idToken ? { idTokenInfo: { status: 'Accepted' } } : {};
   });

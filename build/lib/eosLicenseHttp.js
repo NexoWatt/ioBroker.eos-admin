@@ -36,13 +36,25 @@ function sameOrigin(req, secure, publicOrigin) {
 function registerLicenseRoutes(app, { service, authorize, secure, publicOrigin, jsonParser, trustJsonParser = jsonParser, pagePath, scriptPath }) {
     const configuredOrigin = publicOriginValue(publicOrigin);
     const rates = new Map();
+    const currentAdmin = async (req, res) => {
+        try {
+            if (await authorize(req)) {
+                return true;
+            }
+            res.status(403).json({ error: 'LICENSE_ADMIN_REQUIRED' });
+        }
+        catch {
+            res.status(503).json({ error: 'SERVICE_UNAVAILABLE' });
+        }
+        return false;
+    };
     const guard = (write = false) => async (req, res, next) => {
         res.setHeader('Cache-Control', 'no-store');
         res.setHeader('Pragma', 'no-cache');
         res.setHeader('X-Content-Type-Options', 'nosniff');
         try {
-            if (!(await authorize(req))) {
-                return res.status(403).json({ error: 'LICENSE_ADMIN_REQUIRED' });
+            if (!(await currentAdmin(req, res))) {
+                return;
             }
             // UUIDs and activation tokens must not travel over plaintext LAN.
             if ((!secure || configuredOrigin) && !req.socket?.encrypted && !isLocal(req.socket?.remoteAddress)) {
@@ -75,6 +87,12 @@ function registerLicenseRoutes(app, { service, authorize, secure, publicOrigin, 
             res.status(503).json({ error: 'SERVICE_UNAVAILABLE' });
         }
     };
+    // Re-read account authority after parsing. Charge the per-client rate limit only at admission.
+    const confirmAdmin = async (req, res, next) => {
+        if (await currentAdmin(req, res)) {
+            next();
+        }
+    };
     const handle = (operation, attachment = false) => (req, res) => {
         void Promise.resolve()
             .then(() => operation(req))
@@ -99,7 +117,7 @@ function registerLicenseRoutes(app, { service, authorize, secure, publicOrigin, 
     app.get('/nexowatt/license/status', guard(), handle(() => service.status()));
     app.get('/nexowatt/license/trust/status', guard(), handle(() => service.trustStatus()));
     app.get('/nexowatt/license/trust/export', guard(), handle(() => service.exportTrust(), true));
-    app.post('/nexowatt/license/trust/import', guard(true), trustJsonParser, handle(req => {
+    app.post('/nexowatt/license/trust/import', guard(true), trustJsonParser, confirmAdmin, handle(req => {
         const body = req.body;
         const keys = body?.keys;
         if (!body ||
@@ -120,7 +138,7 @@ function registerLicenseRoutes(app, { service, authorize, secure, publicOrigin, 
         // canonical byte limits and persistence before accepting any key.
         return service.importTrust(keys);
     }));
-    app.post('/nexowatt/license/trust/recheck', guard(true), jsonParser, handle(req => {
+    app.post('/nexowatt/license/trust/recheck', guard(true), jsonParser, confirmAdmin, handle(req => {
         if (!req.body ||
             typeof req.body !== 'object' ||
             Array.isArray(req.body) ||
@@ -129,7 +147,7 @@ function registerLicenseRoutes(app, { service, authorize, secure, publicOrigin, 
         }
         return service.recheckTrust();
     }));
-    app.post('/nexowatt/license/activate', guard(true), jsonParser, handle(req => {
+    app.post('/nexowatt/license/activate', guard(true), jsonParser, confirmAdmin, handle(req => {
         if (!req.body ||
             Array.isArray(req.body) ||
             Object.keys(req.body).length !== 1 ||
@@ -139,7 +157,7 @@ function registerLicenseRoutes(app, { service, authorize, secure, publicOrigin, 
         }
         return service.activate(req.body.token.trim());
     }));
-    app.post('/nexowatt/license/remove', guard(true), jsonParser, handle(req => {
+    app.post('/nexowatt/license/remove', guard(true), jsonParser, confirmAdmin, handle(req => {
         if (!req.body || Array.isArray(req.body) || Object.keys(req.body).length !== 0) {
             throw Object.assign(new Error('LICENSE_FORMAT'), { code: 'LICENSE_FORMAT' });
         }

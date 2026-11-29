@@ -98,9 +98,9 @@ function decodeVif(primaryVif) {
   // Unknown VIFs are returned as raw hex.
   const vif = primaryVif & 0x7F;
 
-  // Energy Wh (0x00..0x07)
+  // Energy Wh (0x00..0x07) -> 0.001 Wh through 10000 Wh per count
   if (vif >= 0x00 && vif <= 0x07) {
-    const exp = vif - 0x00;
+    const exp = vif - 3;
     return { quantity: 'energy', unit: 'Wh', multiplier: pow10(exp) };
   }
 
@@ -122,9 +122,9 @@ function decodeVif(primaryVif) {
     return { quantity: 'flow', unit: 'm³/h', multiplier: pow10(exp) };
   }
 
-  // Temperature °C (0x58..0x5F) -> 10^(-3..+4) °C
+  // Flow and return temperature each have four scales, 0.001 through 1 °C.
   if (vif >= 0x58 && vif <= 0x5F) {
-    const exp = (vif - 0x58) - 3;
+    const exp = (vif & 0x03) - 3;
     return { quantity: 'temperature', unit: '°C', multiplier: pow10(exp) };
   }
 

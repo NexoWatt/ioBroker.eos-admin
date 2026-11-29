@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/ems/modules/energy-wallet.ts
- * Quell-Hash: sha256:e6c23aeb59899289dab3bc6b1b3c2b0899985fdad9b81230af5b0b86c092d3f1
+ * Quell-Hash: sha256:fff947043d4fd21b91906be3c8c489ca4073bf46490f4232b7e6ea06487485ea
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -73,6 +73,7 @@
 'use strict';
 const { BaseModule } = require('./base');
 const { tariffPriceNumber } = require('../../lib/tariff-price');
+const { numericMeasurement } = require('../../lib/installer-lifecycle');
 function num(v, fallback = null) {
   const n = Number(v);
   return Number.isFinite(n) ? n : fallback;
@@ -375,15 +376,17 @@ class EnergyWalletModule extends BaseModule {
     const positive = options.positive === true;
     const now = Date.now();
     const staleSeen = [];
+    const cache = this.adapter?.stateCache;
 
     for (const key of list) {
-      const rec = this._cacheEntry(key);
-      if (!rec) continue;
-      const vRaw = rec && typeof rec === 'object' && Object.prototype.hasOwnProperty.call(rec, 'value') ? rec.value : rec;
-      let v = num(vRaw, null);
-      if (!Number.isFinite(v)) continue;
-      const ts = Number(rec && rec.ts ? rec.ts : now);
-      if (Number.isFinite(ts) && staleMs > 0 && now - ts > staleMs) {
+      const rec = cache && Object.hasOwn(cache, key) ? cache[key] : null;
+      if (!rec || typeof rec !== 'object' || !Object.hasOwn(rec, 'value')
+        || rec.ack === false || (rec.q !== undefined && rec.q !== 0)) continue;
+      let v = numericMeasurement(rec.value);
+      if (v === null) continue;
+      const ts = rec.ts;
+      if (!Number.isFinite(ts) || ts <= 0 || ts > now) continue;
+      if (staleMs > 0 && now - ts > staleMs) {
         staleSeen.push(String(key));
         continue;
       }

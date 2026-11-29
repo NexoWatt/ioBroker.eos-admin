@@ -1,0 +1,51 @@
+{
+  "version": "9.0.41",
+  "scope": "Local ioBroker/HTTP and real hosted production runtime. Simulated controller state, driver and device feedback.",
+  "review": "The pre-fix manual-row + SolaX/SMA case returned 409 instead of 200. First-use evidence is limited to this process, observed first-time provisioning, and exactly attributed host commands. Existing customer profile direct/alias fixtures supply an acknowledged idle value on the actual configured command state. The same driver's simulated ACK is supplied only for subsequent zero commands. Separate tests cover missing or foreign responses and overwritten history.",
+  "writerMetadata": {
+    "source": "Installed @iobroker/js-controller-adapter 7.2.5, build/esm/lib/adapter/adapter.js, setForeignState, lines 6283 and 6334-6336",
+    "observedBehavior": "Defaults from to system.adapter.<instance namespace> when the submitting caller supplies no origin. HostedAdapter.hostNamespace uses its actual owner's namespace. Controller metadata is combined with process-local observations of the actual write and matching readback timestamp."
+  },
+  "initialRegression": {
+    "status": 409,
+    "code": "EOS_STORAGE_FARM_RELEASE_UNCONFIRMED"
+  },
+  "after": {
+    "linux22WebPipeline": {
+      "pass": 15,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0
+    },
+    "windows24WebPipeline": {
+      "pass": 15,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0
+    },
+    "linux22Handover": {
+      "pass": 14,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0
+    },
+    "windows24HandoverAndDriverAck": {
+      "pass": 24,
+      "fail": 0
+    }
+  },
+  "additionalHandoverTests": [
+    "first commissioning with only offline safety zeros releases the mappings without issuing another command",
+    "a safety zero following an active command still requires confirmation including after a process restart",
+    "a zero from an unknown writer and a later safety keepalive after an intervening foreign command cannot release ownership",
+    "a restarted native owner with retained FEMS dispatch waits the watchdog even if the command state disappeared",
+    "a previously issued nonzero target with a missing readback blocks release even after restart",
+    "an attempted native grid zero with lost readback and reset dispatch history still waits the device watchdog"
+  ],
+  "sha256": {
+    "ui/src-ts/runtime-executables/main.ts": "5fdbe40ccbe9022a4abb96c90fad5694d9d23bc56dda89a1c9c4fe9b0e2114ac",
+    "ui/main.js": "6931d8baf64c08202852a35d726a45f9a1c02773f78bc513721a94c8747733fb",
+    "test/eos-device-ems-web-pipeline.test.cjs": "2abce078f111756c1fc4351f7eb194cfdc9695d2b0df5490bc6d5315496ee69d",
+    "test/eos-device-ems-farm-handover.test.cjs": "fe1627971129ba2d76d3f35a788d5e64ec04e0723bad9bbc454a7eb0797f3b4c"
+  }
+}

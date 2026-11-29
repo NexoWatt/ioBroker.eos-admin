@@ -1,0 +1,62 @@
+{
+  "version": "9.0.41",
+  "test": "test/eos-energyflow-browser-smoke.cjs",
+  "node": "v24.22.1",
+  "result": "passed",
+  "runAt": "2026-11-28T20:09:57.237Z",
+  "browser": "Chrome/158.0.8127.88",
+  "scope": "Chromium presentation smoke using shipped HTML/CSS and actual canonical renderer/helper sources; deterministic snapshots; no auth, transport, backend or physical devices",
+  "pageErrors": [],
+  "scenariosPassed": 26,
+  "rejectedRequests": [],
+  "scenarios": [
+    "coherent-balance-and-visible-tariff-desktop",
+    "reported-incoherent-values-diagnosed-desktop",
+    "stale-ev-stays-unknown-desktop",
+    "invalid-quality-ev-stays-unknown-desktop",
+    "real-small-load-not-suppressed-desktop",
+    "confirmed-zero-and-tariff-awaiting-status-desktop",
+    "fresh-direct-meter-before-derived-frame-desktop",
+    "invalid-direct-meter-cannot-hide-loss-desktop",
+    "reported-signed-storage-and-visible-direction-desktop",
+    "normalized-frame-overrides-opposite-legacy-signs-desktop",
+    "negative-balance-keeps-load-unknown-desktop",
+    "missing-net-identified-without-legacy-substitution-desktop",
+    "offline-removes-charging-claim-desktop",
+    "coherent-balance-and-visible-tariff-mobile",
+    "reported-incoherent-values-diagnosed-mobile",
+    "stale-ev-stays-unknown-mobile",
+    "invalid-quality-ev-stays-unknown-mobile",
+    "real-small-load-not-suppressed-mobile",
+    "confirmed-zero-and-tariff-awaiting-status-mobile",
+    "fresh-direct-meter-before-derived-frame-mobile",
+    "invalid-direct-meter-cannot-hide-loss-mobile",
+    "reported-signed-storage-and-visible-direction-mobile",
+    "normalized-frame-overrides-opposite-legacy-signs-mobile",
+    "negative-balance-keeps-load-unknown-mobile",
+    "missing-net-identified-without-legacy-substitution-mobile",
+    "offline-removes-charging-claim-mobile"
+  ],
+  "displayedExamples": {
+    "coherent-balance-and-visible-tariff-desktop": {
+      "ev": "6.8 kW",
+      "building": "2.3 kW"
+    },
+    "stale-ev-stays-unknown-desktop": {
+      "ev": "--",
+      "building": "--"
+    },
+    "confirmed-zero-and-tariff-awaiting-status-desktop": {
+      "ev": "0.0 kW",
+      "building": "0.0 kW"
+    }
+  },
+  "sourceHashes": {
+    "ui/src-ts/runtime-executables/www/power-measurements.ts": "9b70bcef86c4b859ae49fef8f55d064207558cfd517d63b5fa3a4c0d8b2f1883",
+    "ui/src-ts/runtime-executables/www/live-display.ts": "ce0c757ad7a26ec5347cf1954a8b7949be4c5af625c09f3c6158f1987ba95a53",
+    "ui/src-ts/runtime-executables/www/tariff-display.ts": "d22fceb5cc908b49ff5dcf842d87459cf0d094d12784694627cc19d759aa351f",
+    "ui/src-ts/runtime-executables/www/app.ts": "a492f9b8dcb93dca77938222c56805e2fdc83ddaf8340f703189a9fbeddf39b3",
+    "ui/www/index.html": "b1dcbf2a5499db2efe2367717118de9c832844b101febee4d0a8ff9704d79df0",
+    "ui/www/styles.css": "49ce1b0c88041904f4a5ffd504d3d4168a1be9983259cc0614135ba42d75c034"
+  }
+}

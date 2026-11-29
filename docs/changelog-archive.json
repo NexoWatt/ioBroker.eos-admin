@@ -1,4 +1,8 @@
 {
+  "9.0.21": {
+    "de": "Stabilität bei Wiederverbindungen, verspäteten Schreibaufträgen, Speicherfarm und Tarifausfällen verbessert; konkurrierende Geräteänderungen abgesichert. EOS-Updates in den Kundeneinstellungen ergänzt.",
+    "en": "Improve reconnect, delayed-write, storage-farm and tariff-outage stability; protect concurrent device edits. Add EOS updates to customer settings."
+  },
   "9.0.20": {
     "en": "Fix browser-independent device commands, storage-farm feedback and dynamic limits; add direct InfluxDB 2 history with protected credentials and improve login/home-screen icons. Preserve customer configuration.",
     "de": "Gerätebefehle unabhängig vom Browser, Farm-Rückmeldungen und dynamische Grenzen korrigiert; direkte InfluxDB-2-Historie sowie Login- und Home-Bildschirm-Symbole ergänzt. Kundeneinstellungen bleiben erhalten."

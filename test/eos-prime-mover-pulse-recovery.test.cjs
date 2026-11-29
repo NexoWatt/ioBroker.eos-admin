@@ -32,6 +32,43 @@ function plant(kind, command, config = {}) {
 }
 
 for (const kind of ['generator', 'bhkw']) {
+    test(`${kind}: auto uses confirmed running feedback and requires an observed farm SoC even when debug aggregates show zero`, async () => {
+        const p = plant(kind, '', { commandType: 'runLevel', runWriteId: 'motor.run', minRunMin: 0, minOffMin: 0,
+            requireGridImportForAutoStart: false, gridImportStartW: 0 });
+        p.local.set(p.user + '.mode', p.state('auto'));
+        p.adapter._nwGetStorageControlAuthority = () => ({ selectedTopology: 'farm' });
+        p.adapter._stageAActuatorOwnerById = Object.fromEntries(['motor.start', 'motor.stop', 'motor.run'].map(key =>
+            [key, { activeOwners: [kind + '.' + (kind === 'generator' ? 'g1' : 'b1')] }]));
+        p.local.set('storageFarm.totalSocOnline', p.state(0));
+        p.local.set('storageFarm.totalSoc', p.state(0));
+        p.local.set('storageFarm.controlSocPct', p.state(45));
+        p.foreign.set('motor.running', p.state(true));
+        const module = await p.init(); await module.tick();
+        assert.equal(p.local.get(p.base + '.running').val, true);
+        assert.equal(p.local.get(p.base + '.socPct').val, 45);
+        assert.deepEqual(p.writes, []);
+
+        p.local.set('storageFarm.controlSocPct', p.state(0));
+        for (const invalid of [{ ack: false }, { q: 0x40 }, { ts: Date.now() + 60000 }, { ts: 0 }, { val: NaN }]) {
+            p.foreign.set('motor.running', { ...p.state(false), ...invalid });
+            await module.tick();
+            assert.equal(p.local.get(p.base + '.runningFresh').val, false);
+            assert.equal(p.local.get(p.base + '.running').val, true);
+            assert.deepEqual(p.writes, []);
+        }
+        p.foreign.set('motor.running', p.state(false));
+        for (const invalid of [{ val: null }, { val: -1 }, { val: '   ' }, { ack: false }, { q: 0x40 }, { ts: Date.now() + 60000 }]) {
+            p.local.set('storageFarm.controlSocPct', { ...p.state(0), ...invalid });
+            await module.tick();
+            assert.equal(p.local.get(p.base + '.socFresh').val, false);
+            assert.deepEqual(p.writes, []);
+        }
+        p.local.set('storageFarm.controlSocPct', p.state(0));
+        await module.tick();
+        assert.equal(p.local.get(p.base + '.socFresh').val, true);
+        assert.deepEqual(p.writes, [['motor.run', true]]);
+    });
+
     for (const command of ['start', 'stop']) {
         test(`${kind}: a restart during the ${command} pulse releases only that relay and does not replay the request`, async () => {
             const p = plant(kind, command);

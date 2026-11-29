@@ -75,7 +75,8 @@ async function fixture(t, custom = {}) {
     const childProcess = { spawn: (...args) => {
         spawned.push(args); const child = new EventEmitter(); child.unref = () => {}; process.nextTick(() => child.emit('spawn')); return child;
     } };
-    const serviceModule = load('eosCustomerUpdates', { './eosCustomerUpdateTransport': transport, 'node:child_process': childProcess });
+    const serviceModule = load('eosCustomerUpdates', { './eosCustomerUpdateTransport': transport, 'node:child_process': childProcess,
+        ...(custom.monotonicNow ? { 'node:perf_hooks': { performance: { now: custom.monotonicNow } } } : {}) });
     const service = new serviceModule.EosCustomerUpdates(options); t.after(() => service.stop());
     return { directory, packageDir, controllerDir, options, service, serviceModule, calls, spawned, item,
         setSnapshot(value) { snapshot = value; }, snapshot: () => snapshot };
@@ -276,6 +277,33 @@ test('slow snapshot keeps a single admission slot; stop prevents a late preparat
     await f.service.status(); const pending = f.service.prepare('9.0.22', async () => true); const failure = assert.rejects(pending, /STOPPED/);
     await started; await assert.rejects(f.service.prepare('9.0.22', async () => true), /BUSY/);
     f.service.stop(); releaseSnapshot(); await failure; assert.equal(f.spawned.length, 0);
+});
+
+test('expired preparation can be replaced after the metadata cache expires, from automatic or explicit check', async t => {
+    const initial = Date.now();
+    let elapsed = 0;
+    t.mock.method(Date, 'now', () => initial + elapsed);
+    for (const method of ['status', 'check']) {
+        elapsed = 0;
+        const f = await fixture(t, { monotonicNow: () => elapsed });
+        await f.service.status();
+        const old = await f.service.prepare('9.0.22', async () => true);
+        assert.equal((await f.service.check()).planId, old.planId, 'a current preparation remains valid');
+        elapsed = 7 * 60 * 60 * 1000;
+        const beforeCheck = f.calls.length;
+        const refreshed = await f.service[method]();
+        assert.equal(refreshed.state, 'available');
+        assert.equal(refreshed.planId, undefined);
+        assert.equal(f.calls.length, beforeCheck + 1);
+        await assert.rejects(f.service.start(old.planId, async () => true), /PLAN_EXPIRED/);
+        const next = await f.service.prepare('9.0.22', async () => true);
+        assert.notEqual(next.planId, old.planId);
+        assert.equal(next.canStart, true);
+        const restarted = new f.serviceModule.EosCustomerUpdates(f.options);
+        t.after(() => restarted.stop());
+        await assert.rejects(restarted.start(next.planId, async () => true), /PLAN_EXPIRED/);
+        assert.equal(f.spawned.length, 0);
+    }
 });
 
 test('configuration comparison preserves existing values while allowing added defaults only', () => {

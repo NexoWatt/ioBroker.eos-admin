@@ -320,6 +320,37 @@ test('HTTP routes enforce real unified session, role, CSRF and same-origin for c
     assert.equal((await request('/api/eos/tls/request', { ...options, body: JSON.stringify({ names, pad: 'x'.repeat(140000) }) })).status, 413);
 });
 
+test('each TLS change checks current account authority again before handing the operation to the manager', async () => {
+    const posts = new Map();
+    const app = { get() {}, use() {}, all() {}, post(url, ...handlers) { posts.set(url, handlers); } };
+    let admin = true, checks = 0, mutations = 0;
+    const mutate = async () => { mutations++; return {}; };
+    registerEosTlsRoutes({ app, baseDir: __dirname,
+        manager: { createRequest: mutate, importCertificate: mutate, createLocalCertificate: mutate, activateLocalCertificate: mutate },
+        requestAllowed: () => true, csrfAllowed: () => true,
+        authorize: async () => {
+            const role = admin ? 'admin' : 'installer';
+            admin = false; checks++;
+            return { authenticated: true, role, mustChangePassword: false };
+        },
+    });
+    for (const route of ['request', 'certificate', 'local', 'local/activate']) {
+        admin = true; checks = 0;
+        const handlers = posts.get(`/api/eos/tls/${route}`);
+        const result = await new Promise((resolve, reject) => {
+            let index = 0;
+            const req = { method: 'POST', headers: {}, body: {} };
+            const res = { locals: {}, code: 200, setHeader() {}, status(code) { this.code = code; return this; },
+                json(body) { resolve([this.code, body]); } };
+            function next(error) { if (error) reject(error); else handlers[index++](req, res, next); }
+            next();
+        });
+        assert.deepEqual(result, [403, { error: 'ADMIN_REQUIRED' }], route);
+        assert.equal(checks, 2);
+        assert.equal(mutations, 0);
+    }
+});
+
 test('local HTTPS setup is admin-only and uses explicit activation plus two public downloads', async t => {
     const storage = await fs.mkdtemp(path.join(os.tmpdir(), 'eos-tls-local-http-'));
     t.after(() => fs.rm(storage, { recursive: true, force: true }));

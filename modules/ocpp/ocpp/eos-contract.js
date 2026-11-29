@@ -55,27 +55,57 @@ class StationTelemetry {
       if (this.scopes.size === 1) this.samples.get('station')?.delete('socPercent');
     }
   }
+  acceptsTransactionEvent(evt) {
+    const key = scopeKey(this.protocol, Number(evt.evseId), Number(evt.connectorId));
+    if (!key || key === 'station') return false;
+    const previous = this.transactions.get(key);
+    if (!previous) return true;
+    const txId = evt.txId == null ? '' : String(evt.txId);
+    if (evt.type === 'Meter') return previous.active && previous.id === txId;
+    if (txId && previous.id && txId !== previous.id) {
+      if (previous.active && evt.type !== 'Start') return false;
+      // A delayed Started from an earlier vehicle cannot take over the outlet.
+      const sourceAt = Date.parse(evt.ts);
+      if (this.protocol !== 'ocpp1.6' && Number.isFinite(sourceAt) && sourceAt < previous.sourceAt) return false;
+    }
+    const seq = evt.seqNo == null ? undefined : Number(evt.seqNo);
+    if (previous.id === txId && Number.isFinite(seq) && Number.isFinite(previous.seq) && seq <= previous.seq) return false;
+    if (!previous.active && txId && previous.id === txId && evt.type === 'Update') return false;
+    return true;
+  }
   transaction(evt) {
+    if (!this.acceptsTransactionEvent(evt)) return;
     const key = this.add(Number(evt.evseId), Number(evt.connectorId));
-    if (!key || key === 'station') return;
     const previous = this.transactions.get(key);
     const txId = evt.txId == null ? '' : String(evt.txId);
-    // A late Stop for another transaction must not end the current one.
-    if (previous && previous.active && txId && previous.id && txId !== previous.id && evt.type !== 'Start') return;
     const seq = evt.seqNo == null ? undefined : Number(evt.seqNo);
-    if (previous && previous.id === txId && Number.isFinite(seq) && Number.isFinite(previous.seq) && seq <= previous.seq) return;
-    if (previous && !previous.active && txId && previous.id === txId && evt.type === 'Update') return;
+    const sourceAt = Date.parse(evt.ts);
     const active = evt.type !== 'Stop';
     // OCPP 2.x may omit chargingState. Only the same live transaction can
     // retain its earlier report of charging or a pause by the vehicle.
     const previousState = previous?.active && txId && previous.id === txId ? previous.state : '';
     const chargingState = evt.chargingState === undefined ? previousState : String(evt.chargingState);
-    this.transactions.set(key, { id: txId, active, state: chargingState, seq });
+    let phaseReport = previous?.active && txId && previous.id === txId ? previous.phaseReport : undefined;
+    const reportedAt = evt.phaseReportedAt;
+    if (active && txId && this.protocol !== 'ocpp1.6' && Number.isInteger(evt.numberOfPhasesUsed) &&
+        evt.numberOfPhasesUsed >= 1 && evt.numberOfPhasesUsed <= 3 && Number.isFinite(reportedAt) &&
+        reportedAt > 0 && reportedAt <= Date.now() && (!phaseReport || reportedAt >= phaseReport.at)) {
+      phaseReport = { count: evt.numberOfPhasesUsed, at: reportedAt, connectorId: evt.connectorId || 0 };
+    }
+    const lastSourceAt = previous?.id === txId ? previous.sourceAt : undefined;
+    this.transactions.set(key, { id: txId, active, state: chargingState, seq, phaseReport: active ? phaseReport : undefined,
+      sourceAt: Number.isFinite(sourceAt) && sourceAt <= Date.now() ? Math.max(lastSourceAt || 0, sourceAt) : lastSourceAt });
     if (evt.type === 'Start' && previous?.id !== txId) { this.clearFlow(key); this.samples.get(key)?.delete('socPercent'); this.samples.get('station')?.delete('socPercent'); }
     if (evt.type === 'Stop' || chargingStateImpliesZero(chargingState)) {
       if (!this.idle.has(key)) this.clearFlow(key);
       this.idle.add(key);
     } else { if (this.idle.delete(key)) this.clearFlow(key); }
+  }
+  phaseReport(evse, connector, txId) {
+    const tx = this.transactions.get(scopeKey(this.protocol, evse, connector));
+    if (!tx?.active || !tx.phaseReport || (txId && tx.id !== txId)) return undefined;
+    if (connector > 0 && tx.phaseReport.connectorId > 0 && connector !== tx.phaseReport.connectorId) return undefined;
+    return tx.phaseReport;
   }
   meter(evse, connector, values, at, sourceAt) {
     const key = this.add(evse, connector);

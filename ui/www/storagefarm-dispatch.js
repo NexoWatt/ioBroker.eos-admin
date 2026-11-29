@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/www/storagefarm-dispatch.ts
- * Quell-Hash: sha256:f54b8d56d29ca18d2df3759a765e70f61c0e9f6ad60ea2a047e8419e851b55bc
+ * Quell-Hash: sha256:da7d79814fab4511920e8d68f6da84ec437887713f9434e573e5320abf3be113
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -83,6 +83,10 @@
         ['charge_capability_stale', 'Ladefreigabe des Geräts veraltet'], ['discharge_capability_stale', 'Entladefreigabe des Geräts veraltet'],
         ['soc_below_discharge_floor', 'Mindest-SoC erreicht'], ['soc_at_or_below_discharge_floor', 'Mindest-SoC erreicht'],
         ['soc_missing', 'SoC für diese Verteilung fehlt'],
+        ['soc_unconfirmed_or_stale', 'Bestätigter aktueller SoC fehlt'],
+        ['group_unassigned', 'Keiner konfigurierten Speichergruppe zugeordnet'], ['group_disabled', 'Speichergruppe deaktiviert'],
+        ['group_soc_outside_window', 'SoC außerhalb der Gruppengrenzen'],
+        ['group_soc_unconfirmed_or_stale', 'Aktueller SoC für die Gruppengrenzen fehlt'],
         ['farm-limited', 'Verteilung begrenzt'], ['farm-write-failed', 'Schreibauftrag fehlgeschlagen'],
         ['farm-partial', 'Schreibauftrag teilweise angenommen'], ['farm-stop', 'Nullvorgabe angenommen'],
         ['farm-stop-failed', 'Nullvorgabe nicht vollständig angenommen'], ['fenecon-handover-wait', 'Übergabe wartet auf Watchdog'],

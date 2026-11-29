@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/main.ts
- * Quell-Hash: sha256:9434a9ee79412abe3e84208e76d147a076b874eeb67441bda73d991852e21630
+ * Quell-Hash: sha256:5fdbe40ccbe9022a4abb96c90fad5694d9d23bc56dda89a1c9c4fe9b0e2114ac
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -406,6 +406,8 @@ class NexoWattVis extends HostedAdapter {
     // Storagefarm: remember last commanded setpoints to reduce write spam
     this._sfLastSetpoints = new Map(); // objectId -> last numeric value
     this._sfLastSetpointsTs = new Map(); // objectId -> last write timestamp (ms)
+    // A new, previously unused endpoint may receive only commissioning safety zeros.
+    this._sfInitialZeroCommands = new Map();
     this._sfDispatchState = new Map(); // storageKey -> last requested/observed dispatch snapshot
     this._sfFeneconNativeActive = null;
     this._sfFeneconDirectReleaseUntilMs = 0;
@@ -4399,7 +4401,7 @@ class NexoWattVis extends HostedAdapter {
    * Zusammenhang: Teil von Adapterkern: Lifecycle, Webserver, API, States, EMS-Engine; Aufrufstellen und abhängige States/APIs beim Ändern mitprüfen.
    * TypeScript: Parameter, Rückgabewert und verwendete Config-/State-Objekte später explizit typisieren.
    */
-  nwNormalizeEmsApps(nativeObj) {
+  nwNormalizeEmsApps(nativeObj, previousApps) {
     const n = (nativeObj && typeof nativeObj === 'object') ? nativeObj : {};
     const base = (n.emsApps && typeof n.emsApps === 'object') ? n.emsApps : {};
     const appsStored = (base.apps && typeof base.apps === 'object') ? base.apps : {};
@@ -4462,6 +4464,11 @@ class NexoWattVis extends HostedAdapter {
         }
       }
 
+      // A merge import carries only the edited fields. Inherit the previous
+      // app record unless the import actually supplies a supported legacy flag.
+      if (previousApps?.apps?.[a.id] && (a.noLegacyDefault || !a.enableFlag || typeof n[a.enableFlag] !== 'boolean')) {
+        stored = { ...previousApps.apps[a.id], ...stored };
+      }
       let installed = (stored && typeof stored.installed === 'boolean') ? stored.installed : undefined;
       let enabled   = (stored && typeof stored.enabled === 'boolean') ? stored.enabled : undefined;
 
@@ -4882,6 +4889,12 @@ class NexoWattVis extends HostedAdapter {
       this.log.warn('Dynamischer Netzanschluss: Laufzeitübernahme wird im nächsten Zyklus erneut geprüft.');
     } finally {
       this._nwDynamicGridOwnershipPending = null;
+      if (this._sfReleasingConfig && this.config !== this._sfReleasingConfig) {
+        this._sfNativeReleaseWindow = null;
+        for (const [id] of this._sfReleasingOutputs || []) this._sfInitialZeroCommands.delete(id);
+      }
+      this._sfReleasingOutputs = null;
+      this._sfReleasingConfig = null;
       this._nwMeshAppSaveInProgress = false;
       this._nwDynamicGridSaveInFlight = false;
       if (this._partnerRuntime) void this._partnerRuntime.refresh().catch(() => { this.log.warn('Partnerkanal: sichere Laufzeitübernahme fehlgeschlagen.'); });
@@ -4907,10 +4920,169 @@ class NexoWattVis extends HostedAdapter {
     });
   }
 
+  _sfConfigOutputs(config) {
+    const farm = this._nwGetStorageFarmRuntimeInfo(config);
+    const outputs = new Map();
+    if (!farm.dispatchActive) return outputs;
+    for (const row of farm.writableRows) {
+      const owner = String(row._eosDevice?.baseId || row._eosDevice?.devId || '');
+      const { mode } = nwResolveFeneconControlMode(row, {
+        writableStorageCount: farm.writableCount, otherWritableStorageCount: farm.writableCount - 1,
+        directTargetAvailable: !!(row.setSignedPowerId || row.setChargePowerId || row.setDischargePowerId),
+      });
+      for (const field of ['setSignedPowerId', 'setChargePowerId', 'setDischargePowerId', 'feneconGridSetpointId']) {
+        const id = row[field];
+        if (!id || (field === 'feneconGridSetpointId' && mode !== 'fems-grid')) continue;
+        outputs.set(id, { owner, field });
+      }
+    }
+    return outputs;
+  }
+
+  _sfIsInitialDispatchJournal(state) {
+    return this._sfFreshProvisioning === true && state?.val === '{}' && state.ack === true && (state.q === undefined || state.q === 0);
+  }
+
+  _sfIsOwnInitialZero(state, origin) {
+    return origin?.clean === true && origin.pendingTs > 0 && state?.ts === origin.pendingTs && state.val === 0 && state.ack === false
+      && (state.q === undefined || state.q === 0) && state.from === 'system.adapter.' + this.hostNamespace;
+  }
+
+  async _sfIsNeverProvisionedOutput(id) {
+    if (!this._sfFreshProvisioning || this._sfInitialZeroCommands.has(id)) return false;
+    const [journal, endpoint] = await Promise.all([
+      this.getStateAsync('storageFarm.lastDispatchJson'), this.getForeignObjectAsync(id),
+    ]).catch(() => []);
+    return this._sfIsInitialDispatchJournal(journal) && endpoint === null;
+  }
+
+  /** Drain the old farm before an installer transaction relinquishes an output.
+   * The admission fence lasts through the durable commit and runtime activation. */
+  async _sfPrepareConfigHandover(nextConfig) {
+    const current = this._sfConfigOutputs(this.config);
+    if (!current.size) return;
+    const next = dynamicGridHasControl({ config: nextConfig }) ? new Map() : this._sfConfigOutputs(nextConfig);
+    const removed = [...current].filter(([id, old]) => {
+      const retained = next.get(id);
+      return !retained || retained.owner !== old.owner || retained.field !== old.field;
+    });
+    if (!removed.length) return;
+    const directDeadline = performance.now() + 5000;
+    const pending = new Set();
+    const assertOwner = () => {
+      if (this._nwShuttingDown || this._bridge.canWrite() !== true) throw createPublicHttpError(503,
+        'EOS_STORAGE_FARM_OWNERSHIP_LOST', 'Die Schreibzuständigkeit der bisherigen Speicherfarm ist nicht bestätigt.');
+    };
+    assertOwner();
+    this._sfReleasingConfig = this.config;
+    this._sfReleasingOutputs = removed;
+    if (this._sfTrackingWriters) {
+      try {
+        await awaitEmsTransition(new Promise(resolve => { this._sfResolveDispatchDrain = resolve; }));
+      } catch (_error) {
+        throw createPublicHttpError(409, 'EOS_STORAGE_FARM_DISPATCH_BUSY', 'Ein bisheriger Speicherauftrag läuft noch. Bitte erneut speichern.');
+      } finally { this._sfResolveDispatchDrain = null; }
+    }
+    assertOwner();
+    // The independent dynamic-grid controller owns its device transitions.
+    if (dynamicGridHasControl({ config: this.config, _nwDynamicGridConnectionRuntime: this._nwDynamicGridConnectionRuntime })) return;
+    const failed = () => createPublicHttpError(409, 'EOS_STORAGE_FARM_RELEASE_UNCONFIRMED',
+      'Die Freigabe eines bisherigen Speicher-Sollwerts ist unbestätigt. Gerätequittierung prüfen und erneut speichern.');
+    let lastDispatch;
+    const previousTarget = async id => {
+      if (this._sfLastSetpoints.has(id)) return this._sfLastSetpoints.get(id);
+      if (lastDispatch === undefined) {
+        const saved = await this.getStateAsync('storageFarm.lastDispatchJson').catch(() => { throw failed(); });
+        try { lastDispatch = saved?.ack === true && (!saved.q) ? JSON.parse(saved.val) : null; }
+        catch (_invalidDispatch) { lastDispatch = null; }
+      }
+      for (const row of Array.isArray(lastDispatch?.results) ? lastDispatch.results : []) {
+        for (const write of Object.values(row?.writes || {})) {
+          // A transport write with a missing/mismatching readback may already
+          // have reached the device. Its journal survives the process cache.
+          if ((write?.submitted || write?.reason === 'command_dp_mismatch') && write.readback?.objectId === id
+            && Number.isFinite(write.readback.expected)) return write.readback.expected;
+        }
+      }
+      return null;
+    };
+    for (const [id, old] of removed) {
+      assertOwner();
+      if (performance.now() >= directDeadline) throw failed();
+      const state = await this.getForeignStateAsync(id).catch(() => { throw failed(); });
+      const lastSent = this._sfLastSetpointsTs.get(id);
+      const sender = String(state?.from || '');
+      const ownRequest = sender === 'system.adapter.' + this.hostNamespace;
+      if (state?.ack === false && !ownRequest) throw failed();
+      if (old.field === 'feneconGridSetpointId') {
+        // A neutral battery command is not a zero grid target. Stop renewing
+        // the old native lease and wait out its existing device watchdog.
+        const native = this._sfFeneconNativeActive?.objectId === id ? this._sfFeneconNativeActive : null;
+        const configured = Number(this.config.storageFarm?.feneconApiTimeoutSec || this.config.storage?.feneconApiTimeoutSec || 60);
+        const timeout = native?.timeoutMs || Math.min(300, Math.max(5, Number.isFinite(configured) ? configured : 60)) * 1000;
+        const last = native?.lastWriteTs || lastSent || 0;
+        if (!state && !last && await this._sfIsNeverProvisionedOutput(id)) continue;
+        if (!Number.isFinite(last) || last < 0 || last > Date.now()) throw failed();
+        const now = performance.now();
+        const wait = this._sfNativeReleaseWindow;
+        const continuing = wait?.id === id && wait.last === last && now < wait.resumeAt;
+        // Across a restart, command-state poll timestamps cannot prove the
+        // device lease has expired. Allow one full watchdog from the fence.
+        const remainingMs = continuing ? Math.max(0, wait.releaseAt - now)
+          : (last ? Math.max(0, last + timeout - Date.now()) : timeout);
+        if (remainingMs > 0) {
+          // The installer/proxy cannot hold an HTTP request for a 60–300 s
+          // watchdog. Pause only this output. No configuration is committed
+          // until an authenticated caller submits a new request after expiry.
+          if (!continuing) {
+            this._sfNativeReleaseWindow = { id, last, releaseAt: now + remainingMs, resumeAt: now + remainingMs + 30000 };
+          }
+          throw createPublicHttpError(409, 'EOS_STORAGE_FARM_WATCHDOG_PENDING',
+            `Bisherige FEMS-Zuordnung bleibt gespeichert. Der Geräte-Watchdog läuft aus. In ${Math.ceil(remainingMs / 1000)} s erneut speichern. Ohne Übernahme setzt die bisherige Regelung 30 s später wieder ein.`);
+        }
+        continue;
+      }
+      // Missing state and no submitted command is normal for a never-used row.
+      if (!state) {
+        if (lastSent || !await this._sfIsNeverProvisionedOutput(id)) throw failed();
+        continue;
+      }
+      // No active command ever preceded this exact safety zero. The proof is
+      // process-local and invalidated before every nonzero write attempt.
+      if (this._sfLastSetpoints.get(id) === 0 && this._sfIsOwnInitialZero(state, this._sfInitialZeroCommands.get(id))) continue;
+      const neutral = await this._sfReadbackNumber(id, 0, { attempts: 1, notBeforeTs: lastSent || 0 });
+      if (neutral.ok && neutral.supported) continue;
+      const previous = await previousTarget(id);
+      if (!ownRequest && (previous === null || (neutral.actual !== previous && neutral.actual !== 0))) throw failed();
+      const object = await this.getForeignObjectAsync(id).catch(() => { throw failed(); });
+      if (object?.type !== 'state' || object.common?.write === false) throw failed();
+      assertOwner();
+      if (performance.now() >= directDeadline) throw failed();
+      const sent = await this._sfWriteIfChanged(id, 0, { keepalive: false });
+      if (!sent.ok || sent.readbackSupported !== true) throw failed();
+      if (!sent.readbackOk) pending.add(id);
+    }
+    // All submitted releases share one confirmation budget. An unknown or
+    // rejected write is never detached to run after an ownership change.
+    const ackDeadline = Math.min(directDeadline, performance.now() + 1500);
+    while (pending.size && performance.now() < ackDeadline) {
+      await new Promise(resolve => setTimeout(resolve, 50));
+      assertOwner();
+      for (const id of pending) {
+        if (performance.now() >= ackDeadline) break;
+        const check = await this._sfReadbackNumber(id, 0, { attempts: 1, notBeforeTs: this._sfLastSetpointsTs.get(id) || 0 });
+        if (check.supported && check.ok) pending.delete(id);
+      }
+    }
+    if (pending.size) throw failed();
+    assertOwner();
+  }
+
   /** Keep old index ownership durable before committing a changed point order.
    * The old engine and accepted customer writes are drained before snapshots;
    * Engine.init recovers/copies the journal before new controllers can start. */
   async _nwPrepareChargingPointReconfigure(nextConfig, restartEms) {
+    await this._sfPrepareConfigHandover(nextConfig);
     const previous = configuredChargingPointRows(this.config?.settingsConfig, this.evcsList);
     const desired = remapChargingPointDefaultModes(previous, configuredChargingPointRows(nextConfig?.settingsConfig), this.namespace);
     const changed = chargingPointLayoutChanged(previous, desired, this.config?.chargeKiosk, nextConfig?.chargeKiosk, this.namespace);
@@ -6126,9 +6298,8 @@ class NexoWattVis extends HostedAdapter {
    * Zusammenhang: App-Center ist führend. Der Runtime-State wird nur als echte
    * Migration benutzt, wenn im AppCenter überhaupt keine reale Zeile vorhanden ist.
    */
-  _nwGetStorageFarmRuntimeInfo() {
+  _nwGetStorageFarmRuntimeInfo(cfg = this.config || {}) {
     try {
-      const cfg = this.config || {};
       const sf = (cfg.storageFarm && typeof cfg.storageFarm === 'object') ? cfg.storageFarm : {};
       let rows = this._nwNormalizeStorageFarmRows(sf.storages);
       let configuredRows = rows.filter((row) => this._nwStorageFarmRowHasRealDatapoint(row));
@@ -6137,7 +6308,8 @@ class NexoWattVis extends HostedAdapter {
       // Nur eine vollständig leere AppCenter-Tabelle darf aus dem Runtime-Spiegel
       // rekonstruiert werden. Bereits eine manuell konfigurierte Zeile beweist, dass
       // AppCenter die aktuelle Quelle ist; ein alter State darf sie nicht überstimmen.
-      if (configuredRows.length === 0) {
+      if (configuredRows.length === 0 && !rows.some(row => row.enabled === false && this._nwStorageFarmRowHasRealDatapoint({ ...row, enabled: true }))
+        && sf.__allowEmptyStorages !== true && sf.__explicitDeleteAll !== true) {
         try {
           const rec = this.stateCache && this.stateCache['storageFarm.configJson'];
           const rawRuntime = rec ? rec.value : null;
@@ -6311,6 +6483,16 @@ class NexoWattVis extends HostedAdapter {
   }
 
   async ensureStorageFarmStates() {
+    if (this._sfFreshProvisioning === undefined) {
+      // These long-standing objects predate the handover feature. A restored
+      // or existing farm cannot regain first-use trust from an empty journal.
+      this._sfFreshProvisioning = false;
+      if (this.namespace === this.hostNamespace && this._bridge.canWrite() === true) {
+        const initial = await Promise.all([this.getObjectAsync('storageFarm'), this.getObjectAsync('storageFarm.lastDispatchJson'),
+          this.getStateAsync('storageFarm.lastDispatchJson'), this.getStateAsync('storageFarm.configJson')]).catch(() => []);
+        this._sfFreshProvisioning = initial.length === 4 && initial.every(value => value === null) && !this._sfInitialZeroCommands.size;
+      }
+    }
     await this.setObjectNotExistsAsync('storageFarm', {
       type: 'channel',
       common: { name: 'Speicherfarm' },
@@ -6324,6 +6506,7 @@ class NexoWattVis extends HostedAdapter {
       groupsJson: { type: 'string', role: 'json', def: '[]', name: 'Gruppenkonfiguration (optional)' },
       totalSoc: { type: 'number', role: 'value', def: 0, name: 'Gesamt SoC (%) – arithmetischer Mittelwert' },
       totalSocOnline: { type: 'number', role: 'value', def: 0, name: 'Gesamt SoC (%) Online – arithmetischer Mittelwert (Debug)' },
+      controlSocPct: { type: 'number', role: 'value.battery', def: null, unit: '%', name: 'Bestätigter SoC für BHKW-/Generatorautomatik' },
       capacityWeightedSoc: { type: 'number', role: 'value', def: 0, name: 'Kapazitätsgewichteter SoC (%) (Debug)' },
       capacityWeightedSocOnline: { type: 'number', role: 'value', def: 0, name: 'Kapazitätsgewichteter SoC (%) Online (Debug)' },
       socSourcesTotal: { type: 'number', role: 'value', def: 0, name: 'SoC Quellen (gesamt, Debug)' },
@@ -6506,7 +6689,7 @@ class NexoWattVis extends HostedAdapter {
       const normalized = this._nwNormalizeStorageFarmRows(rows);
 
       // Nur überschreiben, wenn Admin etwas geliefert hat ODER wenn State noch leer ist (Migration/First Run)
-      let shouldWriteList = normalized.length > 0;
+      let shouldWriteList = normalized.length > 0 || adminSf.__allowEmptyStorages === true || adminSf.__explicitDeleteAll === true;
       if (!shouldWriteList) {
         try {
           const st = await this.getStateAsync('storageFarm.configJson');
@@ -6863,6 +7046,8 @@ class NexoWattVis extends HostedAdapter {
       // (independent of the online flag) and expose additional quality flags.
       const socListAll = [];
       const socListOnline = [];
+      const controlSocSamples = new Map();
+      let controlSocComplete = true;
       const socWeightedEntriesAll = [];
       const socWeightedEntriesOnline = [];
       let socSourcesTotal = 0;
@@ -6920,6 +7105,7 @@ class NexoWattVis extends HostedAdapter {
           dischargePowerId: String(row.dischargePowerId || '').trim(),
           socId: String(row.socId || '').trim(),
           soc: null,
+          confirmedSocTs: null,
           powerComparison: null,
           chargePowerW: null,
           dischargePowerW: null,
@@ -7459,6 +7645,19 @@ class NexoWattVis extends HostedAdapter {
         if (batteryFlowKey) batteryFlowSources.add(batteryFlowKey);
         const overviewSoc = !explicitOffline && socId
           ? await readNumber(socId, 'soc-display', { allowStale: false, display: true }) : NaN;
+        // Alle SoC-Quellen der aktuell online geführten Speicher müssen selbst
+        // einen bestätigten Messwert melden. Ein Geräte-Heartbeat erneuert ihn nicht.
+        if (socId && !explicitOffline) {
+          const sample = _stCache.get(socId);
+          const numericSource = typeof sample?.val === 'number' || (typeof sample?.val === 'string'
+            && /^[+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+)(?:e[+-]?\d+)?\s*%?$/i.test(sample.val.trim()));
+          if (sample?.ack === true && numericSource && Number.isFinite(overviewSoc)) {
+            status.confirmedSocTs = sample.ts;
+            if (isFreshOnline) controlSocSamples.set(socId, { value: overviewSoc, ts: sample.ts });
+          } else if (isFreshOnline) {
+            controlSocComplete = false;
+          }
+        }
         const overviewCapacity = numericMeasurement(row.capacityKWh);
         const overviewMember = {
           key: String(batteryFlowKey || row._eosDevice?.baseId || (socId ? `soc:${socId}` : status.dispatchKey)),
@@ -7674,6 +7873,13 @@ class NexoWattVis extends HostedAdapter {
       await writeDerived('storageFarm.totalSoc', { val: totalSocState, ack: true });
       await writeDerived('storageFarm.medianSoc', { val: Math.round(medianSoc * 10) / 10, ack: true });
       await writeDerived('storageFarm.totalSocOnline', { val: totalSocOnlineState, ack: true });
+      const controlSamples = [...controlSocSamples.values()];
+      const controlValid = controlSocComplete && controlSamples.length > 0;
+      await writeDerived('storageFarm.controlSocPct', {
+        val: controlValid ? nwArithmeticMean(controlSamples.map(sample => sample.value)) : null,
+        ack: true,
+        ts: controlValid ? Math.min(...controlSamples.map(sample => sample.ts)) : now,
+      });
       await writeDerived('storageFarm.capacityWeightedSoc', { val: capacityWeightedSocState, ack: true });
       await writeDerived('storageFarm.capacityWeightedSocOnline', { val: capacityWeightedSocOnlineState, ack: true });
       await writeDerived('storageFarm.socSourcesTotal', { val: socSourcesTotal, ack: true });
@@ -7792,7 +7998,7 @@ class NexoWattVis extends HostedAdapter {
    * Zusammenhang: Teil von Adapterkern: Lifecycle, Webserver, API, States, EMS-Engine; Aufrufstellen und abhängige States/APIs beim Ändern mitprüfen.
    * TypeScript: Parameter, Rückgabewert und verwendete Config-/State-Objekte später explizit typisieren.
    */
-  _sfGetNormalizedFarmConfig() {
+  _sfGetNormalizedFarmConfig({ includeDisabledGroups = false } = {}) {
     const cfg = this.config || {};
     // Aggregation, Energiefluss und Sollwert-Dispatcher verwenden dieselbe
     // App-Center-Aktivierung. Legacy-Flags dürfen keinen Parallelzustand erzeugen.
@@ -7817,7 +8023,7 @@ class NexoWattVis extends HostedAdapter {
       .filter(r => r.enabled);
 
     const groups = groupsIn
-      .filter(g => g && typeof g === 'object' && g.enabled !== false)
+      .filter(g => g && typeof g === 'object')
       .map(g => ({
         enabled: !(g.enabled === false),
         name: String(g.name || '').trim(),
@@ -7825,7 +8031,7 @@ class NexoWattVis extends HostedAdapter {
         socMax: (g.socMax !== undefined && g.socMax !== null && g.socMax !== '') ? Number(g.socMax) : null,
         priority: (g.priority !== undefined && g.priority !== null && g.priority !== '') ? Number(g.priority) : 0,
       }))
-      .filter(g => g.enabled && g.name);
+      .filter(g => g.name && (includeDisabledGroups || g.enabled));
 
     return { enabled, dispatchEnabled, mode, storages, groups };
   }
@@ -8078,6 +8284,7 @@ class NexoWattVis extends HostedAdapter {
     const lastTs = this._sfLastSetpointsTs.get(objectId) || 0;
     const same = lastVal === value;
     const age = now - lastTs;
+    if (value !== 0 && this._sfInitialZeroCommands.get(objectId) !== null) this._sfInitialZeroCommands.set(objectId, null);
 
     if (same && (!keepaliveEnabled || age < effectiveKeepaliveMs)) {
       const current = await this._sfReadbackNumber(objectId, value, { attempts: 1, delayMs: 0, notBeforeTs: lastTs });
@@ -8100,6 +8307,24 @@ class NexoWattVis extends HostedAdapter {
     }
 
     try {
+      if (value === 0 && !this._sfInitialZeroCommands.has(objectId)) {
+        // Capture the baseline once, before the first write can replace it.
+        // Missing/unreadable evidence never prevents sending a protective zero.
+        const origin = { clean: false, pendingTs: 0 };
+        this._sfInitialZeroCommands.set(objectId, origin);
+        if (lastVal === undefined && !lastTs && typeof this.getForeignStateAsync === 'function') {
+          const [before, journal] = await Promise.all([
+            this.getForeignStateAsync(objectId), this.getStateAsync('storageFarm.lastDispatchJson'),
+          ]).catch(() => []);
+          origin.clean = before === null && this._sfIsInitialDispatchJournal(journal);
+        }
+      } else if (value === 0 && this._sfInitialZeroCommands.get(objectId)?.clean) {
+        // Never carry the commissioning exception across a different writer,
+        // an unknown value or a changed timestamp when refreshing a safety zero.
+        const origin = this._sfInitialZeroCommands.get(objectId);
+        const before = await this.getForeignStateAsync(objectId).catch(() => null);
+        if (!this._sfIsOwnInitialZero(before, origin)) origin.clean = false;
+      }
       const writeResult = await this.setForeignStateAsync(objectId, value, false);
       if (isActuatorAuthorityBlockedResult(writeResult)) {
         return {
@@ -8113,6 +8338,12 @@ class NexoWattVis extends HostedAdapter {
       }
 
       const readback = await this._sfReadbackNumber(objectId, value, { attempts: 3, delayMs: 30, notBeforeTs: now });
+      const origin = this._sfInitialZeroCommands.get(objectId);
+      if (origin?.clean && value === 0) {
+        origin.pendingTs = readback.pending && readback.ack === false && readback.ts >= now
+          && readback.ts <= Date.now() + 1000 ? readback.ts : 0;
+        if (!origin.pendingTs) origin.clean = false;
+      }
       if (readback.supported && !readback.ok && readback.pending !== true) {
         this._sfLastSetpoints.delete(objectId);
         this._sfLastSetpointsTs.delete(objectId);
@@ -8238,6 +8469,7 @@ class NexoWattVis extends HostedAdapter {
   }
 
   async applyStorageFarmTargetW(targetW, meta = {}) {
+    if (this._sfReleasingConfig) return { applied: false, commandEffective: false, reason: 'farm-config-handover' };
     // Journal covers only the current dispatch and the current member list.
     // Overlap, early exits, handover and restart invalidate comparison evidence.
     const writesInFlight = this._sfTrackingWriters || 0;
@@ -8255,14 +8487,19 @@ class NexoWattVis extends HostedAdapter {
       this._sfPowerTracking?.clear();
       throw error;
     } finally {
-      if (!--this._sfTrackingWriters) this._sfTrackingOverlap = false;
+      if (!--this._sfTrackingWriters) {
+        this._sfTrackingOverlap = false;
+        this._sfResolveDispatchDrain?.();
+      }
     }
   }
 
   async _sfApplyStorageFarmTargetW(targetW, meta, tracking) {
     if (dynamicGridHasControl(this)) return { applied: false, reason: 'dynamic-grid-owns-storage' };
     const w = Number.isFinite(Number(targetW)) ? Math.round(Number(targetW)) : 0;
-    const sf = this._sfGetNormalizedFarmConfig();
+    // Runtime configuration exposes enabled groups by default. For dispatch,
+    // an explicit assignment to a disabled group must remain a veto.
+    const sf = this._sfGetNormalizedFarmConfig({ includeDisabledGroups: true });
     if (!sf.enabled) return { applied: false, reason: 'disabled' };
     if (!sf.storages || sf.storages.length === 0) return { applied: false, reason: 'no_storages' };
     if (!sf.dispatchEnabled) return { applied: false, reason: 'no_setpoint_dps' };
@@ -8272,6 +8509,11 @@ class NexoWattVis extends HostedAdapter {
     const now = Date.now();
     const src = meta && meta.source ? String(meta.source).toLowerCase() : '';
     const dischargeFloorSoc = this._sfGetDischargeFloorSocPct(src);
+    // Preserve pool operation for an unused group configuration. Once a
+    // writable member belongs to a named group, its restrictions are binding.
+    const groupsByName = new Map(sf.mode === 'groups' ? sf.groups.map(group => [group.name, group]) : []);
+    const groupedDispatch = groupsByName.size > 0 && sf.storages.some(member =>
+      groupsByName.has(member.group) && this._nwStorageFarmRowHasWritableDatapoint(member));
 
     // Determine live farm status from the derived status JSON. Dispatch availability is
     // intentionally based on this status and not on the static config alone: stale,
@@ -8294,7 +8536,9 @@ class NexoWattVis extends HostedAdapter {
     const farmIntervalMs = Math.max(250, Math.min(1000, Number((this.config && this.config.storageFarm && this.config.storageFarm.schedulerIntervalMs) || 1000)));
     const statusTs = Number(statusState && statusState.ts);
     const statusAgeMs = Number.isFinite(statusTs) && statusTs > 0 ? Math.max(0, now - statusTs) : Number.POSITIVE_INFINITY;
-    const statusNeedsRefresh = status.length < sf.storages.length || statusAgeMs > Math.max(10000, farmIntervalMs * 4);
+    const legacySocStatus = (direction === 'discharge' || (groupedDispatch && direction === 'charge'))
+      && status.some(row => row?.socId && !Object.hasOwn(row, 'confirmedSocTs'));
+    const statusNeedsRefresh = legacySocStatus || status.length < sf.storages.length || statusAgeMs > Math.max(10000, farmIntervalMs * 4);
     if (statusNeedsRefresh && typeof this.updateStorageFarmDerived === 'function') {
       try {
         await this.updateStorageFarmDerived('dispatch-preflight');
@@ -8327,6 +8571,8 @@ class NexoWattVis extends HostedAdapter {
       if (!Number.isFinite(n) || n < 0) return null;
       return Math.round(n);
     };
+    const socCheckTime = Date.now();
+    const maxSocAgeMs = this._nwLiveInputMaxAgeMs();
     const storages = sf.storages.map((s, i) => {
       const dispatchKey = String(s.dispatchKey || this._sfGetStorageDispatchKey(s, i) || '').trim();
       let st = dispatchKey && statusByKey.has(dispatchKey) ? statusByKey.get(dispatchKey) : null;
@@ -8357,6 +8603,27 @@ class NexoWattVis extends HostedAdapter {
       }
       if (!st) st = {};
       const soc = (st && Number.isFinite(Number(st.soc))) ? Number(st.soc) : null;
+      const reportedSoc = numericMeasurement(st.soc);
+      const socConfirmed = reportedSoc !== null && s.socId && st.socId === s.socId
+        && Number.isFinite(st.confirmedSocTs) && st.confirmedSocTs > 0
+        && st.confirmedSocTs <= socCheckTime && socCheckTime - st.confirmedSocTs <= maxSocAgeMs;
+      let socBlock = '';
+      if (direction === 'discharge' && s.socId) {
+        if (reportedSoc === null) socBlock = 'soc_missing';
+        else if (!socConfirmed) socBlock = 'soc_unconfirmed_or_stale';
+        else if (reportedSoc <= dischargeFloorSoc + 0.05) socBlock = 'soc_at_or_below_discharge_floor';
+      }
+      let groupBlock = '';
+      if (groupedDispatch && direction !== 'idle') {
+        const group = groupsByName.get(s.group);
+        if (!group) groupBlock = 'group_unassigned';
+        else if (!group.enabled) groupBlock = 'group_disabled';
+        else if (group.socMin !== null || group.socMax !== null) {
+          if (!socConfirmed) groupBlock = 'group_soc_unconfirmed_or_stale';
+          else if ((group.socMin !== null && !(reportedSoc >= group.socMin))
+            || (group.socMax !== null && !(reportedSoc <= group.socMax))) groupBlock = 'group_soc_outside_window';
+        }
+      }
       const online = (st && typeof st.online === 'boolean') ? st.online : false;
       const displayOnline = (st && typeof st.displayOnline === 'boolean') ? st.displayOnline : online;
       const offlineReason = (st && typeof st.offlineReason === 'string') ? st.offlineReason : '';
@@ -8379,7 +8646,9 @@ class NexoWattVis extends HostedAdapter {
         soc,
         // Preserve the observed value for diagnostics; do not change the
         // established dispatch calculation's treatment of absent status fields.
-        _sfReportedSoc: numericMeasurement(st.soc),
+        _sfReportedSoc: reportedSoc,
+        _sfSocBlock: socBlock,
+        _sfGroupBlock: groupBlock,
         online,
         displayOnline,
         offlineReason,
@@ -8468,9 +8737,22 @@ class NexoWattVis extends HostedAdapter {
       const nativeItem = nativeFeneconRows[0];
       const storage = nativeItem.row;
       const gridTargetId = String(storage.feneconGridSetpointId || '').trim();
+      const releaseWindow = this._sfNativeReleaseWindow;
+      if (releaseWindow?.id === gridTargetId && performance.now() < releaseWindow.resumeAt) {
+        return { applied: false, commandEffective: false, requestSatisfied: false, reason: 'farm-native-watchdog-release' };
+      }
+      this._sfNativeReleaseWindow = null;
       const essActualId = String(storage.feneconEssActualPowerId || storage.signedPowerId || '').trim();
       const minPowerId = String(storage.feneconMinPowerId || '').trim();
       const maxPowerId = String(storage.feneconMaxPowerId || '').trim();
+      const configuredTimeoutSec = Number(this.config?.storage?.staleTimeoutSec);
+      const measurementMaxAgeMs = Math.min(this._nwLiveInputMaxAgeMs(),
+        Number.isFinite(configuredTimeoutSec) && configuredTimeoutSec > 0 ? configuredTimeoutSec * 1000 : 15000);
+      const isConfirmedFresh = (state) => {
+        const at = Date.now();
+        return !!state && state.ack === true && (state.q === undefined || state.q === 0)
+          && Number.isFinite(state.ts) && state.ts > 0 && state.ts <= at && at - state.ts <= measurementMaxAgeMs;
+      };
       const parseStrictNumber = (raw) => {
         if (raw === null || raw === undefined) return null;
         if (typeof raw === 'number') return Number.isFinite(raw) ? raw : null;
@@ -8486,6 +8768,7 @@ class NexoWattVis extends HostedAdapter {
         } else if (textValue.includes(',')) {
           textValue = textValue.replace(/,/g, '.');
         }
+        if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(textValue)) return null;
         const parsed = Number(textValue);
         return Number.isFinite(parsed) ? parsed : null;
       };
@@ -8494,16 +8777,16 @@ class NexoWattVis extends HostedAdapter {
         if (!id) return null;
         try {
           const st = await this.getForeignStateAsync(id);
-          if (!st) return null;
+          if (!isConfirmedFresh(st)) return null;
           let value = parseStrictNumber(st.val);
           if (value === null) return null;
-          try {
-            const obj = await this.getForeignObjectAsync(id);
-            const unit = String(obj && obj.common && obj.common.unit || '').trim().toLowerCase();
-            if (unit === 'kw') value *= 1000;
-            else if (unit === 'mw') value *= 1000000;
-          } catch (_eObj) {}
-          return value;
+          const obj = await this.getForeignObjectAsync(id);
+          if (!obj) return null;
+          const unit = String(obj.common?.unit || '').trim().toLowerCase();
+          if (unit === 'kw') value *= 1000;
+          else if (unit === 'mw') value *= 1000000;
+          else if (unit && unit !== 'w') return null;
+          return Number.isFinite(value) ? value : null;
         } catch (_eState) {
           return null;
         }
@@ -8512,22 +8795,30 @@ class NexoWattVis extends HostedAdapter {
         for (const id of ids) {
           try {
             const st = await this.getStateAsync(id);
-            const n = st ? parseStrictNumber(st.val) : null;
+            const n = isConfirmedFresh(st) ? parseStrictNumber(st.val) : null;
             if (n !== null) return n;
           } catch (_e) {}
         }
         return null;
       };
 
-      const nvpW = await readLocalNumber('ems.gridPowerRawW', 'ems.gridPowerW', 'ems.nvpCoordinator.nvpRawW');
+      // A newly published EMS mirror can contain a previous physical sample.
+      // The current engine's decision (including disconnection) takes precedence.
+      const currentNvp = resolveCurrentNvpSnapshot(this._nvpFreshnessSnapshot, Date.now(), measurementMaxAgeMs);
+      let nvpW = currentNvp.usable ? currentNvp.netW : null;
+      if (!currentNvp.known) {
+        const gridFresh = await this.getStateAsync('ems.gridMeasurementFresh').catch(() => ({ val: false }));
+        if (!gridFresh || (gridFresh.val === true && isConfirmedFresh(gridFresh))) {
+          nvpW = await readLocalNumber('ems.gridPowerRawW', 'ems.gridPowerW', 'ems.nvpCoordinator.nvpRawW');
+        }
+      }
       let essActualW = await readNumber(essActualId);
       if (Number.isFinite(essActualW) && storage.invertSignedPowerSign === true) essActualW = -essActualW;
       const minPowerW = await readNumber(minPowerId);
       const maxPowerW = await readNumber(maxPowerId);
       let effectiveBatteryTargetW = w;
-      const powerLimitsInvalid = Number.isFinite(minPowerW)
-        && Number.isFinite(maxPowerW)
-        && Number(minPowerW) > Number(maxPowerW);
+      const powerLimitsInvalid = (minPowerId && minPowerW === null) || (maxPowerId && maxPowerW === null)
+        || (Number.isFinite(minPowerW) && Number.isFinite(maxPowerW) && minPowerW > maxPowerW);
       if (!powerLimitsInvalid) {
         if (Number.isFinite(minPowerW)) effectiveBatteryTargetW = Math.max(Number(minPowerW), effectiveBatteryTargetW);
         if (Number.isFinite(maxPowerW)) effectiveBatteryTargetW = Math.min(Number(maxPowerW), effectiveBatteryTargetW);
@@ -8545,6 +8836,8 @@ class NexoWattVis extends HostedAdapter {
       // A FEMS grid target is not an ESS target: calculate the NVP value for
       // zero battery power instead of writing a misleading literal 0 to the grid DP.
       if (storage.licenseBlocked) effectiveBatteryTargetW = 0;
+      if (w > 0 && (storage._sfSocBlock || !storage.dischargeDispatchAvailable)) effectiveBatteryTargetW = 0;
+      if (storage._sfGroupBlock) effectiveBatteryTargetW = 0;
       effectiveBatteryTargetW = Math.round(effectiveBatteryTargetW);
       const calculation = powerLimitsInvalid
         ? {
@@ -8554,8 +8847,8 @@ class NexoWattVis extends HostedAdapter {
           essActualW: Number.isFinite(essActualW) ? Math.round(Number(essActualW)) : null,
           batteryTargetW: effectiveBatteryTargetW,
           gridTargetW: null,
-          minPowerW: Number(minPowerW),
-          maxPowerW: Number(maxPowerW),
+          minPowerW,
+          maxPowerW,
         }
         : nwCalculateFemsGridTargetW({
           nvpW,
@@ -8650,6 +8943,10 @@ class NexoWattVis extends HostedAdapter {
         coupling: storage.coupling,
         feneconControlMode: nativeItem.resolution.mode,
         commandFamily: 'fenecon-fems-grid',
+        blockedReasons: [
+          ...(w > 0 ? (storage.dischargeDispatchAvailable ? [storage._sfSocBlock] : storage.dischargeBlockedReasons) : []),
+          storage._sfGroupBlock,
+        ].filter(Boolean),
         requestedW: w,
         effectiveBatteryTargetW,
         acceptedW,
@@ -9003,64 +9300,41 @@ class NexoWattVis extends HostedAdapter {
           ? eligibleAll.filter(s => s.dischargeDispatchAvailable === true)
           : eligibleAll);
 
-    const eligibleForDispatch = (direction === 'discharge')
-      ? dispatchEligible.filter(s => {
-          const soc = Number(s && s.soc);
-          return !Number.isFinite(soc) || soc > (dischargeFloorSoc + 0.05);
-        })
-      : dispatchEligible;
+    const eligibleForDispatch = dispatchEligible.filter(s => {
+      if (s._sfGroupBlock) return false;
+      if (direction !== 'discharge') return true;
+      if (s.socId) return !s._sfSocBlock;
+      const soc = Number(s.soc);
+      return !Number.isFinite(soc) || soc > (dischargeFloorSoc + 0.05);
+    });
 
     let allocMap = new Map();
     let deliveredAbsW = 0;
     let unservedAbsW = (direction === 'idle') ? 0 : absW;
 
     if (direction !== 'idle' && eligibleForDispatch.length > 0) {
-      if (sf.mode === 'groups' && sf.groups && sf.groups.length > 0) {
-        const groups = [...sf.groups].sort((a, b) => (b.priority || 0) - (a.priority || 0));
-        const groupBuckets = new Map();
-        for (const g of groups) groupBuckets.set(g.name, []);
-
-        for (const s of eligibleForDispatch) {
-          const gname = s.group && groupBuckets.has(s.group) ? s.group : null;
-          if (!gname) continue;
-          const g = groups.find(x => x.name === gname) || null;
-          if (g && Number.isFinite(s.soc)) {
-            if (typeof g.socMin === 'number' && s.soc < g.socMin) continue;
-            if (typeof g.socMax === 'number' && s.soc > g.socMax) continue;
-          }
-          groupBuckets.get(gname).push(s);
-        }
-        const activeGroups = groups.filter(g => (groupBuckets.get(g.name) || []).length > 0);
-        if (activeGroups.length === 0) {
-          const res = allocateWeightedCapped(absW, eligibleForDispatch, direction);
-          allocMap = res.allocMap;
-          deliveredAbsW = res.deliveredW;
-          unservedAbsW = res.unservedW;
-        } else {
-          const groupPseudo = activeGroups.map(g => {
-            const items = groupBuckets.get(g.name) || [];
-            const capacityKWh = items.reduce((sum, s) => sum + ((Number.isFinite(s.capacityKWh) && s.capacityKWh > 0) ? s.capacityKWh : 1), 0);
-            const groupLimit = sumLimitW(items, direction);
-            return {
-              name: g.name,
-              group: g.name,
-              capacityKWh,
-              soc: null,
-              maxChargeW: direction === 'charge' ? groupLimit : null,
-              maxDischargeW: direction === 'discharge' ? groupLimit : null,
-            };
+      if (groupedDispatch) {
+        const membersByGroup = Map.groupBy(eligibleForDispatch, member => member.group);
+        const tiers = new Map();
+        for (const [name, members] of membersByGroup) {
+          const priority = groupsByName.get(name).priority || 0;
+          if (!tiers.has(priority)) tiers.set(priority, []);
+          const limitW = sumLimitW(members, direction);
+          tiers.get(priority).push({
+            members,
+            capacityKWh: members.reduce((sum, s) => sum + (s.capacityKWh > 0 ? s.capacityKWh : 1), 0),
+            maxChargeW: limitW, maxDischargeW: limitW,
           });
-
-          const gRes = allocateWeightedCapped(absW, groupPseudo, direction);
-          for (let i = 0; i < activeGroups.length; i++) {
-            const pseudo = groupPseudo[i];
-            const gAlloc = gRes.allocMap.get(pseudo) || 0;
-            const items = groupBuckets.get(activeGroups[i].name) || [];
-            const inner = allocateWeightedCapped(gAlloc, items, direction);
-            for (const [s, a] of inner.allocMap.entries()) allocMap.set(s, (allocMap.get(s) || 0) + a);
+        }
+        for (const priority of [...tiers.keys()].sort((a, b) => a - b)) {
+          if (unservedAbsW <= 0) break;
+          const tier = allocateWeightedCapped(unservedAbsW, tiers.get(priority), direction);
+          for (const [group, watts] of tier.allocMap) {
+            const allocation = allocateWeightedCapped(watts, group.members, direction);
+            for (const [member, assignedW] of allocation.allocMap) allocMap.set(member, assignedW);
+            deliveredAbsW += allocation.deliveredW;
           }
-          deliveredAbsW = Array.from(allocMap.values()).reduce((sum, v) => sum + (Number.isFinite(v) ? v : 0), 0);
-          unservedAbsW = Math.max(0, absW - deliveredAbsW);
+          unservedAbsW = absW - deliveredAbsW;
         }
       } else {
         const res = allocateWeightedCapped(absW, eligibleForDispatch, direction);
@@ -9103,8 +9377,9 @@ class NexoWattVis extends HostedAdapter {
       const directionDispatchAvailable = eligibleForDispatch.includes(s);
       const blockedReasons = [...(direction === 'charge' ? (s.chargeBlockedReasons || [])
         : direction === 'discharge' ? (s.dischargeBlockedReasons || []) : [])];
-      if (direction === 'discharge' && dispatchEligible.includes(s) && !directionDispatchAvailable) {
-        blockedReasons.push(s._sfReportedSoc === null ? 'soc_missing' : 'soc_at_or_below_discharge_floor');
+      if (s._sfGroupBlock) blockedReasons.push(s._sfGroupBlock);
+      else if (direction === 'discharge' && dispatchEligible.includes(s) && !directionDispatchAvailable) {
+        blockedReasons.push(s._sfSocBlock || (s._sfReportedSoc === null ? 'soc_missing' : 'soc_at_or_below_discharge_floor'));
       }
       const effectiveDischargeLimit = direction === 'discharge'
         ? (directionDispatchAvailable ? getLimitW(s, 'discharge') : 0) : null;
@@ -9329,7 +9604,7 @@ class NexoWattVis extends HostedAdapter {
           ? eligibleForDispatch.filter(s => s.chargeDispatchAvailable === true).length
           : ((direction === 'discharge') ? eligibleForDispatch.filter(s => s.dischargeDispatchAvailable === true).length : eligibleAll.length),
         availableChargePowerW: (() => {
-          const v = sumLimitW(storages.filter(s => s.chargeDispatchAvailable === true), 'charge');
+          const v = sumLimitW(direction === 'charge' ? eligibleForDispatch : storages.filter(s => s.chargeDispatchAvailable === true), 'charge');
           return Number.isFinite(v) ? Math.round(v) : null;
         })(),
         availableDischargePowerW: (() => {
@@ -13613,6 +13888,14 @@ app.use('/assets', express.static(path.join(__dirname, 'www', 'assets')));
       return next();
     };
     const requireInstaller = requireCapability('appcenter.open');
+    const recheckFarmTransferSession = async (req, res) => {
+      if (!this._sfReleasingConfig) return;
+      const access = await resolveStrictAccess(req);
+      if (req.aborted || res.destroyed || !hasCapability(access, 'appcenter.open') || access.user !== req.nwSession?.user) {
+        throw createPublicHttpError(403, 'EOS_STORAGE_FARM_TRANSFER_SESSION_CHANGED',
+          'Die Installersitzung für diese Speicherübergabe ist nicht mehr bestätigt. Die Zuordnung bleibt erhalten.');
+      }
+    };
     // Kunden dürfen konfigurierte Geräte bedienen. DP-Zuordnung und Logik können
     // beliebige Anlagenzustände beeinflussen und benötigen eine echte Fachrolle.
     // Auch alte all/LAN-Policies und deaktivierte Auth heben diese Sperre nicht auf.
@@ -16099,7 +16382,7 @@ app.get('/api/smarthome/type-detect', requireDpDiscovery, async (req, res) => {
         const sf = out.storageFarm;
         const hasInstallerStorages = Array.isArray(sf.storages) && sf.storages.some(r => r && typeof r === 'object');
         Object.assign(sf, await this._nwLegacyFarmGroupSettings(sf));
-        if (hasInstallerStorages) return out;
+        if (hasInstallerStorages || sf.__allowEmptyStorages === true || sf.__explicitDeleteAll === true) return out;
 
         const parseJson = (raw, fallback) => {
           if (raw && typeof raw === 'object') return raw;
@@ -16703,6 +16986,7 @@ app.get('/api/smarthome/type-detect', requireDpDiscovery, async (req, res) => {
         // Persist patch to states (no ioBroker restart)
         await this._nwProvisionInstallerObjects(this.nwApplyInstallerPatchToRuntimeConfig(this.config, mergedPatch));
         restartEms = await this._nwPrepareChargingPointReconfigure(this.nwApplyInstallerPatchToRuntimeConfig(this.config, mergedPatch), restartEms);
+        await recheckFarmTransferSession(req, res);
         if (await this.persistInstallerConfigToState(mergedPatch) === false) throw new Error('Installer-Konfiguration konnte nicht gespeichert werden.');
         this._nwInstallerConfigPatch = mergedPatch;
 
@@ -16855,13 +17139,13 @@ app.get('/api/smarthome/type-detect', requireDpDiscovery, async (req, res) => {
 
         // Replace vs merge
         let finalPatch = this.nwDeepMerge({}, safePatch);
-        finalPatch = this.nwApplyEmsAppsToLegacyFlags(finalPatch);
-
         if (mode === 'merge') {
           const basePatch = (this._nwInstallerConfigPatch && typeof this._nwInstallerConfigPatch === 'object') ? this._nwInstallerConfigPatch : {};
+          const mergedApps = this.nwNormalizeEmsApps(safePatch, this.nwNormalizeEmsApps(basePatch));
           finalPatch = this.nwDeepMerge(this.nwDeepMerge({}, basePatch), finalPatch);
-          finalPatch = this.nwApplyEmsAppsToLegacyFlags(finalPatch);
+          finalPatch.emsApps = { ...finalPatch.emsApps, apps: mergedApps.apps };
         }
+        finalPatch = this.nwApplyEmsAppsToLegacyFlags(finalPatch);
         if (Object.prototype.hasOwnProperty.call(safePatch, 'dynamicGridConnection')) finalPatch.dynamicGridConnection = this._nwDeepClone(safePatch.dynamicGridConnection);
         else if (this.config.dynamicGridConnection !== undefined) finalPatch.dynamicGridConnection = this._nwDeepClone(this.config.dynamicGridConnection);
         if (Object.prototype.hasOwnProperty.call(safePatch, 'partnerIntegrations')) {
@@ -16921,6 +17205,7 @@ app.get('/api/smarthome/type-detect', requireDpDiscovery, async (req, res) => {
         catch (error) { const failure = safeConfigurationFailure(error); return res.status(failure.status).json(failure.body); }
         await this._nwProvisionInstallerObjects(this.nwApplyInstallerPatchToRuntimeConfig(baseNative, finalPatch));
         restartEms = await this._nwPrepareChargingPointReconfigure(this.nwApplyInstallerPatchToRuntimeConfig(baseNative, finalPatch), restartEms);
+        await recheckFarmTransferSession(req, res);
         if (await this.persistInstallerConfigToState(finalPatch) === false) throw new Error('Installer-Import konnte nicht gespeichert werden.');
         this._nwInstallerConfigPatch = finalPatch;
 

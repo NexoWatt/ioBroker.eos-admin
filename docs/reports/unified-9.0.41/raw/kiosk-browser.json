@@ -1,0 +1,39 @@
+{
+  "version": "9.0.41",
+  "test": "test/eos-kiosk-browser.cjs",
+  "node": "v24.22.1",
+  "result": "passed",
+  "runAt": "2026-11-28T20:26:47.615Z",
+  "browser": "Chrome/158.0.8127.88",
+  "scope": "Real Chromium, canonical TS transpiled in memory, real Web/EosKiosk/UnifiedSessions/OAuth model/CSRF/persistence; controller lookup/storage mocked. Dashboard markup is a small fixture; settings/login markup is production. Unrelated settings scripts omitted. 11 minutes are Chromium virtual time, not elapsed wall time.",
+  "pageErrors": [],
+  "backendRuntime": "build",
+  "casesPassed": 9,
+  "checks": [
+    "settings initial persisted status, enabled admin button and obsolete migration entry absent",
+    "settings toggle persists revision with CSRF, revokes admin and returns into restricted kiosk",
+    "660001ms Chromium virtual time: kiosk stays open without user input or idle renewal",
+    "mobile Admin öffnen opens real credential form with admin intent, no kiosk redirect loop",
+    "normal customer remains at admin credential form and cannot read admin-only kiosk configuration",
+    "kiosk settings gear opens credentials and returns to Settings after confirmed account login",
+    "settings disable persists false with next revision and displays confirmed disabled status",
+    "already open independent kiosk tablet locks on the next server recheck after disable",
+    "disabled kiosk cookie cannot reopen dashboard API and user is returned to login"
+  ],
+  "hashes": {
+    "ui/src-ts/runtime-executables/www/runtime-base.ts": "f514c7b6601b7eaa7522b3dd8316d2d05041cd2ddbfd553442baac5678d2f0a5",
+    "ui/src-ts/runtime-executables/www/auth.ts": "df79aa5b7344d9dace7a58ba8d696382aa3e6f11f33a9aa5be25b0868daff470",
+    "ui/src-ts/runtime-executables/www/login.ts": "62816adc56165924d31e7b98d1dc547d34f0e2f90505e8527fa21d8d29281a77",
+    "ui/src-ts/runtime-executables/www/eos-session-idle.ts": "25e7d4bad04012ffa632878fe496e36a878305dfb3486cf0d6462fda39cf721c",
+    "ui/src-ts/runtime-executables/www/eos-kiosk-settings.ts": "ccb00e5b8e5155c7d90be718dc4261c4911489d8f8f2686dfc8680f8d0b1deed",
+    "ui/www/settings.html": "852f1f6f3cbe6a4c9f57c18cdad2336057bfa9f04b0498169baafc2880fa566c",
+    "ui/www/login.html": "7662789b1bf8eb59219d968f696e50cad7fd8517eb406db5ccc7f6bd24c34c84",
+    "src/lib/web.ts": "b37a9f1e8f11a53b624be8eab92b664c456b232671683f0c073177d03e2ed6a2",
+    "src/lib/eosKiosk.ts": "697d47f2eeef0637895598d148b8b6bef21c9d2e913333664d35aa7ef64ad6ef",
+    "src/lib/eosUnifiedBoundary.js": "f2971a25015466ea2c1689a34657f0b3b982d70171ab5a876666fdc8287bbe65",
+    "src/lib/eosSessionSecurity.js": "0bd37a9435c621ae81cb5d94bf047aab7694d142a4b664ef12df8fe4ed917c43",
+    "ui/main.js": "6931d8baf64c08202852a35d726a45f9a1c02773f78bc513721a94c8747733fb",
+    "ui/lib/hosted-adapter.js": "4b037370600e86f9cd65abeaade566de0522188d2b62f4949f1e8148c72f5c93"
+  },
+  "emittedBackendSha256": "5b46685b8c9df0ba032ecbba8888c9d473f60f5f852a4d947534fbfc35315200"
+}

@@ -2,6 +2,16 @@
 
 Das Gerätemodul enthält die bestehenden Geräteprofile und Protokolltreiber aus NexoWatt Devices **0.5.176**. Es startet im EOS-Prozess unter der gemeinsamen EOS-Systemlizenz. Es gibt keine zweite Adapterinstanz und keine zusätzliche Lizenzaktivierung. Die vollständige Geräteverwaltung ist unter `/modules/devices/` über die angemeldete EOS-Administration erreichbar.
 
+## Messqualität bei M-Bus und SMA Speedwire
+
+Bei einer primär adressierten M-Bus-Abfrage nimmt EOS ein Antworttelegramm mit passender Zähleradresse und gültiger Prüfsumme an. Beschädigte oder fremde Antworten lassen den laufenden Leseversuch bis zu seiner Frist weiterwarten. Die im Editor vorgesehenen Primäradressen sind 0 bis 250. Die Testadresse 254 ist für eine Punkt-zu-Punkt-Verbindung mit einem einzelnen Zähler vorgesehen.
+
+Der gemeinsame serielle Bus öffnet das Empfangsfenster beim Senden. Dadurch erfasst er auch Antworten vor Abschluss der seriellen Ausgabe. Zwischen Empfangsblöcken puffert er höchstens ein unvollständiges Telegramm. Nach Abschluss der Abfrage verwirft er weiteren Verkehr bis zur nächsten Anfrage.
+
+Beim Energiewert in Wh verwendet der Treiber für die primären VIF-Codes `0x00` bis `0x07` den Faktor `10^(n−3)`. Bei der Rücklauftemperatur beginnen die vier Auflösungen ab `0x5C` erneut. Frühere Versionen konnten diese Energie- und Rücklaufwerte um den Faktor 1.000 beziehungsweise 10.000 zu groß erfassen. Vor dem Vergleich von Altdaten mit neuen Messwerten den Gerätedisplaywert, den Zeitpunkt des Wechsels und eventuell vorhandene eigene Skalierungen prüfen. Vorhandene Historien behalten ihre gespeicherten Werte. [M-Bus-VIF-Tabelle, Abschnitt 8.4.3](https://m-bus.com/documentation-wired/08-appendix)
+
+Beim SMA-Speedwire-Profil setzt die Nettoleistung gültige Bezugs- und Einspeisewerte im selben Telegramm voraus. Fehlt einer davon, liefern der Nettodatenpunkt und sein Alias `null`. Ein beidseitig gemessener Nullwert bleibt 0 W.
+
 ## Einrichtung und bestehende Anlagen
 
 Beim Start prüft EOS eine vorhandene eindeutige Instanz von Devices 0.5.176 auf demselben Host. Ist der Zielbereich noch nicht konfiguriert, die zentrale Lizenz gültig und jede Vorprüfung erfolgreich, übernimmt EOS die Einstellungen automatisch. Der alte Prozess wird erst nach vollständiger Vorprüfung gestoppt. Sein bestätigter Stillstand wird abgewartet; ein verschlüsseltes Journal schützt den Ablauf gegen Unterbrechungen. Die Originalinstanz bleibt für einen Rückfall erhalten.

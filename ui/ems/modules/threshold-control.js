@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/ems/modules/threshold-control.ts
- * Quell-Hash: sha256:b19974f867dcaa24437ddcb27e006612c9bd30993a943b95b5a3fbe64119a781
+ * Quell-Hash: sha256:4d064c20b3d07f3ef038a96e30f7da80c6da8b6c42a8c21c031b6209c03d6d3f
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -111,6 +111,7 @@ class ThresholdControlModule extends BaseModule {
      */
     constructor(adapter, dpRegistry) {
         super(adapter, dpRegistry);
+        this.readbackRequests = new Map();
         /** @type {Array<any>} */
         this._rules = [];
         /** @type {Map<string, {active:boolean, lastOnMs:number, lastOffMs:number, lastChangeMs:number}>} */
@@ -464,7 +465,10 @@ class ThresholdControlModule extends BaseModule {
                         await this.dp.upsert({ key: `thr.${r.id}.in`, objectId: r.inputId, dataType: 'number', direction: 'in' });
                     }
                     if (r.outputId) {
-                        await this.dp.upsert({ key: `thr.${r.id}.out`, objectId: r.outputId, dataType: (r.outType === 'boolean' ? 'boolean' : 'number'), direction: 'out' });
+                        await this.dp.upsert({ key: `thr.${r.id}.out`, objectId: r.outputId, dataType: r.outType, direction: 'out',
+                            // Hold identical numeric commands until feedback can arrive. Every distinct level remains writable.
+                            deadband: r.requireReadback && r.outType === 'number' ? Number.MIN_VALUE : 0,
+                            maxWriteIntervalMs: r.requireReadback && r.outType === 'number' ? r.maxAgeMs : 0 });
                     }
                 }
             }
@@ -544,8 +548,15 @@ class ThresholdControlModule extends BaseModule {
             dataType: r.outType,
             direction: 'out',
         });
-        this._clearActuatorWriteCache(outKey);
-        const written = await withActuatorShadowContext(this.adapter, {
+        const before = r.requireReadback ? await this._readRuleOutput(r) : null;
+        // An asynchronous OFF acknowledgement can arrive between two stop ticks.
+        const prior = this.readbackRequests.get(r.id);
+        const alreadyStopped = r.requireReadback && prior?.outputId === r.outputId && prior.want === false
+            && this._confirmedAfterWrite(r, false, before) === true;
+        if (!alreadyStopped)
+            this._clearActuatorWriteCache(outKey);
+        const issuedAt = Date.now();
+        const written = alreadyStopped ? null : await withActuatorShadowContext(this.adapter, {
             owner: `safety.threshold.${r.id}.hardware-stop`,
             module: 'thresholdControl',
             priority: priorityForOwner('safety.hardware-stop'),
@@ -556,11 +567,16 @@ class ThresholdControlModule extends BaseModule {
         }, async () => (r.outType === 'boolean'
             ? dp.writeBoolean(outKey, !!r.offValue, false)
             : dp.writeNumber(outKey, Number(r.offValue), false)));
-        const actual = await this._readRuleOutput(r);
-        const readback = this._readbackMatches(r, false, actual);
+        if (r.requireReadback && written === true)
+            this.readbackRequests.set(r.id, { outputId: r.outputId, want: false, issuedAt, previous: before });
+        const actual = alreadyStopped ? before : await this._readRuleOutput(r);
+        const readback = this._confirmedAfterWrite(r, false, actual);
         const accepted = written === true || written === null;
-        const confirmed = readback === true || (accepted && r.requireReadback !== true);
+        const confirmed = r.requireReadback ? accepted && readback === true : readback === true || accepted;
         if (!confirmed) {
+            await this._setStateIfChanged(`threshold.rules.r${r.idx}.lastWriteOk`, accepted);
+            await this._setStateIfChanged(`threshold.rules.r${r.idx}.readbackOk`, false);
+            await this._setStateIfChanged(`threshold.rules.r${r.idx}.status`, accepted ? 'readback_pending' : 'write_blocked_or_failed');
             return {
                 ok: false,
                 attempted: true,
@@ -606,21 +622,51 @@ class ThresholdControlModule extends BaseModule {
             return null;
         try {
             const state = await this.adapter.getForeignStateAsync(r.outputId);
-            return state && state.val !== undefined ? state.val : null;
+            if (state?.val === null || state?.val === undefined)
+                return null;
+            if (!r.requireReadback)
+                return { value: state.val, ts: null };
+            const ts = state.ts;
+            const now = Date.now();
+            if (state.ack !== true || (state.q !== undefined && state.q !== 0)
+                || typeof ts !== 'number' || !Number.isFinite(ts) || ts <= 0 || ts > now || now - ts > r.maxAgeMs)
+                return null;
+            if (r.outType === 'boolean') {
+                const raw = typeof state.val === 'string' ? state.val.trim().toLowerCase() : state.val;
+                if (raw === true || raw === 1 || raw === 'true' || raw === '1')
+                    return { value: true, ts };
+                if (raw === false || raw === 0 || raw === 'false' || raw === '0')
+                    return { value: false, ts };
+                return null;
+            }
+            const numeric = num(state.val, null);
+            return numeric !== null ? { value: numeric, ts } : null;
         }
         catch (_error) {
             return null;
         }
     }
-    _readbackMatches(r, want, value) {
-        if (value === null || value === undefined)
+    _readbackMatches(r, want, observation) {
+        if (!observation)
             return null;
+        const value = observation.value;
         const expected = want ? r.onValue : r.offValue;
         if (r.outType === 'boolean')
             return !!value === !!expected;
         const a = Number(value);
         const b = Number(expected);
+        if (r.requireReadback && Number.isFinite(a) && a !== b && a === Number(want ? r.offValue : r.onValue))
+            return false;
         return Number.isFinite(a) && Number.isFinite(b) ? Math.abs(a - b) <= Math.max(0.01, Math.abs(b) * 0.001) : false;
+    }
+    _confirmedAfterWrite(r, want, observed) {
+        const matches = this._readbackMatches(r, want, observed);
+        const request = r.requireReadback ? this.readbackRequests.get(r.id) : undefined;
+        if (!request || matches !== true)
+            return matches;
+        if (request.outputId !== r.outputId || request.want !== want || !observed?.ts || observed.ts < request.issuedAt)
+            return null;
+        return observed.ts !== request.previous?.ts || this._readbackMatches(r, want, request.previous) !== true ? true : null;
     }
     async tick() {
         const enabled = this._isEnabled();
@@ -703,10 +749,11 @@ class ThresholdControlModule extends BaseModule {
             }
             // Input read (freshness)
             const inKey = `thr.${id}.in`;
-            let input = null;
-            if (this.dp) {
-                input = this.dp.getNumberFresh(inKey, r.maxAgeMs, null);
-            }
+            const sampledAt = Date.now();
+            const sourceTs = dp.getVerifiedMeasurementTimestampMs?.(inKey, sampledAt);
+            const candidate = typeof sourceTs === 'number' && sampledAt - sourceTs <= r.maxAgeMs
+                ? dp.getNumber(inKey, null) : null;
+            const input = typeof candidate === 'number' && Number.isFinite(candidate) ? candidate : null;
             await this._setStateIfChanged(`threshold.rules.r${idx}.input`, input);
             if (typeof input !== 'number') {
                 if (!isManual) {
@@ -738,7 +785,7 @@ class ThresholdControlModule extends BaseModule {
                 want = (userMode === 2);
                 status = want ? 'manual_on' : 'manual_off';
             }
-            else {
+            else if (input !== null) {
                 // Hysteresis thresholds
                 const hyst = Math.max(0, Number(r.hysteresis || 0));
                 let onThr = thrEff;
@@ -853,16 +900,19 @@ class ThresholdControlModule extends BaseModule {
             await this._setStateIfChanged(`threshold.rules.r${idx}.safetyDecision`, String(safetyDecision && safetyDecision.reason || (r.safetyRelevant ? 'not-evaluated' : 'not-safety-relevant')));
             let wrote = false;
             const commandChanged = want !== effectiveBefore;
+            const issuedAt = Date.now();
             try {
                 wrote = await this._writeRuleOutput(r, want, isManual);
             }
             catch (_e) {
                 wrote = false;
             }
+            if (r.requireReadback && wrote === true)
+                this.readbackRequests.set(r.id, { outputId: r.outputId, want, issuedAt, previous: outputBefore });
             const readbackAfter = await this._readRuleOutput(r);
-            const readbackOk = this._readbackMatches(r, want, readbackAfter);
+            const readbackOk = this._confirmedAfterWrite(r, want, readbackAfter);
             const accepted = wrote === true || wrote === null;
-            const confirmed = readbackOk === true || (accepted && r.requireReadback !== true);
+            const confirmed = r.requireReadback ? accepted && readbackOk === true : readbackOk === true || accepted;
             // Schwellwertausgänge besitzen kein belastbares Leistungsmodell. Ein neu
             // akzeptierter Zustandswechsel wird deshalb als unsichere Laständerung
             // markiert. Die finale PV-/WR-Regelung wartet dann auf den nächsten

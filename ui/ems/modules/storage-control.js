@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/ems/modules/storage-control.ts
- * Quell-Hash: sha256:17219484b30a59f8fe0d890167c686d006b977b396e3caabc1bbda910edf385c
+ * Quell-Hash: sha256:e508db56a4b5755d8dc3f193e5b6cc03c65f3b8a0f75b8f2ab4892ae7cc33e03
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -4211,7 +4211,18 @@ if (targetW === 0 && selfDischargeEnabled) {
             reason = `Eigenverbrauch: Entladen blockiert (Reserve wird bis ${reserveTarget}% aufgefuellt)`;
             source = 'reserve';
         } else if (!socOk && typeof soc === 'number') {
-            reason = `Eigenverbrauch: Entladen blockiert (SoC ${Math.round(soc * 10) / 10}% <= Min-SoC ${selfMinSoc}%, Policy ${String(storageOperatingPolicy.source || 'unbekannt')})`;
+            let limitSource = 'Speicherregelung';
+            if (strategyStorageOverlay.active && selfMinSoc > storageOperatingPolicy.self.minSocPct) {
+                limitSource = 'Untergrenze der aktiven Betriebsstrategie';
+            } else if (storageOperatingPolicy.multiUseActive) {
+                limitSource = 'aktive MultiUse-Regelung (installerConfig.storageMultiUse)';
+            } else if (storageOperatingPolicy.source === 'standalone-default-inactive-multiuse') {
+                limitSource = 'Standarduntergrenze der Speicherregelung bei inaktivem MultiUse';
+            }
+            const limitDetail = soc <= selfMinSoc
+                ? `SoC ${soc}% <= Min-SoC ${selfMinSoc}%`
+                : `SoC ${soc}%, Min-SoC ${selfMinSoc}%, Hysterese: Entladefreigabe wieder ab ${Number((selfMinSoc + this._socHystPct).toFixed(10))}%`;
+            reason = `Eigenverbrauch: Entladen blockiert (${limitDetail}, ${limitSource})`;
             source = 'eigenverbrauch';
         }
         if (reason !== 'Keine Aktion') {

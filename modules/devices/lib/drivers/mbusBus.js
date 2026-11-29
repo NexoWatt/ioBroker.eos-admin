@@ -1,5 +1,6 @@
 'use strict';
 const { assertOperationAllowed } = require('../operationContext');
+const { checksum, matchesReadResponse } = require('./mbusReadResponse');
 
 /**
  * Shared wired M-Bus (EN 13757-2) serial bus manager.
@@ -20,6 +21,7 @@ try {
 }
 
 const buses = new Map(); // key -> { bus, refs }
+const MAX_FRAME_BYTES = 255 + 6; // one-byte length plus the wired long-frame envelope
 
 function makeKey(opts) {
   const o = opts || {};
@@ -31,12 +33,6 @@ function makeKey(opts) {
   return `${path}|${baudRate}|${parity}|${dataBits}|${stopBits}`;
 }
 
-function checksum(bytes) {
-  let sum = 0;
-  for (const b of bytes) sum = (sum + (b & 0xFF)) & 0xFF;
-  return sum & 0xFF;
-}
-
 function buildShortFrame(cField, address) {
   const C = cField & 0xFF;
   const A = address & 0xFF;
@@ -44,9 +40,8 @@ function buildShortFrame(cField, address) {
   return Buffer.from([0x10, C, A, CS, 0x16]);
 }
 
-function extractFrame(buffer) {
-  if (!buffer || !buffer.length) return null;
-  let buf = buffer;
+function extractFrame(buf) {
+  if (!buf || !buf.length) return null;
 
   // Drop noise until a likely start byte
   let startIdx = -1;
@@ -61,7 +56,7 @@ function extractFrame(buffer) {
     // No valid start byte found -> drop all
     return { frame: null, rest: Buffer.alloc(0) };
   }
-  if (startIdx > 0) buf = buf.slice(startIdx);
+  if (startIdx > 0) return { frame: null, rest: buf.subarray(startIdx) };
 
   const b0 = buf[0];
   if (b0 === 0xE5) {
@@ -123,12 +118,12 @@ class MbusBus {
   }
 
   _onData(data) {
-    try {
-      if (!data || !data.length) return;
-      this.rxBuffer = Buffer.concat([this.rxBuffer, Buffer.from(data)]);
+    if (!this._waiter || !Buffer.isBuffer(data)) return;
+    // Consume each part before adding the next. At most one incomplete frame
+    // survives across callbacks, regardless of the serial driver's chunk size.
+    for (let offset = 0; offset < data.length && this._waiter; offset += MAX_FRAME_BYTES) {
+      this.rxBuffer = Buffer.concat([this.rxBuffer, data.subarray(offset, offset + MAX_FRAME_BYTES)]);
       this._tryResolveWaiter();
-    } catch (e) {
-      // ignore
     }
   }
 
@@ -154,7 +149,7 @@ class MbusBus {
       if (!pred || pred(frame)) {
         const w = this._waiter;
         this._waiter = null;
-        clearTimeout(w.timer);
+        this.rxBuffer = Buffer.alloc(0);
         w.resolve(frame);
         return;
       }
@@ -207,10 +202,10 @@ class MbusBus {
       } catch (e) {
         this.connected = false;
         try {
-          if (this.port) {
-            try { this.port.close(() => {}); } catch (_) {}
-          }
-        } catch (_) {}
+          this.port?.close(() => {});
+        } catch (error) {
+          this.adapter?.log?.debug?.(`[mbusBus] serial cleanup after connection error: ${error.message || error}`);
+        }
         this.port = null;
         throw e;
       } finally {
@@ -223,8 +218,8 @@ class MbusBus {
     return await this._enqueue(async () => {
       try {
         if (this.port) {
-          try { this.port.removeAllListeners('data'); } catch (_) {}
-          try { this.port.removeAllListeners('error'); } catch (_) {}
+          this.port.removeAllListeners('data');
+          this.port.removeAllListeners('error');
           await new Promise((resolve) => {
             try { this.port.close(() => resolve()); } catch (_) { resolve(); }
           });
@@ -249,24 +244,31 @@ class MbusBus {
     });
   }
 
-  async _waitForFrame(timeoutMs, predicate) {
+  async _exchange(request, timeoutMs, predicate, optionalAck = false) {
     if (this._waiter) throw new Error('M-Bus bus is busy (concurrent wait)');
-    const ms = Number(timeoutMs || 2000);
-
-    return await new Promise((resolve, reject) => {
-      const timer = setTimeout(() => {
-        if (this._waiter) this._waiter = null;
-        reject(new Error('M-Bus timeout'));
-      }, ms);
-
-      this._waiter = { resolve, reject, predicate, timer };
-      this._tryResolveWaiter();
+    // A real meter can answer before the serial drain callback. Open the
+    // response window first. The timeout still starts after the write drains.
+    const response = new Promise(resolve => {
+      this._waiter = { resolve, predicate };
     });
+    let timer;
+    try {
+      await this._write(request);
+      const waiter = this._waiter;
+      if (waiter) timer = setTimeout(() => waiter.resolve(null), timeoutMs);
+      const frame = await response;
+      if (!frame && !optionalAck) throw new Error('M-Bus timeout');
+      return frame;
+    } finally {
+      clearTimeout(timer);
+      this._waiter = null;
+      this.rxBuffer = Buffer.alloc(0);
+    }
   }
 
   async request(primaryAddress, options) {
     const addr = Number(primaryAddress);
-    if (!Number.isFinite(addr) || addr < 0 || addr > 255) {
+    if (!Number.isInteger(addr) || addr < 0 || addr > 254 || addr === 251 || addr === 252) {
       throw new Error(`M-Bus: invalid primary address: ${primaryAddress}`);
     }
 
@@ -282,33 +284,15 @@ class MbusBus {
       assertOperationAllowed();
       if (!this.connected) throw new Error('Serial transport disconnected before dispatch');
 
-      // Reset receive buffer to avoid mixing stale frames from previous cycles
-      this.rxBuffer = Buffer.alloc(0);
-
       // Optional: SND_NKE (wake-up / link reset)
       if (sendNke) {
         const nke = buildShortFrame(0x40, addr);
-        await this._write(nke);
-        // Many devices answer with ACK (0xE5). Some do not; ignore timeout.
-        try {
-          await this._waitForFrame(Math.min(300, timeoutMs), (f) => f && f.length === 1 && f[0] === 0xE5);
-        } catch (_) {
-          // ignore
-        }
+        await this._exchange(nke, Math.min(300, timeoutMs), frame => frame.length === 1 && frame[0] === 0xE5, true);
       }
 
       // Request: REQ_UD2
       const req = buildShortFrame(0x5B, addr);
-      await this._write(req);
-
-      // Wait for response frame (ignore ACKs)
-      const frame = await this._waitForFrame(timeoutMs, (f) => {
-        if (!f || !f.length) return false;
-        if (f.length === 1 && f[0] === 0xE5) return false; // ignore ACK
-        return true;
-      });
-
-      return frame;
+      return this._exchange(req, timeoutMs, frame => matchesReadResponse(frame, addr));
     });
   }
 }

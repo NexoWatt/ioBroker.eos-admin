@@ -303,18 +303,24 @@ class EosCustomerUpdates {
                 }
             }
         }
-        if (!this.operation && !this.activeStarted && node_perf_hooks_1.performance.now() - this.lastAttemptMonotonic >= CACHE_MS) {
-            return this.check();
+        if (!this.operation) {
+            this.expirePreparedPlan();
+            if (!this.activeStarted && node_perf_hooks_1.performance.now() - this.lastAttemptMonotonic >= CACHE_MS) {
+                return this.check();
+            }
         }
-        if (this.plan && this.plan.expiresMonotonic <= node_perf_hooks_1.performance.now()) {
+        return this.view();
+    }
+    expirePreparedPlan() {
+        if (this.state === 'prepared' && this.plan && this.plan.expiresMonotonic <= node_perf_hooks_1.performance.now()) {
             this.plan = null;
             this.state = 'available';
             this.reason = 'EOS_UPDATE_PLAN_EXPIRED';
         }
-        return this.view();
     }
     check() {
         return this.exclusive(async () => {
+            this.expirePreparedPlan();
             if (this.activeStarted || this.state === 'prepared') {
                 return this.view();
             }

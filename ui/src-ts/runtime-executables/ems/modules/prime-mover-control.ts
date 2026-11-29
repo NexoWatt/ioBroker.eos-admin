@@ -154,9 +154,14 @@ function numberOr(value: unknown, fallback: number): number {
 }
 
 function finiteNumberOrNull(value: unknown): number | null {
-  if (value === null || value === undefined || value === '' || typeof value === 'boolean') return null;
-  const parsed = Number(value);
+  if (typeof value !== 'number' && (typeof value !== 'string' || !/^[+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+)(?:e[+-]?\d+)?$/i.test(value.trim()))) return null;
+  const parsed = typeof value === 'number' ? value : Number(value.trim().replace(',', '.'));
   return Number.isFinite(parsed) ? parsed : null;
+}
+
+function percent(value: unknown): number | null {
+  const n = finiteNumberOrNull(value);
+  return n !== null && n >= 0 && n <= 100 ? n : null;
 }
 
 function bounded(value: unknown, fallback: number, min: number, max: number): number {
@@ -169,7 +174,8 @@ function text(value: unknown): string {
 
 function parseBoolean(value: unknown): boolean | null {
   if (typeof value === 'boolean') return value;
-  if (typeof value === 'number') return value !== 0;
+  if (typeof value === 'number') return Number.isFinite(value) ? value !== 0 : null;
+  if (typeof value !== 'string') return null;
   const normalized = text(value).toLowerCase();
   if (['1', 'true', 'on', 'ein', 'running', 'run', 'active'].includes(normalized)) return true;
   if (['0', 'false', 'off', 'aus', 'stopped', 'stop', 'inactive'].includes(normalized)) return false;
@@ -177,8 +183,20 @@ function parseBoolean(value: unknown): boolean | null {
 }
 
 function stateTimestamp(state: AnyRecord | null | undefined, field: 'ts' | 'lc'): number | null {
-  const value = Number(state && state[field]);
-  return Number.isFinite(value) && value > 0 ? value : null;
+  const value: unknown = state?.[field];
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : null;
+}
+
+function measuredState<T>(state: AnyRecord | null, maxAgeMs: number, parse: (value: unknown) => T | null): ForeignSnapshot<T> {
+  if (!state) return emptySnapshot<T>(true);
+  const now = Date.now();
+  const ts = stateTimestamp(state, 'ts');
+  const change = stateTimestamp(state, 'lc');
+  const lc = change !== null && ts !== null && change <= ts ? change : null;
+  const ageMs = ts !== null && ts <= now ? now - ts : null;
+  const value = state.ack === true && (state.q === undefined || state.q === 0) && ageMs !== null ? parse(state.val) : null;
+  return { mapped: true, present: true, fresh: value !== null && ageMs !== null && ageMs <= maxAgeMs,
+    value, ageMs, changeAgeMs: lc !== null && lc <= now ? now - lc : null, ts, lc };
 }
 
 function normalizeCommandProfile(raw: unknown): CommandProfile {
@@ -386,24 +404,9 @@ export class PrimeMoverControlModule extends BaseModule {
 
   private async readForeign<T>(objectId: string, maxAgeMs: number, parse: (value: unknown) => T | null): Promise<ForeignSnapshot<T>> {
     if (!objectId || typeof this.adapter?.getForeignStateAsync !== 'function') return emptySnapshot<T>(!!objectId);
-    const now = Date.now();
     try {
       const state = await this.adapter.getForeignStateAsync(objectId);
-      if (!state) return emptySnapshot<T>(true);
-      const ts = stateTimestamp(state, 'ts');
-      const lc = stateTimestamp(state, 'lc');
-      const ageMs = ts === null ? null : Math.max(0, now - ts);
-      const changeAgeMs = lc === null ? null : Math.max(0, now - lc);
-      return {
-        mapped: true,
-        present: true,
-        fresh: ageMs !== null && ageMs <= maxAgeMs,
-        value: parse(state.val),
-        ageMs,
-        changeAgeMs,
-        ts,
-        lc,
-      };
+      return measuredState(state, maxAgeMs, parse);
     } catch (_error) {
       return emptySnapshot<T>(true);
     }
@@ -426,56 +429,24 @@ export class PrimeMoverControlModule extends BaseModule {
     const topology = text(authority?.selectedTopology || 'none').toLowerCase();
 
     if (topology === 'farm') {
-      // BHKW und Generator muessen dieselbe Farm-Sicht wie Speicherregler,
-      // Tarife und Core-Budget verwenden. Ein alter Einzel-SoC darf einen
-      // fehlenden oder veralteten Farm-SoC niemals kaschieren.
-      let firstPresent: SocSnapshot | null = null;
-      const candidates = [
-        { id: 'storageFarm.totalSocOnline', source: 'storage-farm-online' },
-        { id: 'storageFarm.totalSoc', source: 'storage-farm-total' },
-      ];
-      for (const candidate of candidates) {
-        const state = await this.adapter.getStateAsync(candidate.id).catch(() => null);
-        if (!state) continue;
-        const ts = stateTimestamp(state, 'ts');
-        const ageMs = ts === null ? null : Math.max(0, now - ts);
-        const parsed = finiteNumberOrNull(state.val);
-        const value = parsed !== null && parsed >= 0 && parsed <= 100 ? parsed : null;
-        const snapshot: SocSnapshot = {
-          configured: true,
-          fresh: value !== null && ageMs !== null && ageMs <= maxAgeMs,
-          value,
-          ageMs,
-          source: candidate.source,
-        };
-        if (snapshot.fresh) return snapshot;
-        if (!firstPresent) firstPresent = snapshot;
-      }
-      return firstPresent || {
-        configured: true,
-        fresh: false,
-        value: null,
-        ageMs: null,
-        source: `storage-farm-missing:${text(authority?.reason || 'unknown')}`,
-      };
+      const state = await this.adapter.getStateAsync('storageFarm.controlSocPct').catch(() => null);
+      const sample = measuredState(state, maxAgeMs, percent);
+      return { configured: true, fresh: sample.fresh, value: sample.value, ageMs: sample.ageMs,
+        source: sample.value !== null ? 'storage-farm-online' : `storage-farm-missing:${text(authority?.reason || 'unknown')}` };
     }
 
     if (topology === 'single') {
       const overrideId = text(config.datapoints?.storageSoc);
       if (overrideId) {
-        const age = Number(this.adapter?._nwGetCacheAgeMs?.('storageSoc', now));
-        const value = finiteNumberOrNull(this.adapter?._nwGetNumberFromCacheFresh?.('storageSoc', maxAgeMs, null, now));
-        return { configured: true, fresh: value !== null, value, ageMs: Number.isFinite(age) ? age : null, source: 'appcenter-override' };
+        const sample = await this.readForeign(overrideId, maxAgeMs, percent);
+        return { configured: true, fresh: sample.fresh, value: sample.value, ageMs: sample.ageMs, source: 'appcenter-override' };
       }
       const singleId = text(config.storage?.datapoints?.socObjectId);
-      if (singleId) {
-        const age = Number(this.dp?.getAgeMs?.('st.socPct'));
-        const value = finiteNumberOrNull(this.dp?.getNumberFresh?.('st.socPct', maxAgeMs, null));
-        return { configured: true, fresh: value !== null, value, ageMs: Number.isFinite(age) ? age : null, source: 'single-storage' };
-      }
-      const age = Number(this.adapter?._nwGetCacheAgeMs?.('storageSoc', now));
-      const value = finiteNumberOrNull(this.adapter?._nwGetNumberFromCacheFresh?.('storageSoc', maxAgeMs, null, now));
-      return { configured: false, fresh: value !== null, value, ageMs: Number.isFinite(age) ? age : null, source: value !== null ? 'automatic-single' : 'single-missing' };
+      const ts = this.dp?.getVerifiedMeasurementTimestampMs?.('st.socPct', now);
+      const ageMs = typeof ts === 'number' && ts > 0 && ts <= now ? now - ts : null;
+      const value = ageMs !== null ? percent(this.dp?.getNumber?.('st.socPct', null)) : null;
+      return { configured: !!singleId, fresh: value !== null && ageMs !== null && ageMs <= maxAgeMs, value, ageMs,
+        source: singleId ? 'single-storage' : value !== null ? 'automatic-single' : 'single-missing' };
     }
 
     return {
@@ -494,7 +465,7 @@ export class PrimeMoverControlModule extends BaseModule {
   private async operationalFeedback(device: PrimeMoverDevice): Promise<OperationalFeedback> {
     const power = await this.readForeign<number>(device.powerReadId, device.measurementMaxAgeMs, (value) => {
       const parsed = finiteNumberOrNull(value);
-      return parsed !== null ? Math.abs(parsed * device.powerScale) : null;
+      return parsed !== null ? finiteNumberOrNull(Math.abs(parsed * device.powerScale)) : null;
     });
     const direct = await this.readForeign<boolean>(device.runningReadId, device.measurementMaxAgeMs, parseBoolean);
     if (direct.mapped) {
@@ -824,14 +795,14 @@ export class PrimeMoverControlModule extends BaseModule {
         ? Math.max(0, Math.ceil((minOffMs - (now - runtime.lastOffMs)) / 1000))
         : 0;
 
-      await this.setIfChanged(`${base}.running`, typeof running.value === 'boolean' ? running.value : false);
+      if (running.fresh) await this.setIfChanged(`${base}.running`, running.value);
       await this.setIfChanged(`${base}.runningFresh`, running.fresh);
       await this.setIfChanged(`${base}.runningAgeMs`, running.ageMs);
       await this.setIfChanged(`${base}.runningSource`, feedback.source);
-      await this.setIfChanged(`${base}.powerW`, typeof power.value === 'number' ? Math.round(power.value) : null);
+      if (power.fresh && power.value !== null) await this.setIfChanged(`${base}.powerW`, Math.round(power.value));
       await this.setIfChanged(`${base}.powerFresh`, power.fresh);
       await this.setIfChanged(`${base}.powerAgeMs`, power.ageMs);
-      await this.setIfChanged(`${base}.socPct`, typeof soc.value === 'number' ? Math.round(soc.value * 10) / 10 : null);
+      if (soc.fresh && soc.value !== null) await this.setIfChanged(`${base}.socPct`, Math.round(soc.value * 10) / 10);
       await this.setIfChanged(`${base}.socFresh`, soc.fresh);
       await this.setIfChanged(`${base}.socAgeMs`, soc.ageMs);
       await this.setIfChanged(`${base}.socSource`, soc.source);

@@ -41,8 +41,12 @@ async function pipeline(t, options = {}) {
   };
   const putState = async (id, input, ack) => {
     const supplied = input && typeof input === 'object' && Object.hasOwn(input, 'val') ? input : { val: input, ack: !!ack };
-    const state = { ...clone(supplied), ts: supplied.ts || Date.now(), lc: supplied.lc || Date.now() };
+    // The ioBroker controller attaches the writing instance to local state submissions.
+    const state = { from: 'system.adapter.' + namespace, ...clone(supplied), ts: supplied.ts || Date.now(), lc: supplied.lc || Date.now() };
     states.set(id, state); writes.push({ id, state }); emitState(id, state);
+    if (id === options.idleProfileCommand && state.val === 0 && state.ack === false) {
+      await putState(id, { val: 0, ack: true, q: 0 });
+    }
   };
   const owner = {
     namespace, instance: 0, host: 'qa-host', name: 'eos-admin',
@@ -197,6 +201,7 @@ module.exports=require(${JSON.stringify(uiFile)});\n`);
   let server;
   t.after(async () => {
     ownership = false;
+    web.supervisorNotifications?.close();
     await owner.eosModuleHost?.stop(); await owner.eosHostedRuntime?.stop().catch(() => {});
     if (server) { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }
     fs.rmSync(directory, { recursive: true, force: true });
@@ -342,14 +347,19 @@ function profileGuardSetup(enabled = true, manualAlias = false) {
   const config = { enabled: true, devices: [{ id: 'customer.storage', name: 'Kundenspeicher', enabled: true,
     templateId: 'ess.fenecon.FeneconHomeEssImpl', protocol: 'modbusTcp', connection: {}, ems: { mode: 'manual' } }] };
   const target = `${base}.aliases.v1.ctrl.powerSetpointW`;
+  const commandId = manualAlias ? 'alias.0.customer.charge' : target;
   return { config, replacement: { ...clone(config), devices: [{ ...clone(config.devices[0]),
     templateId: 'ess.fenecon.FeneconProEssImpl' }] }, options: {
     initialModules: { devices: config },
+    // These existing customer devices are idle and return a driver ACK for zero
+    // before the profile is reassigned. Missing/pending ACKs have dedicated tests.
+    idleProfileCommand: commandId,
+    persistedStates: [[commandId, { val: 0, ack: true, q: 0, ts: Date.now(), from: 'system.adapter.eos-admin.0' }]],
     savedPatch: { storageFarm: { enabled, storages: [{ id: 'customer-storage', enabled: true,
       name: 'Kundenanlage unverändert', vendorProfile: 'fenecon-openems', feneconControlMode: 'direct-ess',
       maxChargeW: 4000, maxDischargeW: 4500, coupling: 'dc', socId: manualAlias ? 'alias.0.customer.soc' : `${base}.aliases.v1.r.soc`,
       signedPowerId: manualAlias ? 'alias.0.customer.power' : `${base}.aliases.v1.r.essActivePower`,
-      setSignedPowerId: manualAlias ? 'alias.0.customer.charge' : target }] },
+      setSignedPowerId: commandId }] },
       emsApps: { apps: { storagefarm: { installed: true, enabled } } } },
     persistedObjects: manualAlias ? [
       ['charge', target, 'W', true], ['power', `${base}.aliases.v1.r.essActivePower`, 'W', false],
