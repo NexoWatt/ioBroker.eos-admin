@@ -1,6 +1,6 @@
 {
   "name": "nexowatt-eos-ui-internal",
-  "version": "9.0.45",
+  "version": "9.0.46",
   "description": "Internal UI and EMS module hosted by iobroker.eos-admin; not an ioBroker adapter entry point.",
   "author": "NexoWatt",
   "license": "UNLICENSED",
@@ -557,7 +557,7 @@
     "@iobroker/type-detector": "6.2.0",
     "express": "^4.22.2",
     "nodemailer": "10.1.4",
-    "ws": "8.22.0"
+    "ws": "8.23.1"
   },
   "keywords": [
     "ioBroker",

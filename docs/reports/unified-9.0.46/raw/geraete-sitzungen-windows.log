@@ -1,0 +1,332 @@
+﻿TAP version 13
+# Subtest: MIRA reports loss of permission immediately, retains the error and warns once until a measurement recovers
+ok 1 - MIRA reports loss of permission immediately, retains the error and warns once until a measurement recovers
+  ---
+  duration_ms: 76.6829
+  type: 'test'
+  ...
+# Subtest: OVUM MIRA START uses distinct physical units, zero-based FC03 addresses and atomic writes only to five volatile HSM inputs
+ok 2 - OVUM MIRA START uses distinct physical units, zero-based FC03 addresses and atomic writes only to five volatile HSM inputs
+  ---
+  duration_ms: 9.7628
+  type: 'test'
+  ...
+# Subtest: remapped measurement or command never becomes the built-in MIRA energy-flow or control alias
+ok 3 - remapped measurement or command never becomes the built-in MIRA energy-flow or control alias
+  ---
+  duration_ms: 3.1769
+  type: 'test'
+  ...
+# Subtest: MIRA command acknowledgement never becomes physical FC03 readback; constant real samples refresh, unrelated polls do not
+ok 4 - MIRA command acknowledgement never becomes physical FC03 readback; constant real samples refresh, unrelated polls do not
+  ---
+  duration_ms: 14.4389
+  type: 'test'
+  ...
+# Subtest: MIRA sends unit-specific login using FC16, reads real WPM power and confirms volatile HSM writes on Modbus TCP
+ok 5 - MIRA sends unit-specific login using FC16, reads real WPM power and confirms volatile HSM writes on Modbus TCP
+  ---
+  duration_ms: 741.939
+  type: 'test'
+  ...
+# Subtest: MIRA retries the meter after a TCP reset while keeping a genuine illegal optional register on cooldown
+ok 6 - MIRA retries the meter after a TCP reset while keeping a genuine illegal optional register on cooldown
+  ---
+  duration_ms: 562.1109
+  type: 'test'
+  ...
+# Subtest: MIRA requires each login to be confirmed, rate-limits rejection and suppresses writes after authorization loss or mismatched readback
+ok 7 - MIRA requires each login to be confirmed, rate-limits rejection and suppresses writes after authorization loss or mismatched readback
+  ---
+  duration_ms: 30.007
+  type: 'test'
+  ...
+# Subtest: MIRA rejects unsupported units, protocol and malformed codes before any connection
+ok 8 - MIRA rejects unsupported units, protocol and malformed codes before any connection
+  ---
+  duration_ms: 4.0964
+  type: 'test'
+  ...
+# Subtest: a locked WPM without a configured code reports its unit and never probes credentials or reads meter registers
+ok 9 - a locked WPM without a configured code reports its unit and never probes credentials or reads meter registers
+  ---
+  duration_ms: 26.1491
+  type: 'test'
+  ...
+# Subtest: two MIRA RTU units serialize login, write and echo on one shared serial bus
+ok 10 - two MIRA RTU units serialize login, write and echo on one shared serial bus
+  ---
+  duration_ms: 20.8138
+  type: 'test'
+  ...
+# Subtest: MIRA editor keeps unsaved and stored login codes out of JSON export and preview while protected save retains the field
+ok 11 - MIRA editor keeps unsaved and stored login codes out of JSON export and preview while protected save retains the field
+  ---
+  duration_ms: 15.9107
+  type: 'test'
+  ...
+# (node:25500) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: actual owner HTTP routes: idle polls/new page loads never extend sixty minutes; another browser stays active
+ok 12 - actual owner HTTP routes: idle polls/new page loads never extend sixty minutes; another browser stays active
+  ---
+  duration_ms: 6551.922
+  type: 'test'
+  ...
+# Subtest: actual owner activity HTTP requires same-origin CSRF and cannot revive an expired family
+ok 13 - actual owner activity HTTP requires same-origin CSRF and cannot revive an expired family
+  ---
+  duration_ms: 605.7362
+  type: 'test'
+  ...
+# Subtest: a cached upstream req.user cannot retain EOS authority after idle expiry
+ok 14 - a cached upstream req.user cannot retain EOS authority after idle expiry
+  ---
+  duration_ms: 381.2513
+  type: 'test'
+  ...
+# Subtest: actual hosted SSE is closed at idle expiry even without a new data frame, independently per login
+ok 15 - actual hosted SSE is closed at idle expiry even without a new data frame, independently per login
+  ---
+  duration_ms: 492.3298
+  type: 'test'
+  ...
+# Subtest: pinned upstream log and instance publications cannot send after idle expiry before the prune timer
+ok 16 - pinned upstream log and instance publications cannot send after idle expiry before the prune timer
+  ---
+  duration_ms: 388.4846
+  type: 'test'
+  ...
+# Subtest: commissioning both units maps one measured electrical flow and a prepared, inactive PV controller
+ok 17 - commissioning both units maps one measured electrical flow and a prepared, inactive PV controller
+  ---
+  duration_ms: 75.7463
+  type: 'test'
+  ...
+# Subtest: one explicit HSM confirmation activates the licensed thermal app, respecting later app/row disable and changed sources
+ok 18 - one explicit HSM confirmation activates the licensed thermal app, respecting later app/row disable and changed sources
+  ---
+  duration_ms: 20.4004
+  type: 'test'
+  ...
+# Subtest: a configured WPM meter is adopted in the same slot across current and legacy exports, preserving readings and manual settings
+ok 19 - a configured WPM meter is adopted in the same slot across current and legacy exports, preserving readings and manual settings
+  ---
+  duration_ms: 91.9538
+  type: 'test'
+  ...
+# Subtest: explicit heat pump meter uses the chosen slot for a plain meter or WPM and rejects actual conflicting assignments
+ok 20 - explicit heat pump meter uses the chosen slot for a plain meter or WPM and rejects actual conflicting assignments
+  ---
+  duration_ms: 6.6447
+  type: 'test'
+  ...
+# Subtest: one integrated owner retains imported and newly added meters under the historic namespace after takeover
+ok 21 - one integrated owner retains imported and newly added meters under the historic namespace after takeover
+  ---
+  duration_ms: 8.6744
+  type: 'test'
+  ...
+# Subtest: parallel device namespaces with identical device IDs retain separate live heat pumps across save, empty inventory and removal
+ok 22 - parallel device namespaces with identical device IDs retain separate live heat pumps across save, empty inventory and removal
+  ---
+  duration_ms: 6.1711
+  type: 'test'
+  ...
+# Subtest: license, grid, confirmed source and electrical limit are individually enforced before enabling the writer
+ok 23 - license, grid, confirmed source and electrical limit are individually enforced before enabling the writer
+  ---
+  duration_ms: 4.3402
+  type: 'test'
+  ...
+# Subtest: different buses, ambiguous cascades and removed pumps cannot retain or create an HSM writer
+ok 24 - different buses, ambiguous cascades and removed pumps cannot retain or create an HSM writer
+  ---
+  duration_ms: 9.3266
+  type: 'test'
+  ...
+# Subtest: deliberately selected separate RTU links are supported once and never shared by two managers
+ok 25 - deliberately selected separate RTU links are supported once and never shared by two managers
+  ---
+  duration_ms: 2.4474
+  type: 'test'
+  ...
+# Subtest: manual slots and control targets survive, repeated discovery cannot reinsert a deleted mapping
+ok 26 - manual slots and control targets survive, repeated discovery cannot reinsert a deleted mapping
+  ---
+  duration_ms: 12.6576
+  type: 'test'
+  ...
+# Subtest: restart inventory transports protocol+unit grouping without hostnames or login values
+ok 27 - restart inventory transports protocol+unit grouping without hostnames or login values
+  ---
+  duration_ms: 5.1924
+  type: 'test'
+  ...
+# (node:16108) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: two browser drafts cannot silently overwrite a newer module configuration through real HTTP
+ok 28 - two browser drafts cannot silently overwrite a newer module configuration through real HTTP
+  ---
+  duration_ms: 460.5
+  type: 'test'
+  ...
+# Subtest: missing or malformed HTTP draft revision cannot authorize a replacement
+ok 29 - missing or malformed HTTP draft revision cannot authorize a replacement
+  ---
+  duration_ms: 148.287
+  type: 'test'
+  ...
+# Subtest: SMA device create/save/reload and enable toggle survive a new host with packaged defaults
+ok 30 - SMA device create/save/reload and enable toggle survive a new host with packaged defaults
+  ---
+  duration_ms: 2223.2487
+  type: 'test'
+  ...
+# Subtest: a stopped legacy instance and a newly configured WPM share the preserved inventory across HTTP save and restart
+ok 31 - a stopped legacy instance and a newly configured WPM share the preserved inventory across HTTP save and restart
+  ---
+  duration_ms: 1316.8411
+  type: 'test'
+  ...
+# Subtest: blocked handover displays the saved devices and rejects replacement until explicit coordinator release
+ok 32 - blocked handover displays the saved devices and rejects replacement until explicit coordinator release
+  ---
+  duration_ms: 116.1148
+  type: 'test'
+  ...
+# Subtest: read failure on handover release cannot make a previously loaded stale configuration writable
+ok 33 - read failure on handover release cannot make a previously loaded stale configuration writable
+  ---
+  duration_ms: 223.4291
+  type: 'test'
+  ...
+# Subtest: operational start joins a concurrent editor read and stopping during that read never activates a module
+ok 34 - operational start joins a concurrent editor read and stopping during that read never activates a module
+  ---
+  duration_ms: 1272.1582
+  type: 'test'
+  ...
+# Subtest: operational start joins an accepted pre-start save, preserving commit errors and shutdown fencing
+ok 35 - operational start joins an accepted pre-start save, preserving commit errors and shutdown fencing
+  ---
+  duration_ms: 1726.9788
+  type: 'test'
+  ...
+# Subtest: actual Devices HTTP response drives the browser bridge through one global Save, CSRF and automatic per-device status
+ok 36 - actual Devices HTTP response drives the browser bridge through one global Save, CSRF and automatic per-device status
+  ---
+  duration_ms: 94.8383
+  type: 'test'
+  ...
+# Subtest: real module HTTP status advances READY to failure and recovery without replacing the dirty browser draft
+ok 37 - real module HTTP status advances READY to failure and recovery without replacing the dirty browser draft
+  ---
+  duration_ms: 937.2313
+  type: 'test'
+  ...
+# Subtest: the authenticated module endpoint reports initialization while the first authoritative controller read is outstanding
+ok 38 - the authenticated module endpoint reports initialization while the first authoritative controller read is outstanding
+  ---
+  duration_ms: 29.194
+  type: 'test'
+  ...
+# Subtest: initial configuration is pending; a transient startup read recovers the original active device without a UI request or write
+ok 39 - initial configuration is pending; a transient startup read recovers the original active device without a UI request or write
+  ---
+  duration_ms: 3205.7677
+  type: 'test'
+  ...
+# Subtest: a damaged module configuration remains fenced and keeps all persisted bytes across background retries
+ok 40 - a damaged module configuration remains fenced and keeps all persisted bytes across background retries
+  ---
+  duration_ms: 203.5976
+  type: 'test'
+  ...
+# Subtest: partial migration runs a genuine hardware-passive child, fences commands and changes generation once on takeover and return
+ok 41 - partial migration runs a genuine hardware-passive child, fences commands and changes generation once on takeover and return
+  ---
+  duration_ms: 400.2285
+  type: 'test'
+  ...
+# Subtest: an explicit process-only choice under a live legacy owner leaves the disabled module configuration untouched
+ok 42 - an explicit process-only choice under a live legacy owner leaves the disabled module configuration untouched
+  ---
+  duration_ms: 175.3046
+  type: 'test'
+  ...
+# Subtest: a retry awaiting the controller does not block a validated configuration save for another module
+ok 43 - a retry awaiting the controller does not block a validated configuration save for another module
+  ---
+  duration_ms: 31.3503
+  type: 'test'
+  ...
+# Subtest: a saved configuration cannot start a second worker while the previous transport is draining
+ok 44 - a saved configuration cannot start a second worker while the previous transport is draining
+  ---
+  duration_ms: 18.4822
+  type: 'test'
+  ...
+# Subtest: original socket-classes 2.10.0 reproduces the reported unhandled rejection before any browser subscription
+ok 45 - original socket-classes 2.10.0 reproduces the reported unhandled rejection before any browser subscription
+  ---
+  duration_ms: 974.6329
+  type: 'test'
+  ...
+# Subtest: startup burst without browser enters and recovers threshold without exception
+ok 46 - startup burst without browser enters and recovers threshold without exception
+  ---
+  duration_ms: 2107.073
+  type: 'test'
+  ...
+# Subtest: the configured threshold and three consecutive intervals remain enforced
+ok 47 - the configured threshold and three consecutive intervals remain enforced
+  ---
+  duration_ms: 91.5904
+  type: 'test'
+  ...
+# Subtest: browser unsubscribe and recovery use the current subscription map, including a newly connected client
+ok 48 - browser unsubscribe and recovery use the current subscription map, including a newly connected client
+  ---
+  duration_ms: 68.388
+  type: 'test'
+  ...
+# Subtest: threshold suppresses browser traffic still delivered to EMS while keeping system events under upstream ACLs
+ok 49 - threshold suppresses browser traffic still delivered to EMS while keeping system events under upstream ACLs
+  ---
+  duration_ms: 70.6308
+  type: 'test'
+  ...
+# Subtest: closing before either delayed threshold transition cancels all work and repeated close is safe
+ok 50 - closing before either delayed threshold transition cancels all work and repeated close is safe
+  ---
+  duration_ms: 143.6045
+  type: 'test'
+  ...
+# Subtest: stop during an awaited unsubscribe prevents subsequent transition requests
+ok 51 - stop during an awaited unsubscribe prevents subsequent transition requests
+  ---
+  duration_ms: 105.4162
+  type: 'test'
+  ...
+# Subtest: explicit browser threshold command preserves permission checks and uses the cancellable lifecycle
+ok 52 - explicit browser threshold command preserves permission checks and uses the cancellable lifecycle
+  ---
+  duration_ms: 100.5722
+  type: 'test'
+  ...
+# Subtest: subscription rejection and notification exceptions are handled locally without process-level suppression
+ok 53 - subscription rejection and notification exceptions are handled locally without process-level suppression
+  ---
+  duration_ms: 56.0823
+  type: 'test'
+  ...
+1..53
+# tests 53
+# suites 0
+# pass 53
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 14067.1645

@@ -22,18 +22,21 @@ function miraBinding(row, powerId, bindings, slot) {
     const ending = '.aliases.v1.ctrl.pvStatus';
     if (typeof row.miraPvStatusId !== 'string' || !row.miraPvStatusId.endsWith(ending)) return null;
     const base = row.miraPvStatusId.slice(0, -ending.length);
-    if (!base || typeof powerId !== 'string' || !powerId.endsWith('.aliases.v1.r.power')
+    if (!base || typeof powerId !== 'string' || !powerId
         || row.miraPowerTargetId !== base + '.aliases.v1.ctrl.pvPowerTargetW'
         || row.miraPvStatusReadId !== base + '.aliases.v1.r.pvStatus'
         || row.miraPowerTargetReadId !== base + '.aliases.v1.r.pvPowerTargetW') return null;
     const hsm = bindings?.[base];
-    const wpmBase = powerId.slice(0, -'.aliases.v1.r.power'.length);
+    const powerSuffix = '.aliases.v1.r.power';
+    const wpmBase = hsm?.miraWpmBaseId || (powerId.endsWith(powerSuffix) ? powerId.slice(0, -powerSuffix.length) : '');
     const wpm = bindings?.[wpmBase];
+    if (!wpmBase || (powerId !== wpmBase + powerSuffix &&
+        !(hsm?.miraWpmBaseId === wpmBase && wpm?.miraWpm === true && wpm.miraFlowPowerId === powerId))) return null;
     if (row._eosDevice?.baseId !== base || row._eosDevice?.mode !== 'mira'
         || hsm?.deviceTemplateId !== 'heat.ovum.mira.hsm' || hsm?.activationRequested !== true
         || !Number.isSafeInteger(hsm.miraCommissionedMaxW) || hsm.miraCommissionedMaxW <= 0
         || hsm.miraCommissionedMaxW > 10000000 || wpm?.target !== 'consumer' + slot + 'Power') return null;
-    return { base, maxW: hsm.miraCommissionedMaxW, mode: row.miraPvStatusId, watts: row.miraPowerTargetId,
+    return { base, powerReadId: wpmBase + powerSuffix, maxW: hsm.miraCommissionedMaxW, mode: row.miraPvStatusId, watts: row.miraPowerTargetId,
         modeRead: row.miraPvStatusReadId, wattsRead: row.miraPowerTargetReadId };
 }
 

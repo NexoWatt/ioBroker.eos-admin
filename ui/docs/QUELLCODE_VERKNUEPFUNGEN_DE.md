@@ -2,7 +2,7 @@
 
 Automatisch aus den Originalquellen erzeugter Wegweiser. Einstieg und fachliche Abläufe: [Quellcode verstehen](QUELLCODE_WEGWEISER_DE.md). Pflege: [Dokumentationsstandard](DOKUMENTATIONSSTANDARD_DE.md).
 
-Erfasst: 332 selbst gepflegte TS-/TSX-Dateien, 7688 benannte Funktionen/Methoden. Generierte Spiegel, Testdateien, externe Pakete und Build-Artefakte sind ausgeschlossen.
+Erfasst: 332 selbst gepflegte TS-/TSX-Dateien, 7694 benannte Funktionen/Methoden. Generierte Spiegel, Testdateien, externe Pakete und Build-Artefakte sind ausgeschlossen.
 
 Die Funktionslinks zeigen auf die Originalquelle. Statische Imports und dynamische Kommunikation sind verschieden; Backend-API, ioBroker-States und HTML-/Browser-Globals werden im fachlichen Wegweiser erklärt.
 
@@ -219,7 +219,7 @@ Die Funktionslinks zeigen auf die Originalquelle. Statische Imports und dynamisc
 | [src-ts/runtime-executables/lib/eos-presentation.ts](../src-ts/runtime-executables/lib/eos-presentation.ts) | Liefert Dashboard, öffentliche Darstellungsdateien und Datenpunktauswahl im getrennten UI-Prozess aus. | [Verknüpfungen und Funktionen](quellcode/src-ts/runtime-executables/lib/eos-presentation.md) |
 | [src-ts/runtime-executables/lib/ephemeral-cache.ts](../src-ts/runtime-executables/lib/ephemeral-cache.ts) | Begrenzt kurzlebige UI-Lesecaches und gibt abgelaufene Inhalte auch ohne nächsten HTTP-Aufruf frei. | [Verknüpfungen und Funktionen](quellcode/src-ts/runtime-executables/lib/ephemeral-cache.md) |
 | [src-ts/runtime-executables/lib/evcs-electrical-limits.ts](../src-ts/runtime-executables/lib/evcs-electrical-limits.ts) | Prüft explizite Strom-/Leistungsgrenzen je Ladepunkt und trennt DC-Ausgangsstrom von AC-Netzstrom. | [Verknüpfungen und Funktionen](quellcode/src-ts/runtime-executables/lib/evcs-electrical-limits.md) |
-| [src-ts/runtime-executables/lib/flow-measurement.ts](../src-ts/runtime-executables/lib/flow-measurement.ts) | Liest Leistungswerte mit gültiger Messzeit aus dem Zustands-Cache für den Energiefluss. | [Verknüpfungen und Funktionen](quellcode/src-ts/runtime-executables/lib/flow-measurement.md) |
+| [src-ts/runtime-executables/lib/flow-measurement.ts](../src-ts/runtime-executables/lib/flow-measurement.ts) | Ordnet Messquellen ihren Verbraucherplätzen zu und liest zeitlich gültige Leistungswerte für den Energiefluss. | [Verknüpfungen und Funktionen](quellcode/src-ts/runtime-executables/lib/flow-measurement.md) |
 | [src-ts/runtime-executables/lib/hosted-adapter.ts](../src-ts/runtime-executables/lib/hosted-adapter.ts) | Bindet die eingebettete UI an EOS und bewahrt bei bestätigter Migration den alten Datenpunkt-Namespace. | [Verknüpfungen und Funktionen](quellcode/src-ts/runtime-executables/lib/hosted-adapter.md) |
 | [src-ts/runtime-executables/lib/hosted-http-boundary.ts](../src-ts/runtime-executables/lib/hosted-http-boundary.ts) | Übergabe vom Express-5-Verwaltungsserver an die eingebettete Express-4-UI. | [Verknüpfungen und Funktionen](quellcode/src-ts/runtime-executables/lib/hosted-http-boundary.md) |
 | [src-ts/runtime-executables/lib/hosted-runtime-stop.ts](../src-ts/runtime-executables/lib/hosted-runtime-stop.ts) | Bestätigt den Stopp der eingebetteten Oberfläche erst nach dem Ende bereits begonnener Initialisierungen. | [Verknüpfungen und Funktionen](quellcode/src-ts/runtime-executables/lib/hosted-runtime-stop.md) |

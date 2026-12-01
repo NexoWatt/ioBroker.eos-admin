@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/ems/modules/thermal-control.ts
- * Quell-Hash: sha256:924a77ddeefa5f65809fd2451bc5bf3e2bd8c4ffd0207e3330d35e26f920f861
+ * Quell-Hash: sha256:862154d2d32dd3922e7ae3e5e9ea9fee3d76fe800bdd687843f6f1a54e302d84
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -315,6 +315,7 @@ class ThermalControlModule extends BaseModule {
             const name = String(r.name || slotCfg.name || '').trim() || `Thermal ${slot}`;
 
             const powerId = String(dps[`consumer${slot}Power`] || '').trim();
+            const verifiedMira = ovumMira ? miraBinding(r, powerId, this.adapter.config.eosDeviceEms?.bindings, slot) : null;
             const switchWriteId = String(ctrl.switchWriteId || '').trim();
             const setpointWriteId = String(ctrl.setpointWriteId || '').trim();
 
@@ -385,8 +386,8 @@ class ThermalControlModule extends BaseModule {
 
                 ovumMira,
                 miraSourcesConfirmed: ovumMira && maxPowerW > 0 && r.miraSourcesConfirmed === true,
-                miraBinding: ovumMira ? miraBinding(r, powerId, this.adapter.config.eosDeviceEms?.bindings, slot) : null,
-                powerId,
+                miraBinding: verifiedMira,
+                powerId: verifiedMira?.powerReadId || powerId,
                 switchWriteId,
                 setpointWriteId,
 

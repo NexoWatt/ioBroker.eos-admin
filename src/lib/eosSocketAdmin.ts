@@ -113,9 +113,14 @@ export class EosSocketAdmin extends SocketAdmin {
         const threshold = this.thresholdCommands.eventsThreshold;
         this.interval = setInterval(() => {
             if (!threshold.active) {
-                threshold.accidents = threshold.count > threshold.value ? threshold.accidents + 1 : 0;
+                // The combined adapter also receives events for the separate EMS and
+                // Devices processes when no Admin client has subscribed to states.
+                const overloaded =
+                    threshold.count > threshold.value &&
+                    Object.keys(this.thresholdCommands.subscribes.stateChange).length > 0;
+                threshold.accidents = overloaded ? threshold.accidents + 1 : 0;
                 if (threshold.accidents >= threshold.repeatSeconds) {
-                    this.enableThreshold();
+                    this.enableThreshold(threshold.count);
                 }
                 threshold.count = 0;
             } else if (performance.now() - this.thresholdActivatedAt > 60_000) {
@@ -124,14 +129,14 @@ export class EosSocketAdmin extends SocketAdmin {
         }, threshold.checkInterval);
     }
 
-    private scheduleTransition(enabled: boolean, delay: number): void {
+    private scheduleTransition(enabled: boolean, delay: number, triggeringCount?: number): void {
         if (this.transitionTimer) {
             clearTimeout(this.transitionTimer);
         }
         const generation = ++this.transitionGeneration;
         this.transitionTimer = setTimeout(() => {
             this.transitionTimer = undefined;
-            void this.applyTransition(enabled, generation).catch(() => {
+            void this.applyTransition(enabled, generation, triggeringCount).catch(() => {
                 if (!this.closed) {
                     this.adapter.log.error('EOS_SOCKET_THRESHOLD_FAILED: State subscription transition failed');
                 }
@@ -147,14 +152,16 @@ export class EosSocketAdmin extends SocketAdmin {
         );
     }
 
-    private async applyTransition(enabled: boolean, generation: number): Promise<void> {
+    private async applyTransition(enabled: boolean, generation: number, triggeringCount?: number): Promise<void> {
         if (!this.transitionCurrent(enabled, generation)) {
             return;
         }
         const threshold = this.thresholdCommands.eventsThreshold;
         if (enabled) {
             this.adapter.log.info(
-                `Unsubscribe from all states, except system's, because over ${threshold.repeatSeconds} seconds the number of events is over ${threshold.value} (in last second ${threshold.count})`,
+                triggeringCount === undefined
+                    ? 'Unsubscribe from all states, except system states, at the request of an Admin client'
+                    : `Unsubscribe from all states, except system's, because over ${threshold.repeatSeconds} seconds the number of events is over ${threshold.value} (in last second ${triggeringCount})`,
             );
         }
         this.thresholdChanged?.(enabled);
@@ -192,7 +199,7 @@ export class EosSocketAdmin extends SocketAdmin {
         }
     }
 
-    private enableThreshold(): void {
+    private enableThreshold(triggeringCount?: number): void {
         const threshold = this.thresholdCommands.eventsThreshold;
         if (this.closed || threshold.active) {
             return;
@@ -200,7 +207,7 @@ export class EosSocketAdmin extends SocketAdmin {
         threshold.active = true;
         threshold.timeActivated = Date.now();
         this.thresholdActivatedAt = performance.now();
-        this.scheduleTransition(true, 100);
+        this.scheduleTransition(true, 100, triggeringCount);
     }
 
     private disableThreshold(): void {

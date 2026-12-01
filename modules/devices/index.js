@@ -82,12 +82,13 @@ function validateConfig(input = {}) {
         if (device.ems !== undefined) {
             if (!record(device.ems) || Object.keys(device.ems).some(key => !['mode', 'scope', 'flowSlot', 'group', 'activation'].includes(key))) throw failure('EOS_DEVICES_EMS_INTENT');
             const intent = device.ems;
-            if (typeof intent.mode !== 'string' || !['auto', 'monitor', 'manual', 'singleStorage', 'storageFarm', 'gridMeter', 'generationMeter', 'consumptionMeter', 'pvInverter'].includes(intent.mode)) throw failure('EOS_DEVICES_EMS_INTENT');
+            if (typeof intent.mode !== 'string' || !['auto', 'monitor', 'manual', 'singleStorage', 'storageFarm', 'gridMeter', 'generationMeter', 'consumptionMeter', 'pvInverter', 'heatPump'].includes(intent.mode)) throw failure('EOS_DEVICES_EMS_INTENT');
             if (intent.scope !== undefined && (typeof intent.scope !== 'string' || !['M0', 'M1'].includes(intent.scope))) throw failure('EOS_DEVICES_EMS_SCOPE');
             if (intent.group !== undefined && (typeof intent.group !== 'string' || !/^[A-Za-z0-9_-]{1,80}$/.test(intent.group))) throw failure('EOS_DEVICES_EMS_GROUP');
             if (intent.flowSlot !== undefined && (typeof intent.flowSlot !== 'number' || !Number.isInteger(intent.flowSlot) || intent.flowSlot < 0 || intent.flowSlot > 10)) throw failure('EOS_DEVICES_EMS_SLOT');
             if (['generationMeter', 'pvInverter'].includes(intent.mode) && (typeof intent.flowSlot !== 'number' || intent.flowSlot < 0 || intent.flowSlot > 5)) throw failure('EOS_DEVICES_EMS_SLOT');
             if (intent.mode === 'consumptionMeter' && (typeof intent.flowSlot !== 'number' || intent.flowSlot < 1 || intent.flowSlot > 10)) throw failure('EOS_DEVICES_EMS_SLOT');
+            if (intent.mode === 'heatPump' && intent.flowSlot === 0) throw failure('EOS_DEVICES_EMS_SLOT');
             if (['singleStorage', 'storageFarm', 'gridMeter'].includes(intent.mode) && intent.scope === undefined) throw failure('EOS_DEVICES_EMS_SCOPE');
             if (intent.activation !== undefined) {
                 const activation = intent.activation;

@@ -5,7 +5,12 @@ const { AsyncLocalStorage } = require('node:async_hooks');
 const { createHash, randomBytes } = require('node:crypto');
 const { performance } = require('node:perf_hooks');
 const STAMP = 'nexowattEosSessionV1';
-const IDLE_TIMEOUT_MS = 600000;
+const IDLE_TIMEOUT_MS = 60 * 60 * 1000;
+const BROWSER_LOGIN = Symbol('EOS browser password login');
+const BROWSER_STORED_UNTIL = Symbol('EOS browser session storage expiry');
+// Keep the controller record long enough for an entire idle window after the last input.
+// The shorter, monotonic family deadline always gates its use.
+const BROWSER_STORAGE_MS = 2 * IDLE_TIMEOUT_MS;
 const normalizeUser = value => typeof value === 'string' && /^(?:system\.user\.)?[A-Za-z0-9_.@-]{1,128}$/.test(value)
     ? value.startsWith('system.user.')
         ? value
@@ -84,7 +89,19 @@ class EosSessionSecurity {
                 }
                 const proof = await this.snapshot(data.user);
                 // The database may have answered after the deadline passed.
-                return this.matches(stamp, proof) && this.family(stamp) ? data : null;
+                const row = this.family(stamp);
+                if (!row || !this.matches(stamp, proof) || expiry <= Date.now()) {
+                    return null;
+                }
+                if (id.startsWith('a:') && stamp.browserCookie === true) {
+                    if (!row.browserLogin || id !== `a:${data.aToken}`) {
+                        return null;
+                    }
+                    const session = { ...data, aExp: this.browserExpiresAt(row) };
+                    Object.defineProperty(session, BROWSER_STORED_UNTIL, { value: expiry });
+                    return session;
+                }
+                return data;
             }).catch(() => null);
             if (typeof callback === 'function') {
                 void task.then(value => this.complete(callback, [value]));
@@ -93,7 +110,8 @@ class EosSessionSecurity {
             return task;
         };
         adapter.setSession = (id, ttl, data, callback) => {
-            const proof = this.context.getStore();
+            const grant = this.context.getStore();
+            const proof = grant?.proof;
             const task = this.bounded(async () => {
                 if (!proof ||
                     !/^[ar]:/.test(id) ||
@@ -101,8 +119,13 @@ class EosSessionSecurity {
                     !this.family(proof)) {
                     throw failure();
                 }
-                const stamped = { ...data, [STAMP]: { ...proof } };
-                await new Promise((resolve, reject) => this.setOriginal(id, ttl, stamped, error => (error ? reject(error) : resolve())));
+                // Only the managed password login with an HttpOnly session cookie uses
+                // a sliding access record. OAuth and refresh grants keep their original TTL.
+                const browserCookie = grant.browserLogin && id.startsWith('a:');
+                const stamped = browserCookie
+                    ? { ...data, aExp: Date.now() + BROWSER_STORAGE_MS, [STAMP]: { ...proof, browserCookie: true } }
+                    : { ...data, [STAMP]: { ...proof } };
+                await new Promise((resolve, reject) => this.setOriginal(id, browserCookie ? BROWSER_STORAGE_MS / 1000 : ttl, stamped, error => error ? reject(error) : resolve()));
                 if (!this.family(proof)) {
                     throw failure();
                 }
@@ -142,7 +165,11 @@ class EosSessionSecurity {
         }
         const familyId = randomBytes(24).toString('hex');
         const stamped = { ...proof, familyId };
-        this.families.set(familyId, { proof: stamped, expiresAt: this.now() + IDLE_TIMEOUT_MS });
+        this.families.set(familyId, {
+            proof: stamped,
+            expiresAt: this.now() + IDLE_TIMEOUT_MS,
+            browserLogin: this.context.getStore() === BROWSER_LOGIN,
+        });
         return stamped;
     }
     /** Reads never extend authority; a missing/expired family cannot be reconstructed from a token. */
@@ -200,15 +227,35 @@ class EosSessionSecurity {
             authenticated: !!row,
             serverNow,
             idleTimeoutMs: IDLE_TIMEOUT_MS,
-            idleExpiresAt: row ? serverNow + Math.max(0, Math.ceil(row.expiresAt - this.now())) : null,
+            idleExpiresAt: row ? this.browserExpiresAt(row, serverNow) : null,
             sessionKey: row ? row.proof.familyId : null,
         };
     }
+    browserExpiresAt(row, serverNow = Date.now()) {
+        return serverNow + Math.max(0, Math.ceil(row.expiresAt - this.now()));
+    }
+    /** Scope this grant to the server's cookie-only login route. */
+    runBrowserLogin(next) {
+        return this.context.run(BROWSER_LOGIN, next);
+    }
     /** Called only by the origin- and CSRF-protected activity endpoint, never a general HTTP/socket hook. */
-    activity(session) {
+    async activity(session) {
         const row = session?.[STAMP] && this.family(session[STAMP]);
-        if (!row) {
+        if (!row || (session[STAMP].browserCookie === true && !Number.isFinite(session[BROWSER_STORED_UNTIL]))) {
             return false;
+        }
+        if (session[STAMP].browserCookie === true && session[BROWSER_STORED_UNTIL] < Date.now() + IDLE_TIMEOUT_MS) {
+            // Concurrent tabs share one write. Failed or late writes grant no new idle window.
+            if (!row.renewal) {
+                const stored = { ...session, aExp: Date.now() + BROWSER_STORAGE_MS };
+                row.renewal = this.bounded(() => new Promise((resolve, reject) => this.setOriginal(`a:${stored.aToken}`, BROWSER_STORAGE_MS / 1000, stored, error => error ? reject(error) : resolve()))).finally(() => {
+                    delete row.renewal;
+                });
+            }
+            await row.renewal;
+            if (!this.family(session[STAMP])) {
+                return false;
+            }
         }
         row.expiresAt = this.now() + IDLE_TIMEOUT_MS;
         return true;
@@ -377,7 +424,8 @@ class EosSessionSecurity {
                 if (!this.matches(proof, await this.snapshot(user.id)) || !this.family(proof)) {
                     throw failure();
                 }
-                return this.context.run(proof, () => save(token, client, user));
+                const browserLogin = this.context.getStore() === BROWSER_LOGIN;
+                return this.context.run({ proof, browserLogin }, () => save(token, client, user));
             });
         };
     }
@@ -475,7 +523,16 @@ class EosSessionSecurity {
         });
         socketAdmin.addEventHandler('disconnect', client => this.connections.delete(client));
         const update = socketAdmin.__updateSession.bind(socketAdmin);
-        socketAdmin.__updateSession = client => this.isSocketAllowed(client) && update(client);
+        socketAdmin.__updateSession = client => {
+            if (!this.isSocketAllowed(client)) {
+                return false;
+            }
+            const proof = this.connections.get(client).proof;
+            if (proof.browserCookie === true) {
+                client._sessionExpiresAt = this.browserExpiresAt(this.families.get(proof.familyId));
+            }
+            return update(client);
+        };
         const originalAuth = socketAdmin.__getUserFromSocket.bind(socketAdmin);
         socketAdmin.__getUserFromSocket = (client, callback) => {
             const epoch = this.epoch;
@@ -511,7 +568,7 @@ class EosSessionSecurity {
                             return;
                         }
                         this.connections.get(client).proof = proof;
-                        reply(null, user, expiry);
+                        reply(null, user, proof.browserCookie === true ? session.aExp : expiry);
                     })
                         .catch(deny);
                 });

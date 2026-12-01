@@ -360,6 +360,81 @@ for (const nativeStation of ['eos-admin.0.ocpp.CP_01', 'ocpp21.0.CP_01']) {
     });
 }
 
+test('a session change or loss of the hosted station during lease renewal discards the old positive profile', async t => {
+    const root = 'eos-admin.0.ocpp';
+    for (const [suffix, value] of [['.info.sessionId', 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee'], ['.info.socketConnected', false], ['worker', false]]) {
+        const h = fixture(t, { station: root + '.CP_01' });
+        atomic(h);
+        const write = h.dp.writeNumber.bind(h.dp);
+        let changed = false;
+        h.dp.writeNumber = async (key, ...args) => {
+            const result = await write(key, ...args);
+            if (key.endsWith('.ocppLeaseUntil')) {
+                const id = suffix === 'worker' ? root + '.info.runtimeAlive' : h.station + suffix;
+                h.source(id, value);
+                h.dp.cacheByObjectId.set(id, await h.adapter.getForeignStateAsync(id));
+                changed = true;
+            }
+            return result;
+        };
+        await h.tick();
+        assert.equal(changed, true);
+        assert.equal(h.writes.some(row => row.key.endsWith('.setW') && row.value > 0), false, suffix);
+    }
+});
+
+test('a disconnect after the profile write prevents a delayed enable and confirmation for the previous socket', async t => {
+    const h = fixture(t, { station: 'eos-admin.0.ocpp.CP_01' });
+    atomic(h);
+    const write = h.dp.writeNumber.bind(h.dp);
+    let disconnected = false;
+    h.dp.writeNumber = async (key, value, ...args) => {
+        const result = await write(key, value, ...args);
+        if (key.endsWith('.setW') && value > 0) {
+            const id = h.station + '.info.socketConnected';
+            h.source(id, false);
+            h.dp.cacheByObjectId.set(id, await h.adapter.getForeignStateAsync(id));
+            disconnected = true;
+        }
+        return result;
+    };
+    await h.tick();
+    assert.equal(disconnected, true);
+    assert.equal(h.writes.some(row => row.key.endsWith('.en') && row.value === true), false);
+    assert.equal(h.diagnostic('hardwareCommandConfirmed'), false);
+});
+
+test('a station reconnect and heartbeat delivered during asynchronous mapping are online in the same charging cycle', async t => {
+    t.mock.timers.enable({ apis: ['Date'], now: 1795600000000 });
+    for (const root of ['eos-admin.0.ocpp', 'ocpp21.0']) {
+        const h = fixture(t, { station: root + '.CP_01' });
+        atomic(h);
+        h.source(root + '.info.eosHostedRuntime', true);
+        h.source('system.adapter.ocpp21.0.alive', false);
+        h.source(root + '.info.runtimeAlive', false);
+        h.source(h.station + '.info.socketConnected', false);
+        const upsert = h.dp.upsert.bind(h.dp);
+        let reconnect = true;
+        h.dp.upsert = async entry => {
+            if (reconnect && entry.key.endsWith('.onlineRaw')) {
+                reconnect = false;
+                t.mock.timers.tick(80);
+                h.source(root + '.info.runtimeAlive', true);
+                h.source(h.station + '.info.socketConnected', true);
+            }
+            return upsert(entry);
+        };
+        const result = await h.tick();
+        assert.equal(h.diagnostic('online'), true, root);
+        assert.ok(result.targetPowerW > 0, root);
+        assert.ok(h.writes.some(write => write.key.endsWith('.setW') && write.value > 0), root);
+        h.source(h.station + '.info.socketConnected', false);
+        h.refreshBudget();
+        assert.equal((await h.tick()).targetPowerW, 0, root);
+        assert.equal(h.diagnostic('online'), false, root);
+    }
+});
+
 test('live Admin parent never replaces missing, stale, future, bad-quality or unacknowledged OCPP worker heartbeat', async t => {
     for (const variant of ['false', 'missing', 'stale', 'future', 'quality', 'ack', 'timestamp']) {
         const h = fixture(t, { station: 'eos-admin.0.ocpp.CP_01' }); atomic(h);

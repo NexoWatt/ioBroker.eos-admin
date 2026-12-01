@@ -30,12 +30,12 @@ Parameter sind die Namen aus der Signatur, keine geratenen Datenverträge. Die A
 
 | Funktion / Methode | Parameter | Direkt sichtbare Aufrufe (Auszug) |
 | --- | --- | --- |
-| [`configuredStorageZeroResult`](../../../../src-ts/resolvers/energy-flow-resolver.ts#L85) | sourceText, input | toNumberOrNull |
-| [`calculatedStorageFromBalanceInput`](../../../../src-ts/resolvers/energy-flow-resolver.ts#L110) | input | calculateStorageFromBalance, splitSignedStoragePower, toNumberOrNull |
-| [`resolveStorageFlow`](../../../../src-ts/resolvers/energy-flow-resolver.ts#L161) | input | calculatedStorageFromBalanceInput, configuredStorageZeroResult, resolveSplitStorageDps, splitSignedStoragePower, toNumberOrNull |
-| [`configuredGridZeroResult`](../../../../src-ts/resolvers/energy-flow-resolver.ts#L196) | – | – |
-| [`resolveGridFlow`](../../../../src-ts/resolvers/energy-flow-resolver.ts#L216) | input | configuredGridZeroResult, resolveSplitGridDps, splitSignedGridPower, toNumberOrNull |
-| [`calculateBuildingLoadFromBalance`](../../../../src-ts/resolvers/energy-flow-resolver.ts#L250) | input | Math.max, positiveWatt, toNumberOrNull |
-| [`buildEnergyFlowSnapshot`](../../../../src-ts/resolvers/energy-flow-resolver.ts#L281) | input | Math.max, calculateBuildingLoadFromBalance, positiveWatt, resolveGridFlow, resolveStorageFlow, toNumberOrNull |
-| [`createEnergyFlowSnapshot`](../../../../src-ts/resolvers/energy-flow-resolver.ts#L333) | input | buildEnergyFlowSnapshot |
-| [`buildEnergyFlowSnapshotFromInputs`](../../../../src-ts/resolvers/energy-flow-resolver.ts#L349) | input | buildEnergyFlowSnapshot |
+| [`configuredStorageZeroResult`](../../../../src-ts/resolvers/energy-flow-resolver.ts#L87) | sourceText, input | toNumberOrNull |
+| [`calculatedStorageFromBalanceInput`](../../../../src-ts/resolvers/energy-flow-resolver.ts#L112) | input | calculateStorageFromBalance, splitSignedStoragePower, toNumberOrNull |
+| [`resolveStorageFlow`](../../../../src-ts/resolvers/energy-flow-resolver.ts#L163) | input | calculatedStorageFromBalanceInput, configuredStorageZeroResult, resolveSplitStorageDps, splitSignedStoragePower, toNumberOrNull |
+| [`configuredGridZeroResult`](../../../../src-ts/resolvers/energy-flow-resolver.ts#L198) | – | – |
+| [`resolveGridFlow`](../../../../src-ts/resolvers/energy-flow-resolver.ts#L218) | input | configuredGridZeroResult, resolveSplitGridDps, splitSignedGridPower, toNumberOrNull |
+| [`calculateBuildingLoadFromBalance`](../../../../src-ts/resolvers/energy-flow-resolver.ts#L252) | input | Number.isFinite, positiveWatt, toNumberOrNull |
+| [`buildEnergyFlowSnapshot`](../../../../src-ts/resolvers/energy-flow-resolver.ts#L283) | input | Math.max, calculateBuildingLoadFromBalance, positiveWatt, resolveGridFlow, resolveStorageFlow, toNumberOrNull |
+| [`createEnergyFlowSnapshot`](../../../../src-ts/resolvers/energy-flow-resolver.ts#L335) | input | buildEnergyFlowSnapshot |
+| [`buildEnergyFlowSnapshotFromInputs`](../../../../src-ts/resolvers/energy-flow-resolver.ts#L351) | input | buildEnergyFlowSnapshot |

@@ -156,7 +156,7 @@ test('device disable/removal/monitor keeps mappings and limits, holds owned row 
         const row = config.settingsConfig.evcsList[0]; row.enabled = true; row.maxCurrentA = 12;
         if (mode === 'disable') d.enabled = false;
         if (mode === 'monitor') d.ems.mode = 'monitor';
-        const result = plan(config, mode === 'remove' ? [] : [d]);
+        const result = plan(config, mode === 'remove' ? [] : [d], { namespace: 'eos-admin.0' });
         assert.equal(result.config.settingsConfig.evcsList[0].enabled, false);
         assert.equal(result.config.settingsConfig.evcsList[0].setCurrentAId, row.setCurrentAId);
         assert.equal(result.config.settingsConfig.evcsList[0].maxCurrentA, 12);

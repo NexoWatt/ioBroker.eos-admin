@@ -264,9 +264,12 @@ fehlerhaftes `externalAuthentication` sperren den Zugang sicher, statt eine vorh
 MFA-Anforderung mit dem Passwort zu umgehen. Aktivierung dieser Konfiguration
 widerruft bestehende Sitzungen. Der Erstpasswortwechsel bleibt unterstützt.
 
-Der zentrale Logout erhöht die **globale** Sitzungsgeneration. Alle parallelen
-Nutzer einschließlich offener Socket-/SSE-Verbindungen werden damit abgemeldet;
-Abmeldung nur einer einzelnen Sitzung ist eine noch offene Verbesserung.
+Die EOS-Browseranmeldung läuft nach 60 Minuten ohne Bedienung ab. Eingaben in
+Dashboard, Installer, Systemverwaltung und eingebetteten EOS-Geräteeditoren
+setzen die Frist für die Tabs derselben Anmeldung neu. Livewerte, offene
+Verbindungen und der Wechsel in einen Tab verlängern die Sitzung nicht.
+Eine ausdrückliche Abmeldung sperrt diese Anmeldung einschließlich ihrer
+Socket- und SSE-Verbindungen sofort. Unabhängige Anmeldungen haben eigene Fristen.
 
 Die vorhandenen Objekt-ACLs bleiben eine zusätzliche Grenze. Ein berechtigter
 Installer erhält nicht allein durch den Menüpunkt Systemverwaltungsrechte. Die

@@ -66,3 +66,29 @@ test('MIRA readout distinguishes measured zero from unknown after disconnect in 
     assert.equal(ctx.read().valueW,null);
     for(const w of [0,1770]){ measured=w; assert.equal(ctx.read().valueW,w); assert.equal(ctx.read().maxW,3500); }
 });
+
+test('flow configuration gives the measured pump one circle across legacy, direct and verified alias mappings', () => {
+    const baseId = 'eos-admin.0.devices.wpm', physical = baseId + '.measurement.electricalPowerW';
+    const alias = baseId + '.aliases.v1.r.power';
+    const rows = Array.from({length:10}, () => ({name:'Wärmepumpe'}));
+    rows[9]._eosDevice = {v:1,baseId};
+    const dps = {consumptionHeating:physical, consumer2Power:alias, consumer3Power:'other.power', consumer10Power:alias};
+    const binding = {miraWpm:true, target:'consumer10Power', miraFlowPowerId:alias, miraPowerReadTargetId:physical};
+    const ctx = vm.createContext({cfg:{eosDeviceEms:{bindings:{[baseId]:binding}}}, dps,
+        consumerFlowSources:require('../ui/lib/flow-measurement').consumerFlowSources, SLOT_COUNT_BY_KIND:{consumers:10},
+        getArr:()=>rows, pickName:(items,i)=>items[i-1].name, pickIcon:()=>'', pickQuick:()=>({enabled:false}),
+        _nwGetFlowSlotInfo:(_kind,i)=>({objectId:dps['consumer'+i+'Power'],slot:rows[i-1]}),
+    });
+    vm.runInContext(functions('main.js',['buildSlots'])+'\nthis.view=()=>buildSlots("consumers");',ctx);
+    const ids = () => Array.from(ctx.view()).filter(s => s.mapped).map(s => s.idx);
+    assert.deepEqual(ids(),[3,10]);
+    assert.equal(ctx.view()[0].duplicateMeasurement,true);
+    assert.equal(ctx.view()[1].duplicateMeasurement,true);
+    assert.equal(ctx.view()[9].name,'Wärmepumpe');
+    binding.miraFlowPowerId='removed.old.assignment';
+    assert.deepEqual(ids(),[1,3,10], 'obsolete binding cannot merge otherwise distinct IDs');
+    binding.miraFlowPowerId=alias; binding.target='consumer2Power';
+    assert.deepEqual(ids(),[1,3,10], 'binding of another slot cannot merge IDs');
+    dps.consumptionHeating='other.separateHeat'; delete dps.consumer2Power;
+    assert.deepEqual(ids(),[1,3,10], 'physical pumps named alike remain distinct');
+});

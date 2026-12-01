@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const { createHarness } = require('../ui/test/unified/http-harness.cjs');
 const { EosDeviceEmsService, projectDeviceEmsConfig } = require('../src/lib/eosDeviceEmsService');
 const { planDeviceEms } = require('../src/lib/eosDeviceEmsPlan');
+const { publicProcessError } = require('../build/lib/eosUiProcessRpc');
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 function inventory() {
     const row = (id, deviceClass, mode, limits = {}) => ({ baseId: `eos-admin.0.devices.${id}`, devId: id,
@@ -30,10 +31,19 @@ for (const failure of ['EOS_EMS_APPLY_FAILED', 'EOS_EMS_CONFIG_WAIT_TIMEOUT']) {
         const apply = a._nwApplyInstallerRuntime.bind(a); let attempts = 0; let saves = 0;
         const persist = a.persistInstallerConfigToState.bind(a);
         a.persistInstallerConfigToState = async (...args) => { saves++; return persist(...args); };
-        a._nwApplyInstallerRuntime = async (...args) => { attempts++; if (attempts === 1) throw new Error(failure); return apply(...args); };
+        const init = a.initEmsEngine.bind(a);
+        a.initEmsEngine = (...args) => {
+            if (attempts === 1 && failure === 'EOS_EMS_APPLY_FAILED') throw new Error('test engine start unavailable');
+            return init(...args);
+        };
+        a._nwApplyInstallerRuntime = async (...args) => {
+            attempts++;
+            if (attempts === 1 && failure === 'EOS_EMS_CONFIG_WAIT_TIMEOUT') throw new Error(failure);
+            return apply(...args);
+        };
         service = new EosDeviceEmsService({ owner: h.owner, canRun: () => true,
             getSnapshot: () => ({ namespace: 'eos-admin.0', devices: devices.map(d => ({ id: d.devId })), moduleEnabled: true, generation: 1, ready: true }),
-            apply: selected => a.reconcileDeviceEms(selected) });
+            apply: selected => a.reconcileDeviceEms(selected).catch(error => { throw new Error(publicProcessError(error)); }) });
         // Inventory provenance is covered separately; this test crosses the actual persistence/retry boundary.
         service.inventory = async () => devices;
         await service.flush();

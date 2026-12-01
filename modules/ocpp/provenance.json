@@ -20,7 +20,8 @@
     "Independent OCPP worker heartbeat and per-station EOS lease preserved",
     "Bounded network admission/frames, authorization and generation fences, scoped aliases",
     "Native configurations, units and station controls preserved; hosted namespaces plus legacy handover",
-    "Read-only dashboard view of confirmed station sessions with bounded output, pseudonymous keys and restoration of confirmed stations from native state history"
+    "Read-only dashboard view of confirmed station sessions with bounded output, pseudonymous keys and restoration of confirmed stations from native state history",
+    "Current-session OCPP transaction events confirm reachability after reconnection independently of power, outlet assignment and heartbeat"
   ],
   "excludedUpstreamFiles": [
     "node_modules",

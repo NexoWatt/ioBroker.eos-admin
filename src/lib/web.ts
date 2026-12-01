@@ -2315,6 +2315,7 @@ export default class Web {
                     });
                     return planDeviceEms({
                         ...input,
+                        namespace: moduleHost.namespace('devices'),
                         config,
                         ...targets,
                         limits: this.adapter.eosLicenseService?.statusView().limits || {},

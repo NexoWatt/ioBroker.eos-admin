@@ -145,6 +145,48 @@ test('SMA device create/save/reload and enable toggle survive a new host with pa
     assert.ok(f.writes.every(id => id === configurationId), 'no adapter-instance write/restart or source mutation');
 });
 
+test('a stopped legacy instance and a newly configured WPM share the preserved inventory across HTTP save and restart', async t => {
+    const f = await fixture(t, { enabled: true, devices: [meter] });
+    const source = 'nexowatt-devices.1';
+    const sourceId = 'system.adapter.' + source;
+    const timestamp = Date.now() - 3000;
+    const original = { _id: sourceId, type: 'instance', ts: timestamp, common: { enabled: false, host: 'pi' },
+        native: { devices: [structuredClone(meter)] } };
+    f.objects.set(sourceId, structuredClone(original));
+    const readView = f.owner.getObjectViewAsync.bind(f.owner);
+    f.owner.getObjectViewAsync = async (design, view, range) => view === 'instance' && sourceId.startsWith(range.startkey)
+        ? { rows: [{ value: f.objects.get(sourceId) }] } : readView(design, view, range);
+    const readState = f.owner.getForeignStateAsync.bind(f.owner);
+    f.owner.getForeignStateAsync = async id => {
+        if (id === sourceId + '.alive') return { val: false, ack: true, ts: timestamp + 1 };
+        if (id === 'system.host.pi.alive') return { val: true, ack: true, ts: Date.now() };
+        return readState(id);
+    };
+    const migration = { preserveNamespace: true, source, sourceVersion: '0.5.176' };
+    const imported = await f.get();
+    await f.host().save('devices', imported.config, migration);
+    const view = await f.get();
+    const pump = { id: 'WP', name: 'Wärmepumpe', templateId: 'heat.ovum.mira.wpm', enabled: true, protocol: 'modbusTcp',
+        connection: { host: '192.0.2.18', port: 502, unitId: 111 }, ems: { mode: 'heatPump', flowSlot: 2 } };
+    const saved = await f.put({ ...view.config, devices: [...view.config.devices, pump] }, view.csrfToken);
+    assert.equal(saved.status, 200);
+    const host = await f.restart();
+    await host.start();
+    const active = await f.get();
+    assert.equal(active.status.namespace, source + '.devices');
+    assert.equal(active.status.active, true);
+    assert.deepEqual(active.migration, migration);
+    assert.equal(f.runtimes.length, 1);
+    const [existing, added] = f.runtimes[0].config.devices;
+    assert.deepEqual(existing, meter);
+    assert.equal(added.id, pump.id);
+    assert.equal(added.connection.unitId, 111);
+    assert.equal(added.ems.mode, 'heatPump');
+    assert.equal(added.ems.flowSlot, 2);
+    assert.deepEqual(f.objects.get(sourceId), original);
+    assert.ok(f.writes.every(id => id === configurationId));
+});
+
 test('blocked handover displays the saved devices and rejects replacement until explicit coordinator release', async t => {
     const f = await fixture(t, { devices: [meter], futureModuleOption: 'original' }, false);
     const before = structuredClone(f.owner.config);

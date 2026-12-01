@@ -64,6 +64,100 @@ test('one explicit HSM confirmation activates the licensed thermal app, respecti
     assert.equal(plan([changed,meter],c).config.thermal.devices[0].enabled,false);
 });
 
+test('a configured WPM meter is adopted in the same slot across current and legacy exports, preserving readings and manual settings', () => {
+    const physical = meter.aliasMeta['r.power'].targetId;
+    const chosen = 'alias.0.waermepumpe.kW';
+    const readTargets = { [chosen]: physical };
+    const existing = { datapoints: { ...baseConfig.datapoints, consumer4Power: chosen, consumptionHeating: chosen },
+        settings: { flowPowerDpIsW: { consumer4Power: false } },
+        flowSlots: { consumers: [{}, {}, {}, {name:'WP Nord', dp:chosen, icon:'custom', alertWatts:1875}] } };
+    const r = plan([commissioned, meter], existing, {readTargets});
+    const id = meter.baseId, slot = r.config.vis.flowSlots.consumers[3];
+    assert.deepEqual(r.config.datapoints, existing.datapoints);
+    assert.deepEqual(r.config.settings, existing.settings);
+    assert.deepEqual(r.config.flowSlots, existing.flowSlots);
+    assert.equal(slot.name,'WP Nord'); assert.equal(slot.icon,'custom'); assert.equal(slot.alertWatts,1875);
+    assert.equal(slot._eosDevice.baseId,id); assert.equal(slot.consumerType,'heatPump');
+    const {bindings} = r.config.eosDeviceEms;
+    assert.equal(bindings[id].miraFlowPowerId,chosen);
+    assert.equal(bindings[id].miraPowerReadTargetId,physical);
+    const thermalRow = r.config.thermal.devices[0];
+    assert.equal(thermalRow.enabled,true); assert.equal(thermalRow.slot,4);
+    const { miraBinding } = require('../ui/ems/consumers/ovum-mira');
+    assert.equal(miraBinding(thermalRow, chosen, bindings, 4).powerReadId, meter.aliasMeta['r.power'].id);
+    assert.equal(miraBinding(thermalRow, 'unrelated.0.power', bindings, 4), null);
+    assert.equal(miraBinding(thermalRow, chosen, bindings, 3), null);
+    assert.ok(getDeviceEmsReferences({flowSlots:existing.flowSlots}).read.includes(chosen));
+    assert.equal(plan([meter,commissioned], r.config, {readTargets}).changed,false);
+    const disabled = plan([commissioned,{...meter,enabled:false}], r.config, {readTargets});
+    assert.deepEqual(disabled.config.datapoints,existing.datapoints);
+    assert.equal(disabled.config.thermal.devices[0].enabled,false);
+});
+
+test('explicit heat pump meter uses the chosen slot for a plain meter or WPM and rejects actual conflicting assignments', () => {
+    const flowSlot = 7;
+    for (const dev of [meter,{...meter,templateId:'meter.fixture',deviceClass:'meter'}]) {
+        const selected = {...dev, ems:{mode:'heatPump', flowSlot}};
+        const r = plan([selected]);
+        assert.equal(r.config.datapoints.consumer7Power,dev.aliasMeta['r.power'].id);
+        assert.equal(r.config.vis.flowSlots.consumers[6].consumerType,'heatPump');
+        assert.equal(r.config.thermal,undefined);
+        const changed = {...selected,ems:{mode:'heatPump',flowSlot:3}};
+        assert.equal(plan([changed],r.config).statuses[0].status,'conflict');
+        const duplicate = {...r.config, datapoints:{...r.config.datapoints,consumer2Power:dev.aliasMeta['r.power'].targetId}};
+        assert.equal(plan([selected],duplicate).statuses[0].code,'MEASUREMENT_ALREADY_ASSIGNED');
+        const occupied = {datapoints:{consumer7Power:'other.0.measurement'}};
+        assert.deepEqual(plan([selected],occupied).config,occupied);
+    }
+});
+
+test('one integrated owner retains imported and newly added meters under the historic namespace after takeover', () => {
+    const namespace = 'nexowatt-devices.0';
+    const historical = row => JSON.parse(JSON.stringify(row).replaceAll('eos-admin.0.devices.', namespace + '.devices.'));
+    const old = historical(device('wpAlt', 'wpm', {name:'Wärmepumpe'}));
+    const added = historical(device('wpNeu', 'wpm', {name:'Wärmepumpe', miraBus:'b'.repeat(64)}));
+    const external = 'alias.0.altanlage.waermepumpeLeistung';
+    const readTargets = {[external]:old.aliasMeta['r.power'].targetId};
+    const initial = {datapoints:{consumer5Power:external, consumptionHeating:external},
+        settings:{flowPowerDpIsW:{consumer5Power:false}},
+        flowSlots:{consumers:[{}, {}, {}, {}, {name:'Bestehende WP', dp:external, icon:'custom'}]}};
+    const integrated = plan([old],initial,{namespace,readTargets}).config;
+    const updated = plan([added,old],integrated,{namespace,readTargets}).config;
+    assert.equal(updated.datapoints.consumer1Power,added.aliasMeta['r.power'].id);
+    assert.equal(updated.datapoints.consumer5Power,external);
+    assert.equal(updated.datapoints.consumptionHeating,external);
+    assert.deepEqual(updated.vis.flowSlots.consumers[4],integrated.vis.flowSlots.consumers[4]);
+    assert.deepEqual(updated.eosDeviceEms.bindings[old.baseId],integrated.eosDeviceEms.bindings[old.baseId]);
+    assert.equal(updated.settings.flowPowerDpIsW.consumer5Power,false);
+    assert.equal(updated.thermal,undefined);
+    assert.equal(plan([old,added],updated,{namespace,readTargets}).changed,false);
+});
+
+test('parallel device namespaces with identical device IDs retain separate live heat pumps across save, empty inventory and removal', () => {
+    const external = dev => JSON.parse(JSON.stringify(dev).replaceAll('eos-admin.0.devices.', 'nexowatt-devices.0.devices.'));
+    const foreignMeter = external(meter), foreignHsm = external(commissioned);
+    const installed = plan([foreignHsm, foreignMeter], baseConfig, { namespace: 'nexowatt-devices.0' }).config;
+    installed.datapoints.consumptionHeating = foreignMeter.aliasMeta['r.power'].id;
+    installed.settingsConfig = { evcsList:[{ enabled:true, _eosDevice:{v:1,baseId:'nexowatt-devices.0.devices.charger'},
+        setCurrentAId:'nexowatt-devices.0.devices.charger.aliases.v1.ctrl.currentLimitA' }] };
+    const local = plan([commissioned,meter], installed, {namespace:'eos-admin.0'}).config;
+    assert.equal(local.datapoints.consumer1Power,foreignMeter.aliasMeta['r.power'].id);
+    assert.equal(local.datapoints.consumer2Power,meter.aliasMeta['r.power'].id);
+    assert.equal(local.datapoints.consumptionHeating,installed.datapoints.consumptionHeating);
+    assert.equal(local.thermal.devices.length,2);
+    assert.deepEqual(local.thermal.devices[0],installed.thermal.devices[0]);
+    assert.equal(local.thermal.devices[1].enabled,true);
+    assert.deepEqual(local.settingsConfig,installed.settingsConfig);
+    const removed = plan([],local,{namespace:'eos-admin.0'}).config;
+    assert.equal(removed.datapoints.consumer2Power,'');
+    assert.equal(removed.thermal.devices[1].enabled,false);
+    assert.equal(removed.datapoints.consumer1Power,installed.datapoints.consumer1Power);
+    assert.deepEqual(removed.thermal.devices[0],installed.thermal.devices[0]);
+    assert.deepEqual(removed.settingsConfig,installed.settingsConfig);
+    assert.equal(plan([],removed,{namespace:'eos-admin.0'}).changed,false);
+    assert.throws(() => plan([foreignMeter],installed,{namespace:'eos-admin.0'}), {code:'EOS_EMS_PLAN_DEVICE_NAMESPACE'});
+});
+
 test('license, grid, confirmed source and electrical limit are individually enforced before enabling the writer', () => {
     for (const scenario of ['license','grid','miraSources','maxPowerW']) {
         const dev=structuredClone(commissioned);

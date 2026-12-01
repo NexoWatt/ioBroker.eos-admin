@@ -44,6 +44,37 @@ async function main() {
         await page.setViewport({ width: 1440, height: 1000 });
         const loginAs = async role => { x.setRole(role); const token = await x.issue(); await page.setCookie({ name: 'access_token', value: token.accessToken, url: x.origin }); return token; };
         const waitAuth = expected => page.waitForFunction(expected => window.NW_AUTH?.getState()?.authed === true && window.NW_AUTH?.getState()?.kiosk === expected, {}, expected);
+        const editorAccount = await loginAs('admin');
+        await page.goto(x.origin + '/settings.html', { waitUntil: 'domcontentloaded' }); await waitAuth(false);
+        await page.evaluate(() => {
+            const frame = document.createElement('iframe'); frame.name = 'installer'; document.body.appendChild(frame);
+        });
+        const outer = await (await page.waitForSelector('iframe[name=installer]')).contentFrame();
+        await outer.waitForSelector('body');
+        await outer.evaluate(() => {
+            const frame = document.createElement('iframe'); frame.name = 'nested-editor'; document.body.appendChild(frame);
+        });
+        const editor = await (await outer.waitForSelector('iframe[name=nested-editor]')).contentFrame();
+        await editor.waitForSelector('body');
+        await editor.evaluate(() => {
+            const input = document.createElement('input'); document.body.appendChild(input); input.focus();
+        });
+        const minute = 60_000;
+        x.setClock(55 * minute);
+        const [activity] = await Promise.all([
+            page.waitForResponse(response => new URL(response.url()).pathname === '/api/auth/activity' && response.request().method() === 'POST')
+                .catch(error => { throw new Error('Missing activity request for text insertion in the nested editor', { cause: error }); }),
+            page.keyboard.sendCharacter('ä'),
+        ]);
+        assert.equal(activity.status(), 200);
+        const renewed = await activity.json();
+        assert.equal(renewed.idleExpiresAt - renewed.serverNow, 60 * minute);
+        x.setClock(115 * minute - 1);
+        assert.equal((await x.request('/api/auth/idle?admin=1', editorAccount)).json.authenticated, true);
+        x.setClock(115 * minute);
+        await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+        await page.waitForFunction(() => location.pathname === '/login.html');
+        checks.push({ name: 'trusted text insertion in two nested settings frames renews the session; server clock verifies expiry exactly sixty idle minutes later', result: 'passed' });
         const admin = await loginAs('admin');
         await page.goto(x.origin + '/settings.html', { waitUntil: 'domcontentloaded' });
         await page.waitForFunction(() => document.getElementById('eosKioskToggle')?.disabled === false);
@@ -61,14 +92,14 @@ async function main() {
         const cdp = await page.createCDPSession();
         await cdp.send('Emulation.setVirtualTimePolicy', { policy: 'pause' });
         let exhausted = false; cdp.once('Emulation.virtualTimeBudgetExpired', () => { exhausted = true; });
-        await cdp.send('Emulation.setVirtualTimePolicy', { policy: 'pauseIfNetworkFetchesPending', budget: 660001 });
+        await cdp.send('Emulation.setVirtualTimePolicy', { policy: 'pauseIfNetworkFetchesPending', budget: 61 * 60_000 });
         for (let i = 0; i < 1000 && !exhausted; i++) await delay(10);
-        assert.equal(exhausted, true, 'Chromium must execute more than ten minutes of virtual time');
+        assert.equal(exhausted, true, 'Chromium must execute more than sixty minutes of virtual time');
         await cdp.send('Emulation.setVirtualTimePolicy', { policy: 'pause' });
         await waitAuth(true); assert.equal(new URL(page.url()).pathname, '/');
         assert.equal(await page.$eval('#testDashboard', e => getComputedStyle(e).visibility), 'visible');
         assert.equal(await page.evaluate(() => document.documentElement.classList.contains('nw-session-idle-locked')), false);
-        checks.push({ name: '660001ms Chromium virtual time: kiosk stays open without user input or idle renewal', result: 'passed' });
+        checks.push({ name: '61 minutes Chromium virtual time: kiosk stays open without user input or idle renewal', result: 'passed' });
         await cdp.detach(); await page.close(); page = await browser.newPage(); page.setDefaultTimeout(7000); page.on('pageerror', error => errors.push(error.message));
         await page.goto(x.origin + '/', { waitUntil: 'domcontentloaded' }); await waitAuth(true);
         await page.setViewport({ width: 390, height: 844 });
@@ -122,7 +153,7 @@ async function main() {
         assert.deepEqual(errors, []);
         const hashes = sourceHashes(); assert.deepEqual(hashes, initialHashes, 'tested product sources must not change during the browser run');
         console.log(JSON.stringify({ result: 'passed', runAt: new Date().toISOString(), node: process.version, browser: await browser.version(),
-            scope: 'Real Chromium, canonical TS transpiled in memory, real Web/EosKiosk/UnifiedSessions/OAuth model/CSRF/persistence; controller lookup/storage mocked. Dashboard markup is a small fixture; settings/login markup is production. Unrelated settings scripts omitted. 11 minutes are Chromium virtual time, not elapsed wall time.', checks, pageErrors: errors, hashes }, null, 2));
+            scope: 'Real Chromium, canonical TS transpiled in memory, real Web/EosKiosk/UnifiedSessions/OAuth model/CSRF/persistence; controller lookup/storage mocked. Dashboard markup is a small fixture; settings/login markup is production. Unrelated settings scripts omitted. 61 minutes are Chromium virtual time, not elapsed wall time.', checks, pageErrors: errors, hashes }, null, 2));
     } finally {
         if (browser) await browser.close(); for (const close of cleanup.reverse()) await close(); fs.rmSync(temp, { recursive: true, force: true });
     }

@@ -21,6 +21,34 @@ function build(template) {
   return { runtime, written, find: path => runtime.aliasDefs.find(def => def.relId === 'devices.m.aliases.v1.' + path) };
 }
 
+test('MIRA reports loss of permission immediately, retains the error and warns once until a measurement recovers', async t => {
+  const { runtime, written } = build(profile('wpm'));
+  const warnings = [];
+  runtime.adapter.log.warn = message => warnings.push(message);
+  runtime._createDriver = () => ({
+    async readDatapoints() { return { 'measurement.electricalPowerW': 1400 }; },
+    async disconnect() {},
+  });
+  t.after(() => runtime.stop());
+  const denied = Object.assign(new Error('MIRA Unit 111: Login erforderlich'), {code: 'EOS_MIRA_LOGIN', operation: 'write'});
+  await runtime.start();
+  assert.equal(runtime.getDashboardReachability(), 'online');
+  await runtime._setError(denied);
+  runtime._lastErrorLogTs -= 120_000;
+  await runtime._setError(denied);
+  assert.equal(runtime.getDashboardReachability(), 'offline');
+  assert.equal(written.get(runtime._hbRelId('online')).val, false);
+  assert.equal(written.get('devices.m.info.connection').val, false);
+  assert.equal(written.get('devices.m.info.lastError').val, denied.message);
+  assert.equal(warnings.filter(message => message.includes(denied.message)).length, 1);
+  await runtime.stop();
+  await runtime.start();
+  assert.equal(runtime.getDashboardReachability(), 'online');
+  assert.equal(written.get('devices.m.info.lastError').val, '');
+  await runtime._setError(denied);
+  assert.equal(warnings.filter(message => message.includes(denied.message)).length, 2);
+});
+
 test('OVUM MIRA START uses distinct physical units, zero-based FC03 addresses and atomic writes only to five volatile HSM inputs', () => {
   const writable = new Map([
     ['control.pvStatus', [55070, 1, 'int16', 6]],

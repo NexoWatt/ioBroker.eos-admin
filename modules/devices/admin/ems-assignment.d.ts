@@ -1,6 +1,6 @@
 interface EosDeviceEmsIntent { mode: string; scope?: string; flowSlot?: number; group?: string; activation?: { requested: boolean; requestId?: string; limits?: Record<string, string | number> }; }
 interface EosDeviceEmsApi {
-    modes(category: unknown): Array<{ value: string; label: string }>;
+    modes(category: unknown, templateId?: unknown): Array<{ value: string; label: string }>;
     intent(value: unknown): EosDeviceEmsIntent;
     prepareSave(devices: unknown, originals: unknown): unknown[];
     requestRenewal(id: string): void;

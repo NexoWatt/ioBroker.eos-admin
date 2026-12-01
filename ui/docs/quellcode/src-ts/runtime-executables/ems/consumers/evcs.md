@@ -27,4 +27,4 @@ Parameter sind die Namen aus der Signatur, keine geratenen Datenverträge. Die A
 | Funktion / Methode | Parameter | Direkt sichtbare Aufrufe (Auszug) |
 | --- | --- | --- |
 | [`_basis`](../../../../../../src-ts/runtime-executables/ems/consumers/evcs.ts#L79) | b | String |
-| [`applyEvcsSetpoint`](../../../../../../src-ts/runtime-executables/ems/consumers/evcs.ts#L103) | ctx, consumer, target | Math.round, Number, Number.isFinite, String, adapter.log.debug, dp.getEntry, dp.writeBoolean, dp.writeNumber, results.some, targetA.toFixed |
+| [`applyEvcsSetpoint`](../../../../../../src-ts/runtime-executables/ems/consumers/evcs.ts#L103) | ctx, consumer, target | Math.round, Number, Number.isFinite, String, adapter.log.debug, consumer.hostedSessionCurrent, dp.getEntry, dp.writeBoolean, dp.writeNumber, results.some, targetA.toFixed |

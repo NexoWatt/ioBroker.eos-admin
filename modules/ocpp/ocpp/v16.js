@@ -135,6 +135,10 @@ function registerHandlers(client, ctx) {
     const meterStart = Number(p.meterStart);
     const connectorId = Math.max(1, Number(p.connectorId) || 1);
     const ts = p.timestamp || new Date().toISOString();
+    if (Number.isSafeInteger(p.connectorId) && p.connectorId > 0 && Number.isSafeInteger(p.meterStart) &&
+        typeof p.idTag === 'string' && p.idTag.trim() && typeof p.timestamp === 'string' && Number.isFinite(Date.parse(p.timestamp))) {
+      fireRuntime('noteTransactionActivity', id, client);
+    }
 
     client._transactions.set(String(txId), {
       connectorId,
@@ -177,6 +181,10 @@ function registerHandlers(client, ctx) {
       : (client._lastConnectorId || 1);
     const ts = p.timestamp || new Date().toISOString();
     if (txKey && client._transactions instanceof Map) client._transactions.delete(txKey);
+    if (Number.isSafeInteger(p.transactionId) && Number.isSafeInteger(p.meterStop) &&
+        typeof p.timestamp === 'string' && Number.isFinite(Date.parse(p.timestamp))) {
+      fireRuntime('noteTransactionActivity', id, client);
+    }
 
     defer('StopTransaction', async () => {
       const event = {

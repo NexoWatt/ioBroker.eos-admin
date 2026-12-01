@@ -26,6 +26,52 @@ function fixture() {
   return runtime;
 }
 
+for (const namespace of ['eos-admin.0', 'nexowatt-ui.4']) {
+  test('mapped integrated and standalone device sensors stay independent in ' + namespace, async () => {
+    const r = fixture(), subscriptions = new Set(), writes = [];
+    r.namespace = namespace;
+    const local = 'eos-admin.0.devices.wpm.aliases.v1.r.power';
+    const external = 'nexowatt-devices.1.devices.wpm.aliases.v1.r.power';
+    const outdated = 'nexowatt-devices.0.devices.superseded.aliases.v1.r.power';
+    const internalOutput = namespace + '.derived.core.building.loadRestW';
+    r.config = {vis:{flowSlots:{consumers:[{powerId:local}, {powerId:external}, {powerId:external}, {powerId:internalOutput}]}},
+      flowSlots:{consumers:[{powerId:outdated}]}};
+    const timestamp = Date.now();
+    const input = (val, ts = timestamp) => ({val, ts, q:0, ack:true});
+    const values = new Map([[local,input(1730)],[external,input(200)]]);
+    r.subscribeForeignStates = id => subscriptions.add(id);
+    r._nwPrimeForeignPowerScale = async () => {};
+    r._nwStartLiveCoreRefresh = () => {};
+    r._nwRefreshLiveCoreDatapoints = async () => {};
+    r._nwScheduleSseFlush = () => {};
+    r.scheduleDerivedFlowUpdate = () => {};
+    r.getForeignStateAsync = async id => values.get(id);
+    r.setForeignStateAsync = async (...args) => { writes.push(args); };
+    await r.subscribeConfiguredStates();
+    assert.ok(subscriptions.has(local)); assert.ok(subscriptions.has(external));
+    assert.equal(subscriptions.has(outdated),false); assert.equal(subscriptions.has(internalOutput),false);
+    assert.deepEqual(['consumer1Power','consumer2Power','consumer3Power'].map(k=>r.stateCache[k].value),[1730,200,200]);
+    assert.deepEqual(r._nwBuildLiveCoreRefreshPlan().filter(row=>[local,external].includes(row.id)).map(row=>[row.id,row.keys]),
+      [[local,['consumer1Power']],[external,['consumer2Power','consumer3Power']]]);
+    await r.onStateChange(external,input(515,timestamp+1));
+    await r.onStateChange(outdated,input(8000,timestamp+2));
+    assert.deepEqual(['consumer1Power','consumer2Power','consumer3Power'].map(k=>r.stateCache[k].value),[1730,515,515]);
+    await r.onStateChange(local,input(0,timestamp+3));
+    assert.deepEqual(r.stateCache.consumer1Power,{value:0,ts:timestamp+3,q:0,ack:true});
+    await r.onStateChange(local,null);
+    assert.equal(r.stateCache.consumer1Power.value,null);
+    assert.equal(r.stateCache.consumer2Power.value,515);
+    const reading = Promise.withResolvers(), delayed = Promise.withResolvers();
+    r.getForeignStateAsync = async id => { if (id === local) { reading.resolve(); return delayed.promise; } return values.get(id); };
+    const startup = r.subscribeConfiguredStates();
+    await reading.promise;
+    await r.onStateChange(local,input(600,timestamp+4));
+    delayed.resolve(input(1730,timestamp)); await startup;
+    assert.equal(r.stateCache.consumer1Power.value,600,'later telemetry wins over an older startup read');
+    assert.deepEqual(writes,[]);
+  });
+}
+
 test('startup reads retain EMS quality and timestamp; deletion during a read wins including in a preserved namespace', async () => {
   const r = fixture();
   const seen = [];

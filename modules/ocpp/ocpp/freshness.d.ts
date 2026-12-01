@@ -3,7 +3,7 @@ export interface ConnectionHealthOptions {
     lastHeartbeatAt: number; heartbeatIntervalSec: number;
     heartbeatTimeoutFactor: unknown; activityTimeoutSec: unknown;
 }
-export function hasConfirmedSessionActivity(entry: { lastBootAt?: number; lastHeartbeatAt?: number; lastStatusAt?: number; lastMeterAt?: number }): boolean;
+export function hasConfirmedSessionActivity(entry: { lastBootAt?: number; lastHeartbeatAt?: number; lastStatusAt?: number; lastMeterAt?: number; lastTransactionAt?: number }): boolean;
 export function deriveConnectionHealth(options: ConnectionHealthOptions): {
     socketConnected: boolean; online: boolean; activityFresh: boolean; heartbeatAlive: boolean;
     lastActivityAt: number; activityWindowMs: number; heartbeatWindowMs: number;

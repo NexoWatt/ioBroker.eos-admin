@@ -656,7 +656,8 @@ function downloadTextFile(filename, text, mime) {
 
 function printableDeviceConfiguration() {
   const rows = (devices || []).map(device => {
-    if (!['heat.ovum.mira.hsm', 'heat.ovum.mira.wpm'].includes(device.templateId) || !device.connection?.writePassword) return device;
+    const code = device.connection?.writePassword;
+    if (![MIRA_HSM, MIRA_WPM].includes(device.templateId) || code == null || code === '') return device;
     // Host-side secret placeholders survive importing into the same device.
     return { ...device, connection: { ...device.connection, writePassword: '__EOS_SECRET_UNCHANGED__' } };
   });
@@ -958,7 +959,7 @@ function updateEmsControls(settings) {
   };
   const desired = api.intent(current);
   const select = document.getElementById('dev_ems_mode');
-  const choices = api.modes($('#dev_category').val());
+  const choices = api.modes($('#dev_category').val(), $('#dev_template').val());
   select.replaceChildren();
   for (const choice of choices) {
     const option = document.createElement('option');
@@ -989,12 +990,14 @@ function updateEmsTargets(savedSlot) {
   const previous = savedSlot === '' ? '' : typeof savedSlot === 'number' ? String(savedSlot) : select.value;
   const targets = window.EosDeviceEms.targets(mode);
   select.replaceChildren();
-  const placeholder = document.createElement('option');
-  placeholder.value = ''; placeholder.textContent = 'Bitte auswählen'; select.appendChild(placeholder);
+  if (mode !== 'heatPump') {
+    const placeholder = document.createElement('option');
+    placeholder.value = ''; placeholder.textContent = 'Bitte auswählen'; select.appendChild(placeholder);
+  }
   for (const target of targets) {
     const option = document.createElement('option'); option.value = String(target.value); option.textContent = target.label; select.appendChild(option);
   }
-  select.value = targets.some(target => String(target.value) === previous) ? previous : '';
+  select.value = targets.some(target => String(target.value) === previous) ? previous : mode === 'heatPump' ? '0' : '';
   field.hidden = targets.length === 0;
   document.getElementById('dev_ems_scope_field').hidden = !['singleStorage', 'storageFarm', 'gridMeter'].includes(mode);
   document.getElementById('dev_ems_help').textContent = window.EosDeviceEms.help(String($('#dev_category').val() || ''), mode, scope);
@@ -1064,7 +1067,7 @@ function collectEmsActivation(value, previous) {
 
 function collectEmsIntent() {
   const mode = document.getElementById('dev_ems_mode').value;
-  if (!window.EosDeviceEms.modes($('#dev_category').val()).some(choice => choice.value === mode)) throw new Error('EMS-Funktion passt nicht zur Gerätekategorie');
+  if (!window.EosDeviceEms.modes($('#dev_category').val(), $('#dev_template').val()).some(choice => choice.value === mode)) throw new Error('EMS-Funktion passt nicht zur Gerätekategorie');
   const value = { mode };
   const previous = editIndex >= 0 ? devices[editIndex].ems : null;
   if (previous && typeof previous.group === 'string') value.group = previous.group;
@@ -1078,7 +1081,7 @@ function collectEmsIntent() {
     const slot = document.getElementById('dev_ems_slot').value;
     const chosen = targets.find(target => String(target.value) === slot);
     if (!chosen) throw new Error('Ziel für die Zuordnung im Energiefluss auswählen');
-    value.flowSlot = chosen.value;
+    if (mode !== 'heatPump' || chosen.value > 0) value.flowSlot = chosen.value;
   }
   collectEmsActivation(value, previous);
   return value;
@@ -1348,6 +1351,7 @@ function renderDatapoints(templateId) {
   updateEmsActivation();
   const tpl = templatesById[templateId];
   $('.mira-login-hint').toggle(!!tpl?.driverHints?.ovumMira);
+  $('.modbus-write-label').toggle(!tpl?.driverHints?.ovumMira);
   renderProfileCapabilities(tpl);
   renderVartaOptions(tpl);
   renderDeyeOptions(tpl);
@@ -1452,7 +1456,7 @@ function openDeviceModal(device, idx) {
   $('#ko_unitId').val(c.unitId ?? 1);
   $('#ko_timeout').val(c.timeoutMs ?? '');
   $('#mb_byteOrder').val(c.byteOrder || 'be');
-  $('#mb_writePass').val(c.writePassword || '');
+  $('#mb_writePass').val(c.writePassword ?? '');
   refreshSelect($('#mb_wordOrder'));
   refreshSelect($('#mb_byteOrder'));
   applyTemplateModbusTcpDefaultsToForm(tpl, proto, c);
@@ -1489,7 +1493,7 @@ function openDeviceModal(device, idx) {
   $('#mb_addrOffset_rtu').val(c.addressOffset ?? 0);
   $('#mb_wordOrder_rtu').val(c.wordOrder || 'be');
   $('#mb_byteOrder_rtu').val(c.byteOrder || 'be');
-  $('#mb_writePass_rtu').val(c.writePassword || '');
+  $('#mb_writePass_rtu').val(c.writePassword ?? '');
   refreshSelect($('#mb_parity'));
   refreshSelect($('#mb_wordOrder_rtu'));
   refreshSelect($('#mb_byteOrder_rtu'));
@@ -1983,7 +1987,6 @@ function initEventHandlers() {
 
   // Modal dependent selects
   $('#dev_category').on('change', () => {
-    updateEmsControls();
     const cat = $('#dev_category').val();
     fillManufacturerSelect(cat);
 
@@ -2100,7 +2103,10 @@ function initEventHandlers() {
     }
   });
 
-  $('#dev_category,#dev_manufacturer,#dev_template').on('change', () => miraPairingForm(true));
+  $('#dev_category,#dev_manufacturer,#dev_template').on('change', () => {
+    updateEmsControls();
+    miraPairingForm(true);
+  });
   $('#dev_protocol,#mb_path,#mb_host,#mb_port,#mira_wpm_choice').on('change', () => miraPairingForm(false));
 
   // Save device

@@ -1,0 +1,449 @@
+﻿TAP version 13
+# Subtest: Ladepunktkarte unterscheidet OCPP-Ladestatus ohne Messwert von einem bestätigten Leistungswert
+ok 1 - Ladepunktkarte unterscheidet OCPP-Ladestatus ohne Messwert von einem bestätigten Leistungswert
+  ---
+  duration_ms: 155.174
+  type: 'test'
+  ...
+# Subtest: das Ladeprotokoll trennt gemessene Leistung, fehlende Rückmeldung und Stellbefehl
+ok 2 - das Ladeprotokoll trennt gemessene Leistung, fehlende Rückmeldung und Stellbefehl
+  ---
+  duration_ms: 8.9531
+  type: 'test'
+  ...
+# Subtest: Boost an LP2 gibt LP1 bei ausdrücklich gesperrter Tarifübersteuerung kein Netzbudget
+ok 3 - Boost an LP2 gibt LP1 bei ausdrücklich gesperrter Tarifübersteuerung kein Netzbudget
+  ---
+  duration_ms: 678.2804
+  type: 'test'
+  ...
+# Subtest: 07:00-Ziel im Auto-Modus beginnt bei bindender Anlagengrenze rechtzeitig ohne PV
+ok 4 - 07:00-Ziel im Auto-Modus beginnt bei bindender Anlagengrenze rechtzeitig ohne PV
+  ---
+  duration_ms: 111.0771
+  type: 'test'
+  ...
+# Subtest: 07:00-Ziel im Auto-Modus beginnt bei bindender Stationsgrenze rechtzeitig ohne PV
+ok 5 - 07:00-Ziel im Auto-Modus beginnt bei bindender Stationsgrenze rechtzeitig ohne PV
+  ---
+  duration_ms: 115.7895
+  type: 'test'
+  ...
+# Subtest: Neue Ladepunktobjekte definieren ein ausgeschaltetes Zeit-Ziel ohne Abfahrtszeit
+ok 6 - Neue Ladepunktobjekte definieren ein ausgeschaltetes Zeit-Ziel ohne Abfahrtszeit
+  ---
+  duration_ms: 51.1024
+  type: 'test'
+  ...
+# Subtest: Neustart nach Mitternacht und Winterzeitwechsel erhalten 07:00 als lokale tägliche Zielzeit
+ok 7 - Neustart nach Mitternacht und Winterzeitwechsel erhalten 07:00 als lokale tägliche Zielzeit
+  ---
+  duration_ms: 1032.0575
+  type: 'test'
+  ...
+# Subtest: Zeitplan ohne Stationsgrenze nutzt Standortleistung, bei fehlender Standortleistung bleibt das Ziel blockiert
+ok 8 - Zeitplan ohne Stationsgrenze nutzt Standortleistung, bei fehlender Standortleistung bleibt das Ziel blockiert
+  ---
+  duration_ms: 1.6128
+  type: 'test'
+  ...
+# Subtest: Auto wartet vor dem notwendigen Start bei teurem Tarif ohne PV
+ok 9 - Auto wartet vor dem notwendigen Start bei teurem Tarif ohne PV
+  ---
+  duration_ms: 237.8072
+  type: 'test'
+  ...
+# Subtest: 07:00-Ziel bei pv/forecast gibt gesperrtes Netzladen nicht frei
+ok 10 - 07:00-Ziel bei pv/forecast gibt gesperrtes Netzladen nicht frei
+  ---
+  duration_ms: 361.005
+  type: 'test'
+  ...
+# Subtest: 07:00-Ziel bei auto/never gibt gesperrtes Netzladen nicht frei
+ok 11 - 07:00-Ziel bei auto/never gibt gesperrtes Netzladen nicht frei
+  ---
+  duration_ms: 217.6069
+  type: 'test'
+  ...
+# Subtest: zero export follows a load-following inverter at 3700 W authorized grid share, then withdraws on a cloud
+ok 12 - zero export follows a load-following inverter at 3700 W authorized grid share, then withdraws on a cloud
+  ---
+  duration_ms: 20087.5039
+  type: 'test'
+  ...
+# Subtest: phase writer checks acknowledged standstill again after planning
+ok 13 - phase writer checks acknowledged standstill again after planning
+  ---
+  duration_ms: 1208.2211
+  type: 'test'
+  ...
+# Subtest: strictly load-following inverter resumes one phase without repeated stops when PV vanishes at standstill
+ok 14 - strictly load-following inverter resumes one phase without repeated stops when PV vanishes at standstill
+  ---
+  duration_ms: 6811.0859
+  type: 'test'
+  ...
+# Subtest: after a restart strict phase regulation waits for an acknowledged phase sample in the running generation
+ok 15 - after a restart strict phase regulation waits for an acknowledged phase sample in the running generation
+  ---
+  duration_ms: 1660.7762
+  type: 'test'
+  ...
+# Subtest: relay waits on old or unacknowledged 0 W while normal station heartbeat and budget stay fresh
+ok 16 - relay waits on old or unacknowledged 0 W while normal station heartbeat and budget stay fresh
+  ---
+  duration_ms: 1822.0809
+  type: 'test'
+  ...
+# Subtest: strict current writer withdraws a 16 A one-phase plan when hardware reports three phases before dispatch
+ok 17 - strict current writer withdraws a 16 A one-phase plan when hardware reports three phases before dispatch
+  ---
+  duration_ms: 277.9553
+  type: 'test'
+  ...
+# Subtest: legacy feedback with an unconfirmed unit never confirms a wallbox command or replaces measured watts
+ok 18 - legacy feedback with an unconfirmed unit never confirms a wallbox command or replaces measured watts
+  ---
+  duration_ms: 379.0343
+  type: 'test'
+  ...
+# Subtest: native external actuator requires confirmed watt semantics before every positive profile
+ok 19 - native external actuator requires confirmed watt semantics before every positive profile
+  ---
+  duration_ms: 861.7469
+  type: 'test'
+  ...
+# Subtest: a restarted external OCPP process cannot inherit the previous version approval for ampere input
+ok 20 - a restarted external OCPP process cannot inherit the previous version approval for ampere input
+  ---
+  duration_ms: 228.1131
+  type: 'test'
+  ...
+# Subtest: an external unit change between allocation and the final writer suppresses the pending watts
+ok 21 - an external unit change between allocation and the final writer suppresses the pending watts
+  ---
+  duration_ms: 18.8485
+  type: 'test'
+  ...
+# Subtest: real CM reads atomic 0.4.3 feedback through source-metadata cache and writes native watts only
+ok 22 - real CM reads atomic 0.4.3 feedback through source-metadata cache and writes native watts only
+  ---
+  duration_ms: 18.8378
+  type: 'test'
+  ...
+# Subtest: real CM atomic pending/rejected feedback cannot be confirmed by old command-success fields
+ok 23 - real CM atomic pending/rejected feedback cannot be confirmed by old command-success fields
+  ---
+  duration_ms: 85.2637
+  type: 'test'
+  ...
+# Subtest: real CM rejects old-session, stale, bad quality and missing-source-timestamp feedback
+ok 24 - real CM rejects old-session, stale, bad quality and missing-source-timestamp feedback
+  ---
+  duration_ms: 157.6314
+  type: 'test'
+  ...
+# Subtest: real CM treats valid zero as a confirmed requested profile and keeps measured charging power separate
+ok 25 - real CM treats valid zero as a confirmed requested profile and keeps measured charging power separate
+  ---
+  duration_ms: 29.6128
+  type: 'test'
+  ...
+# Subtest: duplicate native station rows cannot send positive limits or race the single conservative zero writer
+ok 26 - duplicate native station rows cannot send positive limits or race the single conservative zero writer
+  ---
+  duration_ms: 36.0667
+  type: 'test'
+  ...
+# Subtest: incomplete native commissioning contract blocks positive power at the actual CM writer
+ok 27 - incomplete native commissioning contract blocks positive power at the actual CM writer
+  ---
+  duration_ms: 44.4747
+  type: 'test'
+  ...
+# Subtest: two independently controlled legacy OCPP connectors are not mistaken for a native station aggregate
+ok 28 - two independently controlled legacy OCPP connectors are not mistaken for a native station aggregate
+  ---
+  duration_ms: 47.5196
+  type: 'test'
+  ...
+# Subtest: native lease write failure or rejection blocks positive power in the real CM final writer
+ok 29 - native lease write failure or rejection blocks positive power in the real CM final writer
+  ---
+  duration_ms: 99.0937
+  type: 'test'
+  ...
+# Subtest: native positive command awaits the lease transport promise, not just an attempted write
+ok 30 - native positive command awaits the lease transport promise, not just an attempted write
+  ---
+  duration_ms: 268.0498
+  type: 'test'
+  ...
+# Subtest: atomic native contract cannot bypass its lease using missing, false or invalid support metadata
+ok 31 - atomic native contract cannot bypass its lease using missing, false or invalid support metadata
+  ---
+  duration_ms: 85.9335
+  type: 'test'
+  ...
+# Subtest: real CM renews its station lease after five seconds and immediately after an OCPP session change
+ok 32 - real CM renews its station lease after five seconds and immediately after an OCPP session change
+  ---
+  duration_ms: 89.7061
+  type: 'test'
+  ...
+# Subtest: hosted runtime eos-admin.0.ocpp.CP_01 retains native watts, atomic feedback, zero and ordered leases
+ok 33 - hosted runtime eos-admin.0.ocpp.CP_01 retains native watts, atomic feedback, zero and ordered leases
+  ---
+  duration_ms: 30.0823
+  type: 'test'
+  ...
+# Subtest: hosted runtime ocpp21.0.CP_01 retains native watts, atomic feedback, zero and ordered leases
+ok 34 - hosted runtime ocpp21.0.CP_01 retains native watts, atomic feedback, zero and ordered leases
+  ---
+  duration_ms: 51.7146
+  type: 'test'
+  ...
+# Subtest: a session change or loss of the hosted station during lease renewal discards the old positive profile
+ok 35 - a session change or loss of the hosted station during lease renewal discards the old positive profile
+  ---
+  duration_ms: 45.4324
+  type: 'test'
+  ...
+# Subtest: a disconnect after the profile write prevents a delayed enable and confirmation for the previous socket
+ok 36 - a disconnect after the profile write prevents a delayed enable and confirmation for the previous socket
+  ---
+  duration_ms: 17.9236
+  type: 'test'
+  ...
+# Subtest: a station reconnect and heartbeat delivered during asynchronous mapping are online in the same charging cycle
+ok 37 - a station reconnect and heartbeat delivered during asynchronous mapping are online in the same charging cycle
+  ---
+  duration_ms: 88.789
+  type: 'test'
+  ...
+# Subtest: live Admin parent never replaces missing, stale, future, bad-quality or unacknowledged OCPP worker heartbeat
+ok 38 - live Admin parent never replaces missing, stale, future, bad-quality or unacknowledged OCPP worker heartbeat
+  ---
+  duration_ms: 176.1135
+  type: 'test'
+  ...
+# Subtest: invalid migrated hosted marker cannot fall back to live legacy adapter
+ok 39 - invalid migrated hosted marker cannot fall back to live legacy adapter
+  ---
+  duration_ms: 20.1445
+  type: 'test'
+  ...
+# Subtest: another EOS owner cannot become a reader or writer through manual native mapping
+ok 40 - another EOS owner cannot become a reader or writer through manual native mapping
+  ---
+  duration_ms: 18.1266
+  type: 'test'
+  ...
+# Subtest: hosted aggregate duplicates still have only one conservative zero writer and no lease
+ok 41 - hosted aggregate duplicates still have only one conservative zero writer and no lease
+  ---
+  duration_ms: 22.1175
+  type: 'test'
+  ...
+# Subtest: hosted connection flags with invalid source metadata cannot authorize loading via fresh status or meter fallback
+ok 42 - hosted connection flags with invalid source metadata cannot authorize loading via fresh status or meter fallback
+  ---
+  duration_ms: 43.8138
+  type: 'test'
+  ...
+# Subtest: manual mixed native stations cannot pair one station lease with another station actuator
+ok 43 - manual mixed native stations cannot pair one station lease with another station actuator
+  ---
+  duration_ms: 7.2556
+  type: 'test'
+  ...
+# Subtest: only an explicitly valid false migration marker restores external adapter liveness after confirmed rollback
+ok 44 - only an explicitly valid false migration marker restores external adapter liveness after confirmed rollback
+  ---
+  duration_ms: 108.8735
+  type: 'test'
+  ...
+# Subtest: hosted OCPP never sends a first positive profile before lease capability arrives in the source cache
+ok 45 - hosted OCPP never sends a first positive profile before lease capability arrives in the source cache
+  ---
+  duration_ms: 31.4535
+  type: 'test'
+  ...
+# Subtest: external pre-lease OCPP retains its confirmed adapter path without inventing a hosted capability
+ok 46 - external pre-lease OCPP retains its confirmed adapter path without inventing a hosted capability
+  ---
+  duration_ms: 13.1216
+  type: 'test'
+  ...
+# Subtest: generic telemetry selection cannot bypass the native hosted OCPP process and lease contract
+ok 47 - generic telemetry selection cannot bypass the native hosted OCPP process and lease contract
+  ---
+  duration_ms: 485.415
+  type: 'test'
+  ...
+# Subtest: PV-only uses verified storage and NVP through the central budget and the hosted OCPP writer
+    # Subtest: import despite wrong house zero
+    ok 1 - import despite wrong house zero
+      ---
+      duration_ms: 108.4542
+      type: 'test'
+      ...
+    # Subtest: charging measurement with ioBroker error
+    ok 2 - charging measurement with ioBroker error
+      ---
+      duration_ms: 40.886
+      type: 'test'
+      ...
+    # Subtest: charging measurement without source time
+    ok 3 - charging measurement without source time
+      ---
+      duration_ms: 32.1791
+      type: 'test'
+      ...
+    # Subtest: charging measurement in future
+    ok 4 - charging measurement in future
+      ---
+      duration_ms: 29.0579
+      type: 'test'
+      ...
+    # Subtest: discharge 90 seconds old
+    ok 5 - discharge 90 seconds old
+      ---
+      duration_ms: 50.5265
+      type: 'test'
+      ...
+    # Subtest: fresh discharge excluded
+    ok 6 - fresh discharge excluded
+      ---
+      duration_ms: 39.4572
+      type: 'test'
+      ...
+    # Subtest: live export despite erroneous house import
+    ok 7 - live export despite erroneous house import
+      ---
+      duration_ms: 27.5548
+      type: 'test'
+      ...
+    # Subtest: live export with no house meter
+    ok 8 - live export with no house meter
+      ---
+      duration_ms: 41.7401
+      type: 'test'
+      ...
+    # Subtest: missing central budget
+    ok 9 - missing central budget
+      ---
+      duration_ms: 52.8034
+      type: 'test'
+      ...
+    # Subtest: stale central budget
+    ok 10 - stale central budget
+      ---
+      duration_ms: 160.0617
+      type: 'test'
+      ...
+    # Subtest: invalid central budget power
+    ok 11 - invalid central budget power
+      ---
+      duration_ms: 57.0516
+      type: 'test'
+      ...
+    # Subtest: future central budget
+    ok 12 - future central budget
+      ---
+      duration_ms: 30.3073
+      type: 'test'
+      ...
+    # Subtest: Boost respects connection limit
+    ok 13 - Boost respects connection limit
+      ---
+      duration_ms: 30.5005
+      type: 'test'
+      ...
+    # Subtest: Boost respects §14a
+    ok 14 - Boost respects §14a
+      ---
+      duration_ms: 40.827
+      type: 'test'
+      ...
+    # Subtest: Min+PV keeps grid minimum
+    ok 15 - Min+PV keeps grid minimum
+      ---
+      duration_ms: 40.4665
+      type: 'test'
+      ...
+    1..15
+ok 48 - PV-only uses verified storage and NVP through the central budget and the hosted OCPP writer
+  ---
+  duration_ms: 4415.443
+  type: 'test'
+  ...
+# Subtest: running PV budget follows original EV meters through rising and falling load in consecutive core cycles
+ok 49 - running PV budget follows original EV meters through rising and falling load in consecutive core cycles
+  ---
+  duration_ms: 24.4572
+  type: 'test'
+  ...
+# Subtest: original socket-classes 2.10.0 reproduces the reported unhandled rejection before any browser subscription
+ok 50 - original socket-classes 2.10.0 reproduces the reported unhandled rejection before any browser subscription
+  ---
+  duration_ms: 3378.3383
+  type: 'test'
+  ...
+# Subtest: ongoing EMS traffic without a browser subscription leaves the Admin transport idle
+ok 51 - ongoing EMS traffic without a browser subscription leaves the Admin transport idle
+  ---
+  duration_ms: 3434.0015
+  type: 'test'
+  ...
+# Subtest: the configured threshold and three consecutive intervals remain enforced
+ok 52 - the configured threshold and three consecutive intervals remain enforced
+  ---
+  duration_ms: 213.8063
+  type: 'test'
+  ...
+# Subtest: browser unsubscribe and recovery use the current subscription map, including a newly connected client
+ok 53 - browser unsubscribe and recovery use the current subscription map, including a newly connected client
+  ---
+  duration_ms: 279.6193
+  type: 'test'
+  ...
+# Subtest: threshold suppresses browser traffic still delivered to EMS while keeping system events under upstream ACLs
+ok 54 - threshold suppresses browser traffic still delivered to EMS while keeping system events under upstream ACLs
+  ---
+  duration_ms: 99.7335
+  type: 'test'
+  ...
+# Subtest: closing before either delayed threshold transition cancels all work and repeated close is safe
+ok 55 - closing before either delayed threshold transition cancels all work and repeated close is safe
+  ---
+  duration_ms: 110.9011
+  type: 'test'
+  ...
+# Subtest: stop during an awaited unsubscribe prevents subsequent transition requests
+ok 56 - stop during an awaited unsubscribe prevents subsequent transition requests
+  ---
+  duration_ms: 57.2699
+  type: 'test'
+  ...
+# Subtest: explicit browser threshold command preserves permission checks and uses the cancellable lifecycle
+ok 57 - explicit browser threshold command preserves permission checks and uses the cancellable lifecycle
+  ---
+  duration_ms: 40.8582
+  type: 'test'
+  ...
+# Subtest: subscription rejection and notification exceptions are handled locally without process-level suppression
+ok 58 - subscription rejection and notification exceptions are handled locally without process-level suppression
+  ---
+  duration_ms: 53.2987
+  type: 'test'
+  ...
+1..58
+# tests 73
+# suites 0
+# pass 73
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 33253.9925

@@ -2185,7 +2185,10 @@ function initEnergyWebExtras(flowSlots){
    */
   const placeItem = (item, x, y, kind, idx, rNode) => {
     const isProducer = kind === 'producer';
-    const idBase = `${kind}${idx + 1}`;
+    const configuredIndex = Number(item?.idx);
+    const slotIndex = Number.isInteger(configuredIndex) && configuredIndex >= 1 && configuredIndex <= (isProducer ? maxProducers : maxConsumers)
+      ? configuredIndex : idx + 1;
+    const idBase = `${kind}${slotIndex}`;
     const nodeId = `node_${idBase}`;
     const lineId = `line_${idBase}`;
     const valId = `val_${idBase}`;
@@ -2220,7 +2223,7 @@ function initEnergyWebExtras(flowSlots){
     g.setAttribute('transform', `translate(${x},${y})`);
 
     // Label (truncate very long names to avoid overlaps; full name on hover via <title>)
-    const rawLabel = (item && item.name) ? String(item.name) : (isProducer ? `PV${idx + 1}` : `Verbrauch${idx + 1}`);
+    const rawLabel = (item && item.name) ? String(item.name) : (isProducer ? `PV${slotIndex}` : `Verbrauch${slotIndex}`);
     const maxLabelLen = isProducer ? 14 : 14;
     const shortLabel = (rawLabel.length > maxLabelLen) ? (rawLabel.slice(0, Math.max(0, maxLabelLen - 1)) + '…') : rawLabel;
     if (shortLabel !== rawLabel) {
@@ -2234,7 +2237,7 @@ function initEnergyWebExtras(flowSlots){
 
     // watermark icon (emoji)
     const icoVal = (item && item.icon) ? String(item.icon) : '';
-    const ico = icoVal || (isProducer ? '⚡' : '🔌');
+    const ico = icoVal || (isProducer ? '⚡' : item?.consumerType === 'heatPump' ? '♨' : item?.consumerType === 'heatingRod' ? '🔥' : '🔌');
     const icoText = _svgEl('text', { class: 'ico', y: 6, 'text-anchor': 'middle' });
     const tspan = _svgEl('tspan', { class: 'icoTxt' });
     tspan.textContent = ico;
@@ -2264,14 +2267,14 @@ function initEnergyWebExtras(flowSlots){
         g.addEventListener('click', (ev) => {
           ev.stopPropagation();
           const openKind = (kind === 'producers' || kind === 'producer') ? 'producer' : 'consumer';
-      const openIdx = (item && item.idx != null) ? Number(item.idx) : (idx + 1);
+      const openIdx = slotIndex;
       openFlowQc(openKind, openIdx);
         });
       }
     } catch(_e) {}
 
     const slot = {
-      idx: (item && item.idx != null) ? Number(item.idx) : (idx + 1),
+      idx: slotIndex,
       key: item && item.key != null ? item.key : undefined,
       stateKey,
       name: item && item.name != null ? item.name : undefined,
@@ -8768,13 +8771,14 @@ function updateThermalConsumerUi(){
     const qcKind = String(slot && slot.qc && slot.qc.controlKind ? slot.qc.controlKind : '').trim().toLowerCase();
     const isRod = slotType === 'heatingRod' || qcKind === 'heatingrod';
     const qcEnabled = !!(slot && slot.qc && slot.qc.enabled);
-    const show = qcEnabled && ((isRod && rodActive) || (!isRod && thermActive));
+    const show = qcEnabled && !slot.duplicateMeasurement && ((isRod && rodActive) || (!isRod && thermActive));
 
     refs.tile.style.display = show ? '' : 'none';
     if (!show) continue;
 
-    const dev = (isRod ? rodDevices : thermalDevices).find(row => Number(row?.slot ?? row?.consumerSlot) === idx)
-      || (isRod ? rodDevices[idx - 1] : thermalDevices[idx - 1]) || {};
+    const devices = isRod ? rodDevices : thermalDevices;
+    const dev = devices.find(row => Number(row?.slot ?? row?.consumerSlot) === idx)
+      || (devices[idx - 1]?.slot == null && devices[idx - 1]?.consumerSlot == null ? devices[idx - 1] : null) || {};
     const name = (dev && dev.name) ? String(dev.name) : (slot && slot.name ? String(slot.name) : `Verbraucher ${idx}`);
 
     if (refs.title) refs.title.textContent = name;
@@ -8789,7 +8793,7 @@ function updateThermalConsumerUi(){
     }
     if (!Number.isFinite(pW)) pW = 0;
     if (refs.power) {
-      const measured = slot?.qc?.ovumMira ? getFreshFlowNumber(pKey) : pW;
+      const measured = slotType === 'heatPump' || slot?.qc?.ovumMira ? getFreshFlowNumber(pKey) : pW;
       refs.power.textContent = measured === null ? '—' : formatPower(Math.abs(measured));
     }
 

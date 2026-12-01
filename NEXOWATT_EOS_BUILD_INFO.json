@@ -1,19 +1,18 @@
 {
-  "version": "9.0.45",
+  "version": "9.0.46",
   "channel": "next",
   "baseFrontend": "Rebuilt from official Admin 8.3.5 sources plus reviewed EOS integration using React 19 and Vite; see source-bound frontend manifest.",
   "runtimeEntry": "vite-manifest",
   "releaseType": "unified-ems-control",
   "release": "unified-ems-control",
-  "label": "v9-0-45",
+  "label": "v9-0-46",
   "notes": [
-    "Test channel for EMS operating strategies, controller feedback and charge session history."
+    "Test channel for browser sessions, heat-pump commissioning, charging station feedback and energy flow."
   ],
   "changes": [
-    "Guide installers through operating strategy setup and keep device mappings and commissioning choices when saving.",
-    "Keep charging session history across measurement gaps and distinguish confirmed charging limits from measured station power.",
-    "Check meter units, feedback from each configured heating stage, and current grid measurements before using them in the EMS.",
-    "Limit storage assistance to a current charging cycle and scope strategy requests to the intended device."
+    "Apply a rolling sixty-minute inactivity window to interactive EOS browser sessions.",
+    "Use OVUM MIRA data points for heat pump commissioning, runtime checks and energy flow.",
+    "Check OCPP session and heartbeat timestamps across asynchronous charging decisions. Show station connectivity and missing building measurements in the live diagnostic."
   ],
   "brandingCacheVersion": 7110,
   "shellCacheVersion": 7110,
@@ -27,7 +26,7 @@
     "commit": "6f77eedf525813a7a61d79188d1ff05dffd05086"
   },
   "product": "NexoWatt EOS",
-  "status": "9.0.45 test build. See docs/reports/unified-9.0.45 for test results and pending field validation.",
+  "status": "9.0.46 test build. See docs/reports/unified-9.0.46 for test results and pending field validation.",
   "sourceComponents": {
     "admin": "8.0.2",
     "ui": "1.0.38",
@@ -37,5 +36,5 @@
     "backup": "1.0.10",
     "ocpp": "0.4.4 integrated hosted module, based on iobroker.ocpp21 0.4.3"
   },
-  "repositoryEntry": "nexowatt-eos-admin-repository-entry-v9-0-45.json"
+  "repositoryEntry": "nexowatt-eos-admin-repository-entry-v9-0-46.json"
 }

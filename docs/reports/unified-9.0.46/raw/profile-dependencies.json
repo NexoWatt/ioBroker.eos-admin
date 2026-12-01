@@ -1,0 +1,102 @@
+{
+  "22": {
+    "package-lock.json": {
+      "packageSha256": "a1a3f0b88e1e7f1c6d85a45b6fd081e583c0982292c2cf54d1af544af23ab348",
+      "lockSha256": "ecc936841ac6294eccf28e980c572078a0ac88e6d4c6a10883ab7a806d700d44",
+      "lockedEntries": 929,
+      "installedEntries": 895,
+      "installedLockSha256": "7102088e77309f79922c9187c3153344b3d8350c53ad481a8b9bd55a80c14eb9",
+      "installedPatchPackages": {
+        "node_modules/cross-spawn": "7.1.0",
+        "node_modules/node-forge": "1.4.4",
+        "node_modules/ws": "8.23.1"
+      },
+      "profileSpecificOptionalPackages": {}
+    },
+    "src-admin/package-lock.json": {
+      "packageSha256": "4f273598b70d4cef9afecbdf990181977b86029711cde57bf461295623deb3be",
+      "lockSha256": "a573c4639a65f372c76e5216def077bef8cdcc5b493d4a2e07ae01410323736f",
+      "lockedEntries": 583,
+      "installedEntries": 554,
+      "installedLockSha256": "6e147a1ed2ed3b8810680e7d63f07dc9669c53abbb29837f37df881d8cc80135",
+      "installedPatchPackages": {
+        "node_modules/cross-spawn": "7.1.0",
+        "node_modules/node-forge": "1.4.4",
+        "node_modules/ws": "8.23.1"
+      },
+      "profileSpecificOptionalPackages": {
+        "node_modules/nan": "2.28.0"
+      }
+    },
+    "ui/package-lock.json": {
+      "packageSha256": "bb5bba86065b261f5f108b3562b35f7558e0c009a9164943bc0fe1459692ba22",
+      "lockSha256": "d2968af8ce922a366311a8baf29fd8fa447040bb408515072ea1b50059d90fa9",
+      "lockedEntries": 372,
+      "installedEntries": 346,
+      "installedLockSha256": "76791dc4f7ddde9aa1d2aabe456602672b86e833a695cbb59623f7f75cd0c724",
+      "installedPatchPackages": {
+        "node_modules/cross-spawn": "7.1.0",
+        "node_modules/ws": "8.23.1"
+      },
+      "profileSpecificOptionalPackages": {}
+    },
+    "ui/src-admin-tab/package-lock.json": {
+      "packageSha256": "fd2aee952f06b4d740ba67f0030a5842df269b92eaf89a70903fc610087ff65a",
+      "lockSha256": "26cd991509b6fa318ef41582117c266317182b9b4dd56bf84c5b4c4667ada1b3",
+      "lockedEntries": 128,
+      "installedEntries": 78,
+      "installedLockSha256": "823ca99669fb017afa0103e0aa707d8fe016de8feb32502bce10e1d5a1d0f6cd",
+      "installedPatchPackages": {},
+      "profileSpecificOptionalPackages": {}
+    }
+  },
+  "24": {
+    "package-lock.json": {
+      "packageSha256": "a1a3f0b88e1e7f1c6d85a45b6fd081e583c0982292c2cf54d1af544af23ab348",
+      "lockSha256": "ecc936841ac6294eccf28e980c572078a0ac88e6d4c6a10883ab7a806d700d44",
+      "lockedEntries": 929,
+      "installedEntries": 895,
+      "installedLockSha256": "7102088e77309f79922c9187c3153344b3d8350c53ad481a8b9bd55a80c14eb9",
+      "installedPatchPackages": {
+        "node_modules/cross-spawn": "7.1.0",
+        "node_modules/node-forge": "1.4.4",
+        "node_modules/ws": "8.23.1"
+      },
+      "profileSpecificOptionalPackages": {}
+    },
+    "src-admin/package-lock.json": {
+      "packageSha256": "4f273598b70d4cef9afecbdf990181977b86029711cde57bf461295623deb3be",
+      "lockSha256": "a573c4639a65f372c76e5216def077bef8cdcc5b493d4a2e07ae01410323736f",
+      "lockedEntries": 583,
+      "installedEntries": 553,
+      "installedLockSha256": "f7b0acb60da40762f87fcb58e16a24188c050d1b665b2d0d4f7f230a8288eae1",
+      "installedPatchPackages": {
+        "node_modules/cross-spawn": "7.1.0",
+        "node_modules/node-forge": "1.4.4",
+        "node_modules/ws": "8.23.1"
+      },
+      "profileSpecificOptionalPackages": {}
+    },
+    "ui/package-lock.json": {
+      "packageSha256": "bb5bba86065b261f5f108b3562b35f7558e0c009a9164943bc0fe1459692ba22",
+      "lockSha256": "d2968af8ce922a366311a8baf29fd8fa447040bb408515072ea1b50059d90fa9",
+      "lockedEntries": 372,
+      "installedEntries": 346,
+      "installedLockSha256": "76791dc4f7ddde9aa1d2aabe456602672b86e833a695cbb59623f7f75cd0c724",
+      "installedPatchPackages": {
+        "node_modules/cross-spawn": "7.1.0",
+        "node_modules/ws": "8.23.1"
+      },
+      "profileSpecificOptionalPackages": {}
+    },
+    "ui/src-admin-tab/package-lock.json": {
+      "packageSha256": "fd2aee952f06b4d740ba67f0030a5842df269b92eaf89a70903fc610087ff65a",
+      "lockSha256": "26cd991509b6fa318ef41582117c266317182b9b4dd56bf84c5b4c4667ada1b3",
+      "lockedEntries": 128,
+      "installedEntries": 78,
+      "installedLockSha256": "823ca99669fb017afa0103e0aa707d8fe016de8feb32502bce10e1d5a1d0f6cd",
+      "installedPatchPackages": {},
+      "profileSpecificOptionalPackages": {}
+    }
+  }
+}

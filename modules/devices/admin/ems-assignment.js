@@ -14,7 +14,7 @@
         auto: 'Automatisch nach Geräteprofil', monitor: 'Nur Messwerte · verwaltete Steuereinträge deaktivieren',
         manual: 'Manuell im App-Center zuordnen', singleStorage: 'Einzelspeicher', storageFarm: 'Speicherfarm-Mitglied',
         gridMeter: 'Regelpunkt NVP · Netzanschlusszähler', generationMeter: 'Erzeugungszähler', consumptionMeter: 'Verbrauchszähler',
-        pvInverter: 'PV-Wechselrichter / Erzeugungsanlage',
+        pvInverter: 'PV-Wechselrichter / Erzeugungsanlage', heatPump: 'Wärmepumpe · elektrische Leistungsaufnahme',
     });
     /** @type {Readonly<Record<string, string>>} */
     const messages = Object.freeze({
@@ -123,13 +123,14 @@
     ]);
     /** @param {unknown} value @returns {value is Record<string, unknown>} */
     const record = value => value !== null && typeof value === 'object' && !Array.isArray(value);
-    /** @param {unknown} category */
-    function modes(category) {
+    /** @param {unknown} category @param {unknown} [templateId] */
+    function modes(category, templateId) {
         const key = typeof category === 'string' ? category.toUpperCase() : '';
         /** @type {string[]} */
         let specific = [];
         if (['ESS', 'BATTERY', 'BATTERY_INVERTER', 'STORAGE', 'STORAGE_SYSTEM'].includes(key)) specific = ['singleStorage', 'storageFarm'];
-        else if (['METER', 'GRID_METER', 'POWER_METER'].includes(key)) specific = ['gridMeter', 'generationMeter', 'consumptionMeter'];
+        else if (['METER', 'GRID_METER', 'POWER_METER'].includes(key)) specific = ['gridMeter', 'generationMeter', 'consumptionMeter', 'heatPump'];
+        else if (key === 'HEAT' && templateId !== 'heat.ovum.mira.hsm') specific = ['heatPump'];
         else if (key === 'PV_INVERTER') specific = ['pvInverter'];
         return ['auto', ...specific, 'monitor', 'manual'].map(value => ({ value, label: Reflect.get(labels, value) || value }));
     }
@@ -231,8 +232,9 @@
         }
         return [...found];
     }
-    /** @param {string} mode */
+    /** @param {string} mode @returns {Array<{value:number,label:string}>} */
     function targets(mode) {
+        if (mode === 'heatPump') return [{ value: 0, label: 'Automatisch · vorhandene Messung verwenden' }, ...targets('consumptionMeter')];
         if (mode === 'consumptionMeter') return Array.from({ length: 10 }, (_, index) => ({ value: index + 1, label: `Verbraucher ${index + 1}` }));
         if (['generationMeter', 'pvInverter'].includes(mode)) return Array.from({ length: 6 }, (_, index) => ({ value: index, label: index === 0 ? 'PV-Hauptanlage' : `Weitere Erzeugungsanlage ${index}` }));
         return [];
@@ -244,6 +246,7 @@
         if (mode === 'storageFarm') return 'Zuordnung zur vorhandenen Speicherfarm. Der Speicher darf nicht gleichzeitig durch die Einzelregelung gesteuert werden.';
         if (mode === 'gridMeter') return 'Messpunkt bewusst auswählen: M0 = Hauptanschluss, M1 = Unteranlage. EOS ergänzt die zugehörigen Messdatenpunkte; mit EMS-Verwendung wird der gewählte Regelpunkt eingerichtet. M0 ist der zentrale NVP der Anlage.';
         if (['generationMeter', 'pvInverter'].includes(mode)) return 'Eine Erzeugungsanlage auswählen. Zähler und Wechselrichter derselben Anlage nicht doppelt als Erzeugung zählen; belegte Ziele werden nicht überschrieben.';
+        if (mode === 'heatPump') return 'Die elektrische Aufnahmeleistung erscheint als Wärmepumpe im Energiefluss. EOS verwendet den bereits zugeordneten Verbraucherplatz. Bei einer neuen Messung kannst du den Platz wählen.';
         if (mode === 'consumptionMeter') return 'Verbraucher im Energiefluss auswählen. EOS ordnet die vorhandenen Messwerte zu; ein Zähler allein ist kein steuerbarer Verbraucher.';
         if (mode === 'monitor') return 'Nach dem Übernehmen deaktiviert EOS die für dieses Gerät automatisch verwalteten Wallbox-/Speicher-Steuereinträge. Zuordnungen und Grenzen bleiben gespeichert; eine spätere Betriebsfreigabe erfolgt durch ausdrückliche EMS-Verwendung. Andere manuelle Einträge bleiben unverändert und müssen im App-Center geprüft werden.';
         if (mode === 'manual') return 'Die Datenpunkte werden im App-Center manuell zugeordnet. Bestehende Zuordnungen und Betriebsfreigaben bleiben unverändert; diese Auswahl beendet keine bestehende Regelung.';

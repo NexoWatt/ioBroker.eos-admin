@@ -11,7 +11,8 @@ const sourceFile = path.join(root, 'ui/src-ts/runtime-executables/www/eos-sessio
 const source = fs.readFileSync(sourceFile, 'utf8');
 const code = process.env.EOS_TEST_RUNTIME === 'build' ? fs.readFileSync(path.join(root, 'ui/www/eos-session-idle.js'), 'utf8')
     : ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None } }).outputText;
-const IDLE = 600000;
+const MINUTE = 60_000;
+const IDLE = 60 * MINUTE;
 const flush = async () => { for (let i = 0; i < 25; i++) await Promise.resolve(); };
 function target() {
     const listeners = new Map();
@@ -29,6 +30,7 @@ function clock() {
         set(fn, delay) { const id = ++sequence; timers.set(id, { at: time + delay, fn }); return id; },
         clear(id) { timers.delete(id); },
         async advance(value) {
+            await flush();
             const end = time + value;
             for (let i = 0; i < 10000; i++) {
                 const item = [...timers].filter(([, value]) => value.at <= end).sort((a, b) => a[1].at - b[1].at)[0];
@@ -65,14 +67,16 @@ function broadcast() {
 function browser(options = {}) {
     const time = options.time || clock(), server = options.server || backend(time);
     const elements = new Map(), classes = new Set(), redirects = [], frames = [];
-    class Element { constructor(tagName) { this.tagName = tagName; } querySelector() { return null; } }
+    const observedRoots = new Set();
+    const frameList = entries => ({ length: entries.length, item: index => entries[index] });
+    class Element { constructor(tagName) { this.nodeType = 1; this.tagName = tagName; } querySelector() { return null; } }
     const node = () => ({
         style: {}, setAttribute() {}, appendChild(child) { if (child.id) elements.set(child.id, child); },
         remove() { elements.delete(this.id); },
     });
     const document = Object.assign(target(), {
         visibilityState: 'visible', documentElement: { classList: { add: name => classes.add(name), remove: name => classes.delete(name) } },
-        head: node(), body: node(), createElement: node, getElementById: id => elements.get(id), querySelectorAll: () => frames,
+        head: node(), body: node(), createElement: node, getElementById: id => elements.get(id), querySelectorAll: () => frameList(frames),
     });
     const location = { pathname: options.pathname || '/system/', origin: 'https://nexowatt.local', replace: url => redirects.push(url) };
     const window = Object.assign(target(), { document, fetch: server.fetch, location });
@@ -80,21 +84,22 @@ function browser(options = {}) {
     let mutation;
     const context = vm.createContext({
         window, document, performance: { now: time.now }, setTimeout: time.set, clearTimeout: time.clear,
-        AbortController, TextDecoder, URL, console, Element,
+        AbortController, TextDecoder, URL, console, Element, Node: { ELEMENT_NODE: 1 },
         BroadcastChannel: options.Channel || broadcast(),
-        MutationObserver: class { constructor(fn) { mutation = fn; } observe() {} disconnect() {} },
+        MutationObserver: class { constructor(fn) { mutation = fn; } observe(root) { observedRoots.add(root); } disconnect() { observedRoots.clear(); } },
     });
     vm.runInContext(code, context, { filename: sourceFile, timeout: 1000 });
-    return { time, server, document, window, context, redirects, classes, frames,
-        mutate: () => mutation([{ addedNodes: [new Element('IFRAME')] }]),
+    return { time, server, document, window, context, redirects, classes, frames, observedRoots,
+        frameDocument(frameEntries = []) { return Object.assign(target(), { documentElement: {}, querySelectorAll: () => frameList(frameEntries) }); },
+        mutate(doc = document) { assert.ok(observedRoots.has(doc.documentElement)); mutation([{ addedNodes: [new Element('IFRAME')], removedNodes: [] }]); },
         gesture(type = 'pointerdown', extra = {}) { document.emit(type, extra); },
         async ready() { await flush(); },
     };
 }
 
-test('an untouched page logs out at ten minutes; background status reads do not renew', async () => {
+test('an untouched page logs out at sixty minutes; background status reads do not renew', async () => {
     const ui = browser(); await ui.ready();
-    for (let i = 0; i < 9; i++) { await ui.time.advance(60000); ui.window.emit('focus'); await ui.ready(); }
+    for (let i = 0; i < 59; i++) { await ui.time.advance(MINUTE); ui.window.emit('focus'); await ui.ready(); }
     assert.equal(ui.server.renewals, 0); assert.deepEqual(ui.redirects, []);
     await ui.time.advance(59999); assert.deepEqual(ui.redirects, []);
     await ui.time.advance(1); assert.deepEqual(ui.redirects, ['/login.html?reason=idle&admin=1&returnTo=%2Fsystem%2F']);
@@ -102,22 +107,22 @@ test('an untouched page logs out at ten minutes; background status reads do not 
     assert.ok(ui.server.calls.every(call => ['GET', 'POST'].includes(call.init.method)));
 });
 
-for (const event of ['pointerdown', 'keydown', 'touchstart', 'wheel']) {
+for (const event of ['pointerdown', 'keydown', 'touchstart', 'wheel', 'click', 'input']) {
     test(`trusted ${event} extends idle exactly from the last submitted input`, async () => {
-        const ui = browser(); await ui.ready(); await ui.time.advance(300000);
+        const ui = browser(); await ui.ready(); await ui.time.advance(55 * MINUTE);
         ui.gesture(event); await ui.time.advance(0);
-        assert.equal(ui.server.expires, 900000); assert.equal(ui.server.renewals, 1);
+        assert.equal(ui.server.expires, 115 * MINUTE); assert.equal(ui.server.renewals, 1);
         const write = ui.server.calls.find(call => call.path === '/api/auth/activity');
         assert.equal(write.init.headers['X-NW-CSRF'], ui.server.csrf);
         assert.equal(write.init.credentials, 'same-origin'); assert.equal(write.init.body, '{}');
-        await ui.time.advance(599999); assert.deepEqual(ui.redirects, []);
+        await ui.time.advance(IDLE - 1); assert.deepEqual(ui.redirects, []);
         await ui.time.advance(1); assert.equal(ui.redirects.length, 1);
     });
 }
 
 test('synthetic events, passive pointer motion, polling and visibility never count as input', async () => {
     const ui = browser(); await ui.ready();
-    for (const event of ['pointerdown', 'keydown', 'touchstart', 'wheel']) ui.gesture(event, { isTrusted: false });
+    for (const event of ['pointerdown', 'keydown', 'touchstart', 'wheel', 'click', 'input']) ui.gesture(event, { isTrusted: false });
     ui.gesture('pointermove', { buttons: 0 }); ui.document.emit('scroll'); ui.window.emit('online');
     ui.document.emit('visibilitychange'); ui.window.emit('pageshow', { persisted: true });
     await ui.time.advance(10000);
@@ -135,14 +140,45 @@ test('a burst is bounded and its final gesture still gets a trailing update', as
     await ui.time.advance(10000); assert.equal(ui.server.renewals, 2, 'no activity heartbeat after input ends');
 });
 
+test('trusted navigation near expiry sends activity before the current page is hidden', async () => {
+    const ui = browser(); await ui.ready();
+    await ui.time.advance(IDLE - 1);
+    ui.gesture('click');
+    ui.window.emit('pagehide');
+    await ui.ready();
+    const activity = ui.server.calls.filter(call => call.path === '/api/auth/activity');
+    assert.equal(activity.length, 1);
+    assert.equal(activity[0].init.keepalive, true);
+    const next = browser({ time: ui.time, server: ui.server, pathname: '/settings.html' });
+    await next.ready(); await ui.time.advance(1);
+    assert.deepEqual(next.redirects, []);
+    await ui.time.advance(IDLE - 1); assert.equal(next.redirects.length, 1);
+});
+
+test('the client respects an earlier server deadline and rejects an overlong response', async () => {
+    for (const timeout of [10 * MINUTE, IDLE + 1]) {
+        const time = clock(), server = backend(time), status = server.status;
+        server.expires = timeout;
+        server.status = () => ({ ...status(), idleTimeoutMs: timeout });
+        const ui = browser({ time, server }); await ui.ready();
+        if (timeout <= IDLE) {
+            assert.deepEqual(ui.redirects, []);
+            await time.advance(timeout - 1); assert.deepEqual(ui.redirects, []);
+            await time.advance(1);
+        }
+        assert.equal(ui.redirects.length, 1);
+        assert.equal(server.renewals, 0);
+    }
+});
+
 test('an active sibling tab keeps the same family open without the idle tab renewing', async () => {
     const time = clock(), server = backend(time), Channel = broadcast();
     const first = browser({ time, server, Channel }), second = browser({ time, server, Channel });
-    await first.ready(); await second.ready(); await time.advance(550000);
+    await first.ready(); await second.ready(); await time.advance(55 * MINUTE);
     second.gesture(); await time.advance(0);
-    assert.equal(server.renewals, 1); await time.advance(50000);
+    assert.equal(server.renewals, 1); await time.advance(5 * MINUTE);
     assert.deepEqual(first.redirects, []); assert.deepEqual(second.redirects, []);
-    await time.advance(550000);
+    await time.advance(55 * MINUTE);
     assert.equal(first.redirects.length, 1); assert.equal(second.redirects.length, 1);
     assert.equal(server.renewals, 1);
 });
@@ -190,12 +226,31 @@ test('CSRF rotation just before expiry never delays the real gesture beyond the 
 
 test('same-origin Admin frame interactions count; frame reload listeners bind the new document', async () => {
     const ui = browser(); await ui.ready();
-    const firstDoc = target(), frame = Object.assign(target(), { contentDocument: firstDoc });
+    const firstDoc = ui.frameDocument(), frame = Object.assign(target(), { contentDocument: firstDoc });
     ui.frames.push(frame); ui.mutate(); firstDoc.emit('keydown'); await ui.time.advance(0);
     assert.equal(ui.server.renewals, 1);
-    const secondDoc = target(); frame.contentDocument = secondDoc; frame.emit('load');
+    const secondDoc = ui.frameDocument(); frame.contentDocument = secondDoc; frame.emit('load');
+    assert.equal(ui.observedRoots.has(firstDoc.documentElement), false);
     await ui.time.advance(2000); secondDoc.emit('pointermove', { buttons: 1 }); await ui.time.advance(0);
     assert.equal(ui.server.renewals, 2);
+});
+
+test('newly inserted nested same-origin configuration frames keep an ongoing setup active for hours', async () => {
+    const ui = browser(); await ui.ready();
+    const children = [], outer = ui.frameDocument(children), editor = ui.frameDocument();
+    ui.frames.push(Object.assign(target(), { contentDocument: outer }));
+    ui.mutate();
+    children.push(Object.assign(target(), { contentDocument: editor }));
+    ui.mutate(outer);
+    for (let i = 0; i < 3; i++) {
+        await ui.time.advance(55 * MINUTE);
+        editor.emit('input');
+        await ui.ready();
+        assert.deepEqual(ui.redirects, []);
+        assert.equal(ui.server.renewals, i + 1);
+    }
+    await ui.time.advance(IDLE - 1); assert.deepEqual(ui.redirects, []);
+    await ui.time.advance(1); assert.equal(ui.redirects.length, 1);
 });
 
 test('login page is excluded and duplicate loading never registers a second timer or API request', async () => {
@@ -250,9 +305,9 @@ function kioskBackend(time) {
         idleExpiresAt: null, sessionKey: 'kiosk:' + 'b'.repeat(48), csrfToken: server.csrf });
     return server;
 }
-test('public kiosk remains available for thirty minutes without expiry or activity writes', async () => {
+test('public kiosk remains available past the account timeout without expiry or activity writes', async () => {
     const time = clock(), server = kioskBackend(time), ui = browser({ pathname: '/', time, server }); await ui.ready();
-    for (let i = 0; i < 30; i++) { await time.advance(60000); ui.gesture(); await ui.ready(); }
+    for (let i = 0; i < 65; i++) { await time.advance(MINUTE); ui.gesture(); await ui.ready(); }
     assert.deepEqual(ui.redirects, []); assert.equal(ui.classes.has('nw-session-idle-locked'), false);
     assert.ok(server.calls.length >= 60); assert.ok(server.calls.every(call => call.init.method === 'GET' && call.url === '/api/auth/idle'));
     assert.equal(server.renewals, 0);
@@ -275,7 +330,7 @@ test('kiosk cannot unlock protected or cached Admin DOM and protected idle check
         assert.ok(server.calls.every(call => call.url === '/api/auth/idle?admin=1'));
     }
 });
-test('a real admin session keeps ordinary ten-minute expiry even while kiosk capability exists elsewhere', async () => {
+test('a real admin session keeps its sixty-minute expiry even while kiosk capability exists elsewhere', async () => {
     const ui = browser({ pathname: '/settings.html' }); await ui.ready();
     assert.ok(ui.server.calls.every(call => call.url.endsWith('?admin=1')));
     await ui.time.advance(IDLE);

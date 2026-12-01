@@ -81,6 +81,8 @@ test('Devices EMS form: wallbox default, meter/PV targets, storage choice, durab
     }
     async function keepDraft() {
         await page.click('#btnSaveDevice');
+        const error = await page.$$eval('.toast', items => items.map(item => item.textContent).find(text => text.startsWith('Fehler:')));
+        assert.ok(!error, error);
         await page.waitForSelector('#modalDevice', { hidden: true });
         await page.waitForSelector('.modal-overlay', { hidden: true });
     }
@@ -181,5 +183,18 @@ test('Devices EMS form: wallbox default, meter/PV targets, storage choice, durab
     assert.equal(consent.limits.miraSources, 'confirmed');
     assert.equal(consent.limits.maxPowerW, 4500);
     assert.equal(config.devices.filter(d => d.id === wpm.id).length, 1);
+    await edit(wpm.id);
+    await page.select('#dev_ems_mode', 'heatPump');
+    assert.equal(await page.$eval('#dev_ems_slot', e => e.value), '0');
+    await page.select('#dev_ems_slot', '8');
+    await keepDraft();
+    await page.click('#eosModuleSave');
+    await page.waitForFunction(() => document.getElementById('eosModuleStatus').textContent.includes('Gerätekonfiguration geladen'));
+    assert.deepEqual(config.devices.find(device => device.id === wpm.id).ems, { mode: 'heatPump', flowSlot: 8 });
+    await page.reload();
+    await page.waitForFunction(() => !document.getElementById('eosDeviceEditor').inert);
+    await page.click('a[href="#tabDevices"]'); await edit(wpm.id);
+    assert.equal(await page.$eval('#dev_ems_mode', e => e.value), 'heatPump');
+    assert.equal(await page.$eval('#dev_ems_slot', e => e.value), '8');
     assert.deepEqual(errors, []);
 });

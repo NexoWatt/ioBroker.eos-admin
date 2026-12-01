@@ -1,10 +1,10 @@
 # src-ts/runtime-executables/lib/flow-measurement.ts
 
-Liest Leistungswerte mit gültiger Messzeit aus dem Zustands-Cache für den Energiefluss.
+Ordnet Messquellen ihren Verbraucherplätzen zu und liest zeitlich gültige Leistungswerte für den Energiefluss.
 
-**Daten und Wirkung:** Prüft Wert, Quittierung, Qualität und Alter. Eine Summe erfordert alle zugeordneten Messwerte und trägt den ältesten Zeitstempel ihrer Beiträge.
+**Daten und Wirkung:** Zählt identische Messpunkte und bestätigte MIRA-Leseziele einmal. Eine Summe erfordert alle zugeordneten Messwerte mit gültiger Qualität und trägt den ältesten Zeitstempel.
 
-**Bei Änderungen:** Grenzfälle für echte Null, fehlende Quellen, fremde Eigenschaften und zukünftige Zeitstempel beim Einzelwert und bei Summen prüfen.
+**Bei Änderungen:** Legacy-Heizungsmessung, mehrere unabhängige Wärmepumpen, fehlende Quellen, echte Null und veraltete Messwerte prüfen.
 
 [Originalquelle](../../../../../src-ts/runtime-executables/lib/flow-measurement.ts) · [Gesamtübersicht](../../../../QUELLCODE_VERKNUEPFUNGEN_DE.md)
 
@@ -30,7 +30,9 @@ Parameter sind die Namen aus der Signatur, keine geratenen Datenverträge. Die A
 
 | Funktion / Methode | Parameter | Direkt sichtbare Aufrufe (Auszug) |
 | --- | --- | --- |
-| [`ownData`](../../../../../src-ts/runtime-executables/lib/flow-measurement.ts#L16) | record, key | Object.getOwnPropertyDescriptor |
-| [`finite`](../../../../../src-ts/runtime-executables/lib/flow-measurement.ts#L21) | value | Number, Number.isFinite, text.replace, value.trim |
-| [`readFlowMeasurement`](../../../../../src-ts/runtime-executables/lib/flow-measurement.ts#L31) | cache, key, now, maxAgeMs | Number.isFinite, Object.getOwnPropertyDescriptor, finite, ownData |
-| [`sumFlowMeasurements`](../../../../../src-ts/runtime-executables/lib/flow-measurement.ts#L46) | cache, keys, now, maxAgeMs | Math.min, Number.isFinite, readFlowMeasurement |
+| [`isSharedDeviceInput`](../../../../../src-ts/runtime-executables/lib/flow-measurement.ts#L18) | id, namespace | id.startsWith |
+| [`ownData`](../../../../../src-ts/runtime-executables/lib/flow-measurement.ts#L21) | record, key | Object.getOwnPropertyDescriptor |
+| [`finite`](../../../../../src-ts/runtime-executables/lib/flow-measurement.ts#L26) | value | Number, Number.isFinite, text.replace, value.trim |
+| [`consumerFlowSources`](../../../../../src-ts/runtime-executables/lib/flow-measurement.ts#L37) | datapoints, bindings, resolveSlot | configuredId.trim, configuredKey.trim, managedMeters.add, managedMeters.has, meter.trim, ownData, physical.trim, preferred.get, preferred.set, readTargets.get, readTargets.set, resolveSlot, sources.set |
+| [`readFlowMeasurement`](../../../../../src-ts/runtime-executables/lib/flow-measurement.ts#L76) | cache, key, now, maxAgeMs | Number.isFinite, Object.getOwnPropertyDescriptor, finite, ownData |
+| [`sumFlowMeasurements`](../../../../../src-ts/runtime-executables/lib/flow-measurement.ts#L91) | cache, keys, now, maxAgeMs | Math.min, Number.isFinite, readFlowMeasurement |

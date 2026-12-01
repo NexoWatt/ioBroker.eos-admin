@@ -155,6 +155,19 @@ test('MIRA rejects unsupported units, protocol and malformed codes before any co
   assert.throws(()=>device('hsm',{},'modbusAscii'), /Protokoll/);
 });
 
+test('a locked WPM without a configured code reports its unit and never probes credentials or reads meter registers', async t => {
+  const ep = await endpoint(t);
+  const unit = ep.unit(111);
+  const { driver, dp } = device('wpm', { ...ep.connection, unitId: 111, writePassword: '' });
+  t.after(() => driver.disconnect());
+  const power = dp('measurement.electricalPowerW');
+  await assert.rejects(driver.readDatapoints([power]), { code: 'EOS_MIRA_LOGIN', message: /Unit 111.*fehlt.*Login-Code/ });
+  assert.ok(ep.trace.length > 0);
+  assert.ok(ep.trace.every(packet => packet.uid === 111 && packet.fc === 3 && packet.addr === 100));
+  unit.open = true;
+  assert.deepEqual(await driver.readDatapoints([power]), { [power.id]: 0 });
+});
+
 test('two MIRA RTU units serialize login, write and echo on one shared serial bus', async t => {
   const {acquireBus, releaseBus} = require('../lib/drivers/modbusRtuBus');
   const c={path:'/fixture/ovum-mira-rtu',baudRate:19200,parity:'even',dataBits:8,stopBits:1,writePassword:'0xabcd1234'};
@@ -198,4 +211,9 @@ test('MIRA editor keeps unsaved and stored login codes out of JSON export and pr
   vm.runInContext(source+'\ndevices=rows;updateJsonPreview();downloadTextFile=(_name,text)=>grab(text);exportDevicesJsonToFile();save(protectedSave);',ctx);
   assert.equal(seen.save,'-1234567');
   for (const k of ['#jsonPreview','#devicesJson','export']) assert.equal(JSON.parse(seen[k])[0].connection.writePassword,'__EOS_SECRET_UNCHANGED__');
+  vm.runInContext('rows[0].connection.writePassword = 0; updateJsonPreview(); exportDevicesJsonToFile(); save(protectedSave);', ctx);
+  assert.equal(seen.save, 0);
+  for (const key of ['#jsonPreview', '#devicesJson', 'export']) {
+    assert.equal(JSON.parse(seen[key])[0].connection.writePassword, '__EOS_SECRET_UNCHANGED__');
+  }
 });

@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/ems/consumers/ovum-mira.ts
- * Quell-Hash: sha256:cfbe9ef7ae22ee7721d5edd035d7c6a49736984a4677491b29f9ac90303e4b66
+ * Quell-Hash: sha256:b02a747f5e1a14023fb9c97b72c2c92189adf2c641b78c2aae0d92a1e3aea391
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -38,18 +38,21 @@ function miraBinding(row, powerId, bindings, slot) {
     const ending = '.aliases.v1.ctrl.pvStatus';
     if (typeof row.miraPvStatusId !== 'string' || !row.miraPvStatusId.endsWith(ending)) return null;
     const base = row.miraPvStatusId.slice(0, -ending.length);
-    if (!base || typeof powerId !== 'string' || !powerId.endsWith('.aliases.v1.r.power')
+    if (!base || typeof powerId !== 'string' || !powerId
         || row.miraPowerTargetId !== base + '.aliases.v1.ctrl.pvPowerTargetW'
         || row.miraPvStatusReadId !== base + '.aliases.v1.r.pvStatus'
         || row.miraPowerTargetReadId !== base + '.aliases.v1.r.pvPowerTargetW') return null;
     const hsm = bindings?.[base];
-    const wpmBase = powerId.slice(0, -'.aliases.v1.r.power'.length);
+    const powerSuffix = '.aliases.v1.r.power';
+    const wpmBase = hsm?.miraWpmBaseId || (powerId.endsWith(powerSuffix) ? powerId.slice(0, -powerSuffix.length) : '');
     const wpm = bindings?.[wpmBase];
+    if (!wpmBase || (powerId !== wpmBase + powerSuffix &&
+        !(hsm?.miraWpmBaseId === wpmBase && wpm?.miraWpm === true && wpm.miraFlowPowerId === powerId))) return null;
     if (row._eosDevice?.baseId !== base || row._eosDevice?.mode !== 'mira'
         || hsm?.deviceTemplateId !== 'heat.ovum.mira.hsm' || hsm?.activationRequested !== true
         || !Number.isSafeInteger(hsm.miraCommissionedMaxW) || hsm.miraCommissionedMaxW <= 0
         || hsm.miraCommissionedMaxW > 10000000 || wpm?.target !== 'consumer' + slot + 'Power') return null;
-    return { base, maxW: hsm.miraCommissionedMaxW, mode: row.miraPvStatusId, watts: row.miraPowerTargetId,
+    return { base, powerReadId: wpmBase + powerSuffix, maxW: hsm.miraCommissionedMaxW, mode: row.miraPvStatusId, watts: row.miraPowerTargetId,
         modeRead: row.miraPvStatusReadId, wattsRead: row.miraPowerTargetReadId };
 }
 

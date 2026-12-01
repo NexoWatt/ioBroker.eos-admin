@@ -26,23 +26,25 @@ Parameter sind die Namen aus der Signatur, keine geratenen Datenverträge. Die A
 
 | Funktion / Methode | Parameter | Direkt sichtbare Aufrufe (Auszug) |
 | --- | --- | --- |
-| [`locale`](../../../../../src-ts/runtime-executables/www/dashboard-lp-status.ts#L211) | – | String, tag.startsWith |
-| [`localeTag`](../../../../../src-ts/runtime-executables/www/dashboard-lp-status.ts#L217) | – | String, locale |
-| [`text`](../../../../../src-ts/runtime-executables/www/dashboard-lp-status.ts#L222) | key, values | Object.entries, String, locale, output.replaceAll |
-| [`pluralSuffix`](../../../../../src-ts/runtime-executables/www/dashboard-lp-status.ts#L229) | count | locale |
-| [`record`](../../../../../src-ts/runtime-executables/www/dashboard-lp-status.ts#L234) | value | Array.isArray, JSON.parse, value.trim |
-| [`bool`](../../../../../src-ts/runtime-executables/www/dashboard-lp-status.ts#L245) | value, fallback | – |
-| [`number`](../../../../../src-ts/runtime-executables/www/dashboard-lp-status.ts#L249) | value, fallback | Number, Number.isFinite |
-| [`string`](../../../../../src-ts/runtime-executables/www/dashboard-lp-status.ts#L254) | value, fallback | String |
-| [`power`](../../../../../src-ts/runtime-executables/www/dashboard-lp-status.ts#L260) | value | Math.max, Math.round, kilowattFormat.format, localeTag, number |
-| [`mode`](../../../../../src-ts/runtime-executables/www/dashboard-lp-status.ts#L273) | value | locale, string |
-| [`time`](../../../../../src-ts/runtime-executables/www/dashboard-lp-status.ts#L282) | value | localeTag, number |
-| [`reasonText`](../../../../../src-ts/runtime-executables/www/dashboard-lp-status.ts#L292) | rawReason, fallbackKey | raw.replace, raw.toUpperCase, readable.charAt, readable.slice, string, text |
-| [`limiterKey`](../../../../../src-ts/runtime-executables/www/dashboard-lp-status.ts#L313) | limiter, reason | string, token.includes |
-| [`rawValue`](../../../../../src-ts/runtime-executables/www/dashboard-lp-status.ts#L334) | row, key, fallback | Object.prototype.hasOwnProperty.call |
-| [`readAudit`](../../../../../src-ts/runtime-executables/www/dashboard-lp-status.ts#L340) | value | record |
-| [`collect`](../../../../../src-ts/runtime-executables/www/dashboard-lp-status.ts#L353) | getter | Array.from, Array.isArray, Math.max, Number.isFinite, Object.keys, auditBySafe.get, auditBySafe.keys, auditBySafe.set, bool, directSafes.add, getter, number, rawValue, read (weitere in der Quelle) |
-| [`read`](../../../../../src-ts/runtime-executables/www/dashboard-lp-status.ts#L373) | key, fallback | getter |
-| [`build`](../../../../../src-ts/runtime-executables/www/dashboard-lp-status.ts#L452) | getter | Math.max, collect, getter, items.filter, number, pluralSuffix, record, rows.map, string, text |
-| [`render`](../../../../../src-ts/runtime-executables/www/dashboard-lp-status.ts#L574) | getter, evcsAvailable | block.classList.toggle, build, copy.append, detailsLink.classList.toggle, detailsLink.removeAttribute, detailsLink.setAttribute, document.createElement, document.getElementById, dot.setAttribute, list.appendChild, power, row.append, text, top.append (weitere in der Quelle) |
-| [`build`](../../../../../src-ts/runtime-executables/www/dashboard-lp-status.ts#L628) | values | build |
+| [`locale`](../../../../../src-ts/runtime-executables/www/dashboard-lp-status.ts#L214) | – | String, tag.startsWith |
+| [`localeTag`](../../../../../src-ts/runtime-executables/www/dashboard-lp-status.ts#L220) | – | String, locale |
+| [`text`](../../../../../src-ts/runtime-executables/www/dashboard-lp-status.ts#L225) | key, values | Object.entries, String, locale, output.replaceAll |
+| [`pluralSuffix`](../../../../../src-ts/runtime-executables/www/dashboard-lp-status.ts#L232) | count | locale |
+| [`record`](../../../../../src-ts/runtime-executables/www/dashboard-lp-status.ts#L237) | value | Array.isArray, JSON.parse, value.trim |
+| [`bool`](../../../../../src-ts/runtime-executables/www/dashboard-lp-status.ts#L248) | value, fallback | – |
+| [`number`](../../../../../src-ts/runtime-executables/www/dashboard-lp-status.ts#L252) | value, fallback | Number, Number.isFinite |
+| [`string`](../../../../../src-ts/runtime-executables/www/dashboard-lp-status.ts#L257) | value, fallback | String |
+| [`power`](../../../../../src-ts/runtime-executables/www/dashboard-lp-status.ts#L263) | value | Math.max, Math.round, kilowattFormat.format, localeTag, number |
+| [`mode`](../../../../../src-ts/runtime-executables/www/dashboard-lp-status.ts#L276) | value | locale, string |
+| [`time`](../../../../../src-ts/runtime-executables/www/dashboard-lp-status.ts#L285) | value | localeTag, number |
+| [`reasonText`](../../../../../src-ts/runtime-executables/www/dashboard-lp-status.ts#L295) | rawReason, fallbackKey | raw.replace, raw.toUpperCase, readable.charAt, readable.slice, string, text |
+| [`limiterKey`](../../../../../src-ts/runtime-executables/www/dashboard-lp-status.ts#L316) | limiter, reason | string, token.includes |
+| [`rawValue`](../../../../../src-ts/runtime-executables/www/dashboard-lp-status.ts#L337) | row, key, fallback | Object.prototype.hasOwnProperty.call |
+| [`readAudit`](../../../../../src-ts/runtime-executables/www/dashboard-lp-status.ts#L343) | value | record |
+| [`reportTime`](../../../../../src-ts/runtime-executables/www/dashboard-lp-status.ts#L356) | value, now | Number.isFinite |
+| [`usableState`](../../../../../src-ts/runtime-executables/www/dashboard-lp-status.ts#L360) | state, now | reportTime |
+| [`collect`](../../../../../src-ts/runtime-executables/www/dashboard-lp-status.ts#L365) | getter | Array.from, Array.isArray, Date.now, Math.max, Number.isFinite, Object.keys, auditBySafe.get, auditBySafe.keys, auditBySafe.set, bool, directSafes.add, getter, key.endsWith, number (weitere in der Quelle) |
+| [`read`](../../../../../src-ts/runtime-executables/www/dashboard-lp-status.ts#L393) | key, fallback, auditField | Object.hasOwn, getter, reportTime, usableState |
+| [`build`](../../../../../src-ts/runtime-executables/www/dashboard-lp-status.ts#L481) | getter | Math.max, collect, getter, items.filter, number, pluralSuffix, record, rows.map, string, text |
+| [`render`](../../../../../src-ts/runtime-executables/www/dashboard-lp-status.ts#L606) | getter, evcsAvailable | block.classList.toggle, build, copy.append, detailsLink.classList.toggle, detailsLink.removeAttribute, detailsLink.setAttribute, document.createElement, document.getElementById, dot.setAttribute, list.appendChild, power, row.append, text, top.append (weitere in der Quelle) |
+| [`build`](../../../../../src-ts/runtime-executables/www/dashboard-lp-status.ts#L660) | values | build |

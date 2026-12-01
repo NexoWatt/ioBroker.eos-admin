@@ -14,12 +14,12 @@ const crypto = require('node:crypto');
 const { createRequire } = require('node:module');
 const { once } = require('node:events');
 const express = require('express');
-const { UnifiedSessions } = require('../src/lib/eosUnifiedBoundary');
 const { registerLicenseRoutes } = require('../src/lib/eosLicenseHttp');
 
 const emitted = process.env.EOS_TEST_RUNTIME === 'build';
 const webFile = path.resolve(__dirname, emitted ? '../build/lib/web.js' : '../src/lib/web.ts');
 const webRequire = createRequire(webFile);
+const { UnifiedSessions } = webRequire('./eosUnifiedBoundary');
 const source = fs.readFileSync(webFile, 'utf8');
 const compiled = emitted ? source : require('typescript').transpileModule(source, {
     compilerOptions: { target: 9, module: 1, esModuleInterop: true },
@@ -819,9 +819,9 @@ test('the explicit HTTPS-ready diagnostic requires a live listener and is suppre
 // cookie jar; only the controller DB/password backend is synthetic.
 async function pausedRecoveryFixture(t, readTimeout = false) {
     const { EosModuleConfigStore } = require('../src/lib/eosModuleConfigStore');
-    const { EosSessionSecurity } = require('../src/lib/eosSessionSecurity');
+    const { EosSessionSecurity } = webRequire('./eosSessionSecurity');
     const { createEosCookieNamespace } = require('../src/lib/eosCookieNamespace');
-    const { createOAuth2Server } = require('../src/lib/vendor/webserver');
+    const { createOAuth2Server } = webRequire('./vendor/webserver');
     const h = await hostedTlsFixture(t, async () => {}, { realProcess: true, mountTimeout: 7000,
         configure: async ({ owner, web, app, harness }) => {
             // No installed controller exists in this fixture. Keep the actual UI,
@@ -853,9 +853,15 @@ async function pausedRecoveryFixture(t, readTimeout = false) {
                 common: { name: 'Administrators', members: ['system.user.operator'], acl: {} } };
             owner.getObjectViewAsync = async (_design, search) => ({ rows: search === 'group' ? [{ id: group._id, value: group }] : [] });
             const sessions = new Map();
-            owner.getSession = (id, done) => done(sessions.get(id) == null ? null : structuredClone(sessions.get(id)));
-            owner.setSession = (id, _ttl, value, done) => { sessions.set(id, structuredClone(value)); done?.(null); };
-            owner.destroySession = async id => { sessions.delete(id); };
+            owner.getSession = (id, done) => {
+                const row = sessions.get(id);
+                done(row && row.expiresAt > Date.now() ? structuredClone(row.value) : null);
+            };
+            owner.setSession = (id, ttl, value, done) => {
+                sessions.set(id, { expiresAt: Date.now() + ttl * 1000, value: structuredClone(value) });
+                done?.(null);
+            };
+            owner.destroySession = async (id, done) => { sessions.delete(id); done?.(); };
             owner.checkPassword = (name, password, done) => done(name === 'operator' && password === 'fixture-passphrase', 'system.user.' + name);
             owner.eosSessionSecurity = new EosSessionSecurity(owner);
             t.after(() => owner.eosSessionSecurity.stop());
@@ -868,7 +874,9 @@ async function pausedRecoveryFixture(t, readTimeout = false) {
             app.use(cookies.middleware);
             app.use(express.json({ limit: '20kb' }));
             app.post('/api/auth/login', (req, res, next) => boundary.prepareLogin(req, res, next));
-            const model = createOAuth2Server(owner, { app, secure: true, accessLifetime: 60, refreshLifetime: 120,
+            app.post('/api/auth/logout', (req, res) => boundary.logout(req, res));
+            const { ttl, refreshTokenTtlDays } = require('../io-package.json').native;
+            const model = createOAuth2Server(owner, { app, secure: true, accessLifetime: ttl, refreshLifetime: refreshTokenTtlDays * 86400,
                 noBasicAuth: true, authorizationCode: false, dynamicClientRegistration: false, loginPage: '/login.html' });
             owner.eosSessionSecurity.bindOAuthModel(model);
         } });
@@ -891,11 +899,67 @@ async function pausedRecoveryFixture(t, readTimeout = false) {
                 resolve({ status: res.statusCode, headers: res.headers, bytes, text, json });
             });
         });
-        req.setTimeout(5000, () => req.destroy(new Error('recovery request timeout')));
+        req.setTimeout(5000, () => req.destroy(new Error(`recovery request timeout at ${pathname}`)));
         req.on('error', reject); req.end(options.body ? JSON.stringify(options.body) : undefined);
     });
     return { ...h, browser };
 }
+
+test('active HTTPS cookie login survives the first OAuth lifetime, then expires exactly one idle hour after the last input', { timeout: 20000 }, async t => {
+    const h = await pausedRecoveryFixture(t);
+    const start = Date.now();
+    const minute = 60_000;
+    t.mock.timers.enable({ apis: ['Date'], now: start });
+    // Both production clocks advance together. Network, request and cleanup timers stay real.
+    h.owner.eosSessionSecurity.now = () => Date.now() - start;
+    const at = elapsed => t.mock.timers.setTime(start + elapsed);
+    const idle = async () => (await h.browser('/api/auth/idle?admin=1')).json;
+    const login = async () => {
+        const signedIn = await h.browser('/api/auth/login', { method: 'POST', body: { user: 'operator', password: 'fixture-passphrase' } });
+        assert.equal(signedIn.status, 200);
+        assert.deepEqual(signedIn.json, { ok: true });
+        const cookie = signedIn.headers['set-cookie'].find(value => value.startsWith('nexowatt_eos_admin_0_access_token='));
+        assert.match(cookie, /HttpOnly/i);
+        assert.match(cookie, /Secure/i);
+        return cookie.split(';')[0];
+    };
+    const sessionPost = (pathname, state) => h.browser(pathname, { method: 'POST', body: {}, headers: { 'x-nw-csrf': state.csrfToken } });
+
+    await login();
+    let state = await idle();
+    assert.equal(state.idleExpiresAt - state.serverNow, 60 * minute);
+    at(60 * minute - 1);
+    assert.equal((await h.browser('/api/eos/runtime')).status, 200);
+    assert.equal((await idle()).idleExpiresAt - Date.now(), 1);
+    at(60 * minute);
+    assert.equal((await h.browser('/api/eos/runtime')).status, 401);
+    assert.equal((await idle()).authenticated, false);
+
+    await login();
+    state = await idle();
+    const family = state.sessionKey;
+    for (const minutesSinceLogin of [45, 80, 115, 150]) {
+        at((60 + minutesSinceLogin) * minute);
+        assert.equal((await h.browser('/api/eos/runtime')).status, 200, `protected request at +${minutesSinceLogin} min`);
+        const input = await sessionPost('/api/auth/activity?admin=1', state);
+        assert.equal(input.status, 200, `operator input at +${minutesSinceLogin} min`);
+        state = input.json;
+        assert.equal(state.sessionKey, family);
+        assert.equal(state.idleExpiresAt - state.serverNow, 60 * minute);
+    }
+    at(270 * minute - 1);
+    assert.equal((await h.browser('/api/eos/runtime')).status, 200);
+    assert.equal((await idle()).idleExpiresAt - Date.now(), 1);
+    at(270 * minute);
+    assert.equal((await idle()).authenticated, false);
+    assert.equal((await h.browser('/api/eos/runtime')).status, 401);
+
+    const cookie = await login();
+    const afterLogin = await idle();
+    assert.equal(afterLogin.authenticated, true);
+    assert.equal((await sessionPost('/api/auth/logout', afterLogin)).status, 200);
+    assert.equal((await h.browser('/api/eos/runtime', { headers: { cookie } })).status, 401);
+});
 
 for (const readTimeout of [false, true]) test(`parent login remains usable with ${readTimeout ? 'timed-out runtime configuration' : 'persisted UI pause'} and a fresh admin session`, { timeout: 20000 }, async t => {
     const h = await pausedRecoveryFixture(t, readTimeout);

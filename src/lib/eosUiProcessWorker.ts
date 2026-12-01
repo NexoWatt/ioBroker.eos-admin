@@ -4,6 +4,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { performance } from 'node:perf_hooks';
 import { createRequire } from 'node:module';
 import { createUiSecretCodec } from './eosUiSecretCodec';
+import { projectDeviceEmsConfig } from './eosDeviceEmsService';
 import {
     UiProcessRpc,
     processError,
@@ -319,7 +320,14 @@ const bridge = {
     },
     originAllowed: (req: IncomingMessage): boolean => requests.get(req)?.context.originAllowed === true,
     machineRequestAllowed: (req: IncomingMessage): boolean => requests.get(req)?.context.machineAllowed === true,
-    deviceEmsPlan: (input: unknown): Promise<unknown> => call('bridge.deviceEmsPlan', [input]),
+    deviceEmsPlan: (input: unknown): Promise<unknown> => {
+        if (!processRecord(input) || !Array.isArray(input.devices)) {
+            throw processError('EOS_EMS_PLAN_INPUT_INVALID');
+        }
+        return call('bridge.deviceEmsPlan', [
+            { config: projectDeviceEmsConfig(input.config), devices: input.devices, allowedApps: input.allowedApps },
+        ]);
+    },
     deviceEmsConfigChanged: (): void => notify('bridge.deviceEmsConfigChanged'),
     resolveDeviceProfileReferences: (input: unknown): Promise<unknown> =>
         call('bridge.resolveDeviceProfileReferences', [input]),

@@ -1,0 +1,45 @@
+{
+  "previousPackageSha256": "508fb9b2a9c3bff3af1bf8dd8bf4d8828eafe7ff21a665673f8334a60155039a",
+  "previous": {
+    "presenterSha256": "306b4b033bedb2a77a524a980894c09f00f286927e7c2d9051c3c50dc6ea7671",
+    "missedEdge": {
+      "summary": "1 Ladepunkt mit Fehler",
+      "total": 1,
+      "chargingCount": 1,
+      "station": "Ladepunkt offline"
+    },
+    "retiredChannel": {
+      "summary": "2 Ladepunkte mit Fehler",
+      "total": 2,
+      "chargingCount": 1,
+      "station": "Ladepunkt offline"
+    },
+    "disconnect": {
+      "summary": "2 Ladepunkte mit Fehler",
+      "total": 2,
+      "chargingCount": 1,
+      "station": "Ladepunkt offline"
+    }
+  },
+  "current": {
+    "presenterSha256": "acc4b8290ac8f4526353d82bb169c3a6a64711d9db3defc457a11fa1ca6493fb",
+    "missedEdge": {
+      "summary": "Alle Systeme normal",
+      "total": 1,
+      "chargingCount": 1,
+      "station": "Lädt · 3,7 kW"
+    },
+    "retiredChannel": {
+      "summary": "Alle Systeme normal",
+      "total": 1,
+      "chargingCount": 1,
+      "station": "Lädt · 3,7 kW"
+    },
+    "disconnect": {
+      "summary": "1 Ladepunkt mit Fehler",
+      "total": 1,
+      "chargingCount": 0,
+      "station": "Ladepunkt offline"
+    }
+  }
+}

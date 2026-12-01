@@ -131,6 +131,7 @@ test('real OAuth tokens authenticate role context and protected license status v
         },
     });
     const security = new EosSessionSecurity(web.adapter);
+    web.adapter.eosSessionSecurity = security;
     const app = express();
     app.use(express.urlencoded({ extended: false, limit: '20kb' }));
     security.bindOAuthModel(createOAuth2Server(web.adapter, {

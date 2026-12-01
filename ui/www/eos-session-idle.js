@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/www/eos-session-idle.ts
- * Quell-Hash: sha256:25e7d4bad04012ffa632878fe496e36a878305dfb3486cf0d6462fda39cf721c
+ * Quell-Hash: sha256:32eae40fb83659f8f63833aeb56f53213e75900f26526bec2f73322b57a5efbf
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -25,7 +25,7 @@
  * NexoWatt Quellcode-Erklärung (DE)
  * Aufgabe: Meldet echte Bedienung an die gemeinsame EOS-Sitzungsgrenze und
  * verdeckt abgelaufene Seiten vor der Rückkehr zur Anmeldung. Die verbindliche
- * Zehn-Minuten-Frist sowie Token-/Socket-Sperre erzwingt ausschließlich der Server.
+ * Frist von 60 Minuten seit der letzten Bedienung sowie die Token-/Socket-Sperre setzt der Server durch.
  * Daten und Wirkung: Gleichursprüngliches Status-GET und CSRF-geschütztes POST;
  * keine Gerätebefehle, kein EMS-Stopp, keine Zugangsdaten im Browser-Speicher.
  * Hintergrundabfragen, Sichtbarkeit und Nachrichten anderer Tabs erneuern nichts.
@@ -40,7 +40,7 @@
         return;
     host.__nwSessionIdle = true;
     const request = window.fetch.bind(window);
-    const IDLE_MS = 600000;
+    const MAX_IDLE_MS = 60 * 60 * 1000;
     const SEND_INTERVAL_MS = 1000;
     const NETWORK_MS = 5000;
     const pagePath = window.NW_RUNTIME?.pathname() ?? window.location.pathname;
@@ -102,10 +102,12 @@
                 throw new Error('idle_kiosk_status');
             return data;
         }
-        if (typeof data.authenticated !== 'boolean' || !Number.isFinite(data.serverNow) || data.idleTimeoutMs !== IDLE_MS)
+        const timeout = data.idleTimeoutMs;
+        if (typeof data.authenticated !== 'boolean' || !Number.isFinite(data.serverNow) ||
+            typeof timeout !== 'number' || !Number.isSafeInteger(timeout) || timeout <= 0 || timeout > MAX_IDLE_MS)
             throw new Error('idle_status');
         if (data.authenticated && (typeof data.idleExpiresAt !== 'number' || !Number.isFinite(data.idleExpiresAt) ||
-            data.idleExpiresAt > Number(data.serverNow) + IDLE_MS || typeof data.sessionKey !== 'string' ||
+            data.idleExpiresAt > Number(data.serverNow) + timeout || typeof data.sessionKey !== 'string' ||
             !/^[a-zA-Z0-9_-]{16,128}$/.test(data.sessionKey) || typeof data.csrfToken !== 'string' ||
             !/^[a-f0-9]{64}$/.test(data.csrfToken)))
             throw new Error('idle_status');
@@ -230,7 +232,7 @@
                     headers: operation === 'status' ? { Accept: 'application/json' } : {
                         Accept: 'application/json', 'Content-Type': 'application/json', 'X-NW-CSRF': csrfToken,
                     },
-                    ...(operation === 'status' ? {} : { body: '{}' }),
+                    ...(operation === 'status' ? {} : { body: '{}', keepalive: operation === 'activity' }),
                 });
                 if (response.status === 401) {
                     login();
@@ -283,7 +285,10 @@
         const delay = Math.max(0, lastSent + SEND_INTERVAL_MS - now());
         // A token refresh near the old deadline must not push a genuine final
         // input past expiry merely to satisfy the browser's traffic throttle.
-        activityTimer = setTimeout(() => { void synchronize('activity'); }, deadline - now() <= delay + 250 ? 0 : delay);
+        if (delay === 0 || deadline - now() <= delay + 250)
+            void synchronize('activity');
+        else
+            activityTimer = setTimeout(() => { void synchronize('activity'); }, delay);
     }
     function interaction(event) {
         if (stopped || kiosk || !event.isTrusted || document.visibilityState === 'hidden')
@@ -309,35 +314,56 @@
         if (observedDocuments.has(target))
             return;
         observedDocuments.add(target);
-        for (const type of ['pointerdown', 'keydown', 'touchstart', 'wheel', 'pointermove']) {
+        for (const type of ['pointerdown', 'keydown', 'touchstart', 'wheel', 'pointermove', 'click', 'input']) {
             target.addEventListener(type, interaction, { capture: true, passive: true });
         }
     }
-    observeDocument(document);
     // Same-origin configuration frames are part of using the Admin. Cross-origin
     // documents are deliberately inaccessible and cannot claim trusted input.
     const observedFrames = new WeakSet();
     function scanFrames() {
-        for (const frame of Array.from(document.querySelectorAll('iframe')).slice(0, 128)) {
-            if (observedFrames.has(frame))
+        if (stopped)
+            return;
+        observer?.disconnect();
+        const documents = [document];
+        let remainingFrames = 128;
+        for (const current of documents) {
+            observeDocument(current);
+            if (current.documentElement)
+                observer?.observe(current.documentElement, { childList: true, subtree: true });
+            if (!remainingFrames)
                 continue;
-            observedFrames.add(frame);
-            const bind = () => { try {
-                if (frame.contentDocument)
-                    observeDocument(frame.contentDocument);
+            const frames = current.querySelectorAll('iframe');
+            for (let index = 0; index < frames.length && remainingFrames > 0; index++) {
+                const frame = frames.item(index);
+                remainingFrames--;
+                if (!observedFrames.has(frame)) {
+                    observedFrames.add(frame);
+                    frame.addEventListener('load', scanFrames);
+                }
+                try {
+                    if (frame.contentDocument)
+                        documents.push(frame.contentDocument);
+                }
+                catch { /* Cross-origin frame. */ }
             }
-            catch { /* Cross-origin frame. */ } };
-            frame.addEventListener('load', bind);
-            bind();
         }
     }
-    scanFrames();
+    // An element from a nested document belongs to that window's JS realm.
+    function isElement(node) { return node.nodeType === Node.ELEMENT_NODE; }
+    function containsFrame(nodes) {
+        for (let i = 0; i < nodes.length; i++) {
+            const node = nodes[i];
+            if (node && isElement(node) && (node.tagName === 'IFRAME' || (node.firstElementChild && node.querySelector('iframe'))))
+                return true;
+        }
+        return false;
+    }
     observer = new MutationObserver(records => {
-        // Ordinary value/text refreshes need no iframe inventory scan.
-        if (records.some(record => Array.from(record.addedNodes).some(node => node instanceof Element && (node.tagName === 'IFRAME' || node.querySelector('iframe')))))
+        if (records.some(record => containsFrame(record.addedNodes) || containsFrame(record.removedNodes)))
             scanFrames();
     });
-    observer.observe(document.documentElement, { childList: true, subtree: true });
+    scanFrames();
     const recheck = () => {
         if (stopped || document.visibilityState === 'hidden')
             return;
@@ -349,7 +375,12 @@
     window.addEventListener('pageshow', recheck);
     window.addEventListener('focus', recheck);
     window.addEventListener('online', recheck);
-    window.addEventListener('pagehide', () => { clear(activityTimer); clear(kioskTimer); pendingGesture = false; });
+    window.addEventListener('pagehide', () => {
+        clear(activityTimer);
+        clear(kioskTimer);
+        if (pendingGesture && csrfToken)
+            void synchronize('activity');
+    });
     if (typeof BroadcastChannel === 'function') {
         try {
             channel = new BroadcastChannel('nexowatt-eos-idle-v1');

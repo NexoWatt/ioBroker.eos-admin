@@ -9,7 +9,7 @@
  * AUTO-GENERATED FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/resolvers/energy-flow-resolver.ts
- * Quell-Hash: sha256:134c0d94b1ef5a03ea50f744e2f8075db80551d6570561c73cf7a29fa105b1fc
+ * Quell-Hash: sha256:bbd00671172cebff8c9e56097bdadae5af8e45c3af69a862c5d1d559ebbabc7b
  * Erzeugung: npm run sync:ts-energy-flow-mirrors
  *
  * Zweck:
@@ -213,7 +213,7 @@ function calculateBuildingLoadFromBalance(input) {
         - input.grid.exportW
         - input.storage.chargeW
         + additionalKnownLoadW;
-    return Math.max(0, calculated);
+    return Number.isFinite(calculated) && calculated >= 0 ? calculated : null;
 }
 /**
  * Code-Teil: buildEnergyFlowSnapshot
@@ -238,14 +238,14 @@ function buildEnergyFlowSnapshot(input) {
         },
     });
     const directBuildingLoad = (0, number_1.toNumberOrNull)(input.buildingLoadW);
-    const buildingLoadW = directBuildingLoad === null
-        ? calculateBuildingLoadFromBalance({
+    const buildingLoadW = directBuildingLoad !== null && directBuildingLoad >= 0
+        ? directBuildingLoad
+        : input.buildingBalanceObserved === false ? null : calculateBuildingLoadFromBalance({
             pvW: input.pvW,
             grid,
             storage,
             additionalKnownLoadW: undefined,
-        })
-        : Math.max(0, directBuildingLoad);
+        });
     const evcsW = (0, number_1.positiveWatt)(input.evcsW);
     const heatingRodW = (0, number_1.positiveWatt)(input.heatingRodW);
     const thermalW = (0, number_1.positiveWatt)(input.thermalW);

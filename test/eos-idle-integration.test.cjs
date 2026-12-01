@@ -137,30 +137,30 @@ async function fixture(t) {
         setClock(value) { clock = value; } };
 }
 
-test('actual owner HTTP routes: idle polls/new page loads never extend ten minutes; another browser stays active', async t => {
+test('actual owner HTTP routes: idle polls/new page loads never extend sixty minutes; another browser stays active', async t => {
     const x = await fixture(t);
     const first = await x.issue();
     const initial = await x.request('/api/auth/idle', first);
     assert.equal(initial.response.status, 200);
     assert.equal(initial.json.authenticated, true);
-    assert.equal(initial.json.idleTimeoutMs, 600000);
+    assert.equal(initial.json.idleTimeoutMs, 3_600_000);
     assert.match(initial.json.csrfToken, /^[a-f0-9]{64}$/);
     const remaining = status => status.idleExpiresAt - status.serverNow;
-    assert.equal(remaining(initial.json), 600000);
-    for (const now of [60000, 120000, 300000, 540000]) {
+    assert.equal(remaining(initial.json), 3_600_000);
+    for (const now of [60000, 120000, 300000, 3_540_000]) {
         x.setClock(now);
         const polled = await x.request('/api/auth/idle', first);
-        assert.equal(remaining(polled.json), 600000 - now, 'read-only heartbeat must not renew');
+        assert.equal(remaining(polled.json), 3_600_000 - now, 'read-only heartbeat must not renew');
         assert.equal((await x.request('/api/auth/status', first)).json.authenticated, true);
     }
     const newTab = await x.request('/migration/', first);
     assert.equal(newTab.response.status, 200, 'a new protected tab remains available before expiry');
     assert.equal(remaining((await x.request('/api/auth/idle', first)).json), 60000,
-        'opening a new tab at minute nine must not silently count as a click');
+        'opening a new tab at minute 59 must not silently count as a click');
     const second = await x.issue();
     assert.notEqual((await x.request('/api/auth/idle', second)).json.sessionKey, initial.json.sessionKey,
         'independent login has its own idle clock');
-    x.setClock(600000);
+    x.setClock(3_600_000);
     assert.equal((await x.request('/api/auth/status', first)).json.authenticated, false);
     assert.equal((await x.request('/api/auth/status', second)).json.authenticated, true);
     assert.match((await x.request('/migration/', first)).response.headers.get('location'), /^\/login\.html/);
@@ -172,7 +172,7 @@ test('actual owner activity HTTP requires same-origin CSRF and cannot revive an 
     const x = await fixture(t);
     const token = await x.issue();
     const initial = (await x.request('/api/auth/idle', token)).json;
-    x.setClock(599999);
+    x.setClock(3_599_999);
     const missingCsrf = await x.request('/api/auth/activity', token, { method: 'POST', body: '{}' });
     assert.equal(missingCsrf.response.status, 403);
     const foreign = await x.request('/api/auth/activity', token, { method: 'POST', body: '{}',
@@ -181,13 +181,13 @@ test('actual owner activity HTTP requires same-origin CSRF and cannot revive an 
     const active = await x.request('/api/auth/activity', token, { method: 'POST', body: '{}',
         headers: { 'X-NW-CSRF': initial.csrfToken } });
     assert.equal(active.response.status, 200);
-    assert.equal(active.json.idleExpiresAt - active.json.serverNow, 600000);
-    x.setClock(600000);
+    assert.equal(active.json.idleExpiresAt - active.json.serverNow, 3_600_000);
+    x.setClock(3_600_000);
     const premature = await x.request('/api/auth/expire', token, { method: 'POST', body: '{}',
         headers: { 'X-NW-CSRF': initial.csrfToken } });
     assert.equal(premature.response.status, 200);
     assert.equal(premature.json.expired, false, 'another active tab prevents premature expiry');
-    x.setClock(1199999);
+    x.setClock(7_199_999);
     const late = await x.request('/api/auth/activity', token, { method: 'POST', body: '{}',
         headers: { 'X-NW-CSRF': initial.csrfToken } });
     assert.equal(late.response.status, 401);
@@ -203,7 +203,7 @@ test('a cached upstream req.user cannot retain EOS authority after idle expiry',
         host: new URL(x.origin).host, cookie: `access_token=${token.accessToken}`,
     }, socket: { remoteAddress: '127.0.0.1' }, user: 'operator' };
     assert.equal((await x.unified.status(req)).authenticated, true);
-    x.setClock(600000);
+    x.setClock(3_600_000);
     assert.equal((await x.unified.status(req)).authenticated, false,
         'long-lived HTTP/SSE requests must not reuse the initial identity after expiry');
     assert.equal((await x.web.getEosRequestAccess(req)).userId, null,
@@ -233,7 +233,7 @@ test('actual hosted SSE is closed at idle expiry even without a new data frame, 
     const second = await x.issue();
     await open(second);
     assert.equal(x.security.streams.size, 2);
-    x.setClock(600000);
+    x.setClock(3_600_000);
     x.security.pruneFamilies();
     const ended = await firstReader.read();
     assert.equal(ended.done, true, 'a quiet SSE channel must close without waiting for another publish');
@@ -294,7 +294,7 @@ test('pinned upstream log and instance publications cannot send after idle expir
     commands.publishInstanceMessage(first, 'system.adapter.fixture.0', 'status', 'before-expiry');
     assert.equal(deliveries.length, 3);
     deliveries.length = 0;
-    x.setClock(600000);
+    x.setClock(3_600_000);
     // Deliberately do not call pruneFamilies: every outbound path must enforce
     // its own deadline before the next one-second cleanup callback runs.
     socketAdmin.sendLog({ message: 'after-expiry' });

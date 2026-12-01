@@ -1,15 +1,15 @@
 {
   "schema": 1,
-  "version": "9.0.45",
+  "version": "9.0.46",
   "snapshot": {
     "algorithm": "SHA-256",
-    "files": 6692,
-    "sha256": "f254633e8a8dd66dd8ad14d258bff69a90079ca059e360af26071a4eb206ef97"
+    "files": 6726,
+    "sha256": "9010be4cfdb50c3372893f70f1263d923d824d27df79b96830d6dd3132acabc5"
   },
   "evidence": {
     "index": {
-      "path": "docs/reports/unified-9.0.45/raw/INDEX.json",
-      "sha256": "bd4f73f95c71bd43a07631538ca4809d4ba34ade97e120e77962ea8e66942991"
+      "path": "docs/reports/unified-9.0.46/raw/INDEX.json",
+      "sha256": "1faceb31a84fb53f41ace52e3b72702245f18e4594596905039406484e71133b"
     },
     "runs": [
       {
@@ -17,18 +17,18 @@
         "nodeVersion": "v22.23.4",
         "command": "npm test",
         "result": {
-          "tests": 3236,
-          "pass": 3236,
+          "tests": 3268,
+          "pass": 3268,
           "fail": 0,
           "skipped": 0,
           "cancelled": 0
         },
         "log": {
-          "path": "docs/reports/unified-9.0.45/raw/node22-tests-final.log",
-          "sha256": "9085502f0bfe14932199f234f5b299f0e52c7da16bf2ff930bfa5b3d7cf4b287"
+          "path": "docs/reports/unified-9.0.46/raw/node22-tests-final.log",
+          "sha256": "e38887312015dd201e8f6ecde239da65b45ed70dcb2a57c6c9e12cfb6f68d579"
         },
         "runtime": {
-          "path": "docs/reports/unified-9.0.45/raw/node22-version.log",
+          "path": "docs/reports/unified-9.0.46/raw/node22-version.log",
           "sha256": "2266957ed9a639bd7264d714bfa798a961510bf2e50695c668ab8fc0c3f4e906"
         }
       },
@@ -37,18 +37,18 @@
         "nodeVersion": "v24.22.1",
         "command": "npm test",
         "result": {
-          "tests": 3236,
-          "pass": 3236,
+          "tests": 3268,
+          "pass": 3268,
           "fail": 0,
           "skipped": 0,
           "cancelled": 0
         },
         "log": {
-          "path": "docs/reports/unified-9.0.45/raw/node24-tests-final.log",
-          "sha256": "95ba182d6afd2f0bdc167c707b5b2b35e4f4e3d26c0b3ef75d959d9b109cf44d"
+          "path": "docs/reports/unified-9.0.46/raw/node24-tests-final.log",
+          "sha256": "373441d4cfc21a1e9a186c6c0f2b41084616df3abaf18a5239b6faeee8ff02c3"
         },
         "runtime": {
-          "path": "docs/reports/unified-9.0.45/raw/node24-version.log",
+          "path": "docs/reports/unified-9.0.46/raw/node24-version.log",
           "sha256": "249baf635bb43877fcb9422efa1a4904b702d0ddf14d3949b7cd0950d5229c81"
         }
       }

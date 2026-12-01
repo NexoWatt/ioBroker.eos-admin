@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/ems/consumers/evcs.ts
- * Quell-Hash: sha256:782eea149f40176838bb08eb39490b43a6ce9c45b3cfc13f849b2ba79673c804
+ * Quell-Hash: sha256:a014820e8d7d72bdcd03d63e07bdd0cc9e79652a174bd5608abcd6f8adb38756
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -166,6 +166,9 @@ async function applyEvcsSetpoint(ctx, consumer, target) {
     // auf ein Laufminimum anheben noch beim Wechsel durch Deadband unterdrücken.
     // Freigabe und positive Leistungsgrenzen bleiben getrennt davon unverändert.
     const writeOptions = { zeroIsStop: true };
+    if ((targetW > 0 || targetA > 0) && consumer.hostedSessionCurrent && !consumer.hostedSessionCurrent()) {
+        return { applied: false, status: 'ocpp-session-changed', writes: { setA: null, setW: null, enable: null } };
+    }
     // Apply setpoint
     if (resolvedBasis === 'currentA') {
         if (hasSetA) wroteA = await dp.writeNumber(setAKey, (targetA > 0 ? targetA : 0), false, writeOptions);
@@ -184,6 +187,8 @@ async function applyEvcsSetpoint(ctx, consumer, target) {
     if (enableKey) {
         if (!hasEnable) {
             wroteEnable = false;
+        } else if (enableOverride === true && consumer.hostedSessionCurrent && !consumer.hostedSessionCurrent()) {
+            return { applied: false, status: 'ocpp-session-changed', writes: { setA: wroteA, setW: wroteW, enable: null } };
         } else if (enableOverride !== null) {
             wroteEnable = await dp.writeBoolean(enableKey, enableOverride, false);
         } else {

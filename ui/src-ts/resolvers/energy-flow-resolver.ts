@@ -63,6 +63,8 @@ export interface BuildEnergyFlowSnapshotInput {
   ts: TimestampMs;
   pvW?: unknown;
   buildingLoadW?: unknown;
+  /** The live adapter validates freshness and quality of every configured balance contributor. */
+  buildingBalanceObserved?: boolean;
   grid: GridFlowResolverInput;
   storage: ResolveStorageFlowInput;
   evcsW?: unknown;
@@ -264,7 +266,7 @@ export function calculateBuildingLoadFromBalance(input: {
     - input.storage.chargeW
     + additionalKnownLoadW;
 
-  return Math.max(0, calculated) as Watt;
+  return Number.isFinite(calculated) && calculated >= 0 ? calculated as Watt : null;
 }
 
 /**
@@ -291,14 +293,14 @@ export function buildEnergyFlowSnapshot(input: BuildEnergyFlowSnapshotInput): En
   });
 
   const directBuildingLoad = toNumberOrNull(input.buildingLoadW);
-  const buildingLoadW = directBuildingLoad === null
-    ? calculateBuildingLoadFromBalance({
+  const buildingLoadW = directBuildingLoad !== null && directBuildingLoad >= 0
+    ? directBuildingLoad as Watt
+    : input.buildingBalanceObserved === false ? null : calculateBuildingLoadFromBalance({
       pvW: input.pvW,
       grid,
       storage,
       additionalKnownLoadW: undefined,
-    })
-    : Math.max(0, directBuildingLoad) as Watt;
+    });
 
   const evcsW = positiveWatt(input.evcsW);
   const heatingRodW = positiveWatt(input.heatingRodW);

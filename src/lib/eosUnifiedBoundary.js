@@ -171,7 +171,7 @@ class UnifiedSessions {
             return res.status(400).json({ error: 'AUTH_REQUEST' });
         }
         const session = await this.readSession(req);
-        if (!this.adapter.eosSessionSecurity.activity(session)) {
+        if (!(await this.adapter.eosSessionSecurity.activity(session))) {
             return res.status(401).json({ ...this.idleView(req, null), error: 'AUTH_IDLE_EXPIRED' });
         }
         return res.status(200).json(this.idleView(req, session));
@@ -324,7 +324,7 @@ class UnifiedSessions {
         req.url = '/oauth/token';
         const json = res.json.bind(res);
         res.json = value => json(value?.access_token ? { ok: true } : { error: 'AUTH_FAILED' });
-        next();
+        this.adapter.eosSessionSecurity.runBrowserLogin(next);
     }
     async logout(req, res) {
         if (!this.csrfAllowed(req)) {

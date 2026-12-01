@@ -21,6 +21,7 @@ export interface EosDeviceEmsPlan {
 export function planDeviceEms(input: {
     config: unknown;
     devices: unknown;
+    namespace?: string;
     limits?: { chargePoints?: unknown; batteries?: unknown };
     writeTargets?: Record<string, string>;
     readTargets?: Record<string, string>;

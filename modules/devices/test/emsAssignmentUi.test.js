@@ -29,6 +29,9 @@ test('known charging profiles show automatic assignment while storage and meters
     assert.ok(api.modes('METER').some(item => item.value === 'gridMeter'));
     assert.ok(api.modes('METER').some(item => item.value === 'generationMeter'));
     assert.ok(api.modes('METER').some(item => item.value === 'consumptionMeter'));
+    assert.ok(api.modes('METER').some(item => item.value === 'heatPump'));
+    assert.ok(api.modes('HEAT', 'heat.ovum.mira.wpm').some(item => item.value === 'heatPump'));
+    assert.ok(!api.modes('HEAT', 'heat.ovum.mira.hsm').some(item => item.value === 'heatPump'));
     assert.ok(api.modes('PV_INVERTER').some(item => item.value === 'pvInverter'));
 });
 
@@ -37,6 +40,7 @@ test('energy flow choices are the six existing generation fields and ten consume
     assert.deepEqual(Array.from(api.targets('pvInverter'), item => item.value), [0, 1, 2, 3, 4, 5]);
     assert.deepEqual(Array.from(api.targets('generationMeter'), item => item.value), [0, 1, 2, 3, 4, 5]);
     assert.deepEqual(Array.from(api.targets('consumptionMeter'), item => item.value), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    assert.deepEqual(Array.from(api.targets('heatPump'), item => item.value), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
     assert.equal(api.targets('storageFarm').length, 0);
     assert.match(api.help('METER', 'generationMeter', ''), /nicht doppelt/);
     assert.match(api.help('ESS', 'singleStorage', 'M1'), /keine automatische Steuerfreigabe/);
@@ -47,10 +51,11 @@ for (const intent of [
     { mode: 'singleStorage', scope: 'M0' }, { mode: 'storageFarm', scope: 'M1' },
     { mode: 'gridMeter', scope: 'M1' }, { mode: 'generationMeter', flowSlot: 0 },
     { mode: 'pvInverter', flowSlot: 5 }, { mode: 'consumptionMeter', flowSlot: 10 },
+    { mode: 'heatPump' }, { mode: 'heatPump', flowSlot: 10 },
 ]) test(`device config round-trip preserves EMS intent ${JSON.stringify(intent)}`, () => assert.deepEqual(saved(intent), intent));
 
 for (const intent of [
-    null, [], { mode: 'runHardware' }, { mode: 'auto', command: 'run' },
+    null, [], { mode: 'runHardware' }, { mode: 'auto', command: 'run' }, { mode: 'heatPump', flowSlot: 0 },
     { mode: 'singleStorage' }, { mode: 'gridMeter', scope: 'M2' },
     { mode: 'auto', scope: 0 }, { mode: 'auto', group: '../foreign' },
     { mode: 'generationMeter', flowSlot: 6 }, { mode: 'pvInverter', flowSlot: '1' },

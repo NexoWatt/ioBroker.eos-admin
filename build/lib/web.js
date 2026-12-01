@@ -2048,6 +2048,7 @@ class Web {
                 });
                 return (0, eosDeviceEmsPlan_1.planDeviceEms)({
                     ...input,
+                    namespace: moduleHost.namespace('devices'),
                     config,
                     ...targets,
                     limits: this.adapter.eosLicenseService?.statusView().limits || {},

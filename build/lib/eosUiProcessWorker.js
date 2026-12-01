@@ -4,6 +4,7 @@ const node_http_1 = require("node:http");
 const node_perf_hooks_1 = require("node:perf_hooks");
 const node_module_1 = require("node:module");
 const eosUiSecretCodec_1 = require("./eosUiSecretCodec");
+const eosDeviceEmsService_1 = require("./eosDeviceEmsService");
 const eosUiProcessRpc_1 = require("./eosUiProcessRpc");
 const runtimeRequire = (0, node_module_1.createRequire)(__filename);
 let rpc = null;
@@ -272,7 +273,14 @@ const bridge = {
     },
     originAllowed: (req) => requests.get(req)?.context.originAllowed === true,
     machineRequestAllowed: (req) => requests.get(req)?.context.machineAllowed === true,
-    deviceEmsPlan: (input) => call('bridge.deviceEmsPlan', [input]),
+    deviceEmsPlan: (input) => {
+        if (!(0, eosUiProcessRpc_1.processRecord)(input) || !Array.isArray(input.devices)) {
+            throw (0, eosUiProcessRpc_1.processError)('EOS_EMS_PLAN_INPUT_INVALID');
+        }
+        return call('bridge.deviceEmsPlan', [
+            { config: (0, eosDeviceEmsService_1.projectDeviceEmsConfig)(input.config), devices: input.devices, allowedApps: input.allowedApps },
+        ]);
+    },
     deviceEmsConfigChanged: () => notify('bridge.deviceEmsConfigChanged'),
     resolveDeviceProfileReferences: (input) => call('bridge.resolveDeviceProfileReferences', [input]),
     hostedModuleFeedback: (input) => call('bridge.hostedModuleFeedback', [input]),

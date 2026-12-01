@@ -44,7 +44,7 @@ function activityTimeoutMs(intervalSec, heartbeatFactor = 2.5, minimumSec = 90) 
  */
 // Timestamps below are set by accepted OCPP activity. A WebSocket handshake alone has none.
 function hasConfirmedSessionActivity(entry) {
-  return Boolean(entry && (entry.lastBootAt > 0 || entry.lastHeartbeatAt > 0 || entry.lastStatusAt > 0 || entry.lastMeterAt > 0));
+  return Boolean(entry && (entry.lastBootAt > 0 || entry.lastHeartbeatAt > 0 || entry.lastStatusAt > 0 || entry.lastMeterAt > 0 || entry.lastTransactionAt > 0));
 }
 
 function deriveConnectionHealth(options = {}) {

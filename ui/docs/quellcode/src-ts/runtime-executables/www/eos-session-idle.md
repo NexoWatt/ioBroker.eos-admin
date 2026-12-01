@@ -29,16 +29,17 @@ Parameter sind die Namen aus der Signatur, keine geratenen Datenverträge. Die A
 | [`now`](../../../../../src-ts/runtime-executables/www/eos-session-idle.ts#L50) | – | performance.now |
 | [`clear`](../../../../../src-ts/runtime-executables/www/eos-session-idle.ts#L51) | timer | clearTimeout |
 | [`readJson`](../../../../../src-ts/runtime-executables/www/eos-session-idle.ts#L54) | response | JSON.parse, decoder.decode, reader.cancel, reader.read, response.body?.getReader, response.headers.get |
-| [`validate`](../../../../../src-ts/runtime-executables/www/eos-session-idle.ts#L73) | value | Number, Number.isFinite |
-| [`privacyLock`](../../../../../src-ts/runtime-executables/www/eos-session-idle.ts#L92) | – | document.body.appendChild, document.createElement, document.documentElement.classList.add, document.getElementById, document.head.appendChild, gate.setAttribute |
-| [`unlock`](../../../../../src-ts/runtime-executables/www/eos-session-idle.ts#L105) | – | document.documentElement.classList.remove, document.getElementById |
-| [`login`](../../../../../src-ts/runtime-executables/www/eos-session-idle.ts#L109) | – | channel?.close, clear, encodeURIComponent, observer?.disconnect, privacyLock, window.location.replace, window.top.location.replace |
-| [`scheduleExpiry`](../../../../../src-ts/runtime-executables/www/eos-session-idle.ts#L126) | – | Math.max, clear, now, setTimeout |
-| [`accept`](../../../../../src-ts/runtime-executables/www/eos-session-idle.ts#L134) | status, started | clear, login, now, scheduleExpiry, setTimeout, unlock |
-| [`synchronize`](../../../../../src-ts/runtime-executables/www/eos-session-idle.ts#L156) | kind | Promise.resolve, now, privacyLock, setTimeout |
-| [`scheduleActivity`](../../../../../src-ts/runtime-executables/www/eos-session-idle.ts#L203) | – | Math.max, clear, now, setTimeout |
-| [`interaction`](../../../../../src-ts/runtime-executables/www/eos-session-idle.ts#L211) | event | now, privacyLock, scheduleActivity, synchronize |
-| [`observeDocument`](../../../../../src-ts/runtime-executables/www/eos-session-idle.ts#L222) | target | observedDocuments.add, observedDocuments.has, target.addEventListener |
-| [`scanFrames`](../../../../../src-ts/runtime-executables/www/eos-session-idle.ts#L233) | – | Array.from, bind, document.querySelectorAll, frame.addEventListener, observedFrames.add, observedFrames.has |
-| [`bind`](../../../../../src-ts/runtime-executables/www/eos-session-idle.ts#L237) | – | observeDocument |
-| [`recheck`](../../../../../src-ts/runtime-executables/www/eos-session-idle.ts#L248) | – | now, privacyLock, synchronize |
+| [`validate`](../../../../../src-ts/runtime-executables/www/eos-session-idle.ts#L73) | value | Number, Number.isFinite, Number.isSafeInteger |
+| [`privacyLock`](../../../../../src-ts/runtime-executables/www/eos-session-idle.ts#L94) | – | document.body.appendChild, document.createElement, document.documentElement.classList.add, document.getElementById, document.head.appendChild, gate.setAttribute |
+| [`unlock`](../../../../../src-ts/runtime-executables/www/eos-session-idle.ts#L107) | – | document.documentElement.classList.remove, document.getElementById |
+| [`login`](../../../../../src-ts/runtime-executables/www/eos-session-idle.ts#L111) | – | channel?.close, clear, encodeURIComponent, observer?.disconnect, privacyLock, window.location.replace, window.top.location.replace |
+| [`scheduleExpiry`](../../../../../src-ts/runtime-executables/www/eos-session-idle.ts#L128) | – | Math.max, clear, now, setTimeout |
+| [`accept`](../../../../../src-ts/runtime-executables/www/eos-session-idle.ts#L136) | status, started | clear, login, now, scheduleExpiry, setTimeout, unlock |
+| [`synchronize`](../../../../../src-ts/runtime-executables/www/eos-session-idle.ts#L158) | kind | Promise.resolve, now, privacyLock, setTimeout |
+| [`scheduleActivity`](../../../../../src-ts/runtime-executables/www/eos-session-idle.ts#L205) | – | Math.max, clear, now, setTimeout, synchronize |
+| [`interaction`](../../../../../src-ts/runtime-executables/www/eos-session-idle.ts#L214) | event | now, privacyLock, scheduleActivity, synchronize |
+| [`observeDocument`](../../../../../src-ts/runtime-executables/www/eos-session-idle.ts#L225) | target | observedDocuments.add, observedDocuments.has, target.addEventListener |
+| [`scanFrames`](../../../../../src-ts/runtime-executables/www/eos-session-idle.ts#L235) | – | current.querySelectorAll, documents.push, frame.addEventListener, frames.item, observeDocument, observedFrames.add, observedFrames.has, observer?.disconnect, observer?.observe |
+| [`isElement`](../../../../../src-ts/runtime-executables/www/eos-session-idle.ts#L257) | node | – |
+| [`containsFrame`](../../../../../src-ts/runtime-executables/www/eos-session-idle.ts#L258) | nodes | isElement, node.querySelector |
+| [`recheck`](../../../../../src-ts/runtime-executables/www/eos-session-idle.ts#L269) | – | now, privacyLock, synchronize |

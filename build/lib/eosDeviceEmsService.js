@@ -17,7 +17,7 @@ const MAX_DEVICES = 128;
 const MAX_ALIASES = 512;
 const MAX_MANIFEST_BYTES = 65536;
 const CLASSES = new Set(['evCharger', 'meter', 'pvInverter', 'storageSystem', 'battery', 'batteryInverter', 'heat', 'io', 'solarCharger', 'generic']);
-const MODES = new Set(['auto', 'monitor', 'manual', 'singleStorage', 'storageFarm', 'gridMeter', 'generationMeter', 'consumptionMeter', 'pvInverter']);
+const MODES = new Set(['auto', 'monitor', 'manual', 'singleStorage', 'storageFarm', 'gridMeter', 'generationMeter', 'consumptionMeter', 'pvInverter', 'heatPump']);
 const RETRIES = [1000, 2000, 5000, 10000, 15000, 30000];
 const PLANNER_CONFIG_KEYS = Object.freeze(['enableThermalControl', 'settingsConfig', 'settings', 'storage', 'storageFarm', 'gridConstraints',
     'thermalControl', 'thermal', 'heatingRod', 'threshold', 'generator', 'bhkw',

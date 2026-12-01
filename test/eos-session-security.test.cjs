@@ -284,12 +284,66 @@ test('real five-second watchdog closes a socket after a missed credential object
     x.security.stop();
 });
 
-test('idle deadline rejects access and refresh at ten minutes despite status reads and automatic token rotation', async t => {
+test('only cookie logins extend across the OAuth token lifetime and their connected socket follows the last input', async t => {
+    const minute = 60_000;
+    const start = Date.now();
+    let elapsed = 0;
+    t.mock.method(Date, 'now', () => start + elapsed);
+    const x = await setup({ now: () => elapsed });
+    t.after(() => x.security.stop());
+    const raw = await x.issue();
+    const browser = await x.security.runBrowserLogin(() => x.issue());
+    const cookieId = `a:${browser.accessToken}`;
+    const { EventEmitter } = require('node:events');
+    const client = new EventEmitter();
+    client.conn = { request: { headers: { cookie: `access_token=${browser.accessToken}` } } };
+    const socket = {
+        addEventHandler(name, handler) { if (name === 'connect') handler(client); },
+        __getUserFromSocket(_client, callback) { callback(null, 'system.user.operator', start + minute); },
+        __updateSession(connection) { return connection._sessionExpiresAt > Date.now(); },
+    };
+    x.security.bindSockets(socket);
+    await new Promise((resolve, reject) => socket.__getUserFromSocket(client, (error, user, expiresAt) => {
+        if (error) return reject(new Error(error));
+        client._sessionExpiresAt = expiresAt;
+        assert.equal(user, 'system.user.operator');
+        resolve();
+    }));
+    assert.equal(client._sessionExpiresAt, start + 60 * minute);
+    // Both grants were originally issued for a minute. Only the cookie login is interactive.
+    elapsed = 30 * minute;
+    assert.equal(await x.model.getAccessToken(raw.accessToken), null);
+    assert.ok(await x.security.activity(await x.adapter.getSession(cookieId)));
+    elapsed = 75 * minute;
+    assert.ok(socket.__updateSession(client), 'connected socket still accepts the same browser cookie');
+    assert.equal(client._sessionExpiresAt, start + 90 * minute);
+
+    // Only genuine input can keep the backing record for another full hour.
+    const session = await x.adapter.getSession(cookieId);
+    const persist = x.security.setOriginal;
+    x.security.setOriginal = (_id, _ttl, _value, cb) => cb(new Error('controller unavailable'));
+    await assert.rejects(x.security.activity(session), /controller unavailable/);
+    assert.equal(x.security.idleView(session).idleExpiresAt, start + 90 * minute);
+    let writes = 0;
+    x.security.setOriginal = (...args) => { writes++; persist(...args); };
+    assert.deepEqual(await Promise.all([x.security.activity(session), x.security.activity(session)]), [true, true]);
+    assert.equal(writes, 1, 'overlapping inputs share the controller write');
+    elapsed = 134 * minute;
+    assert.ok(await x.model.getAccessToken(browser.accessToken));
+    assert.ok(socket.__updateSession(client));
+    assert.equal(client._sessionExpiresAt, start + 135 * minute);
+    assert.equal(writes, 1, 'HTTP and socket checks only read the deadline');
+    elapsed = 135 * minute;
+    assert.equal(await x.model.getAccessToken(browser.accessToken), null);
+    assert.equal(socket.__updateSession(client), false);
+});
+
+test('idle deadline rejects access and refresh at sixty minutes despite status reads and automatic token rotation', async t => {
     let now = 0;
     const x = await setup({ now: () => now }); t.after(() => x.security.stop());
     const first = await x.issue();
     const familyId = x.sessions.get(`a:${first.accessToken}`)[STAMP].familyId;
-    now = 540000;
+    now = 3_540_000;
     for (let i = 0; i < 20; i++) {
         const session = await x.adapter.getSession(`a:${first.accessToken}`);
         assert.equal(x.security.idleView(session).authenticated, true);
@@ -297,14 +351,14 @@ test('idle deadline rejects access and refresh at ten minutes despite status rea
     const refresh = await x.model.getRefreshToken(first.refreshToken);
     const second = await x.issue(refresh.user);
     assert.equal(x.sessions.get(`a:${second.accessToken}`)[STAMP].familyId, familyId);
-    now = 599999;
+    now = 3_599_999;
     assert.ok(await x.model.getAccessToken(second.accessToken));
-    now = 600000;
+    now = 3_600_000;
     assert.equal(await x.model.getAccessToken(first.accessToken), null);
     assert.equal(await x.model.getAccessToken(second.accessToken), null);
     assert.equal(await x.model.getRefreshToken(second.refreshToken), null);
     assert.equal(x.security.families.size, 0);
-    assert.equal(x.security.activity(x.sessions.get(`a:${first.accessToken}`)), false, 'an old activity request cannot resurrect a family');
+    assert.equal(await x.security.activity(x.sessions.get(`a:${first.accessToken}`)), false, 'an old activity request cannot resurrect a family');
 });
 
 test('only explicit activity extends the same family; other independent logins remain isolated', async t => {
@@ -312,9 +366,9 @@ test('only explicit activity extends the same family; other independent logins r
     const x = await setup({ now: () => now }); t.after(() => x.security.stop());
     const phone = await x.issue(); const desktop = await x.issue();
     assert.notEqual(x.sessions.get(`a:${phone.accessToken}`)[STAMP].familyId, x.sessions.get(`a:${desktop.accessToken}`)[STAMP].familyId);
-    now = 599999;
-    assert.equal(x.security.activity(await x.adapter.getSession(`a:${desktop.accessToken}`)), true);
-    now = 600000;
+    now = 3_599_999;
+    assert.equal(await x.security.activity(await x.adapter.getSession(`a:${desktop.accessToken}`)), true);
+    now = 3_600_000;
     assert.equal(await x.model.getAccessToken(phone.accessToken), null);
     assert.ok(await x.model.getAccessToken(desktop.accessToken));
     const refreshed = await x.issue((await x.model.getRefreshToken(desktop.refreshToken)).user);
@@ -330,12 +384,12 @@ test('idle read and token-save races recheck after asynchronous work', async t =
     const x = await setup({ now: () => now }); t.after(() => x.security.stop());
     const first = await x.issue();
     const savedGet = x.adapter.getForeignObjectAsync;
-    x.adapter.getForeignObjectAsync = async id => { const value = await savedGet(id); now = 600000; return value; };
+    x.adapter.getForeignObjectAsync = async id => { const value = await savedGet(id); now = 3_600_000; return value; };
     assert.equal(await x.model.getAccessToken(first.accessToken), null);
     x.adapter.getForeignObjectAsync = savedGet;
     const second = await x.issue();
     const refresh = await x.model.getRefreshToken(second.refreshToken);
-    now += 600000;
+    now += 3_600_000;
     await assert.rejects(x.issue(refresh.user), /REAUTHENTICATION/);
     assert.equal(await x.model.getRefreshToken(second.refreshToken), null);
 });
@@ -346,9 +400,9 @@ test('idle expiry uses a monotonic clock and is unchanged by a backwards wall cl
     const first = await x.issue();
     const wall = Date.now();
     t.mock.method(Date, 'now', () => wall - 86400000);
-    now = 599999;
+    now = 3_599_999;
     assert.ok(await x.model.getAccessToken(first.accessToken));
-    now = 600000;
+    now = 3_600_000;
     assert.equal(await x.model.getAccessToken(first.accessToken), null);
     assert.equal(await x.model.getRefreshToken(first.refreshToken), null);
 });
@@ -359,7 +413,7 @@ test('bounded families prune expired entries and never evict another still-activ
     const first = await x.issue(); await x.issue();
     assert.equal(await x.model.getUser('operator', 'test-only-passphrase'), null);
     assert.ok(await x.model.getAccessToken(first.accessToken));
-    now = 600000;
+    now = 3_600_000;
     assert.ok(await x.model.getAccessToken((await x.issue()).accessToken));
     assert.equal(x.security.families.size, 1);
     x.security.stop();
@@ -386,11 +440,11 @@ test('idle timer disposes silent SSE and sockets, rejects refreshed old sockets 
     await new Promise((resolve, reject) => socketAdmin.__getUserFromSocket(client, error => error ? reject(Error(error)) : resolve()));
     const response = new EventEmitter(); response.end = () => { response.ended = true; response.emit('finish'); };
     assert.equal(await x.security.bindStream(idle.accessToken, response), true);
-    now = 599999;
-    x.security.activity(await x.adapter.getSession(`a:${active.accessToken}`));
+    now = 3_599_999;
+    await x.security.activity(await x.adapter.getSession(`a:${active.accessToken}`));
     const refreshed = await x.issue((await x.model.getRefreshToken(idle.refreshToken)).user);
     await new Promise(resolve => socketAdmin.commands.commands.updateTokenExpiration(client, refreshed.accessToken, (error, allowed) => { assert.equal(error, null); assert.equal(allowed, true); resolve(); }));
-    now = 600000;
+    now = 3_600_000;
     // A real server timer must dispose even when neither browser nor data source sends anything.
     await new Promise(resolve => setTimeout(resolve, 1100));
     assert.equal(response.ended, true); assert.equal(client.closed, true); assert.equal(client.unsubscribed, true);

@@ -439,9 +439,9 @@
 
         <div class="row">
           <div class="input-field col s12 m4">
-            <input id="mb_writePass" type="password" />
-            <label for="mb_writePass" class="translate">Schreibpasswort (optional)</label>
-            <span class="helper-text mira-login-hint" style="display:none">MIRA-Modbus-Login-Code vom Gerät. EOS prüft die Freigabe für diese Unit. Ohne Code muss sie am Gerät bereits freigegeben sein.</span>
+            <input id="mb_writePass" type="password" autocomplete="new-password" />
+            <label for="mb_writePass"><span class="translate modbus-write-label">Schreibpasswort (optional)</span><span class="mira-login-hint" style="display:none">MIRA Modbus-Login-Code</span></label>
+            <span class="helper-text mira-login-hint" style="display:none">Den Code am MIRA-Display unter Einstellungen → Netzwerk ablesen. Ein gesperrtes Modul benötigt ihn auch für die Leistungsmessung.</span>
           </div>
         </div>
       </div>
@@ -544,9 +544,9 @@
 
         <div class="row">
           <div class="input-field col s12 m4">
-            <input id="mb_writePass_rtu" type="password" />
-            <label for="mb_writePass_rtu" class="translate">Schreibpasswort (optional)</label>
-            <span class="helper-text mira-login-hint" style="display:none">MIRA-Modbus-Login-Code dieser Unit. Den Wert am Gerät ablesen.</span>
+            <input id="mb_writePass_rtu" type="password" autocomplete="new-password" />
+            <label for="mb_writePass_rtu"><span class="translate modbus-write-label">Schreibpasswort (optional)</span><span class="mira-login-hint" style="display:none">MIRA Modbus-Login-Code</span></label>
+            <span class="helper-text mira-login-hint" style="display:none">Den am Gerät eingerichteten Code dieser Unit eingeben. Ein gesperrtes Modul benötigt ihn auch für die Leistungsmessung.</span>
           </div>
         </div>
       </div>

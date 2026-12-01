@@ -13,6 +13,7 @@ const http = require('node:http');
 const { randomBytes } = require('node:crypto');
 const { chromium } = require(process.env.NW_PLAYWRIGHT_MODULE || 'playwright');
 const root = path.resolve(__dirname, '..');
+const idleTimeoutMs = 60 * 60_000;
 
 (async () => {
   const testPassword = randomBytes(32).toString('hex');
@@ -25,8 +26,8 @@ const root = path.resolve(__dirname, '..');
     // An authenticated customer can view the portal; the installer-only SMTP page remains protected.
     if (['/api/auth/idle', '/api/auth/activity'].includes(url.pathname)) {
       const now = Date.now();
-      if (!authenticated) return json(200, { authenticated:false, serverNow:now, idleTimeoutMs:600000, idleExpiresAt:null });
-      return json(200, { authenticated:true, serverNow:now, idleTimeoutMs:600000, idleExpiresAt:now+600000,
+      if (!authenticated) return json(200, { authenticated:false, serverNow:now, idleTimeoutMs, idleExpiresAt:null });
+      return json(200, { authenticated:true, serverNow:now, idleTimeoutMs, idleExpiresAt:now+idleTimeoutMs,
         sessionKey:'fixtureSession0001', csrfToken:csrf });
     }
     if (['/api/auth/status', '/api/strict-auth/status'].includes(url.pathname)) {

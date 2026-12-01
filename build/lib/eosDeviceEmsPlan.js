@@ -19,7 +19,7 @@
  * @typedef {{baseId: string, devId: string, name: string, templateId: string, protocol: string, deviceClass: string, enabled: boolean, aliases: Map<string, Alias>, ems: Dict, discoveryCode: string, miraBus:string, miraFraming:string, miraUnit:number, miraWpmDeviceId?:string}} Device
  * @typedef {{baseId: string, devId: string, status: string, code: string, target: string, mappedFields: string[], missing: string[], optionalMissing: string[], activationRequestId: string, activationApplied: boolean, corrections:string[]}} Status
  */
-const MODES = new Set(['auto', 'monitor', 'manual', 'singleStorage', 'storageFarm', 'gridMeter', 'generationMeter', 'consumptionMeter', 'pvInverter']);
+const MODES = new Set(['auto', 'monitor', 'manual', 'singleStorage', 'storageFarm', 'gridMeter', 'generationMeter', 'consumptionMeter', 'pvInverter', 'heatPump']);
 const STORAGE_CLASSES = new Set(['storageSystem', 'battery', 'batteryInverter']);
 const MAX_DEVICES = 256;
 const MAX_CONFIG_BYTES = 2 * 1024 * 1024;
@@ -37,6 +37,11 @@ function record(value) { return isRecord(value) ? value : {}; }
 function text(value) { return typeof value === 'string' ? value.trim() : ''; }
 /** @param {unknown} value @returns {boolean} */
 function empty(value) { return value === undefined || value === null || value === ''; }
+/** Readable power fields supported by current and earlier flow-slot exports. @param {Dict} slot */
+function slotPowerIds(slot) {
+    return ['objectId', 'powerReadId', 'powerObjectId', 'powerId', 'powerWId', 'powerDpId', 'powerDp', 'datapointId', 'dataPointId', 'stateId', 'dpId', 'dp']
+        .map(key => text(slot[key])).filter(Boolean);
+}
 /** @param {string} code @returns {Error & {code: string}} */
 function fail(code) { return Object.assign(new Error(code), { code }); }
 /** Reject malformed/hostile config, rather than substituting an empty config. @param {unknown} value @returns {Dict} */
@@ -101,7 +106,7 @@ function device(raw) {
         throw fail('EOS_EMS_PLAN_INTENT_INVALID');
     if (ems.scope !== undefined && !['M0', 'M1'].includes(text(ems.scope)))
         throw fail('EOS_EMS_PLAN_INTENT_INVALID');
-    if (ems.flowSlot !== undefined && (!Number.isInteger(ems.flowSlot) || Number(ems.flowSlot) < 0 || Number(ems.flowSlot) > 10)) {
+    if (ems.flowSlot !== undefined && (!Number.isInteger(ems.flowSlot) || Number(ems.flowSlot) < (ems.mode === 'heatPump' ? 1 : 0) || Number(ems.flowSlot) > 10)) {
         throw fail('EOS_EMS_PLAN_INTENT_INVALID');
     }
     if (ems.activation !== undefined) {
@@ -244,12 +249,23 @@ function getDeviceEmsReferences(value) {
         if (/^(?:pvPower|producer\d+Power|consumer\d+Power|gridPointPower|consumptionEvcs|batteryPower|storageSoc)$/.test(key) && typeof id === 'string' && id.length <= 512 && id)
             read.add(id);
     }
+    for (const source of [record(config.vis).flowSlots, config.flowSlots]) {
+        for (const kind of ['consumers', 'producers']) {
+            const slots = record(source)[kind];
+            if (Array.isArray(slots))
+                for (const slot of slots.slice(0, kind === 'consumers' ? 10 : 5)) {
+                    for (const id of slotPowerIds(record(slot)))
+                        if (id.length <= 512 && !numericReference(id))
+                            read.add(id);
+                }
+        }
+    }
     if (read.size + write.size > 1024)
         throw fail('EOS_EMS_PLAN_REFERENCE_LIMIT');
     return { read: [...read].sort(), write: [...write].sort() };
 }
 /**
- * @param {{config: unknown, devices: unknown, limits?: {chargePoints?: unknown, batteries?: unknown}, writeTargets?: Record<string,string>, readTargets?: Record<string,string>, referenceMeta?: Record<string,{type?:unknown,unit?:unknown,read?:unknown,write?:unknown}>, allowedApps?:string[]}} input
+ * @param {{config: unknown, devices: unknown, namespace?: string, limits?: {chargePoints?: unknown, batteries?: unknown}, writeTargets?: Record<string,string>, readTargets?: Record<string,string>, referenceMeta?: Record<string,{type?:unknown,unit?:unknown,read?:unknown,write?:unknown}>, allowedApps?:string[]}} input
  * @returns {{config: Dict, patch: Dict, changed: boolean, statuses: Status[]}}
  */
 function planDeviceEms(input) {
@@ -260,6 +276,14 @@ function planDeviceEms(input) {
     const devices = input.devices.map(device).sort((a, b) => a.baseId.localeCompare(b.baseId, 'en'));
     if (new Set(devices.map(dev => dev.baseId)).size !== devices.length)
         throw fail('EOS_EMS_PLAN_DEVICE_DUPLICATE');
+    // The local inventory is authoritative only within its actual host namespace,
+    // including the original namespace preserved by an earlier device takeover.
+    const namespaceOf = (/** @type {string} */ base) => base.split('.devices.', 1)[0];
+    if (input.namespace !== undefined && (!/^(?:eos-admin|nexowatt-devices)\.\d+$/.test(input.namespace) ||
+        devices.some(dev => namespaceOf(dev.baseId) !== input.namespace)))
+        throw fail('EOS_EMS_PLAN_DEVICE_NAMESPACE');
+    const sources = new Set(input.namespace === undefined ? devices.map(dev => namespaceOf(dev.baseId)) : [input.namespace]);
+    const ownsBase = (/** @type {unknown} */ base) => typeof base === 'string' && sources.has(namespaceOf(base));
     const canonical = new Map(Object.entries(input.writeTargets || {}).filter(([id, target]) => typeof id === 'string' && id.length <= 512 && typeof target === 'string' && target.length <= 512));
     const canonicalRead = new Map(Object.entries(input.readTargets || {}).filter(([id, target]) => typeof id === 'string' && id.length <= 512 && typeof target === 'string' && target.length <= 512));
     for (const dev of devices)
@@ -267,8 +291,9 @@ function planDeviceEms(input) {
             canonical.set(meta.id, meta.targetId);
     for (const dev of devices)
         for (const meta of dev.aliases.values())
-            if (meta.read)
-                canonicalRead.set(meta.id, meta.targetId);
+            if (meta.read && !canonicalRead.has(meta.id)) {
+                canonicalRead.set(meta.id, canonicalRead.get(meta.targetId) || meta.targetId);
+            }
     /** @param {string} id */
     const targetOf = id => canonical.get(id) || id;
     /** @param {string} id */
@@ -753,7 +778,7 @@ function planDeviceEms(input) {
             key = slot === 0 ? 'pvPower' : `producer${slot}Power`;
             kind = 'producers';
         }
-        else if (mode === 'consumptionMeter') {
+        else if (mode === 'consumptionMeter' || mode === 'heatPump') {
             if (typeof slot !== 'number' || slot < 1 || slot > 10) {
                 result.code = 'NEEDS_SELECTION';
                 result.missing.push('flowSlot');
@@ -767,7 +792,7 @@ function planDeviceEms(input) {
             return;
         }
         const dp = section(config, 'datapoints');
-        if (!empty(dp[key]) && dp[key] !== power) {
+        if (!empty(dp[key]) && dp[key] !== power && !(mode === 'heatPump' && readTargetOf(text(dp[key])) === readTargetOf(power))) {
             result.status = 'conflict';
             result.code = 'MANUAL_MAPPING_PRESERVED';
             return;
@@ -817,7 +842,7 @@ function planDeviceEms(input) {
         const consumers = record(record(config.vis).flowSlots).consumers;
         return Array.isArray(consumers) ? consumers.map(record) : [];
     };
-    const usableWpm = (/** @type {Device} */ dev) => dev.enabled && ['auto', 'monitor'].includes(text(dev.ems.mode) || 'auto')
+    const usableWpm = (/** @type {Device} */ dev) => dev.enabled && ['auto', 'monitor', 'heatPump'].includes(text(dev.ems.mode) || 'auto')
         && !!dev.miraBus && dev.miraUnit >= 111 && dev.miraUnit <= 118;
     /** Explicit pairing allows a dedicated RTU line. A cascade has no proven aggregate electrical meter. */
     function meterFor(/** @type {Device} */ hsm) {
@@ -841,9 +866,6 @@ function planDeviceEms(input) {
         return wpm;
     }
     const wiring = (/** @type {Device} */ hsm, /** @type {Device} */ wpm) => createHash('sha256').update(JSON.stringify([hsm.baseId, hsm.miraBus, hsm.miraFraming, hsm.miraUnit, wpm.baseId, wpm.miraBus, wpm.miraFraming, wpm.miraUnit])).digest('hex');
-    /** Read-only fields also used by older slot exports. */
-    const slotPowerIds = (/** @type {Dict} */ slot) => ['objectId', 'powerReadId', 'powerObjectId', 'powerId', 'powerWId', 'powerDpId', 'powerDp', 'datapointId', 'dataPointId', 'stateId', 'dpId', 'dp']
-        .map(key => text(slot[key])).filter(Boolean);
     /** App-Center persists untouched rows for every slot. An installer-modified row remains reserved. */
     function blankThermal(/** @type {Dict} */ row, /** @type {number} */ slot) {
         /** @type {Dict} */
@@ -852,8 +874,8 @@ function planDeviceEms(input) {
             autoOnSetpoint: 55, autoOffSetpoint: 45, boostSetpoint: 60, boostEnabled: true, boostDurationMin: 30, boostPowerW: 2500, maxSgStage: 4 };
         return Object.entries(row).every(([key, value]) => Object.prototype.hasOwnProperty.call(defaults, key) && defaults[key] === value);
     }
-    function miraMeter(/** @type {Device} */ dev, /** @type {Status} */ result) {
-        if (!usableWpm(dev) || miraWpms.some(other => other !== dev && other.miraBus === dev.miraBus && other.miraUnit === dev.miraUnit)) {
+    function heatPumpMeter(/** @type {Device} */ dev, /** @type {Status} */ result) {
+        if (isWpm(dev) && (!usableWpm(dev) || miraWpms.some(other => other !== dev && other.miraBus === dev.miraBus && other.miraUnit === dev.miraUnit))) {
             result.status = 'conflict';
             result.code = 'MIRA_METER_ADDRESS';
             return;
@@ -865,10 +887,12 @@ function planDeviceEms(input) {
         }
         const dp = record(config.datapoints);
         const slots = flowRows();
-        const legacySlots = record(config.flowSlots).consumers;
+        const legacy = record(config.flowSlots).consumers;
+        const legacySlots = Array.isArray(legacy) ? legacy.map(record) : [];
         const managed = slots.findIndex(slot => record(slot._eosDevice).baseId === dev.baseId);
         const old = /^consumer([1-9]|10)Power$/.exec(text(binding(dev).target));
-        if (old && (managed !== Number(old[1]) - 1 || dp[old[0]] !== power && !(empty(dp[old[0]]) && binding(dev).miraDetached === true))) {
+        const samePower = (/** @type {string} */ id) => readTargetOf(id) === readTargetOf(power);
+        if (old && (managed !== Number(old[1]) - 1 || !samePower(text(dp[old[0]])) && !(empty(dp[old[0]]) && binding(dev).miraDetached === true))) {
             result.status = 'manual';
             result.code = 'MIRA_MAPPING_REMOVED';
             return;
@@ -881,33 +905,68 @@ function planDeviceEms(input) {
         };
         const ownsSlot = (/** @type {Dict} */ slot, /** @type {number} */ i) => !!slot._eosDevice || explicitName(slot, i) || slotPowerIds(slot).length > 0 || mappedIds(slot.ctrl).length > 0
             || record(slot.ctrl).enabled === true || !!text(slot.icon) || !['', 'generic', 'auto'].includes(text(slot.consumerType));
-        const slotIndex = managed >= 0 ? managed : keys.findIndex((key, i) => empty(dp[key]) && !ownsSlot(slots[i] || {}, i) && !(Array.isArray(legacySlots) && ownsSlot(record(legacySlots[i]), i))
-            && !thermalRows().some(row => Number(row.slot ?? row.consumerSlot) === i + 1 && !blankThermal(row, i + 1)));
+        const inputs = keys.map((key, i) => [text(dp[key]), ...slotPowerIds(slots[i] || {}), ...slotPowerIds(legacySlots[i] || {})].filter(Boolean));
+        const assigned = keys.map((_, i) => i).filter(i => inputs[i].some(samePower));
+        const requestedSlot = dev.ems.mode === 'heatPump' && typeof dev.ems.flowSlot === 'number' ? dev.ems.flowSlot - 1 : undefined;
+        if (assigned.length > 1 || assigned.length && requestedSlot !== undefined && requestedSlot !== assigned[0]) {
+            result.status = 'conflict';
+            result.code = 'MEASUREMENT_ALREADY_ASSIGNED';
+            return;
+        }
+        if (managed >= 0 && requestedSlot !== undefined && requestedSlot !== managed) {
+            result.status = 'conflict';
+            result.code = 'MANUAL_MAPPING_PRESERVED';
+            return;
+        }
+        const slotIndex = requestedSlot ?? assigned[0] ?? (managed >= 0 ? managed : keys.findIndex((key, i) => empty(dp[key]) && !ownsSlot(slots[i] || {}, i) && !ownsSlot(legacySlots[i] || {}, i)
+            && !thermalRows().some(row => Number(row.slot ?? row.consumerSlot) === i + 1 && !blankThermal(row, i + 1))));
         if (slotIndex < 0 || slotIndex >= 10) {
             result.status = 'conflict';
             result.code = 'MIRA_FLOW_FULL';
             return;
         }
-        if (slots.some((row, i) => i !== slotIndex && slotPowerIds(row).some(id => readTargetOf(id) === readTargetOf(power)))
-            || Array.isArray(legacySlots) && legacySlots.some(row => slotPowerIds(record(row)).some(id => readTargetOf(id) === readTargetOf(power)))) {
+        if (inputs[slotIndex].some(id => !samePower(id)) || [slots[slotIndex], legacySlots[slotIndex]].some(row => row &&
+            (row._eosDevice && record(row._eosDevice).baseId !== dev.baseId || !['', 'generic', 'auto', 'heatPump'].includes(text(row.consumerType))))) {
             result.status = 'conflict';
-            result.code = 'MEASUREMENT_ALREADY_ASSIGNED';
+            result.code = 'MANUAL_MAPPING_PRESERVED';
             return;
         }
-        measurement(dev, result, 'consumptionMeter', slotIndex + 1);
+        for (const source of [record(config.vis).flowSlots, config.flowSlots]) {
+            const producers = record(source).producers;
+            if (Array.isArray(producers) && producers.some(row => slotPowerIds(record(row)).some(samePower))) {
+                result.status = 'conflict';
+                result.code = 'MEASUREMENT_ALREADY_ASSIGNED';
+                return;
+            }
+        }
+        // A legacy slot may already describe this same meter. Carry its configured name and
+        // presentation across when creating the canonical row, keeping the legacy tree intact.
+        if (legacySlots[slotIndex] && !slots[slotIndex]?._eosDevice) {
+            const consumers = rows(section(section(config, 'vis'), 'flowSlots'), 'consumers', 10);
+            while (consumers.length <= slotIndex)
+                consumers.push({});
+            consumers[slotIndex] = { ...copyConfig(legacySlots[slotIndex]), ...consumers[slotIndex] };
+        }
+        measurement(dev, result, 'heatPump', slotIndex + 1);
         if (result.status === 'mapped') {
             const slot = flowRows()[slotIndex];
-            if (managed < 0 || empty(slot.consumerType))
-                slot.consumerType = 'heatPump';
-            binding(dev).miraWpm = true;
-            delete binding(dev).miraDetached;
+            slot.consumerType = 'heatPump';
+            const entry = binding(dev);
+            if (isWpm(dev)) {
+                entry.miraWpm = true;
+                entry.miraFlowPowerId = record(config.datapoints)[keys[slotIndex]];
+                entry.miraPowerReadTargetId = readTargetOf(power);
+                if (managed < 0 && assigned.length)
+                    entry.miraPreserveMeter = true;
+                delete entry.miraDetached;
+            }
         }
     }
     // Hold a managed writer inactive when its former physical pairing no longer exists.
     // A normal restart with unchanged topology and an inventory still loading preserves its commissioning.
     for (const row of thermalRows()) {
         const owner = record(row._eosDevice);
-        if (owner.mode !== 'mira' || owner.v !== 1)
+        if (owner.mode !== 'mira' || owner.v !== 1 || !ownsBase(owner.baseId))
             continue;
         const hsm = miraHsms.find(dev => dev.baseId === owner.baseId);
         const wpm = hsm && meterFor(hsm);
@@ -936,7 +995,7 @@ function planDeviceEms(input) {
     for (const item of controlRows()) {
         const row = record(item);
         const owner = record(row._eosDevice);
-        if (owner.v === 1 && typeof owner.baseId === 'string' && !activeBases.has(owner.baseId)) {
+        if (owner.v === 1 && typeof owner.baseId === 'string' && ownsBase(owner.baseId) && !activeBases.has(owner.baseId)) {
             row.enabled = false;
             if (row === config.storage)
                 disableSingleApp();
@@ -994,8 +1053,9 @@ function planDeviceEms(input) {
         }
         const checkpoint = copyConfig(config);
         try {
-            if (dev.deviceClass === 'heat' && isWpm(dev) && (mode === 'auto' || mode === 'monitor')) {
-                miraMeter(dev, result);
+            if ((mode === 'auto' || mode === 'monitor') && dev.deviceClass === 'heat' && isWpm(dev) ||
+                mode === 'heatPump' && ['heat', 'meter'].includes(dev.deviceClass) && !isHsm(dev)) {
+                heatPumpMeter(dev, result);
                 continue;
             }
             if (dev.deviceClass === 'heat' && isHsm(dev) && mode === 'auto') {
@@ -1299,7 +1359,7 @@ function planDeviceEms(input) {
     // Remove only our exact electrical meter when that module is deliberately removed or disabled.
     for (const [base, saved] of Object.entries(record(record(config.eosDeviceEms).bindings))) {
         const entry = record(saved);
-        if (entry.miraWpm !== true || miraWpms.some(wpm => wpm.baseId === base && wpm.enabled && wpm.ems.mode !== 'manual'))
+        if (!ownsBase(base) || entry.miraWpm !== true || entry.miraPreserveMeter === true || miraWpms.some(wpm => wpm.baseId === base && wpm.enabled && wpm.ems.mode !== 'manual'))
             continue;
         const slot = flowRows().findIndex(row => record(row._eosDevice).baseId === base) + 1;
         const key = `consumer${slot}Power`;
@@ -1396,6 +1456,7 @@ function planDeviceEms(input) {
             result.mappedFields.push(...Object.keys(fields));
         }
         remember(row, dev, 'mira', 'thermal');
+        binding(dev).miraWpmBaseId = wpm.baseId;
         result.target = 'thermal.devices';
         result.status = 'mapped';
         result.code = row.enabled === true ? 'MAPPED' : 'COMMISSIONING_REQUIRED';

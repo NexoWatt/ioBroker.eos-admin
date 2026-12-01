@@ -299,6 +299,7 @@ class ThermalControlModule extends BaseModule {
             const name = String(r.name || slotCfg.name || '').trim() || `Thermal ${slot}`;
 
             const powerId = String(dps[`consumer${slot}Power`] || '').trim();
+            const verifiedMira = ovumMira ? miraBinding(r, powerId, this.adapter.config.eosDeviceEms?.bindings, slot) : null;
             const switchWriteId = String(ctrl.switchWriteId || '').trim();
             const setpointWriteId = String(ctrl.setpointWriteId || '').trim();
 
@@ -369,8 +370,8 @@ class ThermalControlModule extends BaseModule {
 
                 ovumMira,
                 miraSourcesConfirmed: ovumMira && maxPowerW > 0 && r.miraSourcesConfirmed === true,
-                miraBinding: ovumMira ? miraBinding(r, powerId, this.adapter.config.eosDeviceEms?.bindings, slot) : null,
-                powerId,
+                miraBinding: verifiedMira,
+                powerId: verifiedMira?.powerReadId || powerId,
                 switchWriteId,
                 setpointWriteId,
 

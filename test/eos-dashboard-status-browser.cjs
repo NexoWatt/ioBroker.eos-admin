@@ -141,6 +141,36 @@ async function run(browser, language) {
         if (!legacy) assert.deepEqual(repeated, [], 'Repeated full snapshots must keep healthy state stable');
         const cases = {startup,stable};
         if (!legacy) {
+            const auditKey = 'chargingManagement.audit.snapshotJson';
+            const sampled = Date.now(), oldTs = sampled - 20000;
+            const statusPacket = snapshot();
+            const west = {safe:'lp1', name:'Wallbox Pilot', online:true, connected:true, charging:true,
+                measuredPowerW:3700, measurementQuality:'measured', vehicleDemandConfirmed:true};
+            const audit = (row, ts) => fresh(JSON.stringify({schemaVersion:1, ts, wallboxes:[row]}));
+            const retired = 'chargingManagement.wallboxes.old_socket.';
+            Object.assign(statusPacket, {
+                [auditKey]:audit(west, sampled), [lp+'online']:{...fresh(false),ts:oldTs},
+                [lp+'reason']:{...fresh('OFFLINE'),ts:oldTs},
+                [retired+'cfgEnabled']:{...fresh(true),ts:oldTs}, [retired+'online']:{...fresh(false),ts:oldTs},
+                [retired+'name']:{...fresh('Alte Zuordnung'),ts:oldTs}
+            });
+            await phase('stationReconnected');
+            server.reset(statusPacket);
+            await wait(label => document.getElementById('sideStatusText').textContent === label &&
+                document.querySelectorAll('#sideEvcsStatusList .nw-evcs-system-item').length === 1 &&
+                /3[,.]7 kW/.test(document.querySelector('#sideEvcsStatusList .nw-evcs-system-headline')?.textContent), labels[language]);
+            cases.stationReconnected = await read();
+            await phase('stationDisconnected');
+            server.update({[lp+'online']:fresh(false)});
+            await wait(() => document.querySelector('.nw-panel-status').classList.contains('is-error') &&
+                /offline/i.test(document.querySelector('#sideEvcsStatusList .nw-evcs-system-headline')?.textContent));
+            cases.stationDisconnected = await read();
+            // Only a later EMS cycle changes here, just as on reconnect after a missed edge.
+            await phase('stationConfirmedAgain');
+            server.update({[auditKey]:audit(west, Date.now())});
+            await wait(label => document.getElementById('sideStatusText').textContent === label &&
+                /3[,.]7 kW/.test(document.querySelector('#sideEvcsStatusList .nw-evcs-system-headline')?.textContent), labels[language]);
+            cases.stationConfirmedAgain = await read();
             const meterOnly = snapshot();
             delete meterOnly[keys.grid];
             meterOnly['derived.core.grid.netW'] = fresh(100);
@@ -340,7 +370,8 @@ async function main() {
             legacy ? Promise.resolve([]) : Promise.all(locales.map(locale=>processCases(browser,locale)))
         ]);
         const sha = crypto.createHash('sha256').update(await fs.readFile(path.join(web,'app.js'))).digest('hex');
-        console.log(JSON.stringify({ok:true,legacy,browser:await browser.version(),appSha256:sha,scope:'Shipped dashboard, simulated HTTP/SSE backend and physical telemetry, real browser frames and DOM mutations.',results,processResults},null,2));
+        const presenterSha = crypto.createHash('sha256').update(await fs.readFile(path.join(web,'dashboard-lp-status.js'))).digest('hex');
+        console.log(JSON.stringify({ok:true,legacy,browser:await browser.version(),appSha256:sha,presenterSha256:presenterSha,scope:'Shipped dashboard, simulated HTTP/SSE backend and physical telemetry, real browser frames and DOM mutations.',results,processResults},null,2));
     } finally { await browser.close(); }
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

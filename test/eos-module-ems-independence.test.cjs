@@ -31,6 +31,7 @@ const matches = (pattern, id) => typeof pattern === 'string' && new RegExp('^' +
 test('UI/EMS crash, automatic restart and stop preserve Devices, EEBUS and OCPP PIDs plus the live OCPP session', { timeout: 60000 }, async t => {
     const root = await fsp.mkdtemp(path.join(os.tmpdir(), 'eos-924-independence-'));
     t.after(() => fsp.rm(root, { recursive: true, force: true }));
+    await fsp.copyFile(path.join(baseDir, 'src/lib/eosDeviceEmsService.js'), path.join(root, 'eosDeviceEmsService.js'));
     for (const name of ['eosUiProcess', 'eosUiProcessWorker', 'eosUiProcessRpc', 'eosUiSecretCodec']) {
         const source = await fsp.readFile(path.join(baseDir, 'src/lib', name + '.ts'), 'utf8');
         await fsp.writeFile(path.join(root, name + '.js'), ts.transpileModule(source, { compilerOptions: {

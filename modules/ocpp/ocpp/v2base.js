@@ -128,6 +128,13 @@ function registerV2Handlers(client, ctx, protocol) {
     const wh = extractEnergyImportRegisterWh(p.meterValue, protocol);
     const type = p.eventType === 'Started' ? 'Start' : p.eventType === 'Ended' ? 'Stop' : 'Update';
 
+    // A resumed transaction may omit its EVSE. Confirm the current station without assigning meter data to an outlet.
+    if (p.offline !== true && typeof txId === 'string' && txId.trim() && txId.length <= 36 &&
+        ['Started', 'Updated', 'Ended'].includes(p.eventType) && Number.isSafeInteger(p.seqNo) && p.seqNo >= 0 &&
+        typeof p.timestamp === 'string' && Number.isFinite(Date.parse(p.timestamp))) {
+      fireRuntime('noteTransactionActivity', id, client);
+    }
+
     defer('TransactionEvent', async () => {
       if (p.offline === true || !txKey) return;
       if (!(client._eosTxScopes instanceof Map)) client._eosTxScopes = new Map();

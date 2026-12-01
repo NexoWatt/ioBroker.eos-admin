@@ -41,7 +41,7 @@ function liveCard(source = fs.readFileSync(require.resolve('../../ui/www/dashboa
         constructor(...args) { super(...args); formats++; }
     } };
     vm.runInNewContext(source, page);
-    const wallboxes = Array.from({length: 24}, (_, i) => ({safe: 'lp' + i, name: 'LP ' + i, connected: true,
+    const wallboxes = Array.from({length: 24}, (_, i) => ({safe: 'lp' + i, name: 'LP ' + i, online: true, connected: true,
         charging: true, measurementQuality: 'measured', measuredPowerW: 3200, vehicleDemandConfirmed: true}));
     const values = {'chargingManagement.audit.snapshotJson': JSON.stringify({wallboxes})};
     return { values, wallboxes, page, read: () => page.window.NexoWattLpStatusPresenter.build(values),

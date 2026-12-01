@@ -354,6 +354,13 @@ class NexoWattOcppAdapter extends AdapterBase {
     entry.lastAction = String(action || '');
   }
 
+  _noteTransactionActivity(identity, client) {
+    const entry = this.runtimeIndex.get(identity);
+    if (!entry?.socketConnected || entry.client !== client) return;
+    entry.lastTransactionAt = Date.now();
+    this._rememberDashboardStation(identity, entry);
+  }
+
   _rememberDashboardStation(identity, entry) {
     if (entry.dashboardMarkerPending || entry.dashboardMarkerSaved) return;
     entry.dashboardMarkerPending = true;
@@ -3082,6 +3089,7 @@ class NexoWattOcppAdapter extends AdapterBase {
         noteDisconnect: this._noteDisconnect.bind(this),
         getClient: (id) => (this.runtimeIndex.get(id) || {}).client,
         noteMessage: this._noteMessage.bind(this),
+        noteTransactionActivity: this._noteTransactionActivity.bind(this),
         noteBoot: this._noteBoot.bind(this),
         noteHeartbeat: this._noteHeartbeat.bind(this),
         noteStatus: this._noteStatus.bind(this),

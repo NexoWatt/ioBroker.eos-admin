@@ -330,6 +330,67 @@ test('dashboard health follows proven OCPP sessions, preserves identity privatel
   assert.deepEqual(measure(),{...empty,state:'unknown'});
 });
 
+test('ocpp1.6 confirms station reachability on its first accepted StartTransaction or StopTransaction', async t => {
+  const f = fixture('ocpp21.0'), listenerPort = await port(), clients = [];
+  const host = createHostedModule({...f,config:{enabled:true,port:listenerPort,activeRefresh:false}});
+  const state = () => host.getDashboardDeviceHealth().tracked[0]?.state;
+  const connect = async () => {
+    const client = new RPCClient({endpoint:'ws://127.0.0.1:'+listenerPort,identity:'tx16',protocols:['ocpp1.6'],reconnect:false});
+    clients.push(client);
+    await client.connect();
+    await until(state,v=>v==='unknown');
+    return client;
+  };
+  t.after(async () => { await Promise.all(clients.map(c=>c.close({force:true}).catch(()=>{}))); await host.stop(); });
+  await host.start();
+  const first = await connect();
+  const started = await first.call('StartTransaction',{connectorId:1,idTag:'test',meterStart:100,timestamp:new Date().toISOString()});
+  assert.equal(state(),'online');
+  await first.close({force:true});
+  await until(state,v=>v==='offline');
+  const next = await connect();
+  await next.call('StopTransaction',{transactionId:started.transactionId,meterStop:150,timestamp:new Date().toISOString()});
+  assert.equal(state(),'online');
+});
+
+for (const protocol of ['ocpp2.0.1', 'ocpp2.1']) test(protocol + ' confirms a resumed station from transaction traffic without inventing scope, power or a heartbeat', async t => {
+  const f = fixture('ocpp21.0'), listenerPort = await port(), identity = 'resume';
+  const host = createHostedModule({...f,config:{enabled:true,port:listenerPort,activeRefresh:false}});
+  const clients = [];
+  const connect = async () => {
+    const client = new RPCClient({endpoint:'ws://127.0.0.1:'+listenerPort,identity,protocols:[protocol],reconnect:false});
+    clients.push(client);
+    await client.connect();
+    return client;
+  };
+  t.after(async () => { await Promise.all(clients.map(c=>c.close({force:true}).catch(()=>{}))); await host.stop(); });
+  const state = () => host.getDashboardDeviceHealth().tracked[0]?.state;
+  const read = key => f.states.get(identity + '.' + key)?.val;
+  const event = {eventType:'Updated',timestamp:new Date().toISOString(),triggerReason:'ChargingStateChanged',
+    seqNo:7,transactionInfo:{transactionId:'previous-transaction',chargingState:'Charging'}};
+  await host.start();
+  const original = await connect();
+  await original.call('Heartbeat',{});
+  await until(state,v=>v==='online');
+  await original.close({force:true});
+  await until(state,v=>v==='offline');
+  const resumed = await connect();
+  await until(state,v=>v==='unknown');
+  await resumed.call('TransactionEvent',{...event,offline:true});
+  assert.equal(state(),'unknown');
+  await resumed.call('TransactionEvent',event);
+  assert.equal(state(),'online');
+  assert.equal(host.getStatus().stations[0].dataFresh,false);
+  assert.notEqual(read('transactions.lastId'),'previous-transaction');
+  assert.notEqual(read('health.heartbeatAlive'),true);
+  await resumed.call('TransactionEvent',{...event,seqNo:8,evse:{id:2,connectorId:1},meterValue:[{
+    timestamp:new Date().toISOString(),sampledValue:[{measurand:'Power.Active.Import',value:3630,unitOfMeasure:{unit:'W'}}]}]});
+  await until(()=>read('measurements.powerW'),value=>value===3630);
+  assert.equal(host.getStatus().stations[0].dataFresh,true);
+  await resumed.close({force:true});
+  await until(state,v=>v==='offline');
+});
+
 test('dashboard reports the offline count and at most twelve synthetic station names',async t => {
   const f = fixture(),listenerPort = await port();
   const identityAllowlist = Array.from({length:13},(_,i) => 'private-address-'+i);

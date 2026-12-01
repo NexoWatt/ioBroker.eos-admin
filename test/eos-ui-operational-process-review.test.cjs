@@ -8,6 +8,7 @@ const ts = require('typescript');
 const childProcess = require('node:child_process');
 const baseDir = path.resolve(__dirname, '..');
 const compiled = fs.mkdtempSync(path.join(os.tmpdir(), 'eos-ui-operational-'));
+fs.copyFileSync(path.join(baseDir, 'src/lib/eosDeviceEmsService.js'), path.join(compiled, 'eosDeviceEmsService.js'));
 for (const name of ['eosUiProcess', 'eosUiProcessWorker', 'eosUiProcessRpc', 'eosUiSecretCodec']) {
     const source = fs.readFileSync(path.join(baseDir, 'src/lib', name + '.ts'), 'utf8');
     fs.writeFileSync(path.join(compiled, name + '.js'), ts.transpileModule(source, { compilerOptions: {

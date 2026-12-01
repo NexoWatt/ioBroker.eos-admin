@@ -189,6 +189,7 @@ class DeviceRuntime {
     // Error log throttling (avoid log spam on persistent comm errors)
     this._lastErrorLogMsg = '';
     this._lastErrorLogTs = 0;
+    this._miraLoginRequired = false;
 
     // Optional write throttling / coalescing (needed for devices that require >=1s between Modbus commands).
     // Enabled via template driverHints.modbus.writeThrottleMs.
@@ -965,7 +966,7 @@ class DeviceRuntime {
   // denotes an unobserved device until its configured reporting window expires.
   getDashboardReachability(now = Date.now()) {
     if (!this.started || !this._dashboardMonitoringAt) return 'unknown';
-    if (this._dashboardTransportFailed) return 'offline';
+    if (this._dashboardTransportFailed || this._miraLoginRequired) return 'offline';
     const seen = Number(this._hbLastSeen) || 0;
     const age = now - (seen || this._dashboardMonitoringAt);
     if (age < 0 || this._hbTimeoutMs <= 0) return 'unknown';
@@ -1060,7 +1061,7 @@ class DeviceRuntime {
         const now = Date.now();
         const last = Number(this._hbLastSeen) || 0;
         const age = last > 0 ? (now - last) : Number.POSITIVE_INFINITY;
-        const nextOnline = (last > 0) && (age <= this._hbTimeoutMs);
+        const nextOnline = !this._miraLoginRequired && (last > 0) && (age <= this._hbTimeoutMs);
         if (nextOnline !== this._hbOnline) {
           this._setHeartbeatOnline(nextOnline).catch(() => {});
         }
@@ -6983,6 +6984,7 @@ class DeviceRuntime {
         );
         if (!hasData) throw new Error('Read completed without usable device datapoints');
         this._connOk = true;
+        this._miraLoginRequired = false;
 
         // Restore persistent control setpoints once after a successful (re)connect.
         // This helps if the device resets its setpoints after a reboot (e.g. PV export limit).
@@ -7253,7 +7255,8 @@ class DeviceRuntime {
     );
     const recentHeartbeat = readErrorGraceMs > 0 && this._hbLastSeen > 0 && (Date.now() - Number(this._hbLastSeen)) <= readErrorGraceMs;
     const invalidVartaResponse = !!getVartaProfile(this.template) && code === 'E_VARTA_RESPONSE';
-    const keepConnectionState = !invalidVartaResponse && !isTransport &&
+    const miraLoginFailure = code === 'EOS_MIRA_LOGIN';
+    const keepConnectionState = !miraLoginFailure && !invalidVartaResponse && !isTransport &&
       (isWriteOperation || this._isVartaLogicalWriteError(err) || recentHeartbeat);
 
     // A rejected write value/register is not the same as a lost TCP/Modbus connection.
@@ -7412,7 +7415,14 @@ class DeviceRuntime {
     // Throttle repetitive error logs (same message) to avoid flooding the log.
     const now = Date.now();
     const throttleMs = Number(this.global.errorLogThrottleMs || 30000);
-    const shouldLog = (msg !== this._lastErrorLogMsg) || (!this._lastErrorLogTs) || ((now - this._lastErrorLogTs) > throttleMs);
+    // Keep an outstanding login error visible in info.lastError on every poll.
+    // Repeated denied reads/writes before the next valid measurement need one warning.
+    const shouldLog = miraLoginFailure ? !this._miraLoginRequired
+      : (msg !== this._lastErrorLogMsg) || (!this._lastErrorLogTs) || ((now - this._lastErrorLogTs) > throttleMs);
+    if (miraLoginFailure) {
+      this._miraLoginRequired = true;
+      if (this._hbOnline) await this._setHeartbeatOnline(false);
+    }
     if (shouldLog) {
       this._lastErrorLogMsg = msg;
       this._lastErrorLogTs = now;

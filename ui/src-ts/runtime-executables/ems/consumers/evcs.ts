@@ -150,6 +150,9 @@ async function applyEvcsSetpoint(ctx, consumer, target) {
     // auf ein Laufminimum anheben noch beim Wechsel durch Deadband unterdrücken.
     // Freigabe und positive Leistungsgrenzen bleiben getrennt davon unverändert.
     const writeOptions = { zeroIsStop: true };
+    if ((targetW > 0 || targetA > 0) && consumer.hostedSessionCurrent && !consumer.hostedSessionCurrent()) {
+        return { applied: false, status: 'ocpp-session-changed', writes: { setA: null, setW: null, enable: null } };
+    }
     // Apply setpoint
     if (resolvedBasis === 'currentA') {
         if (hasSetA) wroteA = await dp.writeNumber(setAKey, (targetA > 0 ? targetA : 0), false, writeOptions);
@@ -168,6 +171,8 @@ async function applyEvcsSetpoint(ctx, consumer, target) {
     if (enableKey) {
         if (!hasEnable) {
             wroteEnable = false;
+        } else if (enableOverride === true && consumer.hostedSessionCurrent && !consumer.hostedSessionCurrent()) {
+            return { applied: false, status: 'ocpp-session-changed', writes: { setA: wroteA, setW: wroteW, enable: null } };
         } else if (enableOverride !== null) {
             wroteEnable = await dp.writeBoolean(enableKey, enableOverride, false);
         } else {

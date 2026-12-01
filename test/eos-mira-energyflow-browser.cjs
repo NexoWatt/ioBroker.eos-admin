@@ -2,6 +2,7 @@
 'use strict';
 const assert = require('node:assert/strict');
 const { createHash } = require('node:crypto');
+const {consumerFlowSources} = require('../ui/lib/flow-measurement');
 const fs = require('node:fs/promises');
 const http = require('node:http');
 const path = require('node:path');
@@ -16,7 +17,8 @@ async function main() {
     const datapoints = {consumptionTotal:'meter.building',gridPointPower:'meter.grid',batteryPower:'meter.battery'};
     const watts = {'derived.core.pv.totalW':0,consumptionTotal:2630,gridPointPower:2630,batteryPower:0,storageSoc:55};
     for (const c of consumers) { watts[c.stateKey]=c.idx===10?1730:0; datapoints[c.stateKey]='fixture.'+c.stateKey; }
-    const sample = () => Object.fromEntries(Object.entries(watts).map(([k,value])=>[k,{value,ts:Date.now(),q:0,ack:true}]));
+    const stale = new Set();
+    const sample = () => Object.fromEntries(Object.entries(watts).map(([k,value])=>[k,{value,ts:Date.now()-(stale.has(k)?600_000:0),q:0,ack:true}]));
     const sockets=new Set(); const commands=[]; const errors=[];
     let mode = 'inherit';
     const modes = [{value:'inherit', label:'System'}, {value:'pvAuto', label:'Auto (PV)'},
@@ -79,8 +81,35 @@ async function main() {
             page.click('#flowQcModeButtons button[data-mode="off"]'),
         ]);
         assert.ok(commands.some(x=>x.scope==='flow'&&x.key==='consumer.10.mode'&&x.value==='off'),JSON.stringify(commands));
+        const baseId = 'eos-admin.0.devices.wpm';
+        const physical = baseId + '.measurement.electricalPowerW', alias = baseId + '.aliases.v1.r.power';
+        for (const slot of consumers) delete datapoints[slot.stateKey];
+        Object.assign(datapoints,{consumptionHeating:physical,consumer2Power:'meter.secondHeatPump',consumer10Power:alias});
+        Object.assign(watts,{consumptionHeating:1730,consumer2Power:200});
+        const bindings = {[baseId]:{miraWpm:true,target:'consumer10Power',miraFlowPowerId:alias,miraPowerReadTargetId:physical}};
+        const selected = consumerFlowSources(datapoints, bindings, i => ({slot:i===10?{_eosDevice:{baseId}}:{}}));
+        for (const slot of consumers) {
+            const source = selected.get(slot.idx);
+            slot.mapped = !!source && !source.duplicate;
+            if (source) Object.assign(slot,{name:'Wärmepumpe',consumerType:'heatPump',stateKey:source.stateKey});
+        }
+        await page.reload({waitUntil:'domcontentloaded'});
+        await page.waitForFunction(()=>document.querySelector('#centerPower')?.textContent==='0.7 kW');
+        const circles = await page.$$eval('#flowExtraNodes .node.consumer',nodes=>nodes.map(node=>({
+            id:node.id,label:node.querySelector('.lbl').textContent,icon:node.querySelector('.icoTxt').textContent,
+        })));
+        assert.deepEqual(circles,[{id:'node_consumer2',label:'Wärmepumpe',icon:'♨'},{id:'node_consumer10',label:'Wärmepumpe',icon:'♨'}]);
+        stale.add('consumer10Power');
+        await page.reload({waitUntil:'domcontentloaded'});
+        await page.waitForFunction(()=>document.querySelector('#val_consumer2')?.textContent.includes('0.2'));
+        assert.equal(await page.$eval('#val_consumer10',el=>el.textContent),'--');
+        assert.equal(await page.$eval('#centerPower',el=>el.textContent),'--');
+        stale.clear(); watts.consumer10Power=0;
+        await page.reload({waitUntil:'domcontentloaded'});
+        await page.waitForFunction(()=>document.querySelector('#centerPower')?.textContent==='2.4 kW');
+        assert.match(await page.$eval('#val_consumer10',el=>el.textContent),/^0(?:\.0)? kW$/);
         assert.deepEqual(errors,[]);
-        console.log(JSON.stringify({result:'passed',browser:await browser.version(),scope:'Lokaler HTTP/SSE-Server mit simulierten Messungen und EMS-Quittung. Produktiver Dashboard-Code, keine Hardware.',tenMappedConsumers:consumers.length,values,modal,commands,scriptSha256:createHash('sha256').update(await fs.readFile(path.join(web,'app.js'))).digest('hex')}));
+        console.log(JSON.stringify({result:'passed',browser:await browser.version(),scope:'Lokaler HTTP/SSE-Server mit simulierten Messungen und EMS-Quittung. Produktiver Dashboard-Code, keine Hardware.',tenMappedConsumers:consumers.length,values,modal,commands,circles,scriptSha256:createHash('sha256').update(await fs.readFile(path.join(web,'app.js'))).digest('hex')}));
     } finally { if(browser)await browser.close();for(const s of sockets)s.end();server.closeAllConnections();await new Promise(r=>server.close(r)); }
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

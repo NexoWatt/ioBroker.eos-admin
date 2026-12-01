@@ -28,9 +28,9 @@ Parameter sind die Namen aus der Signatur, keine geratenen Datenverträge. Die A
 | Funktion / Methode | Parameter | Direkt sichtbare Aufrufe (Auszug) |
 | --- | --- | --- |
 | [`miraBinding`](../../../../../../src-ts/runtime-executables/ems/consumers/ovum-mira.ts#L21) | row, powerId, bindings, slot | Number.isSafeInteger, powerId.endsWith, powerId.slice, row.miraPvStatusId.endsWith, row.miraPvStatusId.slice |
-| [`registerMiraDevice`](../../../../../../src-ts/runtime-executables/ems/consumers/ovum-mira.ts#L40) | dp, d | dp.upsert, role.startsWith |
-| [`miraSample`](../../../../../../src-ts/runtime-executables/ems/consumers/ovum-mira.ts#L54) | dp, key, now | Number.isFinite, dp.getNumber, dp.getVerifiedMeasurementTimestampMs |
-| [`currentRegister`](../../../../../../src-ts/runtime-executables/ems/consumers/ovum-mira.ts#L61) | d, role, sample | – |
-| [`requestRegister`](../../../../../../src-ts/runtime-executables/ems/consumers/ovum-mira.ts#L67) | thermal, d, role, value, sample, now | contract.complete, contract.confirmFromReadback, contract.prepare, contract.result, currentRegister, priorityForOwner, thermal._contractCfg, withActuatorShadowContext |
-| [`miraSafetyGrant`](../../../../../../src-ts/runtime-executables/ems/consumers/ovum-mira.ts#L87) | thermal, d, requestedW, measuredW, now | Math.max, Math.min, Number, evaluateFlexibleLoadRequest, liveSafetyEnvelope |
-| [`regulateMira`](../../../../../../src-ts/runtime-executables/ems/consumers/ovum-mira.ts#L100) | thermal, d, options | Date.now, Math.floor, Math.max, Math.min, Number.isInteger, commitFlexibleLoadDecision, currentRegister, miraSafetyGrant, miraSample, requestRegister, thermal._isPara14aActive, thermal._publishThermalContract |
+| [`registerMiraDevice`](../../../../../../src-ts/runtime-executables/ems/consumers/ovum-mira.ts#L43) | dp, d | dp.upsert, role.startsWith |
+| [`miraSample`](../../../../../../src-ts/runtime-executables/ems/consumers/ovum-mira.ts#L57) | dp, key, now | Number.isFinite, dp.getNumber, dp.getVerifiedMeasurementTimestampMs |
+| [`currentRegister`](../../../../../../src-ts/runtime-executables/ems/consumers/ovum-mira.ts#L64) | d, role, sample | – |
+| [`requestRegister`](../../../../../../src-ts/runtime-executables/ems/consumers/ovum-mira.ts#L70) | thermal, d, role, value, sample, now | contract.complete, contract.confirmFromReadback, contract.prepare, contract.result, currentRegister, priorityForOwner, thermal._contractCfg, withActuatorShadowContext |
+| [`miraSafetyGrant`](../../../../../../src-ts/runtime-executables/ems/consumers/ovum-mira.ts#L90) | thermal, d, requestedW, measuredW, now | Math.max, Math.min, Number, evaluateFlexibleLoadRequest, liveSafetyEnvelope |
+| [`regulateMira`](../../../../../../src-ts/runtime-executables/ems/consumers/ovum-mira.ts#L103) | thermal, d, options | Date.now, Math.floor, Math.max, Math.min, Number.isInteger, commitFlexibleLoadDecision, currentRegister, miraSafetyGrant, miraSample, requestRegister, thermal._isPara14aActive, thermal._publishThermalContract |

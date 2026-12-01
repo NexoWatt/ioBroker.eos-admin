@@ -72,8 +72,11 @@ class OvumMiraDriver extends ModbusDriver {
       return words[0];
     };
     if (!(firstAccess && this.loginCode) && await status() === 1) return;
-    if (!this.loginCode) throw rejectLogin('MIRA: Anmeldung erforderlich. Modbus-Login-Code in der Geräteverbindung prüfen.');
-    if (Date.now() < this.loginRetryAt) throw rejectLogin('MIRA: Letzte Anmeldung abgewiesen. Modbus-Login-Code prüfen.');
+    if (!this.loginCode) {
+      throw rejectLogin(`MIRA Unit ${this.unitId}: Gerät verlangt Anmeldung. In der Geräteverbindung fehlt der MIRA Modbus-Login-Code für diese Unit.`);
+    }
+    const unconfirmed = () => rejectLogin(`MIRA Unit ${this.unitId}: Anmeldung nicht bestätigt. Eingegebenen Modbus-Login-Code für diese Unit prüfen.`);
+    if (Date.now() < this.loginRetryAt) throw unconfirmed();
     current();
     try {
       await client.writeRegisters(101, this.loginCode.slice());
@@ -88,7 +91,7 @@ class OvumMiraDriver extends ModbusDriver {
     }
     if (await status() !== 1) {
       this.loginRetryAt = Date.now() + 60000;
-      throw rejectLogin('MIRA: Anmeldung nicht bestätigt. Modbus-Login-Code in der Geräteverbindung prüfen.');
+      throw unconfirmed();
     }
     this.loginRetryAt = 0;
   }

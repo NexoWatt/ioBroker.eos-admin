@@ -81,7 +81,7 @@ test('EOS token readers no longer accept query credentials but preserve cookie a
  }
  assert.equal(await web.readEosCurrentUser({headers:{authorization:'Bearer refresh-audit-placeholder-session'},query:{}}),null,'refresh token cannot authenticate an access request');
  assert.equal(await web.readEosCurrentUser({user:'operator',headers:{},query:{}}),null,'upstream identity alone is not a session capability');
- now=600000;
+ now=3_600_000;
  assert.equal(await web.readEosCurrentUser({user:'operator',headers:{cookie:'access_token=audit-placeholder-session'},query:{}}),null,'cached upstream identity cannot survive the idle deadline');
 });
 

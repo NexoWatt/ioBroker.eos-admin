@@ -156,7 +156,7 @@ test('fresh password proof unlocks admin with ordinary idle limit; logout and di
     const normal = (await x.request('/api/auth/status?admin=1', admin)).json;
     assert.equal(normal.kiosk, false);
     assert.equal(normal.role, 'admin');
-    assert.equal(normal.idleTimeoutMs, 600000);
+    assert.equal(normal.idleTimeoutMs, 60 * 60_000);
     const logout = await x.request('/api/auth/logout', admin, { method: 'POST', body: '{}', headers: { 'X-NW-CSRF': normal.csrfToken } });
     assert.equal(logout.response.status, 200);
     assert.equal((await x.request('/api/auth/status?admin=1', admin)).json.authenticated, false);
@@ -170,7 +170,9 @@ test('fresh password proof unlocks admin with ordinary idle limit; logout and di
     assert.equal((await x.request('/api/auth/status', null, { headers })).json.authenticated, false);
     assert.equal((await x.request('/api/set', null, { method: 'POST', headers,
         body: '{"scope":"ems","key":"evcs.1.userMode","value":"pv"}' })).response.status, 401);
-    x.setClock(600000);
+    x.setClock(60 * 60_000 - 1);
+    assert.equal((await x.request('/api/auth/status?admin=1', second)).json.authenticated, true);
+    x.setClock(60 * 60_000);
     assert.equal((await x.request('/api/auth/status?admin=1', second)).json.authenticated, false);
 });
 

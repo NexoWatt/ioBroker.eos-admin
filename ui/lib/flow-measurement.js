@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/lib/flow-measurement.ts
- * Quell-Hash: sha256:cb7ffe3ffa3d33f62ca02181902e65e22757c7b8e13acb9cabec9de0b616a15d
+ * Quell-Hash: sha256:ecb11b8bb9737182c7a21edf996ba06c6459a0cf205160343dcfdc5dcfdd1ac7
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -22,8 +22,14 @@
  */
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.isSharedDeviceInput = isSharedDeviceInput;
+exports.consumerFlowSources = consumerFlowSources;
 exports.readFlowMeasurement = readFlowMeasurement;
 exports.sumFlowMeasurements = sumFlowMeasurements;
+/** Device-module inputs can live under the same adapter prefix as the UI's own derived outputs. */
+function isSharedDeviceInput(id, namespace) {
+    return /^eos-admin\.\d+$/.test(namespace) && id.startsWith(namespace + '.devices.');
+}
 function ownData(record, key) {
     if (!record || typeof record !== 'object')
         return undefined;
@@ -41,6 +47,50 @@ function finite(value) {
     }
     const number = Number(value);
     return Number.isFinite(number) ? number : null;
+}
+/** Uses the same metering source for the live diagram and remaining household load. */
+function consumerFlowSources(datapoints, bindings, resolveSlot) {
+    const sources = new Map();
+    const readTargets = new Map();
+    const managedMeters = new Set();
+    for (let index = 1; index <= 10; index++) {
+        const key = `consumer${index}Power`;
+        const info = resolveSlot(index);
+        const configuredId = ownData(info, 'objectId') || ownData(datapoints, key);
+        const explicit = typeof configuredId === 'string' && configuredId.trim() !== '';
+        const meter = explicit ? configuredId : index === 1 ? ownData(datapoints, 'consumptionHeating') : undefined;
+        if (typeof meter !== 'string' || !meter.trim())
+            continue;
+        const objectId = meter.trim();
+        const configuredKey = ownData(info, 'stateKey');
+        const stateKey = explicit ? (typeof configuredKey === 'string' && configuredKey.trim() || key) : 'consumptionHeating';
+        const owner = ownData(ownData(ownData(info, 'slot'), '_eosDevice'), 'baseId');
+        if (explicit && typeof owner === 'string' && owner) {
+            managedMeters.add(index);
+            const binding = ownData(bindings, owner);
+            const physical = ownData(binding, 'miraPowerReadTargetId');
+            if (ownData(binding, 'miraWpm') === true && ownData(binding, 'target') === key
+                && ownData(binding, 'miraFlowPowerId') === objectId && typeof physical === 'string' && physical.trim()) {
+                readTargets.set(objectId, physical.trim());
+                readTargets.set(owner + '.aliases.v1.r.power', physical.trim());
+            }
+        }
+        sources.set(index, { objectId, stateKey, duplicate: false });
+    }
+    const preferred = new Map();
+    for (const [index, source] of sources) {
+        const physical = readTargets.get(source.objectId) || source.objectId;
+        const priority = managedMeters.has(index) ? 2 : source.stateKey === 'consumptionHeating' ? 0 : 1;
+        const current = preferred.get(physical);
+        if (!current || priority > current.priority) {
+            if (current)
+                current.source.duplicate = true;
+            preferred.set(physical, { source, priority });
+        }
+        else
+            source.duplicate = true;
+    }
+    return sources;
 }
 function readFlowMeasurement(cache, key, now, maxAgeMs) {
     const record = ownData(cache, key);

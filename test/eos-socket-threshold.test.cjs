@@ -94,25 +94,29 @@ test('original socket-classes 2.10.0 reproduces the reported unhandled rejection
     assert.match(result.stderr, /socketCommandsAdmin\.js/);
 });
 
-test('startup burst without browser enters and recovers threshold without exception', async () => {
+test('ongoing EMS traffic without a browser subscription leaves the Admin transport idle', async () => {
     const f = fixture();
     try {
         assert.equal(Object.keys(f.socket.commands.subscribes.stateChange).length, 0);
+        await burst(f, 67);
+        assert.deepEqual(f.notifications, []);
+        assert.deepEqual(f.calls, []);
+        const client = { subscribe: {}, _acl: { user: 'system.user.admin' } };
+        f.socket.commands.subscribe(client, 'stateChange', '*');
         await burst(f);
         await f.time.tick(100);
         assert.deepEqual(f.notifications, [true]);
-        assert.deepEqual(f.calls, [['subscribe', 'system.adapter.*']]);
-        assert.ok(f.logs.some(([, line]) => line.startsWith('Unsubscribe from all states')));
+        assert.ok(f.logs.some(([, line]) => line.endsWith('(in last second 201)')));
         await f.time.tick(60_950);
         assert.deepEqual(f.notifications, [true, false]);
-        assert.deepEqual(f.calls.at(-1), ['unsubscribe', 'system.adapter.*']);
-        assert.ok(f.logs.some(([, line]) => line === 'Subscribe to all states again'));
+        assert.deepEqual(f.calls.at(-1), ['subscribe', '*']);
     } finally { f.socket.close(); }
     assert.equal(f.time.count(), 0);
 });
 
 test('the configured threshold and three consecutive intervals remain enforced', async () => {
     const f = fixture({ config: { thresholdValue: 250 } });
+    f.socket.commands.subscribe(null, 'stateChange', 'fixture.*');
     try {
         await burst(f, 4);
         await f.time.tick(100);
@@ -150,6 +154,7 @@ test('threshold suppresses browser traffic still delivered to EMS while keeping 
     const admin = { _acl: { user: 'system.user.admin' }, subscribe: { stateChange: [{ pattern: '*', regex: /.*/ }] }, emit: (...args) => emitted.push(args) };
     const denied = { _acl: { user: 'system.user.denied' }, subscribe: { stateChange: [{ pattern: '*', regex: /.*/ }] }, emit: () => assert.fail('ACL-denied data exposed') };
     f.socket.getSocketsList = () => [admin, denied];
+    f.socket.commands.subscribe(null, 'stateChange', '*');
     try {
         await burst(f); await f.time.tick(100);
         emitted.length = 0;
@@ -170,6 +175,7 @@ test('threshold suppresses browser traffic still delivered to EMS while keeping 
 test('closing before either delayed threshold transition cancels all work and repeated close is safe', async () => {
     for (const recovering of [false, true]) {
         const f = fixture();
+        f.socket.commands.subscribe(null, 'stateChange', '*');
         await burst(f);
         if (recovering) {
             await f.time.tick(100);
@@ -210,6 +216,7 @@ test('explicit browser threshold command preserves permission checks and uses th
     command(admin, true);
     await f.time.tick(100);
     assert.deepEqual(f.notifications, [true]);
+    assert.ok(f.logs.some(([, line]) => line.endsWith('at the request of an Admin client')));
     command(admin, false);
     await f.time.tick(50);
     assert.deepEqual(f.notifications, [true, false]);
@@ -225,6 +232,7 @@ test('explicit browser threshold command preserves permission checks and uses th
 
 test('subscription rejection and notification exceptions are handled locally without process-level suppression', async () => {
     const f = fixture({ subscribeForeignStatesAsync: async () => { throw new Error('fixture failure'); } });
+    f.socket.commands.subscribes.stateChange['fixture.*'] = 1;
     try {
         await burst(f); await f.time.tick(100);
         assert.ok(f.logs.some(([, line]) => line.startsWith('EOS_SOCKET_THRESHOLD_SUBSCRIBE_FAILED')));

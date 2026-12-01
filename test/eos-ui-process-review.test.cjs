@@ -9,6 +9,7 @@ const { fork } = require('node:child_process');
 const ts = require('typescript');
 const baseDir = path.resolve(__dirname, '..');
 const compiled = fs.mkdtempSync(path.join(os.tmpdir(), 'nw-ui-review-'));
+fs.copyFileSync(path.join(baseDir, 'src/lib/eosDeviceEmsService.js'), path.join(compiled, 'eosDeviceEmsService.js'));
 for (const name of ['eosUiProcess', 'eosUiProcessWorker', 'eosUiProcessRpc', 'eosUiSecretCodec']) {
   const source = fs.readFileSync(path.join(baseDir, 'src/lib', `${name}.ts`), 'utf8');
   fs.writeFileSync(path.join(compiled, `${name}.js`), ts.transpileModule(source, {
@@ -27,6 +28,11 @@ exports.createHostedRuntime = (owner, bridge) => {
     async reserveDeviceProfileChange() { return () => {}; },
     async onHostedEebusMessage(value) { return value; }, onMessage() { return false; },
     async reconcileDeviceEms([command]) {
+      if (command === 'planner') {
+        const handle = {}; handle.loop = handle;
+        return bridge.deviceEmsPlan({config:{server:handle,datapoints:{consumer5Power:'fixture.external'}},
+          devices:[],allowedApps:['thermal'],localOnly:'must stay in the worker'});
+      }
       if (command === 'password') return new Promise(resolve => owner.checkPassword('system.user.operator', 'fixture-password', (...values) => resolve(values)));
       if (command === 'history') return new Promise(resolve => owner.sendTo('history.0', 'getHistory', { id: 'fixture.power' }, value => resolve(value)));
       if (command === 'slowRead') return owner.getForeignStateAsync('fixture.slow');
@@ -44,7 +50,7 @@ async function eventually(check, timeout = 8000) {
   const until = Date.now() + timeout;
   while (!check()) { if (Date.now() > until) throw new Error('process condition not reached'); await delay(25); }
 }
-const bridge = () => ({ canWrite: () => true, originAllowed: () => false, getLicense: () => ({ valid: false }), resolveAccess: async () => null, isListening: () => true });
+const bridge = () => ({ canWrite: () => true, originAllowed: () => false, getLicense: () => ({ valid: false }), resolveAccess: async () => null, isListening: () => true, deviceEmsPlan: input => input });
 const owner = extra => ({ namespace: 'eos-admin.0', instance: 0, config: { eosUi: {} },
   log: { info() {}, warn() {}, error() {}, debug() {} },
   getForeignObjectAsync: async () => ({ native: {} }), ...extra });
@@ -61,6 +67,13 @@ function alive(pid) {
   } catch { return false; }
 }
 test.after(() => fs.rmSync(compiled, { recursive: true, force: true }));
+
+test('real worker sends only device planner inputs and retains existing external measurement IDs', async t => {
+  const runtime = await fixture(t);
+  assert.deepEqual(await runtime.reconcileDeviceEms(['planner']), {
+    config:{datapoints:{consumer5Power:'fixture.external'}}, devices:[], allowedApps:['thermal'],
+  });
+});
 
 test('controller checkPassword callback preserves the canonical returned user', async t => {
   const runtime = await fixture(t, { checkPassword(user, _password, callback) { callback(true, user); } });

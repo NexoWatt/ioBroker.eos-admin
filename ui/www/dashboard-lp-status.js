@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/www/dashboard-lp-status.ts
- * Quell-Hash: sha256:329ba059a675b702a13f3e7876ec9b32b72261949c516682760437cce2108447
+ * Quell-Hash: sha256:c54af698e7d757cee6e02a54f136c5a26e8d444fff3ddc2cb3b3fd3fb65f78ca
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -38,7 +38,7 @@
             warningSummary: '{count} Ladepunkt{suffix} begrenzt oder wartend', chargingSummary: '{charging}/{total} Ladepunkte laden',
             waitingSummary: '{count} Ladepunkt{suffix} wartet', lpReadySummary: 'Ladepunkte bereit',
             charging: 'Lädt · {power}', chargingLimited: 'Lädt begrenzt · {power}', noVehicle: 'Kein Fahrzeug verbunden',
-            offline: 'Ladepunkt offline', fault: 'Störung am Ladepunkt', unavailable: 'Ladepunkt nicht verfügbar',
+            offline: 'Ladepunkt offline', reachabilityUnknown: 'Verbindungsstatus des Ladepunkts unbekannt', fault: 'Störung am Ladepunkt', unavailable: 'Ladepunkt nicht verfügbar',
             manualLock: 'Ladestation manuell gesperrt', rfidLock: 'RFID-Freigabe fehlt', controlOff: 'Regelung ausgeschaltet',
             mapping: 'Datenpunktzuordnung unvollständig', noControl: 'Keine schreibbare Leistungsvorgabe',
             safety: 'EOS Safety überwacht – Laden gestoppt', safetyPower: 'Aktuelle Leistung {power} · Stoppanforderung aktiv',
@@ -61,7 +61,7 @@
             warningSummary: '{count} laadpunt{suffix} begrensd of wachtend', chargingSummary: '{charging}/{total} laadpunten laden',
             waitingSummary: '{count} laadpunt{suffix} wacht', lpReadySummary: 'Laadpunten gereed',
             charging: 'Laadt · {power}', chargingLimited: 'Laadt begrensd · {power}', noVehicle: 'Geen voertuig aangesloten',
-            offline: 'Laadpunt offline', fault: 'Storing aan laadpunt', unavailable: 'Laadpunt niet beschikbaar',
+            offline: 'Laadpunt offline', reachabilityUnknown: 'Verbindingsstatus van het laadpunt onbekend', fault: 'Storing aan laadpunt', unavailable: 'Laadpunt niet beschikbaar',
             manualLock: 'Laadstation handmatig geblokkeerd', rfidLock: 'RFID-vrijgave ontbreekt', controlOff: 'Regeling uitgeschakeld',
             mapping: 'Datapunttoewijzing onvolledig', noControl: 'Geen schrijfbaar vermogenssetpoint',
             safety: 'EOS Safety actief – laden gestopt', safetyPower: 'Actueel vermogen {power} · stopopdracht actief',
@@ -84,7 +84,7 @@
             warningSummary: '{count} charging point{suffix} limited or waiting', chargingSummary: '{charging}/{total} charging points charging',
             waitingSummary: '{count} charging point{suffix} waiting', lpReadySummary: 'Charging points ready',
             charging: 'Charging · {power}', chargingLimited: 'Charging limited · {power}', noVehicle: 'No vehicle connected',
-            offline: 'Charging point offline', fault: 'Charging point fault', unavailable: 'Charging point unavailable',
+            offline: 'Charging point offline', reachabilityUnknown: 'Charging point connection status unknown', fault: 'Charging point fault', unavailable: 'Charging point unavailable',
             manualLock: 'Charging station manually locked', rfidLock: 'RFID authorization missing', controlOff: 'Control disabled',
             mapping: 'Datapoint mapping incomplete', noControl: 'No writable power setpoint',
             safety: 'EOS Safety active – charging stopped', safetyPower: 'Current power {power} · stop request active',
@@ -270,16 +270,33 @@
         }
         return lastAudit;
     }
+    function reportTime(value, now) {
+        return typeof value === 'number' && Number.isFinite(value) && value > 0 && value <= now + 5000 ? value : 0;
+    }
+    function usableState(state, now) {
+        return !state || ((state.ack === undefined || state.ack === true) && (state.q === undefined || state.q === 0)
+            && (state.ts === undefined || reportTime(state.ts, now) > 0));
+    }
     function collect(getter) {
-        const audit = readAudit(getter('chargingManagement.audit.snapshotJson')) || {};
-        const auditRows = Array.isArray(audit.wallboxes) ? audit.wallboxes : [];
+        const now = Date.now(), auditKey = 'chargingManagement.audit.snapshotJson';
         const stateSnapshot = dashboardWindow.latestState || {};
+        const candidate = usableState(stateSnapshot[auditKey], now) ? readAudit(getter(auditKey)) : null;
+        const auditTime = reportTime(candidate?.ts, now);
+        const audit = candidate && (candidate.schemaVersion !== 1 || auditTime > 0) ? candidate : {};
+        const auditRows = Array.isArray(audit.wallboxes) ? audit.wallboxes : [];
+        // The EMS publishes the complete current set each cycle. Historical channels
+        // survive renames and updates; their persisted cfgEnabled is not a new order.
+        const inventoryReported = audit.schemaVersion === 1 && Array.isArray(audit.wallboxes) && auditTime > 0;
+        const currentInventory = inventoryReported && now - auditTime <= 30000;
         const directSafes = new Set();
-        for (const key of Object.keys(stateSnapshot)) {
-            const match = /^chargingManagement\.wallboxes\.([^.]+)\./.exec(key);
-            if (match?.[1])
-                directSafes.add(match[1]);
-        }
+        if (!currentInventory)
+            for (const key of Object.keys(stateSnapshot)) {
+                if (inventoryReported && (!key.endsWith('.cfgEnabled') || reportTime(stateSnapshot[key]?.ts, now) <= auditTime))
+                    continue;
+                const match = /^chargingManagement\.wallboxes\.([^.]+)\./.exec(key);
+                if (match?.[1])
+                    directSafes.add(match[1]);
+            }
         const auditBySafe = new Map();
         for (const candidate of auditRows) {
             const row = record(candidate);
@@ -292,13 +309,20 @@
         for (const safe of safes) {
             const base = `chargingManagement.wallboxes.${safe}`;
             const raw = auditBySafe.get(safe) || {};
-            const read = (key, fallback) => {
-                const value = getter(`${base}.${key}`);
+            const read = (key, fallback, auditField = key) => {
+                const path = `${base}.${key}`, state = stateSnapshot[path];
+                if (!usableState(state, now))
+                    return fallback;
+                // A later confirmed edge (especially disconnect) takes effect immediately.
+                // The cyclic audit samples level states even when the direct flag is unchanged.
+                if (state && auditTime > reportTime(state.ts, now) && Object.hasOwn(raw, auditField))
+                    return fallback;
+                const value = getter(path);
                 return value === undefined || value === null ? fallback : value;
             };
             const cfgEnabled = read('cfgEnabled', undefined);
             const hasAuditRuntime = Object.keys(raw).length > 0;
-            const hasMeterSample = !bool(read('meterRawStale', read('meterStale', false))) && (raw.measurementQuality === undefined ||
+            const hasMeterSample = (!inventoryReported || currentInventory) && !bool(read('meterRawStale', read('meterStale', false))) && (raw.measurementQuality === undefined ||
                 (raw.measurementQuality === 'measured' && typeof raw.measuredPowerW === 'number' && Number.isFinite(raw.measuredPowerW)));
             const hasDirectRuntime = read('name', undefined) !== undefined || read('online', undefined) !== undefined;
             if (cfgEnabled === false)
@@ -307,6 +331,10 @@
                 continue;
             const userMode = string(read('userMode', rawValue(raw, 'userMode', 'auto')), 'auto');
             const effectiveMode = string(read('effectiveMode', rawValue(raw, 'effectiveMode', rawValue(raw, 'mode', userMode))), userMode);
+            const onlineState = stateSnapshot[`${base}.online`];
+            const expired = inventoryReported && !currentInventory &&
+                (!usableState(onlineState, now) || now - reportTime(onlineState?.ts, now) > 30000);
+            const reachability = expired ? null : read('online', rawValue(raw, 'online', null));
             rows.push({
                 ...raw,
                 safe,
@@ -320,16 +348,16 @@
                 rfidLockActive: bool(read('rfidLockActive', false)),
                 rfidReason: string(read('rfidReason', '')),
                 availabilityOwner: string(read('availabilityOwner', '')),
-                online: read('online', rawValue(raw, 'online', true)) !== false,
+                online: typeof reachability === 'boolean' ? reachability : null,
                 mappingOk: read('mappingOk', true) !== false,
                 controlAvailable: read('hasSetpoint', rawValue(raw, 'controlAvailable', true)) !== false,
-                connected: bool(read('vehiclePlugged', rawValue(raw, 'connected', false))) || bool(rawValue(raw, 'connected', false)),
+                connected: bool(read('vehiclePlugged', rawValue(raw, 'connected', false), 'connected')),
                 vehicleDemandConfirmed: bool(read('vehicleDemandConfirmed', rawValue(raw, 'vehicleDemandConfirmed', false))),
                 hasMeterSample,
                 stationReportsCharging: bool(read('statusFresh', raw.statusFresh)) && string(read('statusEffective', raw.statusEffective)).trim().toLowerCase() === 'charging',
                 vehicleStateNormalized: string(read('vehicleStateNormalized', '')),
                 vehicleStartProbeActive: bool(read('vehicleStartProbeActive', false)),
-                charging: bool(read('charging', rawValue(raw, 'charging', false))) || bool(rawValue(raw, 'charging', false)),
+                charging: bool(read('charging', rawValue(raw, 'charging', false))),
                 actualPowerW: raw.measurementQuality === undefined ? Math.max(0, number(read('actualPowerW', rawValue(raw, 'actualPowerW', 0))))
                     : Math.max(0, number(raw.measuredPowerW)),
                 targetPowerW: Math.max(0, number(read('targetPowerW', rawValue(raw, 'targetPowerW', 0)))),
@@ -383,20 +411,25 @@
             const actualPowerW = Math.max(0, row.actualPowerW);
             const targetPowerW = Math.max(0, row.targetPowerW);
             const reportedCharging = row.stationReportsCharging && row.online && row.connected && row.vehicleDemandConfirmed;
-            const charging = reportedCharging || (row.hasMeterSample && (row.charging || actualPowerW >= 150));
+            const charging = row.online === true && (reportedCharging || (row.hasMeterSample && (row.charging || actualPowerW >= 150)));
             const connectedStates = ['connected_startable', 'ready_to_charge', 'starting', 'charging', 'paused_by_station', 'paused_by_vehicle'];
             const connected = row.connected || connectedStates.includes(row.vehicleStateNormalized.toLowerCase());
             const rawReason = row.safetyReason || row.reason || row.applyStatus;
-            const activeLimiterKey = limiterKey(row.limiter, rawReason);
+            const limiter = limiterKey(row.limiter, rawReason);
+            const activeLimiterKey = limiter === 'offline' && row.online === true ? '' : limiter;
             const modeLabel = mode(row.userMode || row.mode);
             const effectiveModeToken = string(row.effectiveMode || row.mode).trim().toLowerCase();
             const detailParts = [];
             let level = 'info';
             let headline = text('readyNoRequest');
-            if (!row.online) {
+            if (row.online === false) {
                 level = 'error';
                 headline = text('offline');
                 detailParts.push(reasonText(rawReason, 'offline'));
+            }
+            else if (row.online === null) {
+                level = 'warn';
+                headline = text('reachabilityUnknown');
             }
             else if (row.faultActive) {
                 level = 'error';

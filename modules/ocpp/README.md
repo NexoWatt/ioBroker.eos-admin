@@ -2,6 +2,10 @@
 
 Dieses Modul ist seit NexoWatt EOS 9.0.24 Teil der gemeinsamen Installation. Es enthält den gelieferten und geprüften OCPP-Kern 0.4.3 unter MIT-Lizenz sowie eine neue typisierte Prozessgrenze. Eine zweite Installation von `iobroker.ocpp21` ist für neue Anlagen nicht erforderlich. Herkunft, Originalprüfsummen und Änderungen stehen in `provenance.json`.
 
+## Online-Status nach Wiederverbindung
+
+Nach einer Wiederverbindung erkennt EOS eine Station auch dann als online, wenn zuerst eine Transaktionsnachricht eintrifft. Bei OCPP 1.6 genügt ein gültiger Start oder Stopp des Ladevorgangs. Bei OCPP 2.0.1 und 2.1 genügt ein aktuelles `TransactionEvent`. Als offline markierte Nachlieferungen bestätigen die Sitzung nicht. Fehlt bei der wiederaufgenommenen Transaktion die Zuordnung zum Anschluss, erhält die Station den Online-Status. Die Ladeleistung bleibt bis zu einer zuordenbaren Messung unbekannt.
+
 ## Gesamtleistung aus Phasenwerten
 
 Für OCPP 2.0.1 und 2.1 berücksichtigt EOS die vom Ladepunkt im laufenden Vorgang gemeldete Phasenzahl (`TransactionEvent.numberOfPhasesUsed`). Bei bestätigter Dreiphasigkeit braucht der abgeleitete Gesamtwert alle drei Phasen vom selben Messzeitpunkt. Ein einzelner späterer Phasenwert aktualisiert seine eigene Messung. Der bisherige vollständige Gesamtwert behält seine Messzeit und läuft mit dem Telemetriezeitfenster ab. Eine explizite Gesamtmessung der Station und die Messung eines bestätigt einphasigen Ladevorgangs werden weiterhin verarbeitet.

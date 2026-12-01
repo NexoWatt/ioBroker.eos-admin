@@ -6,7 +6,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const ts = require('typescript');
 const { numericMeasurement } = require('../ui/lib/installer-lifecycle');
-const { readFlowMeasurement, sumFlowMeasurements } = require('../ui/lib/flow-measurement');
+const { readFlowMeasurement, sumFlowMeasurements, consumerFlowSources } = require('../ui/lib/flow-measurement');
 const { resolveNvpDisplay } = require('../ui/ems/services/measurement-freshness');
 const { physicalPvSourceKey: nwPhysicalPvSourceKey, applyPvCapacityPlausibility: nwApplyPvCapacityPlausibility } = require('../ui/ems/services/pv-source-identity');
 const source = fs.readFileSync(path.join(__dirname, '../ui/main.js'), 'utf8');
@@ -22,7 +22,7 @@ visit(parsed);
 assert.equal(methods.length, names.size);
 let now = 1795608000000;
 const Actual = vm.runInNewContext(`class Actual { ${methods.join('\n')} }; Actual`, {
-    numericMeasurement, readFlowMeasurement, sumFlowMeasurements, resolveNvpDisplay, nwPhysicalPvSourceKey, nwApplyPvCapacityPlausibility,
+    numericMeasurement, readFlowMeasurement, sumFlowMeasurements, consumerFlowSources, resolveNvpDisplay, nwPhysicalPvSourceKey, nwApplyPvCapacityPlausibility,
     nwDefaultFlowMappings: require('../ui/io-package.json').native.datapoints,
     nwNormalizeStorageDatapointsConfig: require('../ui/ems/services/storage-datapoint-config').normalizeStorageDatapointsConfig,
     nwCombineStorageFarmPv: require('../ui/ems/services/storage-farm-aggregation').combineStorageFarmPv,
@@ -413,6 +413,24 @@ test('legacy flow-slot aliases remain part of the balance and duplicate consumer
     await a.updateDerivedFlowStates();
     assert.equal(value(a, 'derived.core.building.loadTotalW'), 10100);
     assert.equal(value(a, 'derived.core.building.loadRestW'), 9600);
+});
+
+test('a legacy heat meter is accounted once; separate pumps and stale or missing measurements stay distinct', async () => {
+    const a = fixture({ consumptionHeating: 750, consumer10Power: 750 }, { dps: { consumptionHeating: 'heat.one', consumer10Power: 'heat.one' } });
+    await a.updateDerivedFlowStates();
+    assert.equal(value(a, 'derived.core.building.loadRestW'), 8350);
+    a.config.datapoints.consumer10Power = 'heat.two';
+    await a.updateDerivedFlowStates();
+    assert.equal(value(a, 'derived.core.building.loadRestW'), 7600);
+    delete a.config.datapoints.consumer10Power;
+    await a.updateDerivedFlowStates();
+    assert.equal(value(a, 'derived.core.building.loadRestW'), 8350);
+    a.stateCache.consumptionHeating.ts = now - 121_000;
+    await a.updateDerivedFlowStates();
+    assert.equal(value(a, 'derived.core.building.loadRestW'), null);
+    a.stateCache.consumptionHeating = { value: 0, ts: now };
+    await a.updateDerivedFlowStates();
+    assert.equal(value(a, 'derived.core.building.loadRestW'), 9100);
 });
 
 test('EV mirror carries source quality and timestamp through actual updateValue aggregation', async () => {

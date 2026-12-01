@@ -1,0 +1,15 @@
+{
+  "registry": "https://registry.npmjs.org/iobroker.eos-admin",
+  "checkedAt": "2026-12-01T20:36:46.9943927Z",
+  "distTags": {
+    "rc": "7.9.87-rc.3",
+    "latest": "8.0.2",
+    "next": "9.0.45"
+  },
+  "intendedVersion": "9.0.46",
+  "versionPresent": false,
+  "priorVersion": "9.0.45",
+  "priorIntegrity": "sha512-NDaskM7SLPSWQWC8OMJHoxRH4ueFUS8wVfzgGhWO4Oq70wkcj/Sb0k6cqejQWl66bN59BNTlQqgfkgaevTnNZQ==",
+  "priorLocalIntegrity": "sha512-NDaskM7SLPSWQWC8OMJHoxRH4ueFUS8wVfzgGhWO4Oq70wkcj/Sb0k6cqejQWl66bN59BNTlQqgfkgaevTnNZQ==",
+  "matchesRegistry": true
+}

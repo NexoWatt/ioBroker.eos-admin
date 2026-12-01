@@ -1,0 +1,161 @@
+{
+  "version": "9.0.46",
+  "results": {
+    "node22-tests-final": {
+      "tests": 3268,
+      "pass": 3268,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0
+    },
+    "node24-tests-final": {
+      "tests": 3268,
+      "pass": 3268,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0
+    }
+  },
+  "files": [
+    {
+      "file": "browser-mira-final.json",
+      "deliveredSha256": "6fbefdc17ccdf09321adf6402d3bdaf0e00080a1965f7ca50f36334716d98dd7",
+      "bytes": 727
+    },
+    {
+      "file": "browser-ocpp-status-final.json",
+      "deliveredSha256": "ed7f2a56bee65251ef3916055c7095ae6f609428df135f5ee5839b2338b4dff1",
+      "bytes": 35084
+    },
+    {
+      "file": "browser-session-final.json",
+      "deliveredSha256": "84d8f77ed3a80df762dea9eefc4335787a18c0b7bb68a1faee566bfc5f496980",
+      "bytes": 3459
+    },
+    {
+      "file": "build-comparison.json",
+      "deliveredSha256": "8b80b8a87ae40ccc9b7ae2c011ae73370aa0e945dbe73f481dd88a32acf85fb3",
+      "bytes": 2633
+    },
+    {
+      "file": "energiefluss-routing-windows.log",
+      "deliveredSha256": "7815ae8999bec2e2437c6c262ab7d4279600c1c2b6216362e3d18f2d48b37f82",
+      "bytes": 5330
+    },
+    {
+      "file": "geraete-sitzungen-windows.log",
+      "deliveredSha256": "2ecc489d5deea48384bbd3f4c024e4414dec02d8b37662b5253eb3c1c996c73b",
+      "bytes": 15297
+    },
+    {
+      "file": "linux-matrix-summary.json",
+      "deliveredSha256": "6bb6ae5a08d7dd0070539bdae989085fafaa1171f59b711a76b5a507bcbc7287",
+      "bytes": 4085
+    },
+    {
+      "file": "node22-build.log",
+      "deliveredSha256": "212bc4beb9ba45140cdffcc37f9afe0cefab7e09c0fe8aa191053a9a8414e0e6",
+      "bytes": 21002
+    },
+    {
+      "file": "node22-docs.log",
+      "deliveredSha256": "bdd4663c72732a15d1d60870a6aad94869e342d651af69bb79e6cb0aba09e093",
+      "bytes": 204
+    },
+    {
+      "file": "node22-emsrelease.log",
+      "deliveredSha256": "93587f632a1e01794fd09ae994fca3b86f23fc449e43bc3aad04a5bf332aa238",
+      "bytes": 74157
+    },
+    {
+      "file": "node22-lint.log",
+      "deliveredSha256": "c2c2a6e90c22f559331256d4cc1b427876f9955e97c186d2d2293921a643d85d",
+      "bytes": 9387
+    },
+    {
+      "file": "node22-tests-final.log",
+      "deliveredSha256": "e38887312015dd201e8f6ecde239da65b45ed70dcb2a57c6c9e12cfb6f68d579",
+      "bytes": 817352
+    },
+    {
+      "file": "node22-typecheck.log",
+      "deliveredSha256": "e7885e659bf0c5accd0bfa05c1b9841bbba7ade4d063eb03b13a7bccfc5fc993",
+      "bytes": 2933
+    },
+    {
+      "file": "node22-version.log",
+      "deliveredSha256": "2266957ed9a639bd7264d714bfa798a961510bf2e50695c668ab8fc0c3f4e906",
+      "bytes": 9
+    },
+    {
+      "file": "node24-build.log",
+      "deliveredSha256": "bc1adfbda16f59ed499543caa02f7ef4177c3c291fc385c188a5944829e7a56f",
+      "bytes": 21002
+    },
+    {
+      "file": "node24-docs.log",
+      "deliveredSha256": "d2092140684fadf294ae700bbb8904b77db69565298d07cfcab0a67e2c5045f9",
+      "bytes": 204
+    },
+    {
+      "file": "node24-emsrelease.log",
+      "deliveredSha256": "857fbbc607eb0f809d3dee6dc56ac8506a7d4afc5e9f5320b85f0c111ab0554f",
+      "bytes": 31529
+    },
+    {
+      "file": "node24-lint.log",
+      "deliveredSha256": "72a81a30bd226f1fbc7c6b4eeb4d58b2448373f68cdc01ce0c85e39424171fdf",
+      "bytes": 9387
+    },
+    {
+      "file": "node24-tests-final.log",
+      "deliveredSha256": "373441d4cfc21a1e9a186c6c0f2b41084616df3abaf18a5239b6faeee8ff02c3",
+      "bytes": 351963
+    },
+    {
+      "file": "node24-typecheck.log",
+      "deliveredSha256": "b0efd046619a9ef87c131b8893d8ce12b405678344ce72593d314ebe91aa1984",
+      "bytes": 2933
+    },
+    {
+      "file": "node24-version.log",
+      "deliveredSha256": "249baf635bb43877fcb9422efa1a4904b702d0ddf14d3949b7cd0950d5229c81",
+      "bytes": 9
+    },
+    {
+      "file": "npm-runtime-audit-before.json",
+      "deliveredSha256": "3454006ed88bb8b65fe12e6ab3deb62ff435dfbc03258d71c69b78db9fca8a08",
+      "bytes": 4282
+    },
+    {
+      "file": "npm-runtime-audit.json",
+      "deliveredSha256": "01f4e7ef354c1e4865e59bc584870883c639ac01ec020a39b0a086789ddf5ba0",
+      "bytes": 1697
+    },
+    {
+      "file": "ocpp-dashboard-9045-to-9046.json",
+      "deliveredSha256": "44cfd5d455b1b2dbebcfbb1d8457d10f763a21a548fc95e3505c2cf454d63490",
+      "bytes": 1225
+    },
+    {
+      "file": "ocpp-regelung-windows.log",
+      "deliveredSha256": "f6e7f97349fdcf055fc8168809983a5c65733a7f1888a0152bbcd405c2909539",
+      "bytes": 17669
+    },
+    {
+      "file": "profile-dependencies.json",
+      "deliveredSha256": "c6bac56973c74ea97ee3b3d079ba54b5b3b7787019880c95e4de534ab25d7bf7",
+      "bytes": 4429
+    },
+    {
+      "file": "registry-check.json",
+      "deliveredSha256": "0453153745042a7ec0ad08100ccfa8a5a3fc75281d3d993f2ef15051534d6222",
+      "bytes": 559
+    },
+    {
+      "file": "test-inputs-verified.json",
+      "deliveredSha256": "70839e9c30c6f527e56f904cf21da728f267c350f36e8c08d028196662e7082e",
+      "bytes": 158
+    }
+  ]
+}

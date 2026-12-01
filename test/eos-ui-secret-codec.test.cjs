@@ -8,6 +8,7 @@ const Module = require('node:module');
 const ts = require('typescript');
 const baseDir = path.resolve(__dirname, '..');
 const compiled = fs.mkdtempSync(path.join(os.tmpdir(), 'nw-ui-codec-'));
+fs.copyFileSync(path.join(baseDir, 'src/lib/eosDeviceEmsService.js'), path.join(compiled, 'eosDeviceEmsService.js'));
 for (const name of ['eosUiProcess', 'eosUiProcessWorker', 'eosUiProcessRpc', 'eosUiSecretCodec']) {
   fs.writeFileSync(path.join(compiled, `${name}.js`), ts.transpileModule(fs.readFileSync(path.join(baseDir, 'src/lib', `${name}.ts`), 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true },

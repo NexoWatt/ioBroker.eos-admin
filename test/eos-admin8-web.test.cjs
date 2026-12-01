@@ -71,9 +71,9 @@ test('serialized and compressed logs render escaped text and ignore forged size 
     assert.equal(res.headers['Content-Type'], 'text/plain');
     await assert.rejects(web.sendRemoteLog('test.log', { data: { type: 'Buffer', data: [300] } }, response()), /Invalid serialized/);
 });
-test('Admin8 public path survives login, iframe socket info and escaped 404 details', () => {
+test('Admin8 uses the shared login and preserves its mounted iframe socket info and escaped 404 details', () => {
     const web = webFixture();
-    assert.equal(web.loginPage, '/admin/index.html?login');
+    assert.equal(web.loginPage, '/login.html');
     const html = web.withInfoJs('tab.html', '<html><head></head><body>ui</body></html>');
     assert.ok(html.includes('<head><script src="/admin/_socket/info.js"></script>'));
     assert.equal(web.withInfoJs('tab.html', html), html, 'no duplicate injection');
