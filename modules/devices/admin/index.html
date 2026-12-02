@@ -441,7 +441,7 @@
           <div class="input-field col s12 m4">
             <input id="mb_writePass" type="password" autocomplete="new-password" />
             <label for="mb_writePass"><span class="translate modbus-write-label">Schreibpasswort (optional)</span><span class="mira-login-hint" style="display:none">MIRA Modbus-Login-Code</span></label>
-            <span class="helper-text mira-login-hint" style="display:none">Den Code am MIRA-Display unter Einstellungen → Netzwerk ablesen. Ein gesperrtes Modul benötigt ihn auch für die Leistungsmessung.</span>
+            <span id="miraLoginHintTcp" class="helper-text nexo-muted mira-login-hint" style="display:none"><strong class="mira-code-status"></strong> Den Code am MIRA-Display unter Einstellungen → Netzwerk ablesen.</span>
           </div>
         </div>
       </div>
@@ -546,7 +546,7 @@
           <div class="input-field col s12 m4">
             <input id="mb_writePass_rtu" type="password" autocomplete="new-password" />
             <label for="mb_writePass_rtu"><span class="translate modbus-write-label">Schreibpasswort (optional)</span><span class="mira-login-hint" style="display:none">MIRA Modbus-Login-Code</span></label>
-            <span class="helper-text mira-login-hint" style="display:none">Den am Gerät eingerichteten Code dieser Unit eingeben. Ein gesperrtes Modul benötigt ihn auch für die Leistungsmessung.</span>
+            <span id="miraLoginHintRtu" class="helper-text nexo-muted mira-login-hint" style="display:none"><strong class="mira-code-status"></strong> Den am Gerät eingerichteten Code dieser Unit verwenden.</span>
           </div>
         </div>
       </div>

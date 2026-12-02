@@ -841,6 +841,21 @@ function emsPresentation(device) {
 
 const MIRA_HSM = 'heat.ovum.mira.hsm';
 const MIRA_WPM = 'heat.ovum.mira.wpm';
+// Keep only the presence of a credential from the last loaded configuration.
+// Saving a device in the dialog creates a draft until the host confirms it.
+const savedMiraCodeIds = new Set();
+
+function updateMiraCodeStatus() {
+  const template = $('#dev_template').val();
+  const mira = template === MIRA_HSM || template === MIRA_WPM;
+  $('#mb_writePass').attr('aria-describedby', mira ? 'miraLoginHintTcp' : null);
+  $('#mb_writePass_rtu').attr('aria-describedby', mira ? 'miraLoginHintRtu' : null);
+  if (!mira) return;
+  const saved = savedMiraCodeIds.has(String($('#dev_id').val() || '').trim());
+  $('.mira-code-status').text(saved
+    ? 'Code gespeichert. Unverändert bleibt er erhalten. Zum Entfernen die Punkte löschen, im Dialog speichern und „Speichern und übernehmen“ wählen.'
+    : 'Kein Code gespeichert. Bei einem freigegebenen Modul darf das Feld leer bleiben. Für ein gesperrtes Modul den Code eingeben.');
+}
 
 function sameMiraEndpoint(a, b) {
   if (a.protocol !== b.protocol) return false;
@@ -1351,6 +1366,7 @@ function renderDatapoints(templateId) {
   updateEmsActivation();
   const tpl = templatesById[templateId];
   $('.mira-login-hint').toggle(!!tpl?.driverHints?.ovumMira);
+  updateMiraCodeStatus();
   $('.modbus-write-label').toggle(!tpl?.driverHints?.ovumMira);
   renderProfileCapabilities(tpl);
   renderVartaOptions(tpl);
@@ -1889,6 +1905,7 @@ function initEventHandlers() {
   $('#mqtt_url').on('change blur', () => syncMqttControlsFromUrl());
 
   $('#dev_id').on('input', () => {
+    updateMiraCodeStatus();
     if ($('#dev_protocol').val() !== 'mqtt') return;
     const tpl = currentMqttTemplate();
     const defaults = getTemplateMqttDefaults(tpl);
@@ -2196,6 +2213,11 @@ function applySettingsToUI(settings) {
 
   const parsed = Array.isArray(settings.devices) ? settings.devices : safeJsonParse(settings.devicesJson || '[]', []);
   devices = Array.isArray(parsed) ? parsed : [];
+  savedMiraCodeIds.clear();
+  for (const device of devices) {
+    if (device?.templateId !== MIRA_HSM && device?.templateId !== MIRA_WPM) continue;
+    if (device.connection?.writePassword != null && device.connection.writePassword !== '') savedMiraCodeIds.add(device.id);
+  }
 
   updateJsonPreview();
   renderDevicesTable();

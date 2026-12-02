@@ -94,6 +94,71 @@ test('a configured WPM meter is adopted in the same slot across current and lega
     assert.equal(disabled.config.thermal.devices[0].enabled,false);
 });
 
+test('an unchanged legacy-owned WPM on explicit consumer 2 survives takeover without reclaiming edited or foreign slots', () => {
+    const wpm = {...meter, ems:{mode:'heatPump',flowSlot:2}};
+    const id = wpm.aliasMeta['r.power'].id, physical = wpm.aliasMeta['r.power'].targetId;
+    const old = 'alias.0.customer.WP_kW', readTargets = {[old]:physical};
+    const identity = {v:1,baseId:wpm.baseId,devId:wpm.devId,mode:'consumptionMeter'};
+    const legacy = {datapoints:{consumer2Power:old},settings:{flowPowerDpIsW:{consumer2Power:false}},
+        flowSlots:{core:{pvName:'Dach Ost'},producers:[{name:'Nebengebäude',powerId:'legacy.pv'}],
+            consumers:[{name:'Büro',powerId:'legacy.office'}, {name:'WP Kunde',icon:'custom',consumerType:'heatPump',powerId:old,_eosDevice:identity}]},
+        eosDeviceEms:{v:1,bindings:{[wpm.baseId]:{target:'consumer2Power',mode:'consumptionMeter',miraWpm:true}}}};
+    const expected = structuredClone(legacy);
+    const first = plan([wpm],legacy,{readTargets});
+    assert.equal(first.statuses[0].code,'MEASUREMENT_MAPPED');
+    assert.deepEqual(legacy,expected);
+    assert.deepEqual(first.config.flowSlots,legacy.flowSlots);
+    assert.deepEqual(first.config.datapoints,legacy.datapoints);
+    assert.deepEqual(first.config.settings,legacy.settings);
+    assert.deepEqual(first.config.vis.flowSlots,legacy.flowSlots);
+    assert.equal(first.config.eosDeviceEms.bindings[wpm.baseId].miraPowerReadTargetId,physical);
+    assert.equal(first.config.eosDeviceEms.bindings[wpm.baseId].miraPreserveMeter,undefined);
+    assert.equal(first.config.thermal,undefined);
+    assert.equal(plan([wpm],first.config,{readTargets}).changed,false);
+    const withModernProducers = structuredClone(legacy);
+    withModernProducers.vis = {flowSlots:{producers:[{name:'Aktuelle PV'}],core:{pvName:'Dach West'}}};
+    const mixed = plan([wpm],withModernProducers,{readTargets});
+    assert.equal(mixed.statuses[0].code,'MEASUREMENT_MAPPED');
+    assert.deepEqual(mixed.config.vis.flowSlots,{...withModernProducers.vis.flowSlots,consumers:legacy.flowSlots.consumers});
+    const readOnly = structuredClone(legacy);
+    Object.assign(readOnly.flowSlots.consumers[0],{type:'Heizstab',dpId:'legacy.office',
+        ctrl:{enabled:true,switchReadId:'meter.0.readback',stages:[{writeDp:'unused.in.flow.slot'}]}});
+    readOnly.heatingRod = {devices:[{slot:4,stages:[{writeDp:'relay.0.other'}]}]};
+    const passive = plan([wpm],readOnly,{readTargets});
+    assert.equal(passive.statuses[0].code,'MEASUREMENT_MAPPED');
+    assert.deepEqual(passive.config.vis.flowSlots,readOnly.flowSlots);
+    for (const edit of [
+        c => {c.datapoints.consumer2Power = '';},
+        c => {c.datapoints.consumer2Power = 'another.0.power';},
+        c => {c.flowSlots.consumers[1].powerId = 'another.0.power';},
+        c => {c.flowSlots.consumers[1].consumerType = 'generic';},
+        c => {c.flowSlots.consumers[1]._eosDevice.baseId = 'external.0.devices.meter';},
+        c => {delete c.flowSlots.consumers[1]._eosDevice;},
+        c => {c.flowSlots.consumers[0]._eosDevice = {...identity};},
+        c => {c.flowSlots.consumers[0].ctrl = {switchWriteId:'customer.0.manualControl'};},
+        c => {
+            Object.assign(c.flowSlots.consumers[0],{category:'immersion',ctrl:{dpId:'relay.0.stage1'}});
+            c.heatingRod = {devices:[{stageCount:1}]};
+        },
+        c => {
+            c.flowSlots.consumers[0].consumerType = 'heatingRod';
+            c.heatingRod = {devices:[{slot:4}, {consumerSlot:1,stages:[{writeDp:'relay.0.stage1'}]}]};
+        },
+        c => {c.datapoints.consumer1Power = id;},
+        c => {c.vis = {flowSlots:{consumers:[]}};},
+        c => {c.vis = {flowSlots:null};},
+        c => {c.vis = {flowSlots:{consumers:[{}, {consumerType:'heatPump',name:'Manuell'}]}};},
+        c => {c.vis = {flowSlots:{consumers:[{}, {_eosDevice:{...identity,baseId:'other.0.devices.wp'}}]}};},
+        c => {c.eosDeviceEms.bindings[wpm.baseId].miraPowerReadTargetId = 'old.0.power';},
+    ]) {
+        const modified = structuredClone(legacy);
+        edit(modified);
+        const rerun = plan([wpm],modified,{readTargets});
+        assert.notEqual(rerun.statuses[0].status,'mapped');
+        assert.deepEqual(rerun.config,modified);
+    }
+});
+
 test('explicit heat pump meter uses the chosen slot for a plain meter or WPM and rejects actual conflicting assignments', () => {
     const flowSlot = 7;
     for (const dev of [meter,{...meter,templateId:'meter.fixture',deviceClass:'meter'}]) {

@@ -5,12 +5,15 @@ const http = require('node:http');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const puppeteer = require('puppeteer');
+const { redact, restoreSecrets } = require('../../../src/lib/eosModuleHost');
 const root = path.resolve(__dirname, '../../..');
 
 test('full hosted device editor loads profiles, edits and saves through the authenticated host contract', async t => {
     const errors = []; const received = [];
     let config = { enabled: false, pollIntervalMs: 5000, modbusTimeoutMs: 2000, registerAddressOffset: 0,
-        devices: [{ id: 'battery1', enabled: true, name: 'Initial', category: 'BATTERY', templateId: 'battery.bmw.BatteryBmwImpl', protocol: 'modbusTcp', connection: { host: '192.0.2.1', port: 502, unitId: 1, password: '__EOS_SECRET_UNCHANGED__', customRetainedOption: 7 } }] };
+        devices: [{ id: 'battery1', enabled: true, name: 'Initial', category: 'BATTERY', templateId: 'battery.bmw.BatteryBmwImpl', protocol: 'modbusTcp', connection: { host: '192.0.2.1', port: 502, unitId: 1, password: 'fixture-only', customRetainedOption: 7 } },
+            { id: 'pump', enabled: true, name: 'WPM', category: 'HEAT', manufacturer: 'OVUM', templateId: 'heat.ovum.mira.wpm', protocol: 'modbusTcp', connection: { host: '192.0.2.2', unitId: 111 } },
+            { id: 'rtu', enabled: true, name: 'WPM RTU', category: 'HEAT', manufacturer: 'OVUM', templateId: 'heat.ovum.mira.wpm', protocol: 'modbusRtu', connection: { path: '/dev/ttyUSB0', unitId: 112, writePassword: 0 } }] };
     const assets = {
         '/modules/devices/': 'modules/devices/admin/index.html',
         '/modules/devices/vendor/jquery.js': 'adminWww/lib/js/jquery-3.8.0.min.js',
@@ -28,11 +31,11 @@ test('full hosted device editor loads profiles, edits and saves through the auth
             if (url.pathname === '/eos-session-idle.js') { res.setHeader('Content-Type', 'text/javascript'); res.end(); return; }
             if (url.pathname.startsWith('/api/eos/modules/devices')) {
                 res.setHeader('Content-Type', 'application/json');
-                if (req.method === 'GET') { res.end(JSON.stringify({ config, status: { state: 'disabled' }, csrfToken: 'test-csrf' })); return; }
+                if (req.method === 'GET') { res.end(JSON.stringify({ config: redact(config), status: { state: 'disabled' }, csrfToken: 'test-csrf' })); return; }
                 assert.equal(req.headers['x-nw-csrf'], 'test-csrf');
                 let body = ''; for await (const chunk of req) body += chunk;
                 const input = JSON.parse(body); received.push({ method: req.method, path: url.pathname, input });
-                if (req.method === 'PUT') config = input.config;
+                if (req.method === 'PUT') config = restoreSecrets(input.config, config);
                 res.end(JSON.stringify(url.pathname.endsWith('/command') ? { result: [] } : { ok: true })); return;
             }
             const asset = assets[url.pathname];
@@ -65,10 +68,52 @@ test('full hosted device editor loads profiles, edits and saves through the auth
     await Promise.all([saved, page.click('#eosModuleSave')]);
     await page.waitForFunction(() => document.getElementById('eosModuleStatus').textContent.includes('Gerätekonfiguration geladen'));
     assert.equal(config.devices[0].name, 'Updated in EOS');
-    assert.equal(config.devices[0].connection.password, '__EOS_SECRET_UNCHANGED__');
+    assert.equal(config.devices[0].connection.password, 'fixture-only');
     assert.equal(config.devices[0].connection.customRetainedOption, 7);
     assert.equal(config.enabled, false);
     assert.ok(received.some(request => request.method === 'PUT'));
+    async function open(id, field) {
+        await page.evaluate(id => Array.from(document.querySelectorAll('#devicesTable tbody tr'))
+            .find(row => row.querySelector('code')?.textContent === id).querySelector('[data-action="edit"]').click(), id);
+        await page.waitForSelector(field, { visible: true });
+        const hint = await page.$eval(field, el => el.getAttribute('aria-describedby'));
+        const view = await page.$eval('#' + hint, el => {
+            let surface = el;
+            while (surface.parentElement && getComputedStyle(surface).backgroundColor === 'rgba(0, 0, 0, 0)') surface = surface.parentElement;
+            return { text: el.textContent, color: getComputedStyle(el).color, background: getComputedStyle(surface).backgroundColor };
+        });
+        const luminance = color => color.match(/[\d.]+/g).slice(0, 3).map(Number)
+            .map(n => n <= 10 ? n / 3294.6 : ((n / 255 + 0.055) / 1.055) ** 2.4)
+            .reduce((sum, linear, i) => sum + linear * [0.2126, 0.7152, 0.0722][i], 0);
+        const contrast = (luminance(view.color) + 0.05) / (luminance(view.background) + 0.05);
+        assert.ok(contrast >= 4.5, `MIRA login hint contrast ${contrast.toFixed(2)}: ${view.color} on ${view.background}`);
+        return view.text;
+    }
+    async function commit() {
+        await page.click('#btnSaveDevice');
+        await page.waitForSelector('#modalDevice', { hidden: true });
+        await page.waitForSelector('.modal-overlay', { hidden: true });
+        const applied = page.waitForResponse(r => r.url().endsWith('/api/eos/modules/devices') && r.request().method() === 'PUT');
+        await Promise.all([applied, page.click('#eosModuleSave')]);
+        await page.waitForFunction(() => !document.getElementById('eosModuleSave').disabled &&
+            document.getElementById('eosModuleStatus').textContent.includes('Gerätekonfiguration geladen'));
+    }
+    assert.match(await open('rtu', '#mb_writePass_rtu'), /Code gespeichert.*Unverändert bleibt er erhalten/);
+    await commit();
+    assert.equal(config.devices.find(d => d.id === 'rtu').connection.writePassword, 0);
+    assert.match(await open('pump', '#mb_writePass'), /Kein Code gespeichert.*darf das Feld leer bleiben/);
+    await commit();
+    assert.equal(config.devices.find(d => d.id === 'pump').connection.writePassword, undefined);
+    await open('pump', '#mb_writePass');
+    await page.type('#mb_writePass', '1042');
+    await commit();
+    assert.match(await open('pump', '#mb_writePass'), /Code gespeichert/);
+    assert.equal(await page.$eval('#mb_writePass', el => el.value), '__EOS_SECRET_UNCHANGED__');
+    await page.$eval('#mb_writePass', el => { el.value = ''; el.dispatchEvent(new Event('input', { bubbles: true })); });
+    await commit();
+    assert.match(await open('pump', '#mb_writePass'), /Kein Code gespeichert/);
+    assert.equal(config.devices.find(d => d.id === 'pump').connection.writePassword, undefined);
+    await page.click('#btnCancelDevice');
     assert.deepEqual(errors, []);
     await page.setViewport({ width: 390, height: 844 });
     assert.equal(await page.$eval('#eosModuleSave', element => element.getBoundingClientRect().right <= innerWidth), true);

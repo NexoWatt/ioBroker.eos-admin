@@ -31,7 +31,7 @@
         MIRA_METER_PENDING: 'Für die Regelung ein eindeutiges Wärmepumpenmodul mit elektrischer Leistung zuordnen. Kaskaden können als einzelne Verbraucher angezeigt werden.',
         MIRA_FLOW_FULL: 'Alle zehn sichtbaren Verbraucherplätze sind belegt. Eine bestehende Zuordnung im App-Center prüfen.',
         MIRA_METER_ADDRESS: 'Busadresse des Wärmepumpenmoduls fehlt oder ist mehrfach eingerichtet.',
-        MIRA_MAPPING_REMOVED: 'Die frühere MIRA-Zuordnung wurde im App-Center geändert. Vorhandene Zuordnung prüfen.',
+        MIRA_MAPPING_REMOVED: 'EOS kann die frühere MIRA-Zuordnung nicht bestätigen. Bitte den zugeordneten Datenpunkt im App-Center prüfen.',
         NEEDS_SELECTION: 'Funktion und Ziel im Gerätefenster auswählen.',
         MANUAL_TOPOLOGY_REQUIRED: 'Zuordnung für diese Anlagentopologie im App-Center prüfen.',
         MISSING_ALIASES: 'Erforderliche Geräte-Datenpunkte fehlen noch.',

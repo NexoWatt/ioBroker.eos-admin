@@ -42,6 +42,26 @@ function slotPowerIds(slot) {
     return ['objectId', 'powerReadId', 'powerObjectId', 'powerId', 'powerWId', 'powerDpId', 'powerDp', 'datapointId', 'dataPointId', 'stateId', 'dpId', 'dp']
         .map(key => text(slot[key])).filter(Boolean);
 }
+/** A canonical heater role enables manual stage commands for the heater at the same slot.
+ * The legacy first-stage fallback is ctrl.dpId; stage wiring belongs to the heater, not the flow slot.
+ * @param {Dict[]} consumers @param {unknown} heatingRod */
+function exposesLegacyHeaterOutput(consumers, heatingRod) {
+    const devices = record(heatingRod).devices;
+    if (!Array.isArray(devices))
+        return false;
+    return consumers.some((slot, index) => {
+        const role = text(slot.consumerType || slot.type || slot.category).toLowerCase();
+        if (!['heatingrod', 'heating_rod', 'heating-rod', 'heizstab', 'rod', 'immersion'].includes(role))
+            return false;
+        return devices.some((device, i) => {
+            if (!isRecord(device) || Math.round(Number(device.slot ?? device.consumerSlot ?? (i + 1))) !== index + 1)
+                return false;
+            if (text(record(slot.ctrl).dpId))
+                return true;
+            return Array.isArray(device.stages) && device.stages.slice(0, 12).some(stage => isRecord(stage) && text(stage.writeId || stage.dpWriteId || stage.writeDp));
+        });
+    });
+}
 /** @param {string} code @returns {Error & {code: string}} */
 function fail(code) { return Object.assign(new Error(code), { code }); }
 /** Reject malformed/hostile config, rather than substituting an empty config. @param {unknown} value @returns {Dict} */
@@ -887,12 +907,29 @@ function planDeviceEms(input) {
         }
         const dp = record(config.datapoints);
         const slots = flowRows();
-        const legacy = record(config.flowSlots).consumers;
+        const visibleFlow = record(config.vis).flowSlots;
+        const historicFlow = record(config.flowSlots);
+        const legacy = historicFlow.consumers;
         const legacySlots = Array.isArray(legacy) ? legacy.map(record) : [];
-        const managed = slots.findIndex(slot => record(slot._eosDevice).baseId === dev.baseId);
-        const old = /^consumer([1-9]|10)Power$/.exec(text(binding(dev).target));
+        let managed = slots.findIndex(slot => record(slot._eosDevice).baseId === dev.baseId);
+        const previousBinding = binding(dev);
+        const old = /^consumer([1-9]|10)Power$/.exec(text(previousBinding.target));
         const samePower = (/** @type {string} */ id) => readTargetOf(id) === readTargetOf(power);
-        if (old && (managed !== Number(old[1]) - 1 || !samePower(text(dp[old[0]])) && !(empty(dp[old[0]]) && binding(dev).miraDetached === true))) {
+        let restoreLegacyConsumers = false;
+        if (old && isWpm(dev) && previousBinding.miraWpm === true && (config.vis === undefined || isRecord(config.vis)) &&
+            (visibleFlow === undefined || isRecord(visibleFlow) && visibleFlow.consumers === undefined) &&
+            Array.isArray(legacy) && legacy.length <= 10 && legacy.every(isRecord) && samePower(text(dp[old[0]])) &&
+            (previousBinding.miraPowerReadTargetId === undefined || previousBinding.miraPowerReadTargetId === readTargetOf(power))) {
+            const index = Number(old[1]) - 1;
+            const owner = record(legacySlots[index]?._eosDevice);
+            if (legacySlots[index]?.consumerType === 'heatPump' && owner.v === 1 && owner.baseId === dev.baseId && owner.devId === dev.devId &&
+                ['consumptionMeter', 'heatPump'].includes(text(owner.mode)) &&
+                legacySlots.filter(slot => record(slot._eosDevice).baseId === dev.baseId).length === 1) {
+                managed = index;
+                restoreLegacyConsumers = true;
+            }
+        }
+        if (old && (managed !== Number(old[1]) - 1 || !samePower(text(dp[old[0]])) && !(empty(dp[old[0]]) && previousBinding.miraDetached === true))) {
             result.status = 'manual';
             result.code = 'MIRA_MAPPING_REMOVED';
             return;
@@ -941,7 +978,18 @@ function planDeviceEms(input) {
         }
         // A legacy slot may already describe this same meter. Carry its configured name and
         // presentation across when creating the canonical row, keeping the legacy tree intact.
-        if (legacySlots[slotIndex] && !slots[slotIndex]?._eosDevice) {
+        if (restoreLegacyConsumers) {
+            // The dashboard selects one whole flow tree. Preserve its other visible slots without commissioning old outputs.
+            const vis = section(config, 'vis');
+            const retained = vis.flowSlots === undefined ? historicFlow : { consumers: legacySlots };
+            if (getDeviceEmsReferences({ flowSlots: retained }).write.length || exposesLegacyHeaterOutput(legacySlots, config.heatingRod)) {
+                result.status = 'manual';
+                result.code = 'MANUAL_MAPPING_PRESERVED';
+                return;
+            }
+            vis.flowSlots = { ...record(vis.flowSlots), ...copyConfig(retained) };
+        }
+        else if (legacySlots[slotIndex] && !slots[slotIndex]?._eosDevice) {
             const consumers = rows(section(section(config, 'vis'), 'flowSlots'), 'consumers', 10);
             while (consumers.length <= slotIndex)
                 consumers.push({});
