@@ -1,0 +1,84 @@
+{
+  "result": "PASS",
+  "version": "9.0.47",
+  "checkedAt": "2026-12-02T06:43:48.170Z",
+  "browser": "Chrome/158.0.8127.88",
+  "router": "7.18.5",
+  "fixture": "Isolated temporary Chrome profile on loopback with simulated authenticated session and history API. Release installer HTML, JS, CSS and image served byte for byte from the verified Linux 24 bundle.",
+  "linux24EvidenceSha256": "f5380fc820a55f59e8273cf1867300554d8477da7f7c2743ceb5055d34216cc2",
+  "releaseLockSha256": "6d6b7808db1e7000b8cf3a2fb1dc831b181b8b8aea18b3e3885110cb01ed0206",
+  "compiledArtifacts": [
+    {
+      "path": "admin/react/assets/index-Dh-qablq.js",
+      "sha256": "2ec5fa6a3c623edde9d06fa18ec13888789fd4d735f1e939e0a12543cde65cd7"
+    },
+    {
+      "path": "admin/react/assets/index-ofLP_Y7y.css",
+      "sha256": "e662aab237d22b8224e569c9b5b939bae0860ec1bfea1b2364480dd60fe3b363"
+    },
+    {
+      "path": "admin/react/assets/nexowatt-192-43ZwQ44y.png",
+      "sha256": "7f93d65d9e1d795bf127e1af31d88d7468ccb70b026f98351d0abbc3f3bd4df6"
+    },
+    {
+      "path": "admin/react/index.html",
+      "sha256": "f7541251c379d0f9aaf9e5438ce193c78302f32ddcb98556845bf7ae4201893f"
+    }
+  ],
+  "checks": [
+    {
+      "step": "normal-entry",
+      "title": "Installer",
+      "path": "/installer/",
+      "hash": ""
+    },
+    {
+      "step": "opened-history-from-installer",
+      "title": "Historie einrichten",
+      "path": "/installer/",
+      "hash": "#/history-setup"
+    },
+    {
+      "step": "react-router-link",
+      "title": "Installer",
+      "path": "/installer/",
+      "hash": "#/installer"
+    },
+    {
+      "step": "browser-back",
+      "title": "Historie einrichten",
+      "path": "/installer/",
+      "hash": "#/history-setup"
+    },
+    {
+      "step": "browser-reload",
+      "title": "Historie einrichten",
+      "path": "/installer/",
+      "hash": "#/history-setup"
+    },
+    {
+      "step": "browser-forward",
+      "title": "Installer",
+      "path": "/installer/",
+      "hash": "#/installer"
+    }
+  ],
+  "pageErrors": [],
+  "externalRequests": [],
+  "traffic": {
+    "static": {
+      "admin/react/index.html": 2,
+      "ui/www/eos-session-idle.js": 2,
+      "admin/react/assets/index-ofLP_Y7y.css": 2,
+      "admin/react/assets/index-Dh-qablq.js": 2,
+      "admin/react/assets/nexowatt-192-43ZwQ44y.png": 2
+    },
+    "apis": {
+      "GET /api/auth/idle": 4,
+      "GET /api/strict-auth/status": 6,
+      "POST /api/auth/activity": 2,
+      "GET /api/installer/history": 5
+    },
+    "unhandled": []
+  }
+}

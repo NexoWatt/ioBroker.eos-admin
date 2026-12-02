@@ -1,0 +1,33 @@
+{
+  "checkedAt": "2026-12-02T06:19:34+00:00",
+  "beforeVersion": "7.18.4",
+  "afterVersion": "7.18.5",
+  "previousManifestSha256": "b023294f8fdaf9d0320ad81d48cf52c486daf5acf335e11fe1358b8b4c24bbb6",
+  "finalManifestSha256": "420c2ecf8c3a4f31a1c2aa969d5f64d54aa7402cc852f9024a7ff699351c3a49",
+  "previousLockSha256": "a37d93f5f214a168701261b07994dcdcc1f27a784e9b6e87e2ebaa53bbe33a20",
+  "finalLockSha256": "6d6b7808db1e7000b8cf3a2fb1dc831b181b8b8aea18b3e3885110cb01ed0206",
+  "packages": [
+    {
+      "name": "react-router",
+      "version": "7.18.5",
+      "registryMetadata": "https://registry.npmjs.org/react-router/7.18.5",
+      "archive": "https://registry.npmjs.org/react-router/-/react-router-7.18.5.tgz",
+      "downloadedBytes": 1089647,
+      "sha256": "2bb143950d33bf8af3dd0a29e8c1130a64c1fa14b119113ff95ced8e80f63c0f",
+      "expectedIntegrity": "sha512-dTgvcXDOrLPrlLHrcZAqWveiK1hMSqN+rGAJzegP8HtmNkfRxOoshGWBNX3ZJ0cZjOHkRdlUJtaIhZMLLyGyPw==",
+      "actualIntegrity": "sha512-dTgvcXDOrLPrlLHrcZAqWveiK1hMSqN+rGAJzegP8HtmNkfRxOoshGWBNX3ZJ0cZjOHkRdlUJtaIhZMLLyGyPw==",
+      "archiveManifestVerified": true
+    },
+    {
+      "name": "react-router-dom",
+      "version": "7.18.5",
+      "registryMetadata": "https://registry.npmjs.org/react-router-dom/7.18.5",
+      "archive": "https://registry.npmjs.org/react-router-dom/-/react-router-dom-7.18.5.tgz",
+      "downloadedBytes": 2382,
+      "sha256": "4e2e98898cd3860b6816587db23f01bf282c0aa73fa171a2815c8038e06ecb70",
+      "expectedIntegrity": "sha512-9HcfDMU6JJ/fp6gJZYGwNE6RknVGS4kBjH1HkNw959mCJi70TVwdipQWv2FEol9uGpi+SZTFtVpJPtEQfayeOw==",
+      "actualIntegrity": "sha512-9HcfDMU6JJ/fp6gJZYGwNE6RknVGS4kBjH1HkNw959mCJi70TVwdipQWv2FEol9uGpi+SZTFtVpJPtEQfayeOw==",
+      "archiveManifestVerified": true
+    }
+  ]
+}

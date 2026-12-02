@@ -1,9 +1,9 @@
 {
   "schema": "nexowatt.admin-bundle-components.v1",
-  "generatedAt": "2026-12-01T21:20:45.305Z",
+  "generatedAt": "2026-12-02T06:26:23.826Z",
   "provenance": "Rollup writeBundle module graph; npm modules with renderedLength > 0; hashes of final files",
   "limitations": "Lists npm packages contributing rendered JavaScript. Not a source code review, OS inventory or vulnerability clearance.",
-  "packageLockSha256": "26cd991509b6fa318ef41582117c266317182b9b4dd56bf84c5b4c4667ada1b3",
+  "packageLockSha256": "6d6b7808db1e7000b8cf3a2fb1dc831b181b8b8aea18b3e3885110cb01ed0206",
   "viteConfigSha256": "f59d3db711ab3bff7de7b2b2e8cbc1066375df69ecbe5b5476ef1c54aabe0986",
   "entryHtmlSha256": "e4eafa219c5154ae588b73b6f8f5673b976e6da239e620a99b9dda7c83f1685a",
   "projectModules": [
@@ -152,12 +152,12 @@
     },
     {
       "name": "react-router",
-      "version": "7.18.4",
-      "packageJsonSha256": "0323fe65d0b03a170d0ee0c880a28d3499528995ca50bc946a778c6450c275f0",
+      "version": "7.18.5",
+      "packageJsonSha256": "520a73d59a03e461c465b9171184d6850691819cde13aa766be1efb12c7b2b48",
       "modules": [
         {
-          "path": "src-admin-tab/node_modules/react-router/dist/development/chunk-OB3PAWPO.mjs",
-          "sha256": "f6e41335042afcbcb7bcda3c8b1545fa1fb4fe3f40fd1cc08d8a18167afab8ef",
+          "path": "src-admin-tab/node_modules/react-router/dist/development/chunk-6KYCQHYJ.mjs",
+          "sha256": "2183388276a7a1e5731bdf456f2ffb2a0079af00c9f9a0e9a2b2c337a237c6cc",
           "renderedLength": 86341
         }
       ]
@@ -182,12 +182,12 @@
   ],
   "artifacts": [
     {
-      "path": "admin/react/assets/index-ofLP_Y7y.css",
-      "sha256": "e662aab237d22b8224e569c9b5b939bae0860ec1bfea1b2364480dd60fe3b363"
+      "path": "admin/react/assets/index-Dh-qablq.js",
+      "sha256": "2ec5fa6a3c623edde9d06fa18ec13888789fd4d735f1e939e0a12543cde65cd7"
     },
     {
-      "path": "admin/react/assets/index-wHWXfD_g.js",
-      "sha256": "63479b8e44db8a4c441e531c4a54c8507141d46c98918a03370584a1945c5484"
+      "path": "admin/react/assets/index-ofLP_Y7y.css",
+      "sha256": "e662aab237d22b8224e569c9b5b939bae0860ec1bfea1b2364480dd60fe3b363"
     },
     {
       "path": "admin/react/assets/nexowatt-192-43ZwQ44y.png",
@@ -195,7 +195,7 @@
     },
     {
       "path": "admin/react/index.html",
-      "sha256": "554c940d54f91977655250b97f092fde62636fe26cc931593442025585e19676"
+      "sha256": "f7541251c379d0f9aaf9e5438ce193c78302f32ddcb98556845bf7ae4201893f"
     }
   ]
 }

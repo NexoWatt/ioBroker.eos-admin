@@ -1,0 +1,56 @@
+✔ known post-commit EOS_EMS_APPLY_FAILED retries once without replaying the persisted activation (2430.6398ms)
+✔ known post-commit EOS_EMS_CONFIG_WAIT_TIMEOUT retries once without replaying the persisted activation (1701.0689ms)
+✔ post-commit recovery remains bounded and never retries uncertain persistence or arbitrary failures (82.614ms)
+✔ production Web mount starts separate UI and EMS children and reconciles a device HTTP save through IPC (32441.7014ms)
+✖ real EMS child preserves an explicit Devices chargepoint deletion through HTTP, discovery and restart (5615.9956ms)
+▶ legacy in-process business pipeline: actual module HTTP rejects a live profile replacement before persistence and allows it after AppCenter deactivation
+  ✔ direct Devices alias (3423.167ms)
+  ✔ external split ioBroker alias (1394.8051ms)
+✔ legacy in-process business pipeline: actual module HTTP rejects a live profile replacement before persistence and allows it after AppCenter deactivation (4821.1019ms)
+✔ legacy in-process business pipeline: actual profile HTTP reservation blocks concurrent AppCenter activation and releases after a failed controller commit (1456.0778ms)
+✔ legacy in-process business pipeline: removing and reintroducing a device ID cannot reuse its still-active EMS references with another profile (1965.9635ms)
+✔ legacy in-process business pipeline: production Web bridge and actual hosted startup process device-save HTTP without manual reconciliation (6375.1341ms)
+▶ legacy in-process business pipeline: one device HTTP save adopts the manual farm row, adds SolaX and SMA M0, and activates the corresponding app atomically
+  ✔ legacy in-process business pipeline: fresh hosted instance rehydrates the persisted device and EMS configuration without another setup call (980.6698ms)
+✔ legacy in-process business pipeline: one device HTTP save adopts the manual farm row, adds SolaX and SMA M0, and activates the corresponding app atomically (6987.9825ms)
+✔ legacy in-process business pipeline: HTTP rejects a new device ID during unknown hosted configuration hydration, then accepts the retained draft after readiness (1774.0234ms)
+✔ legacy in-process business pipeline: late actual manifest event completes commissioning; telemetry bursts do not restart inventory scans (2085.6066ms)
+✔ legacy in-process business pipeline: running Devices retain an ownership lease while other modules initialize slowly (15303.4887ms)
+✔ legacy in-process business pipeline: real device polling keeps FENECON PV, converter feedback and battery flow distinct in an activated mixed farm (6800.5596ms)
+✔ real apply waits old tick and async module stop before config replacement, then rebinds all engine readers without losing session (1584.6016ms)
+✔ bounded reconfiguration timeout leaves old engine fenced and cannot create another actuator cycle (68.9284ms)
+✔ numeric cache readers reject boolean, missing and collection values while retaining real zero (40.4459ms)
+✔ one configured active storage-farm member contributes real farm metrics to energy flow (35.135ms)
+✔ FENECON farm keeps converter feedback for control while flow shows only battery power and separate DC PV (64.965ms)
+✔ energy-flow shadow comparison produces a result rather than referencing undefined unrelated UI variables (28.5589ms)
+✔ a module task that timed out remains awaited before engine replacement and its late write uses only the old mapping (2194.4376ms)
+✔ a disabled commissioned single-storage row cannot acquire authority from an otherwise enabled app (52.959ms)
+✔ installer shows the same installed and active apps as startup for legacy configurations (452.4735ms)
+✔ installer save and backup reject invalid P1 bindings without changing the stored configuration (642.4618ms)
+✔ an energized higher relay keeps an OFF order pending even when the first relay is already OFF (25.8866ms)
+✔ missing, old, bad-quality or unacknowledged feedback cannot confirm a configured stage (14.6192ms)
+✔ an unacknowledged relay OFF cannot clear the persisted automatic stop (2.01ms)
+✔ a relay shared by two virtual stages confirms its one physical ON target (1.087ms)
+✔ thermal power and enable must both be confirmed by valid device replies (3.1345ms)
+✔ thermal PV-Auto release retains its native watt target unless a numerical strategy limit is provided (19.8498ms)
+✔ a strategy starts a binary PV consumer only when its whole load fits, including during cheap grid imports (8.4156ms)
+ℹ tests 34
+ℹ suites 0
+ℹ pass 33
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 109708.2894
+
+✖ failing tests:
+
+test at test\eos-device-ems-web-pipeline.test.cjs:295:1
+✖ real EMS child preserves an explicit Devices chargepoint deletion through HTTP, discovery and restart (5615.9956ms)
+  Error: EOS_UI_PROCESS_DISCONNECTED
+      at processError (C:\Users\User\Desktop\ioBroker\ioBroker.eos.admin\build\lib\eosUiProcessRpc.js:15:12)
+      at UiProcessRpc.close (C:\Users\User\Desktop\ioBroker\ioBroker.eos.admin\build\lib\eosUiProcessRpc.js:251:25)
+      at ChildProcess.<anonymous> (C:\Users\User\Desktop\ioBroker\ioBroker.eos.admin\build\lib\eosUiProcess.js:467:21)
+      at ChildProcess.wrapper (node:events:639:12)
+      at ChildProcess.emit (node:events:514:28)
+      at ChildProcess._handle.onexit (node:internal/child_process:324:12)

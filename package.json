@@ -1,7 +1,7 @@
 {
   "name": "iobroker.eos-admin",
   "description": "NexoWatt EOS: licensed local energy management, dashboard and ioBroker system administration in one adapter.",
-  "version": "9.0.46",
+  "version": "9.0.47",
   "contributors": [
     "bluefox <dogafox@gmail.com>",
     "apollon77",
@@ -272,7 +272,10 @@
     "ui/docs/operations/HEIZSTAB_NACHT_PV_TEST_DE.md",
     "docs/start/START_HIER_9.0.46.md",
     "docs/reports/unified-9.0.46/",
-    "docs/start/MIRA_GERAET_UND_LEISTUNG.md"
+    "docs/start/MIRA_GERAET_UND_LEISTUNG.md",
+    "docs/start/START_HIER_9.0.47.md",
+    "docs/reports/unified-9.0.47/",
+    "docs/reports/MIRA_GERAETEUEBERNAHME_2026-12-02.md"
   ],
   "scripts": {
     "start": "cd src-admin && npm run start",
@@ -311,7 +314,7 @@
   },
   "nexowattReleasePolicy": {
     "distTag": "next",
-    "purpose": "NexoWatt EOS 9.0.46 test build for interactive sessions and OVUM MIRA commissioning"
+    "purpose": "NexoWatt EOS 9.0.47 test build for MIRA login and existing heat pump meter assignments"
   },
   "publisher": "NexoWatt",
   "nexowattUpstream": {

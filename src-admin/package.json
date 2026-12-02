@@ -102,7 +102,7 @@
       }
     ]
   ],
-  "version": "9.0.46",
+  "version": "9.0.47",
   "overrides": {
     "node-forge": "1.4.4",
     "axios": "1.20.0",

@@ -1,0 +1,46 @@
+{
+  "checkedAt": "2026-12-02T06:37:52+00:00",
+  "evidence": "npm-audit-scopes.json",
+  "evidenceSha256": "5a3e4dada7b46d66e47c73c0caa73f13a36573972c0902c8503f9b441ba18a22",
+  "installerBefore": "npm-installer-audit-before.json",
+  "installerAfter": "npm-installer-audit.json",
+  "installerNote": "Both router packages were updated from 7.18.4 to 7.18.5. The final installer lock produces zero npm audit findings.",
+  "runtime": {
+    "advisory": "https://github.com/advisories/GHSA-2g4f-4pwh-qvx6",
+    "optionReference": "https://ajv.js.org/options.html#option-defaults",
+    "scope": "These two moderate npm entries refer to one Ajv advisory through ocpp-rpc. The condition in the advisory requires the Ajv $data option. The installed OCPP validator was instantiated in both build profiles and runs with that option disabled.",
+    "profiles": {
+      "22": {
+        "node": "v22.23.4",
+        "uid": 1000,
+        "lockSha256": "72e5e7e84c668136663fcc263f82bd1939a12e38efb7b63c85da089cfad47da7",
+        "application": {
+          "ocppRpc": "2.2.1",
+          "ajv": "8.14.0",
+          "factory": "ocpp-rpc/lib/validator.js#createValidator",
+          "validatorSha256": "70206398cc7cac726cbae1ec22f2a594a05f1fa05f7cea3f01767c9a9e20c293",
+          "strictSchema": false,
+          "dataOptionExplicitOrDefault": "omitted",
+          "dataEnabled": false
+        }
+      },
+      "24": {
+        "node": "v24.22.1",
+        "uid": 1000,
+        "lockSha256": "72e5e7e84c668136663fcc263f82bd1939a12e38efb7b63c85da089cfad47da7",
+        "application": {
+          "ocppRpc": "2.2.1",
+          "ajv": "8.14.0",
+          "factory": "ocpp-rpc/lib/validator.js#createValidator",
+          "validatorSha256": "70206398cc7cac726cbae1ec22f2a594a05f1fa05f7cea3f01767c9a9e20c293",
+          "strictSchema": false,
+          "dataOptionExplicitOrDefault": "omitted",
+          "dataEnabled": false
+        }
+      }
+    }
+  },
+  "uiRuntime": "The standalone ui lock has zero reported production findings with the development dependencies omitted.",
+  "build": "The full root and UI lockfiles also include tooling. Their remaining advisories are reported separately in npm-build-audit.json and npm-ui-audit.json. Findings exclusive to development scopes remain tracked for toolchain maintenance. The runtime determination is based on the separate omit-dev audits.",
+  "references": "official-advisories.json"
+}

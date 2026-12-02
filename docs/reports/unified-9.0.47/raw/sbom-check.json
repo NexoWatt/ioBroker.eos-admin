@@ -1,0 +1,81 @@
+{
+  "checkedAt": "2026-12-02T06:22:44Z",
+  "version": "9.0.47",
+  "files": [
+    {
+      "path": "release-manifests/unified/build-environment.cdx.json",
+      "sha256": "917de7162db47c9a82e00e531681a3d82345b239bf2ef741952612b855178a08",
+      "components": 866,
+      "packageSha256": "4da407dcfb4b02de5e66605ab01c8d68f577fb0096267ed7870b04573dc6827c",
+      "lockSha256": "72e5e7e84c668136663fcc263f82bd1939a12e38efb7b63c85da089cfad47da7",
+      "command": [
+        "npm.cmd",
+        "sbom",
+        "--sbom-format=cyclonedx",
+        "--package-lock-only",
+        "--offline",
+        "--include=dev"
+      ],
+      "scope": "."
+    },
+    {
+      "path": "release-manifests/unified/frontend.cdx.json",
+      "sha256": "de80fb0883fed54f9caf91f6e3bb9d94e569b02b51c132558baf7fc8cca458b9",
+      "components": 574,
+      "packageSha256": "bf78c032b6c573c54447f00508b218527a72a8b365fc03cfa10a8f10f1f71d43",
+      "lockSha256": "5e5278100a083aca364fdfc69c8c26c7801f0e7f77a6a834e4c0beb989ae0ba5",
+      "command": [
+        "npm.cmd",
+        "sbom",
+        "--sbom-format=cyclonedx",
+        "--package-lock-only",
+        "--offline",
+        "--include=dev"
+      ],
+      "scope": "src-admin"
+    },
+    {
+      "path": "release-manifests/unified/installer.cdx.json",
+      "sha256": "51df4512a12908a0939e03796b61a116ccdc9da6c4fca4749bf2ceaa80fdd3ad",
+      "components": 127,
+      "packageSha256": "420c2ecf8c3a4f31a1c2aa969d5f64d54aa7402cc852f9024a7ff699351c3a49",
+      "lockSha256": "6d6b7808db1e7000b8cf3a2fb1dc831b181b8b8aea18b3e3885110cb01ed0206",
+      "command": [
+        "npm.cmd",
+        "sbom",
+        "--sbom-format=cyclonedx",
+        "--package-lock-only",
+        "--offline",
+        "--include=dev"
+      ],
+      "scope": "ui/src-admin-tab"
+    },
+    {
+      "path": "release-manifests/unified/runtime.cdx.json",
+      "sha256": "97bc0277dd1069118562d2eeec6074e26da1ee0117d9579d5865a37894f5a7c2",
+      "components": 434,
+      "version": "9.0.47",
+      "boundVendoredAndBrowserComponents": [
+        "nexowatt:browser:jquery@3.8.0",
+        "nexowatt:integrated:backup@9.0.47",
+        "nexowatt:integrated:devices@9.0.47",
+        "nexowatt:integrated:eebus@9.0.47",
+        "nexowatt:integrated:ocpp@9.0.47",
+        "nexowatt:vendored:webserver@3.4.0+nexowatt.9.0.47"
+      ],
+      "verified": {
+        "changed": false,
+        "component": "nexowatt:vendored:webserver@3.4.0+nexowatt.9.0.47",
+        "fullComponents": 866,
+        "runtimeDirectDependencies": 35,
+        "components": 434,
+        "bomVersion": 2
+      },
+      "command": [
+        "node",
+        "tools/eos-sbom-vendored.cjs",
+        "--check"
+      ]
+    }
+  ]
+}

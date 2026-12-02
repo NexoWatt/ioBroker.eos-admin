@@ -1,0 +1,108 @@
+{
+  "22": {
+    "package-lock.json": {
+      "packageSha256": "4da407dcfb4b02de5e66605ab01c8d68f577fb0096267ed7870b04573dc6827c",
+      "lockSha256": "72e5e7e84c668136663fcc263f82bd1939a12e38efb7b63c85da089cfad47da7",
+      "lockedEntries": 929,
+      "installedEntries": 895,
+      "installedLockSha256": "6d2f30c1e23f74ed8e9b00015d6f4bcaf4079cda13d425bf1943a9c9883a154e",
+      "installedPatchPackages": {
+        "node_modules/cross-spawn": "7.1.0",
+        "node_modules/node-forge": "1.4.4",
+        "node_modules/ws": "8.23.1"
+      },
+      "profileSpecificOptionalPackages": {}
+    },
+    "src-admin/package-lock.json": {
+      "packageSha256": "bf78c032b6c573c54447f00508b218527a72a8b365fc03cfa10a8f10f1f71d43",
+      "lockSha256": "5e5278100a083aca364fdfc69c8c26c7801f0e7f77a6a834e4c0beb989ae0ba5",
+      "lockedEntries": 583,
+      "installedEntries": 554,
+      "installedLockSha256": "7faad338e8c2fa67a502880e9e2748693a229b2c4520c6735c532d1cec517a1d",
+      "installedPatchPackages": {
+        "node_modules/cross-spawn": "7.1.0",
+        "node_modules/node-forge": "1.4.4",
+        "node_modules/ws": "8.23.1"
+      },
+      "profileSpecificOptionalPackages": {
+        "node_modules/nan": "2.28.0"
+      }
+    },
+    "ui/package-lock.json": {
+      "packageSha256": "b906495614f5bb54729870dbad070d81216c2d0f4c7cd7b4e2f9435677e6e371",
+      "lockSha256": "3ad3c184da5af145738043fec17b93396b4c2eeed129ef17c786afbd6d11fb2a",
+      "lockedEntries": 372,
+      "installedEntries": 346,
+      "installedLockSha256": "5fb401167c99af364b207a4b06eb1d478c6df70da273bb7b6086592b21a513a3",
+      "installedPatchPackages": {
+        "node_modules/cross-spawn": "7.1.0",
+        "node_modules/ws": "8.23.1"
+      },
+      "profileSpecificOptionalPackages": {}
+    },
+    "ui/src-admin-tab/package-lock.json": {
+      "packageSha256": "420c2ecf8c3a4f31a1c2aa969d5f64d54aa7402cc852f9024a7ff699351c3a49",
+      "lockSha256": "6d6b7808db1e7000b8cf3a2fb1dc831b181b8b8aea18b3e3885110cb01ed0206",
+      "lockedEntries": 128,
+      "installedEntries": 78,
+      "installedLockSha256": "ca6399f203bcaf100f54fc69020fd163a754665aa00e29bb1460d05dd4ec6a71",
+      "installedPatchPackages": {
+        "node_modules/react-router": "7.18.5",
+        "node_modules/react-router-dom": "7.18.5"
+      },
+      "profileSpecificOptionalPackages": {}
+    }
+  },
+  "24": {
+    "package-lock.json": {
+      "packageSha256": "4da407dcfb4b02de5e66605ab01c8d68f577fb0096267ed7870b04573dc6827c",
+      "lockSha256": "72e5e7e84c668136663fcc263f82bd1939a12e38efb7b63c85da089cfad47da7",
+      "lockedEntries": 929,
+      "installedEntries": 895,
+      "installedLockSha256": "6d2f30c1e23f74ed8e9b00015d6f4bcaf4079cda13d425bf1943a9c9883a154e",
+      "installedPatchPackages": {
+        "node_modules/cross-spawn": "7.1.0",
+        "node_modules/node-forge": "1.4.4",
+        "node_modules/ws": "8.23.1"
+      },
+      "profileSpecificOptionalPackages": {}
+    },
+    "src-admin/package-lock.json": {
+      "packageSha256": "bf78c032b6c573c54447f00508b218527a72a8b365fc03cfa10a8f10f1f71d43",
+      "lockSha256": "5e5278100a083aca364fdfc69c8c26c7801f0e7f77a6a834e4c0beb989ae0ba5",
+      "lockedEntries": 583,
+      "installedEntries": 553,
+      "installedLockSha256": "ff46f8055193ca233843d63a36edf7dc6fd78f24775a71c851088c49b10be559",
+      "installedPatchPackages": {
+        "node_modules/cross-spawn": "7.1.0",
+        "node_modules/node-forge": "1.4.4",
+        "node_modules/ws": "8.23.1"
+      },
+      "profileSpecificOptionalPackages": {}
+    },
+    "ui/package-lock.json": {
+      "packageSha256": "b906495614f5bb54729870dbad070d81216c2d0f4c7cd7b4e2f9435677e6e371",
+      "lockSha256": "3ad3c184da5af145738043fec17b93396b4c2eeed129ef17c786afbd6d11fb2a",
+      "lockedEntries": 372,
+      "installedEntries": 346,
+      "installedLockSha256": "5fb401167c99af364b207a4b06eb1d478c6df70da273bb7b6086592b21a513a3",
+      "installedPatchPackages": {
+        "node_modules/cross-spawn": "7.1.0",
+        "node_modules/ws": "8.23.1"
+      },
+      "profileSpecificOptionalPackages": {}
+    },
+    "ui/src-admin-tab/package-lock.json": {
+      "packageSha256": "420c2ecf8c3a4f31a1c2aa969d5f64d54aa7402cc852f9024a7ff699351c3a49",
+      "lockSha256": "6d6b7808db1e7000b8cf3a2fb1dc831b181b8b8aea18b3e3885110cb01ed0206",
+      "lockedEntries": 128,
+      "installedEntries": 78,
+      "installedLockSha256": "ca6399f203bcaf100f54fc69020fd163a754665aa00e29bb1460d05dd4ec6a71",
+      "installedPatchPackages": {
+        "node_modules/react-router": "7.18.5",
+        "node_modules/react-router-dom": "7.18.5"
+      },
+      "profileSpecificOptionalPackages": {}
+    }
+  }
+}

@@ -1,7 +1,7 @@
 {
   "common": {
     "name": "eos-admin",
-    "version": "9.0.46",
+    "version": "9.0.47",
     "titleLang": {
       "en": "NexoWatt EOS",
       "de": "NexoWatt EOS",
@@ -18,6 +18,10 @@
     "connectionType": "local",
     "dataSource": "push",
     "news": {
+      "9.0.47": {
+        "en": "The MIRA device editor shows whether a Modbus login code has been saved. Existing heat pump meter assignments are recognized after takeover when the device, slot and power source match.",
+        "de": "Der MIRA-Geräteeditor zeigt, ob ein Modbus-Login-Code gespeichert ist. Bei einer Übernahme erkennt EOS bestehende Wärmepumpenzuordnungen, wenn Gerät, Verbraucherplatz und Leistungsdatenpunkt übereinstimmen."
+      },
       "9.0.46": {
         "en": "EOS keeps active sessions open and signs out after 60 idle minutes. This update also improves OVUM MIRA commissioning, OCPP connection reporting and building load diagnostics.",
         "de": "EOS bleibt während der Bedienung angemeldet und meldet nach 60 Minuten ohne Eingabe ab. Das Update verbessert die Einrichtung der OVUM MIRA, die OCPP-Verbindungsanzeige und die Diagnose des Gebäudeverbrauchs."
@@ -93,10 +97,6 @@
       "9.0.28": {
         "de": "SmartHome-Geräteerkennung mit Funktionsordnern, deutschen und englischen Suchbegriffen sowie passender Datenpunktauswahl für Befehle und Rückmeldungen.",
         "en": "SmartHome discovery with function folders, German and English search terms, and targeted datapoint selection for commands and feedback."
-      },
-      "9.0.27": {
-        "de": "OCPP-/Devices-Zuordnung ohne doppelte Ladepunkte; manuelle Stationsgruppen und dauerhafte Löschung. Tibber bleibt bei anderen EMS-Änderungen und Neustarts erhalten; Konfigurationszugriffe warten auf das Laden gespeicherter Werte. Begrenzte Modulstart-Wiederholung und konsistente Update-Metadaten.",
-        "en": "Idempotent OCPP/Devices mappings, manual station groups and persistent removal. Preserve Tibber across unrelated EMS edits and restarts; configuration access waits for stored data. Bounded module startup retry and consistent update metadata."
       }
     },
     "desc": {
@@ -134,7 +134,7 @@
     "icon": "admin.svg",
     "messagebox": true,
     "enabled": true,
-    "extIcon": "https://unpkg.com/iobroker.eos-admin@9.0.46/admin/admin.svg",
+    "extIcon": "https://unpkg.com/iobroker.eos-admin@9.0.47/admin/admin.svg",
     "keywords": [
       "NexoWatt",
       "EOS",
@@ -145,7 +145,7 @@
       "licensed"
     ],
     "compact": false,
-    "readme": "https://unpkg.com/iobroker.eos-admin@9.0.46/README.md",
+    "readme": "https://unpkg.com/iobroker.eos-admin@9.0.47/README.md",
     "authors": [
       "NexoWatt"
     ],
@@ -157,7 +157,7 @@
     "type": "general",
     "licenseInformation": {
       "type": "paid",
-      "link": "https://unpkg.com/iobroker.eos-admin@9.0.46/LICENSE"
+      "link": "https://unpkg.com/iobroker.eos-admin@9.0.47/LICENSE"
     },
     "logTransporter": true,
     "stopBeforeUpdate": true,

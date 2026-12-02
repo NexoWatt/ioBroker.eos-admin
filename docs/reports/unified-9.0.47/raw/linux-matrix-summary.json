@@ -1,0 +1,149 @@
+{
+  "version": "9.0.47",
+  "profiles": {
+    "node22": {
+      "runtime": "v22.23.4",
+      "fullNpmTest": {
+        "tests": 3269,
+        "pass": 3269,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "additionalRegression": {
+        "tests": 305,
+        "pass": 305,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "exit": {
+        "build": 0,
+        "typecheck": 0,
+        "lint": 0,
+        "tests": 0,
+        "docs": 0,
+        "emsrelease": 0
+      },
+      "lintWarnings": 7,
+      "logs": [
+        {
+          "file": "node22-build.log",
+          "sha256": "343111c42b922d7b1b7dad72827367894e203743e2344d2d0135937d7021fedd",
+          "bytes": 21232
+        },
+        {
+          "file": "node22-typecheck.log",
+          "sha256": "b751c752443c27aeddb5b512156a9080253037b8f16e6b3ba8dc6d76060150a5",
+          "bytes": 2933
+        },
+        {
+          "file": "node22-lint.log",
+          "sha256": "ee17ea232ab4b765334eb750033d19c990b2c0ea3214f2a3865b101ae964c5e4",
+          "bytes": 9387
+        },
+        {
+          "file": "node22-tests-final.log",
+          "sha256": "f58353088bce560bf9afdf0bafdc3135d4efe34c56fbd90e359463972e88051f",
+          "bytes": 818120
+        },
+        {
+          "file": "node22-docs.log",
+          "sha256": "f861188b05d67e6c87e164d5bd2c5e9ab5ec1508ee4357395fa2bf13d31db1ee",
+          "bytes": 204
+        },
+        {
+          "file": "node22-emsrelease.log",
+          "sha256": "147cea8e0ca2131ea3d2e1b1b9d84fa9bf35939e40b2e45df69801d40d6086df",
+          "bytes": 74449
+        }
+      ]
+    },
+    "node24": {
+      "runtime": "v24.22.1",
+      "fullNpmTest": {
+        "tests": 3269,
+        "pass": 3269,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "additionalRegression": {
+        "tests": 305,
+        "pass": 305,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "exit": {
+        "build": 0,
+        "typecheck": 0,
+        "lint": 0,
+        "tests": 0,
+        "docs": 0,
+        "emsrelease": 0
+      },
+      "lintWarnings": 7,
+      "logs": [
+        {
+          "file": "node24-build.log",
+          "sha256": "104f8c34a910416b3bc2ae1496f086a57dc553604073589c7093e09775b64ad1",
+          "bytes": 21221
+        },
+        {
+          "file": "node24-typecheck.log",
+          "sha256": "d34133abcc5bb1680636777d38cc6c36d6298443de89c953697bdf7e796e2d74",
+          "bytes": 2933
+        },
+        {
+          "file": "node24-lint.log",
+          "sha256": "ee47bbbb89e8b88afacfe143731e5c059365319297b2e2412803f95e69d02cb6",
+          "bytes": 9387
+        },
+        {
+          "file": "node24-tests-final.log",
+          "sha256": "4d903a5c4af900437126ac4b7ed7cf46e8c6b6ad413cb7a83040d284c9eb34fe",
+          "bytes": 350592
+        },
+        {
+          "file": "node24-docs.log",
+          "sha256": "0f050ec940d3ab99a8423c122c0cc1c759977eb9f49a5ccf7533ec8b4bf232fd",
+          "bytes": 204
+        },
+        {
+          "file": "node24-emsrelease.log",
+          "sha256": "2b861376d32c78eb38fd7e31ffd73c386e369a0c9f254825ed07cdfc920185cc",
+          "bytes": 31778
+        }
+      ]
+    }
+  },
+  "buildOutputs": [
+    999,
+    999
+  ],
+  "byteIdenticalBuildOutputs": 998,
+  "buildDifferences": {
+    "ui/release-manifests/admin-bundle-components.json": {
+      "generatedAt": [
+        "2026-12-02T06:26:33.367Z",
+        "2026-12-02T06:26:23.826Z"
+      ]
+    }
+  },
+  "canonicalTestInputs": {
+    "sealedFiles": 6751,
+    "identical": true,
+    "productDigest": "2636666edaf53ad34ddb78fa761811f7e647b5e90d4dbfe97d878d0d23ac6eb5",
+    "archiveFiles": 10041
+  },
+  "verifiedDependencyLockGraphs": {
+    "file": "profile-dependencies.json",
+    "sha256": "a4f4c93d7b2fccbdeccf87225bf6465fb2596e6bee1f1ea5ca50c3e3c755f8e8",
+    "bytes": 4637
+  }
+}

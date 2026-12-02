@@ -1,0 +1,50 @@
+{
+  "version": "9.0.47",
+  "nodeWindows": "v24.22.1",
+  "chrome": "158.0.8127.88",
+  "metadataSha256": {
+    "package.json": "4da407dcfb4b02de5e66605ab01c8d68f577fb0096267ed7870b04573dc6827c",
+    "package-lock.json": "72e5e7e84c668136663fcc263f82bd1939a12e38efb7b63c85da089cfad47da7",
+    "src-admin/package.json": "bf78c032b6c573c54447f00508b218527a72a8b365fc03cfa10a8f10f1f71d43",
+    "src-admin/package-lock.json": "5e5278100a083aca364fdfc69c8c26c7801f0e7f77a6a834e4c0beb989ae0ba5",
+    "ui/package.json": "b906495614f5bb54729870dbad070d81216c2d0f4c7cd7b4e2f9435677e6e371",
+    "ui/package-lock.json": "3ad3c184da5af145738043fec17b93396b4c2eeed129ef17c786afbd6d11fb2a",
+    "ui/src-admin-tab/package.json": "420c2ecf8c3a4f31a1c2aa969d5f64d54aa7402cc852f9024a7ff699351c3a49",
+    "ui/src-admin-tab/package-lock.json": "6d6b7808db1e7000b8cf3a2fb1dc831b181b8b8aea18b3e3885110cb01ed0206",
+    "io-package.json": "5c16d65148121f1552213e1ffe356f1a47862d10c3c1163dbd9e290987c6b867",
+    "ui/io-package.json": "a27576cda71e523b4991701adb3ccd3fc282dd991d281b2114b445decb26891c",
+    "NEXOWATT_EOS_BUILD_INFO.json": "3f72207324af75875d3dee5640c49ebbfca3ca74d3e780fb495b9aca151c70c8",
+    "src-admin/src/version.json": "a7379969f2edb5ecf407d0a96ee036fb0016723cd79b178ac912497106c86a2a",
+    "ui/www/manifest.webmanifest": "8bff6144132f60fdd38d5fd187b0bdf4d47bec342ec1f5828ae9b0a35da9a9b2",
+    "nexowatt-eos-admin-repository-entry-v9-0-47.json": "8ff48abe77d2f265328a3975570829caa6eefeff839fb8c6167c0619960ce547"
+  },
+  "editorInputSha256": {
+    "modules/devices/admin/index.html": "6728094e006b3cdbffa7949c6689fe203782d4904abd61691b043bc52e65d96e",
+    "modules/devices/admin/index_m.js": "dc41e7023093972f336bc2a59b030da5bfd433f4ea574a1aa0431332b4f53355",
+    "modules/devices/admin/ems-assignment.js": "86a39eac9fba2c7cdca7b480c816f82e864a99e14ba7c1c119f51859855486a5",
+    "modules/devices/checks/hostedEditor.check.js": "3126f79c8483d3e9f99d589dfa77c233b17894e0ac748affa485594257f7d84a"
+  },
+  "results": {
+    "mira-chrome-editor.log": {
+      "passed": 1,
+      "failed": 0,
+      "logSha256": "b050100f9ac3d5b799176455f0388fd7b56940ea8fba7cde133f76ae79ff1e02"
+    },
+    "mira-geraete47.log": {
+      "passed": 84,
+      "failed": 0,
+      "logSha256": "555b38d575af867707c175c32358f5d22e234049313d412287e34d6d2a4367d0"
+    },
+    "mira-controller47.log": {
+      "passed": 33,
+      "failed": 1,
+      "logSha256": "b4df7f2e8e76992a0bcb035cb0718455171ed9a04ed021c0b894386a482d59b9"
+    },
+    "ems-child-single47.log": {
+      "passed": 2,
+      "failed": 0,
+      "logSha256": "ea2e0ac80de9e3e528531d3b4127740adbedfd0c7d71b9cf0da39ca39171d149"
+    }
+  },
+  "scope": "Windows: echte Chromium-Oberfläche mit simuliertem HTTP-Endpunkt, Modbus-TCP-Schleife und RTU-Simulation. Gerätelogins sind synthetisch. Der App-/Controllerlauf meldete eine Beendigung des EMS-Kindprozesses im separaten Ladepunkttest. Identischer Test bestand separat samt Neustart-Untertest."
+}

@@ -2,10 +2,10 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.5.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
-  "serialNumber": "urn:uuid:4518f89a-27d4-4ad6-a491-085411222e12",
+  "serialNumber": "urn:uuid:47035f43-4e12-4338-a773-b86b76c55257",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-01T20:42:34.822Z",
+    "timestamp": "2026-12-02T06:22:42.858Z",
     "lifecycles": [
       {
         "phase": "pre-build"
@@ -19,12 +19,12 @@
       }
     ],
     "component": {
-      "bom-ref": "nexowatt-ui-admin-tab@9.0.46",
+      "bom-ref": "nexowatt-ui-admin-tab@9.0.47",
       "type": "library",
-      "name": "src-admin-tab",
-      "version": "9.0.46",
+      "name": "nexowatt-ui-admin-tab",
+      "version": "9.0.47",
       "scope": "required",
-      "purl": "pkg:npm/nexowatt-ui-admin-tab@9.0.46",
+      "purl": "pkg:npm/nexowatt-ui-admin-tab@9.0.47",
       "properties": [
         {
           "name": "cdx:npm:package:private",
@@ -3773,23 +3773,23 @@
       ]
     },
     {
-      "bom-ref": "react-router@7.18.4",
+      "bom-ref": "react-router@7.18.5",
       "type": "library",
       "name": "react-router",
-      "version": "7.18.4",
+      "version": "7.18.5",
       "scope": "required",
-      "purl": "pkg:npm/react-router@7.18.4",
+      "purl": "pkg:npm/react-router@7.18.5",
       "properties": [],
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/react-router/-/react-router-7.18.4.tgz"
+          "url": "https://registry.npmjs.org/react-router/-/react-router-7.18.5.tgz"
         }
       ],
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "3d43d070c84c19102c94b72fb653f3fe49b304458f84b7602c5acbee92cd7a904be9d5f49568f8583d9c518560602b93de3c6f82160583cd5c0d38f8e0385eb5"
+          "content": "75382f7170ceacb3eb94b1eb71902a5af7a22b584c4aa37eac6009cde80ff07b663647d1c4ea2c846581357dd92747198ce1e445d95426d68885930b2f21b23f"
         }
       ],
       "licenses": [
@@ -3801,23 +3801,23 @@
       ]
     },
     {
-      "bom-ref": "react-router-dom@7.18.4",
+      "bom-ref": "react-router-dom@7.18.5",
       "type": "library",
       "name": "react-router-dom",
-      "version": "7.18.4",
+      "version": "7.18.5",
       "scope": "required",
-      "purl": "pkg:npm/react-router-dom@7.18.4",
+      "purl": "pkg:npm/react-router-dom@7.18.5",
       "properties": [],
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/react-router-dom/-/react-router-dom-7.18.4.tgz"
+          "url": "https://registry.npmjs.org/react-router-dom/-/react-router-dom-7.18.5.tgz"
         }
       ],
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "cab7e62472290c6eed682a6a2a34f51b907aab73b62be44df3f7e035fd254e30b088f6d0d1e8babd75fd663411fbb95df13afb679c66c8c9d9f1826ba6159053"
+          "content": "f4771f0cc53a249fdfa7a8096581b0344e919275464b89018c7d4790dc3de7d982262ef44d5c1d8a9416bf6144a25f6e1a98be4994c5b55a493ed1107dac9e3b"
         }
       ],
       "licenses": [
@@ -4184,11 +4184,11 @@
   ],
   "dependencies": [
     {
-      "ref": "nexowatt-ui-admin-tab@9.0.46",
+      "ref": "nexowatt-ui-admin-tab@9.0.47",
       "dependsOn": [
         "react@18.3.1",
         "react-dom@18.3.1",
-        "react-router-dom@7.18.4",
+        "react-router-dom@7.18.5",
         "@types/node@22.20.5",
         "@types/react@18.3.31",
         "@types/react-dom@18.3.7",
@@ -4808,7 +4808,7 @@
       "dependsOn": []
     },
     {
-      "ref": "react-router@7.18.4",
+      "ref": "react-router@7.18.5",
       "dependsOn": [
         "react@18.3.1",
         "react-dom@18.3.1",
@@ -4817,11 +4817,11 @@
       ]
     },
     {
-      "ref": "react-router-dom@7.18.4",
+      "ref": "react-router-dom@7.18.5",
       "dependsOn": [
         "react@18.3.1",
         "react-dom@18.3.1",
-        "react-router@7.18.4"
+        "react-router@7.18.5"
       ]
     },
     {

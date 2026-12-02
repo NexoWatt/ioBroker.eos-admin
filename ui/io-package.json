@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "nexowatt-ui",
-    "version": "9.0.46",
+    "version": "9.0.47",
     "news": {
+      "9.0.47": {
+        "en": "The MIRA device editor shows whether a Modbus login code has been saved. Existing heat pump meter assignments are recognized after takeover when the device, slot and power source match.",
+        "de": "Der MIRA-Geräteeditor zeigt, ob ein Modbus-Login-Code gespeichert ist. Bei einer Übernahme erkennt EOS bestehende Wärmepumpenzuordnungen, wenn Gerät, Verbraucherplatz und Leistungsdatenpunkt übereinstimmen."
+      },
       "9.0.46": {
         "en": "EOS keeps active sessions open and signs out after 60 idle minutes. This update also improves OVUM MIRA commissioning, OCPP connection reporting and building load diagnostics.",
         "de": "EOS bleibt während der Bedienung angemeldet und meldet nach 60 Minuten ohne Eingabe ab. Das Update verbessert die Einrichtung der OVUM MIRA, die OCPP-Verbindungsanzeige und die Diagnose des Gebäudeverbrauchs."
