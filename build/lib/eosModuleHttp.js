@@ -271,7 +271,7 @@ function registerEosModuleRoutes({ app, host, baseDir, jsonParser, authorize, cs
             }
             sendFile(join(baseDir, 'modules', id, 'admin', 'index.html'))(req, res);
         });
-        for (const asset of ['index_m.js', 'style.css', 'words.js', 'host-bridge.js', 'index.js', ...(id === 'devices' ? ['ems-assignment.js'] : []), ...(id === 'ocpp' ? ['config-fields.json'] : [])]) {
+        for (const asset of ['index_m.js', 'style.css', 'words.js', 'host-bridge.js', 'index.js', ...(id === 'devices' ? ['ems-assignment.js', 'modbus-authentication.js'] : []), ...(id === 'ocpp' ? ['config-fields.json'] : [])]) {
             app.get(`/modules/${id}/${asset}`, guard(false, true), sendFile(join(baseDir, 'modules', id, 'admin', asset)));
         }
     }

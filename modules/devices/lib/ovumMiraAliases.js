@@ -2,10 +2,7 @@
 
 // These are different physical units. A hydraulic EMS target or thermal output
 // cannot substitute for the WPM's electrical consumption in the energy flow.
-const units = {
-  'heat.ovum.mira.hsm': 'hsm',
-  'heat.ovum.mira.wpm': 'wpm',
-};
+const { miraModuleForTemplateId, MIRA_LOGIN } = require('../admin/modbus-authentication');
 const hsmBindings = [
   ['r.pvStatus', 'control.pvStatus', 55070, 'int16'],
   ['ctrl.pvStatus', 'control.pvStatus', 55070, 'int16'],
@@ -24,8 +21,11 @@ const wpmBindings = [
 const freshPaths = new Set(['r.power', 'r.pvStatus', 'r.pvPowerTargetW', 'comm.connected', 'alarm.offline']);
 
 function miraUnit(template) {
-  const unit = units[template?.id];
-  return unit && unit === template.driverHints?.ovumMira?.module ? unit : undefined;
+  const unit = miraModuleForTemplateId(template?.id);
+  const declared = template?.driverHints?.ovumMira?.module;
+  if (unit) return unit === declared ? unit : undefined;
+  if (declared === 'wpm' && template?.driverHints?.modbus?.authentication === MIRA_LOGIN) return 'wpm';
+  return undefined;
 }
 
 function buildMiraAliases(runtime, unit) {

@@ -1,17 +1,17 @@
 {
-  "version": "9.0.47",
+  "version": "9.0.48",
   "channel": "next",
   "baseFrontend": "Rebuilt from official Admin 8.3.5 sources plus reviewed EOS integration using React 19 and Vite; see source-bound frontend manifest.",
   "runtimeEntry": "vite-manifest",
   "releaseType": "unified-ems-control",
   "release": "unified-ems-control",
-  "label": "v9-0-47",
+  "label": "v9-0-48",
   "notes": [
     "Test channel for OVUM MIRA heat pump commissioning."
   ],
   "changes": [
-    "Show whether a MIRA Modbus login code is saved for TCP and RTU devices.",
-    "Recognize unchanged legacy WPM meter assignments and retain manual mappings and control boundaries."
+    "Select the supported Modbus login procedure from the bundled device profile.",
+    "Use the existing per-device login code on TCP and RTU and mask Modbus login codes in configuration exports."
   ],
   "brandingCacheVersion": 7110,
   "shellCacheVersion": 7110,
@@ -25,7 +25,7 @@
     "commit": "6f77eedf525813a7a61d79188d1ff05dffd05086"
   },
   "product": "NexoWatt EOS",
-  "status": "9.0.47 test build. See docs/reports/unified-9.0.47 for test results and pending field validation.",
+  "status": "9.0.48 test build. See docs/reports/unified-9.0.48 for test results and pending field validation.",
   "sourceComponents": {
     "admin": "8.0.2",
     "ui": "1.0.38",
@@ -35,5 +35,5 @@
     "backup": "1.0.10",
     "ocpp": "0.4.4 integrated hosted module, based on iobroker.ocpp21 0.4.3"
   },
-  "repositoryEntry": "nexowatt-eos-admin-repository-entry-v9-0-47.json"
+  "repositoryEntry": "nexowatt-eos-admin-repository-entry-v9-0-48.json"
 }

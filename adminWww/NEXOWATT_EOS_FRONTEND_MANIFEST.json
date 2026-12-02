@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "productVersion": "9.0.47",
+  "productVersion": "9.0.48",
   "upstream": {
     "version": "8.3.5",
     "commit": "6f77eedf525813a7a61d79188d1ff05dffd05086"
   },
-  "entry": "assets/mf-entry-bootstrap-0-81e10b6b.js",
+  "entry": "assets/mf-entry-bootstrap-0-85b53a8a.js",
   "roleBootstrap": "js/eos-role-bootstrap.js",
-  "sourceHash": "b3f567523d33d6c532552bea97a7844a90749560d9dfb84397c52e84241e255b",
+  "sourceHash": "31854ed224b3e44d6345305f1685d67bc9990b9fb8e732a4a88089d01116a54e",
   "sources": {
     "src/App.tsx": "970232394e584d68a5457d323a80b311f8da7ce8628eeaa08d6c0e0f86a36cf4",
     "src/assets/administrator.svg": "b63ed70664b07efbe04231cc17f7c7719b4d570e983e01fbe21c6e6c8ded99d2",
@@ -288,7 +288,7 @@
     "src/vendor/acorn/acorn.mjs": "1cbcbf252a5800e496dc505c706f309a9dd4e1789392e12963c77ae9497ff6f7",
     "src/vendor/acorn/LICENSE": "76a876cf886ff9be2a8b5e2e86514fed06223c8c9f0c1e9ee9606e93841e00b7",
     "src/vendor/acorn/PROVENANCE.json": "1b2826aab7230a406674c13ba0ab4213e791038d2204e292ee5bcb283869ad36",
-    "src/version.json": "a7379969f2edb5ecf407d0a96ee036fb0016723cd79b178ac912497106c86a2a",
+    "src/version.json": "d9290c59bb99c50f85a48a1c616fcf5640a52c361d7b6b046dd5ebb0e9a0151b",
     "src/Workers/AdaptersWorker.tsx": "b58ed18758874cfb9c7aa7f19712d1e5c0920ef6d3f7f0b1036adb366c3cda45",
     "src/Workers/GenericWorker.tsx": "c12e531250122c6db78e7b5818d67884ae023b2db56412a1c8b8ee570b6abb6e",
     "src/Workers/HostAdapterWorker.tsx": "293722955fb91b531ebbd0db3bc5ec5c044027da6b932e464c71fb2caee259ef",
@@ -489,32 +489,32 @@
     "build-tools/eos-object-browser-patches.json": "76b14fd11483bb82192ed764e1306ecaa423003cad6e0adfd0bb3137f75c78b8",
     "build-tools/eos-object-browser-transform.mjs": "f77cbcc30cb16be98eb67a5aaee580df120e34cd354133ddc9a74f265fd06eb4",
     "build-tools/eos-public-assets.mjs": "61efdc0c18e041ec31c83ee130922768cd4bb02e96f99374b3e2d0683d961966",
-    "package.json": "bf78c032b6c573c54447f00508b218527a72a8b365fc03cfa10a8f10f1f71d43",
-    "package-lock.json": "5e5278100a083aca364fdfc69c8c26c7801f0e7f77a6a834e4c0beb989ae0ba5",
+    "package.json": "75312ec41a023e175d774c57beb93d1ca6103137801bb43061d4a121941ae10a",
+    "package-lock.json": "e063664a52dcb068dc96131799f50145ee47829b577096b67467fd94f9b81b44",
     "vite.config.ts": "fa73b15bb0ded8a8223af18cf3183863aa8fe6203e321e42926f3ef9687fd1b4",
     "tsconfig.json": "feb429c06900f61a731c6f677b974b077a672c9a9653784225bea69493b8203d",
     "index.html": "8d3280df94f4f7ab68efadb61f94778e983162ba935b534c4cdc6ef2a6d4561b"
   },
   "chunks": {
-    "assets/hostInit-bue3Z-Wt.js": {
+    "assets/hostInit-DhUUAYhl.js": {
       "imports": [
         "assets/vite-preload-helper-BbbETgeG.js",
         "assets/helpers-C0aN90O2.js"
       ],
       "dynamicImports": [
-        "remoteEntry-eos-9.0.47.js",
+        "remoteEntry-eos-9.0.48.js",
         "assets/_virtual_mf-localSharedImportMap___mfe_internal__iobroker_admin__mf_owner__1-DMV_e2iP.js"
       ],
       "modules": [
         "\u0000virtual:mf:__mfe_internal__iobroker_admin__mf_owner__1__H_A_I__hostAutoInit__H_A_I__.js"
       ]
     },
-    "assets/index-CEomb-Nw.js": {
+    "assets/index-BIkU_oGi.js": {
       "imports": [
         "assets/vite-preload-helper-BbbETgeG.js"
       ],
       "dynamicImports": [
-        "assets/bootstrap-DdauukQ-.js"
+        "assets/bootstrap-BIMdOQSr.js"
       ],
       "modules": [
         "\u0000vite/modulepreload-polyfill.js",
@@ -533,7 +533,7 @@
         "\u0000virtual:mf:__mfe_internal__iobroker_admin__mf_owner__1__P_S__pendingShares__P_S__.js"
       ]
     },
-    "remoteEntry-eos-9.0.47.js": {
+    "remoteEntry-eos-9.0.48.js": {
       "imports": [
         "assets/vite-preload-helper-BbbETgeG.js",
         "assets/loadShare-eager-dmdYQhAl.js",
@@ -543,8 +543,8 @@
         "assets/_virtual_mf-localSharedImportMap___mfe_internal__iobroker_admin__mf_owner__1-DMV_e2iP.js"
       ],
       "modules": [
-        "virtual:mf-exposes:__mfe_internal__iobroker_admin__remoteEntry-eos-9_0_47_js",
-        "virtual:mf-REMOTE_ENTRY_ID:__mfe_internal__iobroker_admin__remoteEntry-eos-9_0_47_js"
+        "virtual:mf-exposes:__mfe_internal__iobroker_admin__remoteEntry-eos-9_0_48_js",
+        "virtual:mf-REMOTE_ENTRY_ID:__mfe_internal__iobroker_admin__remoteEntry-eos-9_0_48_js"
       ]
     },
     "assets/AccessTime-CuR73YC3.js": {
@@ -574,13 +574,13 @@
         "src/components/AceEditor.tsx"
       ]
     },
-    "assets/AdapterUpdateDialog-B3tKfUkZ.js": {
+    "assets/AdapterUpdateDialog-C4kgEFt4.js": {
       "imports": [
         "assets/loadShare-eager-dmdYQhAl.js",
         "assets/Book-Cq8bkU2t.js",
-        "assets/bootstrap-DdauukQ-.js",
+        "assets/bootstrap-BIMdOQSr.js",
         "assets/zh-cn-B6dBxOyw.js",
-        "assets/State-LGN77sMM.js"
+        "assets/State-Bf09RVrr.js"
       ],
       "dynamicImports": [],
       "modules": [
@@ -645,7 +645,7 @@
         "src/components/Adapters/AdapterUpdateDialog.tsx"
       ]
     },
-    "assets/Adapters-DXPkYB0j.js": {
+    "assets/Adapters-DYKlPJOM.js": {
       "imports": [
         "assets/loadShare-eager-dmdYQhAl.js",
         "assets/Star-D8VNXawT.js",
@@ -654,9 +654,9 @@
         "assets/Remove-IN7ZNaCF.js",
         "assets/ViewList-DVj9ENkU.js",
         "assets/AdminUtils-Dc1eHsx5.js",
-        "assets/bootstrap-DdauukQ-.js",
+        "assets/bootstrap-BIMdOQSr.js",
         "assets/sentry-CPzCHrwe.js",
-        "assets/AdapterUpdateDialog-B3tKfUkZ.js",
+        "assets/AdapterUpdateDialog-C4kgEFt4.js",
         "assets/CustomModal-Do2qVZr7.js"
       ],
       "dynamicImports": [],
@@ -739,11 +739,11 @@
         "src/tabs/Config.tsx"
       ]
     },
-    "assets/ConfigManager-BaY9nOKB.js": {
+    "assets/ConfigManager-rlFihTAo.js": {
       "imports": [
         "assets/loadShare-eager-dmdYQhAl.js",
         "assets/PushPinOutlined-BCUm5DLR.js",
-        "assets/bootstrap-DdauukQ-.js"
+        "assets/bootstrap-BIMdOQSr.js"
       ],
       "dynamicImports": [],
       "modules": [
@@ -792,7 +792,7 @@
         "src/tabs/EasyMode.tsx"
       ]
     },
-    "assets/Enums-DemRPNl-.js": {
+    "assets/Enums-9umfVblF.js": {
       "imports": [
         "assets/rolldown-runtime-sJBDdmOt.js",
         "assets/loadShare-eager-dmdYQhAl.js",
@@ -802,8 +802,8 @@
         "assets/InfoOutlined-Bggo2-pX.js",
         "assets/UnfoldMore-DOHSVdRn.js",
         "assets/AdminUtils-Dc1eHsx5.js",
-        "assets/bootstrap-DdauukQ-.js",
-        "assets/Fields-k5cjRo1p.js"
+        "assets/bootstrap-BIMdOQSr.js",
+        "assets/Fields-9OP4odGR.js"
       ],
       "dynamicImports": [],
       "modules": [
@@ -834,10 +834,10 @@
         "node_modules/@mui/icons-material/Extension.mjs"
       ]
     },
-    "assets/Fields-k5cjRo1p.js": {
+    "assets/Fields-9OP4odGR.js": {
       "imports": [
         "assets/loadShare-eager-dmdYQhAl.js",
-        "assets/bootstrap-DdauukQ-.js"
+        "assets/bootstrap-BIMdOQSr.js"
       ],
       "dynamicImports": [],
       "modules": [
@@ -845,12 +845,12 @@
         "src/components/IOFields/Fields.tsx"
       ]
     },
-    "assets/Files-BegFRFE0.js": {
+    "assets/Files-DR-iixYP.js": {
       "imports": [
         "assets/rolldown-runtime-sJBDdmOt.js",
         "assets/loadShare-eager-dmdYQhAl.js",
         "assets/AdminUtils-Dc1eHsx5.js",
-        "assets/bootstrap-DdauukQ-.js",
+        "assets/bootstrap-BIMdOQSr.js",
         "assets/CustomModal-Do2qVZr7.js"
       ],
       "dynamicImports": [],
@@ -864,7 +864,7 @@
         "src/tabs/Files.tsx"
       ]
     },
-    "assets/Hosts-CigBW-Wo.js": {
+    "assets/Hosts-DtU63QQE.js": {
       "imports": [
         "assets/rolldown-runtime-sJBDdmOt.js",
         "assets/loadShare-eager-dmdYQhAl.js",
@@ -873,10 +873,10 @@
         "assets/Computer-BBU3Cm9-.js",
         "assets/ViewList-DVj9ENkU.js",
         "assets/AdminUtils-Dc1eHsx5.js",
-        "assets/bootstrap-DdauukQ-.js",
-        "assets/AdapterUpdateDialog-B3tKfUkZ.js",
+        "assets/bootstrap-BIMdOQSr.js",
+        "assets/AdapterUpdateDialog-C4kgEFt4.js",
         "assets/CustomModal-Do2qVZr7.js",
-        "assets/UsedResources-C5J-1vNB.js"
+        "assets/UsedResources-C2Dv0xxk.js"
       ],
       "dynamicImports": [],
       "modules": [
@@ -907,7 +907,7 @@
         "node_modules/@mui/icons-material/InfoOutlined.mjs"
       ]
     },
-    "assets/Instances-BV4xCwks.js": {
+    "assets/Instances-Cv2TCi7_.js": {
       "imports": [
         "assets/rolldown-runtime-sJBDdmOt.js",
         "assets/loadShare-eager-dmdYQhAl.js",
@@ -918,12 +918,12 @@
         "assets/Storage-B44xXFFu.js",
         "assets/ViewList-DVj9ENkU.js",
         "assets/AdminUtils-Dc1eHsx5.js",
-        "assets/bootstrap-DdauukQ-.js",
+        "assets/bootstrap-BIMdOQSr.js",
         "assets/sentry-CPzCHrwe.js",
-        "assets/State-LGN77sMM.js",
+        "assets/State-Bf09RVrr.js",
         "assets/CustomModal-Do2qVZr7.js",
         "assets/Config-C4k51ggG.js",
-        "assets/UsedResources-C5J-1vNB.js",
+        "assets/UsedResources-C2Dv0xxk.js",
         "assets/classPrivateFieldGet2-DZ8s9-Td.js"
       ],
       "dynamicImports": [],
@@ -961,7 +961,7 @@
         "src/tabs/Instances.tsx"
       ]
     },
-    "assets/Intro-BZ5OobID.js": {
+    "assets/Intro-p005u6QH.js": {
       "imports": [
         "assets/loadShare-eager-dmdYQhAl.js",
         "assets/Apps-BZHXIYjq.js",
@@ -972,7 +972,7 @@
         "assets/Schedule-vdojlve9.js",
         "assets/Storage-B44xXFFu.js",
         "assets/AdminUtils-Dc1eHsx5.js",
-        "assets/bootstrap-DdauukQ-.js",
+        "assets/bootstrap-BIMdOQSr.js",
         "assets/classPrivateFieldGet2-DZ8s9-Td.js"
       ],
       "dynamicImports": [],
@@ -996,13 +996,13 @@
         "node_modules/@mui/icons-material/KeyboardArrowRight.mjs"
       ]
     },
-    "assets/Logs-yG7SE_UL.js": {
+    "assets/Logs-Cy3V7VqG.js": {
       "imports": [
         "assets/loadShare-eager-dmdYQhAl.js",
         "assets/DeleteForever-CioJt3X3.js",
         "assets/TextSnippet-C9R3EbZy.js",
         "assets/AdminUtils-Dc1eHsx5.js",
-        "assets/bootstrap-DdauukQ-.js"
+        "assets/bootstrap-BIMdOQSr.js"
       ],
       "dynamicImports": [],
       "modules": [
@@ -1024,7 +1024,7 @@
         "node_modules/@mui/icons-material/MoreHoriz.mjs"
       ]
     },
-    "assets/Objects-CAlhR1on.js": {
+    "assets/Objects-B6kV-rqe.js": {
       "imports": [
         "assets/rolldown-runtime-sJBDdmOt.js",
         "assets/loadShare-eager-dmdYQhAl.js",
@@ -1036,10 +1036,10 @@
         "assets/AdminUtils-Dc1eHsx5.js",
         "assets/AceEditor-BgLZBrSD.js",
         "assets/ctrlEnter-CruFIPb_.js",
-        "assets/bootstrap-DdauukQ-.js",
+        "assets/bootstrap-BIMdOQSr.js",
         "assets/zh-cn-B6dBxOyw.js",
         "assets/CustomModal-Do2qVZr7.js",
-        "assets/installSVGRenderer-BR9M4yN4.js"
+        "assets/installSVGRenderer-DTlCMaTk.js"
       ],
       "dynamicImports": [],
       "modules": [
@@ -1102,7 +1102,7 @@
         "src/tabs/Objects.tsx"
       ]
     },
-    "assets/Overview-C8UtxPZ5.js": {
+    "assets/Overview-7CvAGANU.js": {
       "imports": [
         "assets/loadShare-eager-dmdYQhAl.js",
         "assets/Extension-DIV5Bi1u.js",
@@ -1110,8 +1110,8 @@
         "assets/Storage-B44xXFFu.js",
         "assets/UnfoldMore-DOHSVdRn.js",
         "assets/AdminUtils-Dc1eHsx5.js",
-        "assets/bootstrap-DdauukQ-.js",
-        "assets/installSVGRenderer-BR9M4yN4.js"
+        "assets/bootstrap-BIMdOQSr.js",
+        "assets/installSVGRenderer-DTlCMaTk.js"
       ],
       "dynamicImports": [],
       "modules": [
@@ -1201,10 +1201,10 @@
         "node_modules/@mui/icons-material/Star.mjs"
       ]
     },
-    "assets/State-LGN77sMM.js": {
+    "assets/State-Bf09RVrr.js": {
       "imports": [
         "assets/loadShare-eager-dmdYQhAl.js",
-        "assets/bootstrap-DdauukQ-.js"
+        "assets/bootstrap-BIMdOQSr.js"
       ],
       "dynamicImports": [],
       "modules": [
@@ -1274,12 +1274,12 @@
         "node_modules/@mui/icons-material/Usb.mjs"
       ]
     },
-    "assets/UsedResources-C5J-1vNB.js": {
+    "assets/UsedResources-C2Dv0xxk.js": {
       "imports": [
         "assets/loadShare-eager-dmdYQhAl.js",
         "assets/Usb-C8HitPqx.js",
         "assets/AdminUtils-Dc1eHsx5.js",
-        "assets/bootstrap-DdauukQ-.js"
+        "assets/bootstrap-BIMdOQSr.js"
       ],
       "dynamicImports": [],
       "modules": [
@@ -1287,15 +1287,15 @@
         "src/components/UsedResources.tsx"
       ]
     },
-    "assets/Users-OFQf90th.js": {
+    "assets/Users-D3HnkyPn.js": {
       "imports": [
         "assets/loadShare-eager-dmdYQhAl.js",
         "assets/Pageview-wzrLQZ-j.js",
         "assets/PersonOff-YtHcY0sV.js",
         "assets/VpnKey-BbZdswcd.js",
         "assets/AdminUtils-Dc1eHsx5.js",
-        "assets/bootstrap-DdauukQ-.js",
-        "assets/Fields-k5cjRo1p.js"
+        "assets/bootstrap-BIMdOQSr.js",
+        "assets/Fields-9OP4odGR.js"
       ],
       "dynamicImports": [],
       "modules": [
@@ -1413,11 +1413,11 @@
       ],
       "dynamicImports": [],
       "modules": [
-        "\u0000virtual:mf:__mfe_internal__iobroker_admin__mf_owner__15990204006272__prebuild__leaflet__prebuild__.js",
+        "\u0000virtual:mf:__mfe_internal__iobroker_admin__mf_owner__201360314523782__prebuild__leaflet__prebuild__.js",
         "\u0000virtual:mf-localSharedImportMap:__mfe_internal__iobroker_admin__mf_owner__1"
       ]
     },
-    "assets/bootstrap-DdauukQ-.js": {
+    "assets/bootstrap-BIMdOQSr.js": {
       "imports": [
         "assets/rolldown-runtime-sJBDdmOt.js",
         "assets/vite-preload-helper-BbbETgeG.js",
@@ -1431,21 +1431,21 @@
         "assets/ctrlEnter-CruFIPb_.js"
       ],
       "dynamicImports": [
-        "assets/icons-material-5gEdpc0-.js",
+        "assets/icons-material-eylTQxwc.js",
         "assets/date-fns-BtR4dG_j.js",
         "assets/locale-DN6Bdkdt.js",
-        "assets/Overview-C8UtxPZ5.js",
-        "assets/Adapters-DXPkYB0j.js",
-        "assets/Instances-BV4xCwks.js",
-        "assets/Intro-BZ5OobID.js",
-        "assets/Logs-yG7SE_UL.js",
-        "assets/Files-BegFRFE0.js",
-        "assets/Objects-CAlhR1on.js",
-        "assets/Users-OFQf90th.js",
-        "assets/Enums-DemRPNl-.js",
+        "assets/Overview-7CvAGANU.js",
+        "assets/Adapters-DYKlPJOM.js",
+        "assets/Instances-Cv2TCi7_.js",
+        "assets/Intro-p005u6QH.js",
+        "assets/Logs-Cy3V7VqG.js",
+        "assets/Files-DR-iixYP.js",
+        "assets/Objects-B6kV-rqe.js",
+        "assets/Users-D3HnkyPn.js",
+        "assets/Enums-9umfVblF.js",
         "assets/CustomTab-B4ywHrnT.js",
-        "assets/ConfigManager-BaY9nOKB.js",
-        "assets/Hosts-CigBW-Wo.js",
+        "assets/ConfigManager-rlFihTAo.js",
+        "assets/Hosts-DtU63QQE.js",
         "assets/EasyMode-A2E3hSMo.js"
       ],
       "modules": [
@@ -2089,7 +2089,7 @@
         "node_modules/@iobroker/gui-components/build/Components/IconLibrary/iconLibraryData.js"
       ]
     },
-    "assets/icons-material-5gEdpc0-.js": {
+    "assets/icons-material-eylTQxwc.js": {
       "imports": [
         "assets/loadShare-eager-dmdYQhAl.js",
         "assets/AccessTime-CuR73YC3.js",
@@ -2119,7 +2119,7 @@
         "assets/UnfoldMore-DOHSVdRn.js",
         "assets/ViewList-DVj9ENkU.js",
         "assets/VpnKey-BbZdswcd.js",
-        "assets/bootstrap-DdauukQ-.js"
+        "assets/bootstrap-BIMdOQSr.js"
       ],
       "dynamicImports": [],
       "modules": [
@@ -12612,11 +12612,11 @@
         "node_modules/@mui/icons-material/index.mjs"
       ]
     },
-    "assets/installSVGRenderer-BR9M4yN4.js": {
+    "assets/installSVGRenderer-DTlCMaTk.js": {
       "imports": [
         "assets/rolldown-runtime-sJBDdmOt.js",
         "assets/loadShare-eager-dmdYQhAl.js",
-        "assets/bootstrap-DdauukQ-.js"
+        "assets/bootstrap-BIMdOQSr.js"
       ],
       "dynamicImports": [],
       "modules": [
@@ -12962,19 +12962,19 @@
         "node_modules/@module-federation/runtime/dist/index.js",
         "node_modules/react/cjs/react.production.js",
         "node_modules/react/index.js",
-        "\u0000virtual:mf:__mfe_internal__iobroker_admin__mf_owner__15990204006272__prebuild__react__prebuild__.js",
+        "\u0000virtual:mf:__mfe_internal__iobroker_admin__mf_owner__201360314523782__prebuild__react__prebuild__.js",
         "node_modules/react/cjs/react-jsx-runtime.production.js",
         "node_modules/react/jsx-runtime.js",
-        "\u0000virtual:mf:__mfe_internal__iobroker_admin__mf_owner__15990204006272__prebuild__react_mf_1_jsx_mf_2_runtime__prebuild__.js",
+        "\u0000virtual:mf:__mfe_internal__iobroker_admin__mf_owner__201360314523782__prebuild__react_mf_1_jsx_mf_2_runtime__prebuild__.js",
         "node_modules/react-dom/cjs/react-dom.production.js",
         "node_modules/react-dom/index.js",
-        "\u0000virtual:mf:__mfe_internal__iobroker_admin__mf_owner__15990204006272__prebuild__react_mf_2_dom__prebuild__.js",
+        "\u0000virtual:mf:__mfe_internal__iobroker_admin__mf_owner__201360314523782__prebuild__react_mf_2_dom__prebuild__.js",
         "node_modules/scheduler/cjs/scheduler.production.js",
         "node_modules/scheduler/index.js",
         "node_modules/react-dom/cjs/react-dom-client.production.js",
         "node_modules/react-dom/client.js",
-        "\u0000virtual:mf:__mfe_internal__iobroker_admin__mf_owner__15990204006272__prebuild__react_mf_2_dom_mf_1_client__prebuild__.js",
-        "\u0000virtual:mf:__mfe_internal__iobroker_admin__mf_owner__15990204006272__loadShare__react__loadShare__.js",
+        "\u0000virtual:mf:__mfe_internal__iobroker_admin__mf_owner__201360314523782__prebuild__react_mf_2_dom_mf_1_client__prebuild__.js",
+        "\u0000virtual:mf:__mfe_internal__iobroker_admin__mf_owner__201360314523782__loadShare__react__loadShare__.js",
         "node_modules/@emotion/sheet/dist/emotion-sheet.esm.js",
         "node_modules/stylis/src/Enum.js",
         "node_modules/stylis/src/Utility.js",
@@ -12997,18 +12997,18 @@
         "node_modules/@emotion/use-insertion-effect-with-fallbacks/dist/emotion-use-insertion-effect-with-fallbacks.browser.esm.js",
         "node_modules/@emotion/react/dist/emotion-element-f0de968e.browser.esm.js",
         "node_modules/@emotion/react/dist/emotion-react.browser.esm.js",
-        "\u0000virtual:mf:__mfe_internal__iobroker_admin__mf_owner__15990204006272__prebuild___mf_0_emotion_mf_1_react__prebuild__.js",
-        "\u0000virtual:mf:__mfe_internal__iobroker_admin__mf_owner__15990204006272__loadShare___mf_0_emotion_mf_1_react__loadShare__.js",
+        "\u0000virtual:mf:__mfe_internal__iobroker_admin__mf_owner__201360314523782__prebuild___mf_0_emotion_mf_1_react__prebuild__.js",
+        "\u0000virtual:mf:__mfe_internal__iobroker_admin__mf_owner__201360314523782__loadShare___mf_0_emotion_mf_1_react__loadShare__.js",
         "node_modules/@emotion/is-prop-valid/dist/emotion-is-prop-valid.esm.js",
         "node_modules/@emotion/styled/base/dist/emotion-styled-base.browser.esm.js",
         "node_modules/@emotion/styled/dist/emotion-styled.browser.esm.js",
-        "\u0000virtual:mf:__mfe_internal__iobroker_admin__mf_owner__15990204006272__prebuild___mf_0_emotion_mf_1_styled__prebuild__.js",
+        "\u0000virtual:mf:__mfe_internal__iobroker_admin__mf_owner__201360314523782__prebuild___mf_0_emotion_mf_1_styled__prebuild__.js",
         "node_modules/file-selector/dist/mime-default.js",
         "node_modules/file-selector/dist/index.js",
         "node_modules/attr-accept/dist/index.js",
-        "\u0000virtual:mf:__mfe_internal__iobroker_admin__mf_owner__15990204006272__loadShare__react_mf_1_jsx_mf_2_runtime__loadShare__.js",
+        "\u0000virtual:mf:__mfe_internal__iobroker_admin__mf_owner__201360314523782__loadShare__react_mf_1_jsx_mf_2_runtime__loadShare__.js",
         "node_modules/react-dropzone/dist/index.js",
-        "\u0000virtual:mf:__mfe_internal__iobroker_admin__mf_owner__15990204006272__prebuild__react_mf_2_dropzone__prebuild__.js",
+        "\u0000virtual:mf:__mfe_internal__iobroker_admin__mf_owner__201360314523782__prebuild__react_mf_2_dropzone__prebuild__.js",
         "node_modules/@mui/material/colors/common.mjs",
         "node_modules/@mui/material/colors/red.mjs",
         "node_modules/@mui/material/colors/pink.mjs",
@@ -13032,7 +13032,7 @@
         "node_modules/@mui/material/colors/index.mjs",
         "node_modules/@mui/utils/formatMuiErrorMessage/formatMuiErrorMessage.mjs",
         "node_modules/@mui/material/styles/identifier.mjs",
-        "\u0000virtual:mf:__mfe_internal__iobroker_admin__mf_owner__15990204006272__loadShare___mf_0_emotion_mf_1_styled__loadShare__.js",
+        "\u0000virtual:mf:__mfe_internal__iobroker_admin__mf_owner__201360314523782__loadShare___mf_0_emotion_mf_1_styled__loadShare__.js",
         "node_modules/prop-types/lib/ReactPropTypesSecret.js",
         "node_modules/prop-types/factoryWithThrowingShims.js",
         "node_modules/prop-types/index.js",
@@ -13321,7 +13321,7 @@
         "node_modules/@popperjs/core/lib/createPopper.js",
         "node_modules/@popperjs/core/lib/popper.js",
         "node_modules/@mui/utils/useSlotProps/useSlotProps.mjs",
-        "\u0000virtual:mf:__mfe_internal__iobroker_admin__mf_owner__15990204006272__loadShare__react_mf_2_dom__loadShare__.js",
+        "\u0000virtual:mf:__mfe_internal__iobroker_admin__mf_owner__201360314523782__loadShare__react_mf_2_dom__loadShare__.js",
         "node_modules/@mui/utils/getReactElementRef/getReactElementRef.mjs",
         "node_modules/@mui/material/Portal/Portal.mjs",
         "node_modules/@mui/material/Popper/popperClasses.mjs",
@@ -13600,7 +13600,7 @@
         "node_modules/@mui/material/useScrollTrigger/useScrollTrigger.mjs",
         "node_modules/@mui/material/version/index.mjs",
         "node_modules/@mui/material/index.mjs",
-        "\u0000virtual:mf:__mfe_internal__iobroker_admin__mf_owner__15990204006272__prebuild___mf_0_mui_mf_1_material__prebuild__.js",
+        "\u0000virtual:mf:__mfe_internal__iobroker_admin__mf_owner__201360314523782__prebuild___mf_0_mui_mf_1_material__prebuild__.js",
         "node_modules/@iobroker/gui-components/build/ThemeModern.js",
         "node_modules/@iobroker/gui-components/build/Theme.js",
         "node_modules/@iobroker/socket-client/build/esm/DeferredPromise.js",
@@ -13608,7 +13608,7 @@
         "node_modules/@iobroker/socket-client/build/esm/Connection.js",
         "node_modules/@iobroker/socket-client/build/esm/AdminConnection.js",
         "node_modules/@iobroker/socket-client/build/esm/index.js",
-        "\u0000virtual:mf:__mfe_internal__iobroker_admin__mf_owner__15990204006272__loadShare___mf_0_mui_mf_1_material__loadShare__.js",
+        "\u0000virtual:mf:__mfe_internal__iobroker_admin__mf_owner__201360314523782__loadShare___mf_0_mui_mf_1_material__loadShare__.js",
         "node_modules/@mui/icons-material/Close.mjs",
         "node_modules/@iobroker/gui-components/build/Prompt.js",
         "node_modules/@iobroker/gui-components/build/Components/Loaders/MV.js",
@@ -13659,7 +13659,7 @@
         "node_modules/@iobroker/gui-components/build/Components/ComplexCron.js",
         "node_modules/@mui/icons-material/Language.mjs",
         "node_modules/@iobroker/gui-components/build/Components/CustomModal.js",
-        "\u0000virtual:mf:__mfe_internal__iobroker_admin__mf_owner__15990204006272__loadShare__react_mf_2_dropzone__loadShare__.js",
+        "\u0000virtual:mf:__mfe_internal__iobroker_admin__mf_owner__201360314523782__loadShare__react_mf_2_dropzone__loadShare__.js",
         "node_modules/@mui/icons-material/ArrowBack.mjs",
         "node_modules/@mui/icons-material/AudioFile.mjs",
         "node_modules/@mui/icons-material/Bookmark.mjs",
@@ -13864,7 +13864,7 @@
         "node_modules/@iobroker/gui-components/build/Components/IobUri.js",
         "node_modules/@iobroker/gui-components/build/modulefederation.admin.config.js",
         "node_modules/@iobroker/gui-components/build/index.js",
-        "\u0000virtual:mf:__mfe_internal__iobroker_admin__mf_owner__15990204006272__prebuild___mf_0_iobroker_mf_1_gui_mf_2_components__prebuild__.js",
+        "\u0000virtual:mf:__mfe_internal__iobroker_admin__mf_owner__201360314523782__prebuild___mf_0_iobroker_mf_1_gui_mf_2_components__prebuild__.js",
         "node_modules/@base-ui/utils/formatErrorMessage.mjs",
         "node_modules/@mui/x-internals/formatErrorMessage/index.mjs",
         "node_modules/@babel/runtime/helpers/esm/objectWithoutPropertiesLoose.js",
@@ -14042,12 +14042,12 @@
         "node_modules/@mui/x-date-pickers/DateTimePicker/DateTimePicker.mjs",
         "node_modules/@mui/x-date-pickers/StaticDateTimePicker/StaticDateTimePicker.mjs",
         "node_modules/@mui/x-date-pickers/index.mjs",
-        "\u0000virtual:mf:__mfe_internal__iobroker_admin__mf_owner__15990204006272__prebuild___mf_0_mui_mf_1_x_mf_2_date_mf_2_pickers__prebuild__.js",
+        "\u0000virtual:mf:__mfe_internal__iobroker_admin__mf_owner__201360314523782__prebuild___mf_0_mui_mf_1_x_mf_2_date_mf_2_pickers__prebuild__.js",
         "node_modules/json5/dist/index.js",
         "__vite-browser-external",
         "node_modules/crypto-js/core.js",
         "node_modules/crypto-js/md5.js",
-        "\u0000virtual:mf:__mfe_internal__iobroker_admin__mf_owner__15990204006272__loadShare___mf_0_iobroker_mf_1_gui_mf_2_components__loadShare__.js",
+        "\u0000virtual:mf:__mfe_internal__iobroker_admin__mf_owner__201360314523782__loadShare___mf_0_iobroker_mf_1_gui_mf_2_components__loadShare__.js",
         "node_modules/@iobroker/json-config/build/encryptedNative.js",
         "node_modules/@iobroker/json-config/build/fileContent.js",
         "node_modules/@mui/icons-material/Key.mjs",
@@ -14101,7 +14101,7 @@
         "node_modules/@iobroker/json-config/build/JsonConfigComponent/ConfigCustomErrorBoundary.js",
         "node_modules/@iobroker/json-config/build/JsonConfigComponent/guiApiGate.js",
         "node_modules/@iobroker/json-config/build/JsonConfigComponent/ConfigCustom.js",
-        "\u0000virtual:mf:__mfe_internal__iobroker_admin__mf_owner__15990204006272__loadShare___mf_0_mui_mf_1_x_mf_2_date_mf_2_pickers__loadShare__.js",
+        "\u0000virtual:mf:__mfe_internal__iobroker_admin__mf_owner__201360314523782__loadShare___mf_0_mui_mf_1_x_mf_2_date_mf_2_pickers__loadShare__.js",
         "node_modules/@iobroker/json-config/build/JsonConfigComponent/ConfigDatePicker.js",
         "node_modules/@iobroker/json-config/build/JsonConfigComponent/ConfigDeviceManager.js",
         "node_modules/@mui/icons-material/Article.mjs",
@@ -14250,7 +14250,7 @@
         "node_modules/@iobroker/json-config/build/JsonConfigComponent/index.js",
         "node_modules/@iobroker/json-config/build/JsonConfig.js",
         "node_modules/@iobroker/json-config/build/index.js",
-        "\u0000virtual:mf:__mfe_internal__iobroker_admin__mf_owner__15990204006272__prebuild___mf_0_iobroker_mf_1_json_mf_2_config__prebuild__.js",
+        "\u0000virtual:mf:__mfe_internal__iobroker_admin__mf_owner__201360314523782__prebuild___mf_0_iobroker_mf_1_json_mf_2_config__prebuild__.js",
         "node_modules/@mui/icons-material/QuestionMark.mjs",
         "node_modules/@mui/icons-material/SystemUpdateAlt.mjs",
         "node_modules/@mui/icons-material/BatteryAlert.mjs",
@@ -14280,7 +14280,7 @@
         "node_modules/@iobroker/dm-gui-components/build/hooks.js",
         "node_modules/@iobroker/dm-gui-components/build/Switch.js",
         "node_modules/@iobroker/dm-gui-components/build/DeviceStatus.js",
-        "\u0000virtual:mf:__mfe_internal__iobroker_admin__mf_owner__15990204006272__loadShare___mf_0_iobroker_mf_1_json_mf_2_config__loadShare__.js",
+        "\u0000virtual:mf:__mfe_internal__iobroker_admin__mf_owner__201360314523782__loadShare___mf_0_iobroker_mf_1_json_mf_2_config__loadShare__.js",
         "node_modules/@iobroker/dm-gui-components/build/JsonConfig.js",
         "node_modules/@iobroker/dm-gui-components/build/StatusIndicator.js",
         "node_modules/@iobroker/dm-gui-components/build/DeviceCard.js",
@@ -14308,9 +14308,9 @@
         "node_modules/@iobroker/dm-gui-components/build/DeviceList.js",
         "node_modules/@iobroker/dm-gui-components/build/index.js",
         "node_modules/leaflet/dist/leaflet-src.esm.js",
-        "\u0000virtual:mf:__mfe_internal__iobroker_admin__mf_owner__15990204006272__loadShare__leaflet__loadShare__.js",
+        "\u0000virtual:mf:__mfe_internal__iobroker_admin__mf_owner__201360314523782__loadShare__leaflet__loadShare__.js",
         "node_modules/leaflet-geosearch/dist/geosearch.module.js",
-        "\u0000virtual:mf:__mfe_internal__iobroker_admin__mf_owner__15990204006272__prebuild__leaflet_mf_2_geosearch__prebuild__.js",
+        "\u0000virtual:mf:__mfe_internal__iobroker_admin__mf_owner__201360314523782__prebuild__leaflet_mf_2_geosearch__prebuild__.js",
         "node_modules/ace-builds/src-noconflict/ace.js",
         "node_modules/react-ace/lib/editorOptions.mjs",
         "node_modules/fast-equals/dist/es/index.mjs",
@@ -14320,7 +14320,7 @@
         "node_modules/diff-match-patch/index.js",
         "node_modules/react-ace/lib/diff.mjs",
         "node_modules/react-ace/lib/index.mjs",
-        "\u0000virtual:mf:__mfe_internal__iobroker_admin__mf_owner__15990204006272__prebuild__react_mf_2_ace__prebuild__.js",
+        "\u0000virtual:mf:__mfe_internal__iobroker_admin__mf_owner__201360314523782__prebuild__react_mf_2_ace__prebuild__.js",
         "node_modules/semver/internal/constants.js",
         "node_modules/semver/internal/debug.js",
         "node_modules/semver/internal/re.js",
@@ -14367,12 +14367,12 @@
         "node_modules/semver/ranges/simplify.js",
         "node_modules/semver/ranges/subset.js",
         "node_modules/semver/index.js",
-        "\u0000virtual:mf:__mfe_internal__iobroker_admin__mf_owner__15990204006272__prebuild__semver__prebuild__.js",
-        "\u0000virtual:mf:__mfe_internal__iobroker_admin__mf_owner__15990204006272__loadShare__leaflet_mf_2_geosearch__loadShare__.js",
-        "\u0000virtual:mf:__mfe_internal__iobroker_admin__mf_owner__15990204006272__loadShare__react_mf_2_ace__loadShare__.js",
-        "\u0000virtual:mf:__mfe_internal__iobroker_admin__mf_owner__15990204006272__loadShare__semver__loadShare__.js",
-        "\u0000virtual:mf:__mfe_internal__iobroker_admin__mf_owner__15990204006272__loadShare__react_mf_2_dom_mf_1_client__loadShare__.js",
-        "\u0000virtual:mf:__mfe_internal__iobroker_admin__mf_owner__15990204006272__loadShare___mf_0_iobroker_mf_1_dm_mf_2_gui_mf_2_components__loadShare__.js"
+        "\u0000virtual:mf:__mfe_internal__iobroker_admin__mf_owner__201360314523782__prebuild__semver__prebuild__.js",
+        "\u0000virtual:mf:__mfe_internal__iobroker_admin__mf_owner__201360314523782__loadShare__leaflet_mf_2_geosearch__loadShare__.js",
+        "\u0000virtual:mf:__mfe_internal__iobroker_admin__mf_owner__201360314523782__loadShare__react_mf_2_ace__loadShare__.js",
+        "\u0000virtual:mf:__mfe_internal__iobroker_admin__mf_owner__201360314523782__loadShare__semver__loadShare__.js",
+        "\u0000virtual:mf:__mfe_internal__iobroker_admin__mf_owner__201360314523782__loadShare__react_mf_2_dom_mf_1_client__loadShare__.js",
+        "\u0000virtual:mf:__mfe_internal__iobroker_admin__mf_owner__201360314523782__loadShare___mf_0_iobroker_mf_1_dm_mf_2_gui_mf_2_components__loadShare__.js"
       ]
     },
     "assets/locale-DN6Bdkdt.js": {
@@ -15206,17 +15206,17 @@
   },
   "assets": {
     "remoteEntry.js": {
-      "sha256": "f35a3f532f874265bf82ccd95dddfc23bc52295e3905f152f1f552c4ebf75699",
+      "sha256": "01dea680fcb197d8a96937955231a0acd513cbdc873549ed3c2219712abb420d",
       "imports": [
-        "remoteEntry-eos-9.0.47.js"
+        "remoteEntry-eos-9.0.48.js"
       ]
     },
-    "assets/mf-entry-bootstrap-0-81e10b6b.js": {
-      "sha256": "81e10b6b847f299f747842a44c60dd92aa8616a2974fbab5cf82fa29f942f5ee",
+    "assets/mf-entry-bootstrap-0-85b53a8a.js": {
+      "sha256": "85b53a8a13b9be78853c8e07a183b1c31aa39cfa8ac54b44089dc705528e7613",
       "imports": [
-        "assets/hostInit-bue3Z-Wt.js",
+        "assets/hostInit-DhUUAYhl.js",
         "assets/pendingShares-QmYNLpPy.js",
-        "assets/index-CEomb-Nw.js"
+        "assets/index-BIkU_oGi.js"
       ]
     }
   }

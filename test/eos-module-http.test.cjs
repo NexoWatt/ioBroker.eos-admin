@@ -70,7 +70,7 @@ async function fixture(t) {
 
 test('real module pages and vendor assets are available through the guarded same-origin routes', async t => {
     const f = await fixture(t);
-    for (const url of ['/modules/devices/', '/modules/eebus/', '/modules/devices/vendor/jquery.js', '/modules/devices/templates.json', '/modules/shared/eos-module.css']) {
+    for (const url of ['/modules/devices/', '/modules/eebus/', '/modules/devices/vendor/jquery.js', '/modules/devices/templates.json', '/modules/devices/modbus-authentication.js', '/modules/shared/eos-module.css']) {
         const response = await f.request(url); assert.equal(response.status, 200, url);
         const bytes = await response.arrayBuffer();
         if (url === '/modules/devices/vendor/jquery.js') {

@@ -27,7 +27,7 @@ class OvumMiraDriver extends ModbusDriver {
   constructor(adapter, cfg, template, global) {
     super(adapter, cfg, template, global);
     const role = template.driverHints.ovumMira.module;
-    const { unitId, code } = miraConnection(role, cfg.protocol, cfg.connection);
+    const { unitId, code } = miraConnection(role, cfg.protocol, cfg.connection, template.protocols);
     this.unitId = this.manualUnitId = unitId;
     this.manualAddressOffset = this.autoAddressOffset = 0;
     this._disableAddressFallbackOffsets = true;

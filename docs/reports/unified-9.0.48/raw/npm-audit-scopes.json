@@ -1,0 +1,203 @@
+{
+  "startedAt": "2026-12-02T09:44:32Z",
+  "completedAt": "2026-12-02T09:46:58Z",
+  "registry": "https://registry.npmjs.org",
+  "version": "9.0.48",
+  "npm": "11.19.1",
+  "node": "v24.22.1",
+  "reports": [
+    {
+      "graph": "root",
+      "inventoryPath": ".",
+      "scope": "omit devDependencies",
+      "command": [
+        "npm.cmd",
+        "audit",
+        "--package-lock-only",
+        "--ignore-scripts",
+        "--omit=dev",
+        "--json",
+        "--registry=https://registry.npmjs.org",
+        "--fetch-retries=1",
+        "--fetch-timeout=20000"
+      ],
+      "packageSha256": "73e0acf183ea8aa318790e14c149a74e7fb885a59af8ac16d21cb941a45c015a",
+      "lockSha256": "e2856d977f37a7f06ecced0fedd9fded0cabb918466d6e053a2f357c973d2913",
+      "evidence": "npm-runtime-audit.json",
+      "evidenceSha256": "9a38535e223aa382d0eca300ff5e8f53897b15bf06adc1c92ea32fddcfa551b6",
+      "auditExitCode": 1,
+      "counts": {
+        "info": 0,
+        "low": 0,
+        "moderate": 2,
+        "high": 0,
+        "critical": 0,
+        "total": 2
+      },
+      "advisories": [
+        "https://github.com/advisories/GHSA-2g4f-4pwh-qvx6"
+      ]
+    },
+    {
+      "graph": "root",
+      "inventoryPath": ".",
+      "scope": "include devDependencies",
+      "command": [
+        "npm.cmd",
+        "audit",
+        "--package-lock-only",
+        "--ignore-scripts",
+        "--include=dev",
+        "--json",
+        "--registry=https://registry.npmjs.org",
+        "--fetch-retries=1",
+        "--fetch-timeout=20000"
+      ],
+      "packageSha256": "73e0acf183ea8aa318790e14c149a74e7fb885a59af8ac16d21cb941a45c015a",
+      "lockSha256": "e2856d977f37a7f06ecced0fedd9fded0cabb918466d6e053a2f357c973d2913",
+      "evidence": "npm-build-audit.json",
+      "evidenceSha256": "979137b7235c6afd113d9fda9f5e613a70be1e34ac856e31ff197165c3b0baf6",
+      "auditExitCode": 1,
+      "counts": {
+        "info": 0,
+        "low": 0,
+        "moderate": 15,
+        "high": 0,
+        "critical": 0,
+        "total": 15
+      },
+      "advisories": [
+        "https://github.com/advisories/GHSA-2g4f-4pwh-qvx6",
+        "https://github.com/advisories/GHSA-3g3m-2fjr-6pw4",
+        "https://github.com/advisories/GHSA-67mh-4wv8-2f99",
+        "https://github.com/advisories/GHSA-c859-jr93-m5j4",
+        "https://github.com/advisories/GHSA-g3hv-75wg-m249",
+        "https://github.com/advisories/GHSA-qxr8-q827-836c"
+      ]
+    },
+    {
+      "graph": "ui",
+      "inventoryPath": "ui",
+      "scope": "include devDependencies",
+      "command": [
+        "npm.cmd",
+        "audit",
+        "--package-lock-only",
+        "--ignore-scripts",
+        "--include=dev",
+        "--json",
+        "--registry=https://registry.npmjs.org",
+        "--fetch-retries=1",
+        "--fetch-timeout=20000"
+      ],
+      "packageSha256": "21b6d24865102708e8df3e6e80d0da7c2e616096a84ca8b83c62ace5e7b27fdc",
+      "lockSha256": "f0af50f49e3817159802adb11dab30b1a04337b255118a911820eb4f0608c434",
+      "evidence": "npm-ui-audit.json",
+      "evidenceSha256": "3a25a6467095f5829344e707e28b329b728dcca8063e02652149d1f44cc5cea5",
+      "auditExitCode": 1,
+      "counts": {
+        "info": 0,
+        "low": 0,
+        "moderate": 12,
+        "high": 0,
+        "critical": 0,
+        "total": 12
+      },
+      "advisories": [
+        "https://github.com/advisories/GHSA-3g3m-2fjr-6pw4",
+        "https://github.com/advisories/GHSA-c859-jr93-m5j4",
+        "https://github.com/advisories/GHSA-g3hv-75wg-m249"
+      ]
+    },
+    {
+      "graph": "frontend",
+      "inventoryPath": "src-admin",
+      "scope": "include devDependencies",
+      "command": [
+        "npm.cmd",
+        "audit",
+        "--package-lock-only",
+        "--ignore-scripts",
+        "--include=dev",
+        "--json",
+        "--registry=https://registry.npmjs.org",
+        "--fetch-retries=1",
+        "--fetch-timeout=20000"
+      ],
+      "packageSha256": "75312ec41a023e175d774c57beb93d1ca6103137801bb43061d4a121941ae10a",
+      "lockSha256": "e063664a52dcb068dc96131799f50145ee47829b577096b67467fd94f9b81b44",
+      "evidence": "npm-frontend-audit.json",
+      "evidenceSha256": "c2d9c7f65ba194a3b36b6090ac61c8e45374f2d638747f471da8501c315f638a",
+      "auditExitCode": 0,
+      "counts": {
+        "info": 0,
+        "low": 0,
+        "moderate": 0,
+        "high": 0,
+        "critical": 0,
+        "total": 0
+      },
+      "advisories": []
+    },
+    {
+      "graph": "installer",
+      "inventoryPath": "ui/src-admin-tab",
+      "scope": "include devDependencies",
+      "command": [
+        "npm.cmd",
+        "audit",
+        "--package-lock-only",
+        "--ignore-scripts",
+        "--include=dev",
+        "--json",
+        "--registry=https://registry.npmjs.org",
+        "--fetch-retries=1",
+        "--fetch-timeout=20000"
+      ],
+      "packageSha256": "dd98fda0a9bcba99dfc312bea257ad01895d64a9a433ecae652334d400df0bc8",
+      "lockSha256": "a2e9327d29d2fa6940f1a9b3a2fbac419cbad98fb4acb9ba5d537121a4d5efda",
+      "evidence": "npm-installer-audit.json",
+      "evidenceSha256": "b80ad31f867286cc37d26ba1b0cd4cc06567c87a508473739f06dc5f7346f8a0",
+      "auditExitCode": 0,
+      "counts": {
+        "info": 0,
+        "low": 0,
+        "moderate": 0,
+        "high": 0,
+        "critical": 0,
+        "total": 0
+      },
+      "advisories": []
+    },
+    {
+      "graph": "ui",
+      "inventoryPath": "ui",
+      "scope": "omit devDependencies",
+      "command": [
+        "npm.cmd",
+        "audit",
+        "--package-lock-only",
+        "--ignore-scripts",
+        "--omit=dev",
+        "--json",
+        "--registry=https://registry.npmjs.org",
+        "--fetch-retries=1",
+        "--fetch-timeout=20000"
+      ],
+      "packageSha256": "21b6d24865102708e8df3e6e80d0da7c2e616096a84ca8b83c62ace5e7b27fdc",
+      "lockSha256": "f0af50f49e3817159802adb11dab30b1a04337b255118a911820eb4f0608c434",
+      "evidence": "npm-ui-runtime-audit.json",
+      "evidenceSha256": "35785e539c5ed11c79d6cd9eba93d1cb0e50ad9f0ad1fb7724060a93293c8e10",
+      "auditExitCode": 0,
+      "counts": {
+        "info": 0,
+        "low": 0,
+        "moderate": 0,
+        "high": 0,
+        "critical": 0,
+        "total": 0
+      },
+      "advisories": []
+    }
+  ]
+}

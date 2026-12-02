@@ -2,6 +2,12 @@
 
 Das Gerätemodul enthält die bestehenden Geräteprofile und Protokolltreiber aus NexoWatt Devices **0.5.176**. Es startet im EOS-Prozess unter der gemeinsamen EOS-Systemlizenz. Es gibt keine zweite Adapterinstanz und keine zusätzliche Lizenzaktivierung. Die vollständige Geräteverwaltung ist unter `/modules/devices/` über die angemeldete EOS-Administration erreichbar.
 
+## Modbus-Anmeldung im Geräteprofil
+
+Ein mitgeliefertes Profil kann unter `driverHints.modbus.authentication` ein vom Treiber unterstütztes Anmeldeverfahren auswählen. Für OVUM MIRA heißt es `ovumMiraLoginV1`. Das WPM- und das HSM-Profil beschreiben die jeweilige Modulrolle und die unterstützten Transporte. Der zur Installation gehörende Login-Code liegt unter `device.connection.writePassword`. Der Editor kann ein gespeichertes Geheimnis beim Bearbeiten mit dem vorhandenen Platzhalter erhalten.
+
+Für ein weiteres Gerät zunächst anhand der Herstellerdokumentation prüfen, wie das Gerät die Anmeldung bestätigt, welche Unit sie benötigt und welche Mess- und Stellregister die Firmware unterstützt. Ein anderes Verfahren braucht eine eigene geprüfte Treiberimplementierung. Die Profile in beiden mitgelieferten Katalogen abgleichen und die Anmeldung über den Geräteeditor bis zur Geräteantwort testen. Zu den Prüffällen gehören ein bereits freigegebenes Gerät, ein fehlender oder abgelehnter Code, eine bestätigte Anmeldung und die Wiederverbindung nach einem Update. Eine Freigabe zur Regelung erfordert separat geprüfte Schreibdatenpunkte und Rückmeldungen. [Einrichtung der MIRA](../../docs/start/MIRA_GERAET_UND_LEISTUNG.md)
+
 ## Messqualität bei M-Bus und SMA Speedwire
 
 Bei einer primär adressierten M-Bus-Abfrage nimmt EOS ein Antworttelegramm mit passender Zähleradresse und gültiger Prüfsumme an. Beschädigte oder fremde Antworten lassen den laufenden Leseversuch bis zu seiner Frist weiterwarten. Die im Editor vorgesehenen Primäradressen sind 0 bis 250. Die Testadresse 254 ist für eine Punkt-zu-Punkt-Verbindung mit einem einzelnen Zähler vorgesehen.

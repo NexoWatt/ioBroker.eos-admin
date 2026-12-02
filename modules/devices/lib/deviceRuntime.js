@@ -14,6 +14,7 @@ const {
   mergeStandardDefinition,
 } = require('./aliasContract');
 const { miraUnit, buildMiraAliases, freshPaths: miraFreshnessPaths } = require('./ovumMiraAliases');
+const { modbusAuthentication, MIRA_LOGIN } = require('../admin/modbus-authentication');
 const { getDeyeProfile, buildDeyeAliases } = require('./deyeProtocol');
 const { getVartaProfile, registersForProfile, buildVartaAliases } = require('./vartaProtocol');
 const { extendedRegistersForProfile, buildVartaExtendedAliases } = require('./vartaExtendedProtocol');
@@ -6689,7 +6690,7 @@ class DeviceRuntime {
     const proto = this.cfg.protocol;
     // Load a transport only when a configured device selects it. CommonJS reuses
     // its module on later starts, while every device still gets its own driver.
-    if (this.template?.driverHints?.ovumMira) {
+    if (modbusAuthentication(this.template) === MIRA_LOGIN) {
       const { OvumMiraDriver } = require('./drivers/ovumMira');
       return new OvumMiraDriver(this.adapter, this.cfg, this.template, this.global);
     }

@@ -656,8 +656,8 @@ function downloadTextFile(filename, text, mime) {
 
 function printableDeviceConfiguration() {
   const rows = (devices || []).map(device => {
-    const code = device.connection?.writePassword;
-    if (![MIRA_HSM, MIRA_WPM].includes(device.templateId) || code == null || code === '') return device;
+    const code = device?.connection?.writePassword;
+    if (code == null || code === '') return device;
     // Host-side secret placeholders survive importing into the same device.
     return { ...device, connection: { ...device.connection, writePassword: '__EOS_SECRET_UNCHANGED__' } };
   });
@@ -843,18 +843,52 @@ const MIRA_HSM = 'heat.ovum.mira.hsm';
 const MIRA_WPM = 'heat.ovum.mira.wpm';
 // Keep only the presence of a credential from the last loaded configuration.
 // Saving a device in the dialog creates a draft until the host confirms it.
-const savedMiraCodeIds = new Set();
+const savedModbusCodeIds = new Set();
+const unsupportedLoginMessage = 'Das Anmeldeverfahren dieses Geräteprofils wird vom Editor nicht unterstützt. Bitte die Version von Editor und Geräteprofil prüfen.';
 
-function updateMiraCodeStatus() {
-  const template = $('#dev_template').val();
-  const mira = template === MIRA_HSM || template === MIRA_WPM;
-  $('#mb_writePass').attr('aria-describedby', mira ? 'miraLoginHintTcp' : null);
-  $('#mb_writePass_rtu').attr('aria-describedby', mira ? 'miraLoginHintRtu' : null);
-  if (!mira) return;
-  const saved = savedMiraCodeIds.has(String($('#dev_id').val() || '').trim());
-  $('.mira-code-status').text(saved
-    ? 'Code gespeichert. Unverändert bleibt er erhalten. Zum Entfernen die Punkte löschen, im Dialog speichern und „Speichern und übernehmen“ wählen.'
-    : 'Kein Code gespeichert. Bei einem freigegebenen Modul darf das Feld leer bleiben. Für ein gesperrtes Modul den Code eingeben.');
+/** Resolve only the declared login procedure. The template supplies no field names or executable behavior. */
+function modbusLoginMethod(template, protocol) {
+  if (!template) return null;
+  try {
+    const method = window.EosModbusAuthentication.modbusAuthentication(template);
+    if (method === undefined) return null;
+    return method === 'ovumMiraLoginV1' && ['modbusTcp', 'modbusRtu'].includes(protocol) ? method : 'unsupported';
+  } catch {
+    return 'unsupported';
+  }
+}
+
+function updateModbusLoginStatus() {
+  const protocol = $('#dev_protocol').val();
+  const method = modbusLoginMethod(templatesById[$('#dev_template').val()], protocol);
+  const unsupported = method === 'unsupported';
+  $('#mb_writePass').attr('aria-describedby', method ? 'modbusLoginHintTcp' : null).prop('disabled', unsupported);
+  $('#mb_writePass_rtu').attr('aria-describedby', method ? 'modbusLoginHintRtu' : null).prop('disabled', unsupported);
+  $('.modbus-write-label').toggle(method === null);
+  $('.modbus-login-label,.modbus-login-hint').toggle(method !== null);
+  if (method === null) return;
+
+  $('.modbus-login-label').text(unsupported ? 'Modbus-Anmeldung' : 'MIRA Modbus-Login-Code');
+  if (unsupported) {
+    $('.modbus-login-status').text(unsupportedLoginMessage);
+    $('.modbus-login-help').text('');
+    return;
+  }
+  const saved = savedModbusCodeIds.has(String($('#dev_id').val() || '').trim());
+  const filled = String($(protocol === 'modbusTcp' ? '#mb_writePass' : '#mb_writePass_rtu').val() || '').trim() !== '';
+  let state;
+  if (saved) {
+    state = filled
+      ? 'Code gespeichert. Unverändert bleibt er erhalten. Änderungen werden mit „Speichern und übernehmen“ wirksam.'
+      : 'Code zum Entfernen vorgemerkt. Der gespeicherte Code gilt bis „Speichern und übernehmen“.';
+  } else {
+    state = filled
+      ? 'Code im Entwurf. Im Dialog speichern und anschließend „Speichern und übernehmen“ wählen.'
+      : 'Kein Code gespeichert. Bei einem freigegebenen Modul darf das Feld leer bleiben. Für ein gesperrtes Modul den Code eingeben.';
+  }
+  $('.modbus-login-status').text(state);
+  $('#modbusLoginHintTcp .modbus-login-help').text('Den Code am MIRA-Display unter Einstellungen → Netzwerk ablesen.');
+  $('#modbusLoginHintRtu .modbus-login-help').text('Den am Gerät eingerichteten Code dieser Unit verwenden.');
 }
 
 function sameMiraEndpoint(a, b) {
@@ -1365,9 +1399,7 @@ function renderDatapoints(templateId) {
   }
   updateEmsActivation();
   const tpl = templatesById[templateId];
-  $('.mira-login-hint').toggle(!!tpl?.driverHints?.ovumMira);
-  updateMiraCodeStatus();
-  $('.modbus-write-label').toggle(!tpl?.driverHints?.ovumMira);
+  updateModbusLoginStatus();
   renderProfileCapabilities(tpl);
   renderVartaOptions(tpl);
   renderDeyeOptions(tpl);
@@ -1613,6 +1645,7 @@ function openDeviceModal(device, idx) {
   refreshSerialPorts(true);
 
   miraPairingForm(true);
+  updateModbusLoginStatus();
   updateTextFields();
   openModal();
 }
@@ -1620,6 +1653,7 @@ function openDeviceModal(device, idx) {
 function collectDeviceFromModal() {
   const tplId = $('#dev_template').val();
   const tpl = templatesById[tplId];
+  if (modbusLoginMethod(tpl, $('#dev_protocol').val()) === 'unsupported') throw new Error(unsupportedLoginMessage);
 
   const d = {
     id: ($('#dev_id').val() || '').trim(),
@@ -1905,7 +1939,7 @@ function initEventHandlers() {
   $('#mqtt_url').on('change blur', () => syncMqttControlsFromUrl());
 
   $('#dev_id').on('input', () => {
-    updateMiraCodeStatus();
+    updateModbusLoginStatus();
     if ($('#dev_protocol').val() !== 'mqtt') return;
     const tpl = currentMqttTemplate();
     const defaults = getTemplateMqttDefaults(tpl);
@@ -2106,6 +2140,7 @@ function initEventHandlers() {
   $('#dev_protocol').on('change', () => {
     const proto = $('#dev_protocol').val();
     showConnBlock(proto);
+    updateModbusLoginStatus();
     const tpl = templatesById[$('#dev_template').val()] || null;
     const currentConn = (editIndex >= 0) ? getCurrentConnectionFormValues(proto) : {};
     applyTemplateModbusTcpDefaultsToForm(tpl, proto, currentConn);
@@ -2125,6 +2160,7 @@ function initEventHandlers() {
     miraPairingForm(true);
   });
   $('#dev_protocol,#mb_path,#mb_host,#mb_port,#mira_wpm_choice').on('change', () => miraPairingForm(false));
+  $('#mb_writePass,#mb_writePass_rtu').on('input', updateModbusLoginStatus);
 
   // Save device
   $('#btnSaveDevice').on('click', () => {
@@ -2213,10 +2249,9 @@ function applySettingsToUI(settings) {
 
   const parsed = Array.isArray(settings.devices) ? settings.devices : safeJsonParse(settings.devicesJson || '[]', []);
   devices = Array.isArray(parsed) ? parsed : [];
-  savedMiraCodeIds.clear();
+  savedModbusCodeIds.clear();
   for (const device of devices) {
-    if (device?.templateId !== MIRA_HSM && device?.templateId !== MIRA_WPM) continue;
-    if (device.connection?.writePassword != null && device.connection.writePassword !== '') savedMiraCodeIds.add(device.id);
+    if (device?.connection?.writePassword != null && device.connection.writePassword !== '') savedModbusCodeIds.add(device.id);
   }
 
   updateJsonPreview();

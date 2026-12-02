@@ -9,8 +9,7 @@ const templates = require('../lib/templates.json').templates;
 const logs = [];
 const adapter = { log: Object.fromEntries(['debug', 'info', 'warn', 'error'].map(k => [k, line => logs.push(line)])) };
 
-function device(module, connection, protocol = 'modbusTcp') {
-  const template = templates.find(t => t.id === 'heat.ovum.mira.' + module);
+function device(module, connection, protocol = 'modbusTcp', template = templates.find(t => t.id === 'heat.ovum.mira.' + module)) {
   const runtime = new DeviceRuntime(adapter, { id: module, protocol, templateId: template.id, connection }, template, {});
   return { driver: runtime._createDriver(), dp: id => template.datapoints.find(d => d.id === id) };
 }
@@ -60,6 +59,28 @@ async function endpoint(t) {
   const connection = { host:'127.0.0.1', port:listener.address().port, writePassword:'0xabcd1234', addressOffset:1, wordOrder:'le' };
   return { trace, connection, unit(id, open=false) { const u={open, values:new Map()}; state.set(id,u); return u; } };
 }
+
+test('a bundled compatible meter authenticates and reads on its declared transport with every actuator path closed', async t => {
+  const profile = structuredClone(templates.find(t => t.id === 'heat.ovum.mira.wpm'));
+  profile.id = 'heat.fixture.compatible';
+  profile.protocols = ['modbusTcp'];
+  const ep = await endpoint(t);
+  const meter = ep.unit(111);
+  const { driver, dp } = device('wpm', ep.connection, 'modbusTcp', profile);
+  t.after(() => driver.disconnect());
+  const bytes = Buffer.alloc(4);
+  bytes.writeFloatBE(1.5);
+  meter.values.set(56021, bytes.readUInt16BE(0));
+  meter.values.set(56022, bytes.readUInt16BE(2));
+  const power = dp('measurement.electricalPowerW');
+  assert.deepEqual(await driver.readDatapoints([power]), { [power.id]: 1500 });
+  const control = templates.find(t => t.id === 'heat.ovum.mira.hsm').datapoints.find(p => p.id === 'control.pvStatus');
+  await assert.rejects(driver.writeDatapoint(control, 1), /gesperrt/);
+  assert.deepEqual(ep.trace.map(x => [x.uid, x.fc, x.addr]), [[111,16,101], [111,3,100], [111,3,56021]]);
+  assert.throws(() => device('wpm', ep.connection, 'modbusRtu', profile), { code: 'EOS_MIRA_CONNECTION' });
+  assert.throws(() => device('wpm', { ...ep.connection, unitId: 110 }, 'modbusTcp', profile), { code: 'EOS_MIRA_CONNECTION' });
+  assert.throws(() => device('wpm', { ...ep.connection, writePassword: 'invalid' }, 'modbusTcp', profile), { code: 'EOS_MIRA_LOGIN' });
+});
 
 test('MIRA sends unit-specific login using FC16, reads real WPM power and confirms volatile HSM writes on Modbus TCP', async t => {
   const ep=await endpoint(t);
@@ -211,7 +232,8 @@ test('MIRA editor keeps unsaved and stored login codes out of JSON export and pr
   vm.runInContext(source+'\ndevices=rows;updateJsonPreview();downloadTextFile=(_name,text)=>grab(text);exportDevicesJsonToFile();save(protectedSave);',ctx);
   assert.equal(seen.save,'-1234567');
   for (const k of ['#jsonPreview','#devicesJson','export']) assert.equal(JSON.parse(seen[k])[0].connection.writePassword,'__EOS_SECRET_UNCHANGED__');
-  vm.runInContext('rows[0].connection.writePassword = 0; updateJsonPreview(); exportDevicesJsonToFile(); save(protectedSave);', ctx);
+  // The catalog can be unavailable or a new manufacturer's template can be installed.
+  vm.runInContext("rows[0].templateId = 'manufacturer.future'; rows[0].connection.writePassword = 0; updateJsonPreview(); exportDevicesJsonToFile(); save(protectedSave);", ctx);
   assert.equal(seen.save, 0);
   for (const key of ['#jsonPreview', '#devicesJson', 'export']) {
     assert.equal(JSON.parse(seen[key])[0].connection.writePassword, '__EOS_SECRET_UNCHANGED__');

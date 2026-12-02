@@ -15,6 +15,8 @@ const path = require('node:path');
 const { createHash } = require('node:crypto');
 const { isDeepStrictEqual } = require('node:util');
 const { guardDriver } = require('./operation-guard');
+const { miraModuleForTemplateId, modbusAuthentication, MIRA_LOGIN } = require('./admin/modbus-authentication');
+const { miraConnection } = require('./lib/ovumMiraConnection');
 const SOURCE_VERSION = '0.5.176';
 const MAX_DEVICES = 128;
 const PROTOCOLS = ['modbusTcp', 'modbusRtu', 'modbusAscii', 'mqtt', 'http', 'taCmi', 'udp', 'speedwire', 'mbus', 'onewire', 'canbus', 'kostalTcp', 'kostalRs485'];
@@ -116,8 +118,9 @@ function validateConfig(input = {}) {
         }
         if (device.connection !== undefined && !record(device.connection)) throw failure('EOS_DEVICES_CONFIG_CONNECTION');
         const connection = device.connection || {};
-        if (device.templateId === 'heat.ovum.mira.hsm' || device.templateId === 'heat.ovum.mira.wpm') {
-            require('./lib/ovumMiraConnection').miraConnection(device.templateId.endsWith('.hsm') ? 'hsm' : 'wpm', device.protocol, connection);
+        const miraModule = miraModuleForTemplateId(device.templateId);
+        if (miraModule) {
+            miraConnection(miraModule, device.protocol, connection);
         }
         if (connection.insecureTls === true || connection.insecureTLS === true || connection.allowInsecureTls === true || connection.rejectUnauthorized === false) throw failure('EOS_DEVICES_TLS_VERIFICATION_REQUIRED');
         if (device.pollIntervalMs !== undefined && device.pollIntervalMs !== 0) device.pollIntervalMs = integer(device.pollIntervalMs, 5000, 250, 600000);
@@ -175,6 +178,14 @@ async function getCatalog() {
     const { templates } = await registry();
     return { sourceVersion: SOURCE_VERSION, protocols: [...PROTOCOLS], templates: templates.map(template => ({ id: template.id, category: template.category, manufacturer: template.manufacturer, label: [template.manufacturer, template.model, template.name].filter(Boolean).join(' ') || template.id, protocols: template.protocols || [] })) };
 }
+/** @param {DeviceConfig} device @param {DeviceTemplate | undefined} template */
+function validateProfileConnection(device, template) {
+    if (!template) throw failure('EOS_DEVICES_UNKNOWN_TEMPLATE');
+    if (Array.isArray(template.protocols) && !template.protocols.includes(device.protocol)) throw failure('EOS_DEVICES_TEMPLATE_PROTOCOL');
+    if (modbusAuthentication(template) === MIRA_LOGIN) {
+        miraConnection(template.driverHints?.ovumMira?.module, device.protocol, device.connection, template.protocols);
+    }
+}
 /**
  * Alte 0.5.176-Instanzen können neben dem leeren devices-Standard ihre Geräte
  * ausschließlich in devicesJson speichern. Nur die Übernahme löst diese zwei
@@ -203,9 +214,7 @@ async function preflightLegacyConfig(input) {
     const config = validateConfig(legacy);
     const catalog = await registry();
     for (const device of config.devices) {
-        const template = catalog.byId.get(device.templateId);
-        if (!template) throw failure('EOS_DEVICES_UNKNOWN_TEMPLATE');
-        if (Array.isArray(template.protocols) && !template.protocols.includes(device.protocol)) throw failure('EOS_DEVICES_TEMPLATE_PROTOCOL');
+        validateProfileConnection(device, catalog.byId.get(device.templateId));
     }
     return { config, omittedFields: [] };
 }
@@ -296,9 +305,7 @@ function createHostedModule({ adapter, canOperate, config = {}, runtimeFactory }
             const catalog = await registry();
             // Validate every profile before opening any transport.
             for (const device of settings.devices) {
-                const template = catalog.byId.get(device.templateId);
-                if (!template) throw failure('EOS_DEVICES_UNKNOWN_TEMPLATE');
-                if (Array.isArray(template.protocols) && !template.protocols.includes(device.protocol)) throw failure('EOS_DEVICES_TEMPLATE_PROTOCOL');
+                validateProfileConnection(device, catalog.byId.get(device.templateId));
             }
             await adapter.setObjectNotExistsAsync('modules.devices', { type: 'channel', common: { name: 'NexoWatt Devices' }, native: {} });
             await adapter.setObjectNotExistsAsync('modules.devices.info', { type: 'channel', common: { name: 'Status' }, native: {} });

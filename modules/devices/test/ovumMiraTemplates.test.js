@@ -3,10 +3,62 @@ const assert = require('node:assert/strict');
 const test = require('node:test');
 const templates = require('../lib/templates.json').templates;
 const { DeviceRuntime } = require('../lib/deviceRuntime');
+const { modbusAuthentication } = require('../admin/modbus-authentication');
 
 function profile(unit) {
   return templates.find(t => t.id === 'heat.ovum.mira.' + unit);
 }
+test('migration preflight checks protocol, unit and login format for compatible meters before takeover', async t => {
+  const meter = structuredClone(profile('wpm'));
+  meter.id = 'heat.fixture.compatible';
+  meter.protocols = ['modbusTcp'];
+  const fs = require('node:fs/promises');
+  const path = require('node:path');
+  const source = require.resolve('../lib/templates.json');
+  const readFile = fs.readFile.bind(fs);
+  t.mock.method(fs, 'readFile', (filename, ...args) =>
+    path.resolve(filename) === source ? Promise.resolve(JSON.stringify({ templates: [meter] })) : readFile(filename, ...args));
+  const { preflightLegacyConfig } = require('../index');
+  const config = (unitId, writePassword, protocol = 'modbusTcp') => ({
+    devices: [{ id: 'meter', templateId: meter.id, protocol, connection: { host: '127.0.0.1', unitId, writePassword } }],
+  });
+  assert.equal((await preflightLegacyConfig(config(111, '0'))).config.devices[0].connection.writePassword, '0');
+  await assert.rejects(preflightLegacyConfig(config(110, '0')), { code: 'EOS_MIRA_CONNECTION' });
+  await assert.rejects(preflightLegacyConfig(config(111, 'invalid')), { code: 'EOS_MIRA_LOGIN' });
+  await assert.rejects(preflightLegacyConfig(config(111, '0', 'modbusRtu')), { code: 'EOS_DEVICES_TEMPLATE_PROTOCOL' });
+});
+
+test('only approved MIRA profiles select the login driver in the device and editor catalogues', () => {
+  const editor = require('../admin/templates.json').templates;
+  for (const catalogue of [templates, editor]) {
+    const secured = catalogue.filter(t => modbusAuthentication(t));
+    assert.deepEqual(secured.map(t => t.id).sort(), ['heat.ovum.mira.hsm', 'heat.ovum.mira.wpm']);
+    for (const t of secured) {
+      assert.equal(t.driverHints.modbus.authentication, 'ovumMiraLoginV1');
+      assert.equal(t.driverHints.modbus.writeUnlock, undefined);
+      assert.deepEqual(t.protocols, ['modbusTcp', 'modbusRtu']);
+    }
+  }
+});
+
+test('an invalid authentication declaration fails before a transport is opened, including on an unrelated profile', () => {
+  for (const change of [
+    t => { delete t.driverHints.modbus.authentication; },
+    t => { t.driverHints.modbus.authentication = 'unimplementedLogin'; },
+    t => { t.driverHints.modbus.authentication = { method: 'ovumMiraLoginV1', address: 0 }; },
+    t => { t.protocols = ['modbusTcp','modbusAscii']; },
+    t => { t.driverHints.ovumMira.module = 'hsm'; },
+    t => { t.id = 'meter.future'; t.driverHints.ovumMira.module = 'hsm'; },
+    t => { t.id = 'meter.future'; t.datapoints[0].rw = 'rw'; },
+    t => { t.id = 'meter.future'; t.datapoints[0].source.read.address = 101; },
+  ]) {
+    const t = structuredClone(profile('wpm'));
+    change(t);
+    assert.throws(() => build(t).runtime._createDriver(), { code: 'EOS_DEVICES_TEMPLATE_AUTHENTICATION' });
+  }
+  const other = {id: 'meter.future', protocols: ['modbusTcp'], driverHints: {modbus: {authentication: 'unknown'}}};
+  assert.throws(() => modbusAuthentication(other), {code: 'EOS_DEVICES_TEMPLATE_AUTHENTICATION'});
+});
 
 function build(template) {
   const written = new Map();

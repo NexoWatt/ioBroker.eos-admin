@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "nexowatt-ui",
-    "version": "9.0.47",
+    "version": "9.0.48",
     "news": {
+      "9.0.48": {
+        "en": "Device profiles now select the supported Modbus login procedure. OVUM MIRA uses the saved code for the configured unit after an update or reconnect.",
+        "de": "Das Geräteprofil wählt das unterstützte Modbus-Anmeldeverfahren. OVUM MIRA verwendet nach einem Update oder einer neuen Verbindung den gespeicherten Code der eingerichteten Unit."
+      },
       "9.0.47": {
         "en": "The MIRA device editor shows whether a Modbus login code has been saved. Existing heat pump meter assignments are recognized after takeover when the device, slot and power source match.",
         "de": "Der MIRA-Geräteeditor zeigt, ob ein Modbus-Login-Code gespeichert ist. Bei einer Übernahme erkennt EOS bestehende Wärmepumpenzuordnungen, wenn Gerät, Verbraucherplatz und Leistungsdatenpunkt übereinstimmen."

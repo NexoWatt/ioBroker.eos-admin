@@ -162616,6 +162616,7 @@
           "module": "hsm"
         },
         "modbus": {
+          "authentication": "ovumMiraLoginV1",
           "unitIdDefault": 110,
           "forceAddressOffset": 0,
           "disableAddressFallbackOffsets": true,
@@ -163375,6 +163376,7 @@
           "module": "wpm"
         },
         "modbus": {
+          "authentication": "ovumMiraLoginV1",
           "unitIdDefault": 111,
           "forceAddressOffset": 0,
           "disableAddressFallbackOffsets": true,

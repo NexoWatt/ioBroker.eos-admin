@@ -1,7 +1,7 @@
 {
   "common": {
     "name": "eos-admin",
-    "version": "9.0.47",
+    "version": "9.0.48",
     "titleLang": {
       "en": "NexoWatt EOS",
       "de": "NexoWatt EOS",
@@ -18,6 +18,10 @@
     "connectionType": "local",
     "dataSource": "push",
     "news": {
+      "9.0.48": {
+        "en": "Device profiles now select the supported Modbus login procedure. OVUM MIRA uses the saved code for the configured unit after an update or reconnect.",
+        "de": "Das Geräteprofil wählt das unterstützte Modbus-Anmeldeverfahren. OVUM MIRA verwendet nach einem Update oder einer neuen Verbindung den gespeicherten Code der eingerichteten Unit."
+      },
       "9.0.47": {
         "en": "The MIRA device editor shows whether a Modbus login code has been saved. Existing heat pump meter assignments are recognized after takeover when the device, slot and power source match.",
         "de": "Der MIRA-Geräteeditor zeigt, ob ein Modbus-Login-Code gespeichert ist. Bei einer Übernahme erkennt EOS bestehende Wärmepumpenzuordnungen, wenn Gerät, Verbraucherplatz und Leistungsdatenpunkt übereinstimmen."
@@ -93,10 +97,6 @@
       "9.0.29": {
         "de": "HTTPS-Gerätezertifikat und öffentliches Stammzertifikat in der EOS-Administration lokal erstellen. Beide PEM-Dateien und der SHA-256-Fingerabdruck stehen direkt bereit. Das erzeugte Zertifikat wird erst durch eine bestätigte Übernahme verwendet.",
         "en": "Generate an HTTPS device certificate and public root certificate in EOS Administration. Both PEM downloads and the SHA-256 fingerprint are available immediately, with a separate activation step."
-      },
-      "9.0.28": {
-        "de": "SmartHome-Geräteerkennung mit Funktionsordnern, deutschen und englischen Suchbegriffen sowie passender Datenpunktauswahl für Befehle und Rückmeldungen.",
-        "en": "SmartHome discovery with function folders, German and English search terms, and targeted datapoint selection for commands and feedback."
       }
     },
     "desc": {
@@ -134,7 +134,7 @@
     "icon": "admin.svg",
     "messagebox": true,
     "enabled": true,
-    "extIcon": "https://unpkg.com/iobroker.eos-admin@9.0.47/admin/admin.svg",
+    "extIcon": "https://unpkg.com/iobroker.eos-admin@9.0.48/admin/admin.svg",
     "keywords": [
       "NexoWatt",
       "EOS",
@@ -145,7 +145,7 @@
       "licensed"
     ],
     "compact": false,
-    "readme": "https://unpkg.com/iobroker.eos-admin@9.0.47/README.md",
+    "readme": "https://unpkg.com/iobroker.eos-admin@9.0.48/README.md",
     "authors": [
       "NexoWatt"
     ],
@@ -157,7 +157,7 @@
     "type": "general",
     "licenseInformation": {
       "type": "paid",
-      "link": "https://unpkg.com/iobroker.eos-admin@9.0.47/LICENSE"
+      "link": "https://unpkg.com/iobroker.eos-admin@9.0.48/LICENSE"
     },
     "logTransporter": true,
     "stopBeforeUpdate": true,

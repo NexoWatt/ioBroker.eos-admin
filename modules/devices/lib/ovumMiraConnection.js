@@ -19,11 +19,11 @@ function loginWords(value) {
   return [n >>> 16, n & 0xffff];
 }
 
-function miraConnection(role, protocol, connection) {
+function miraConnection(role, protocol, connection, supportedProtocols = ['modbusTcp', 'modbusRtu']) {
   const raw = connection?.unitId;
   const unitId = raw === undefined || raw === null || raw === '' ? (role === 'hsm' ? 110 : 111) :
     typeof raw === 'number' || (typeof raw === 'string' && /^\d+$/.test(raw)) ? Number(raw) : NaN;
-  if (!['modbusTcp', 'modbusRtu'].includes(protocol) ||
+  if (!['modbusTcp', 'modbusRtu'].includes(protocol) || !supportedProtocols.includes(protocol) ||
       !(role === 'hsm' && unitId === 110 || role === 'wpm' && Number.isInteger(unitId) && unitId >= 111 && unitId <= 118)) {
     throw Object.assign(new Error('MIRA: Protokoll oder Unit-ID passt nicht zum Modul (HSM 110, WPM 111–118).'), { code: 'EOS_MIRA_CONNECTION' });
   }

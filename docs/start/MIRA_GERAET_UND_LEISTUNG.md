@@ -1,5 +1,7 @@
 # OVUM MIRA in EOS einrichten
 
+Ab EOS 9.0.48 wählen das WPM- und das HSM-Profil bei Modbus TCP und RTU das passende Anmeldeverfahren. Im vorhandenen Geräteeintrag bleibt der für die Anlage gespeicherte Code maßgeblich. Den Code einmal eintragen, wenn das Gerät die Anmeldung verlangt und EOS noch keinen Code für diese Verbindung hat. Laut OVUM übernimmt ein mit dem MIRA-Display (LSM) verbundenes Modul den dort eingestellten Code dauerhaft. Für eine RTU-Anlage ohne Display beschreibt OVUM einen eigenen Inbetriebnahmefall. [OVUM-Schnittstellenhandbuch, Kapitel 6](https://susi.ovum.at/api/1/assets/7085c03c-98da-4ebf-8fb2-862e85620d7f/asset?culture=de)
+
 ## Wenn das WPM eine Anmeldung verlangt
 
 1. Bei Modbus TCP am MIRA-Display **Einstellungen → Netzwerk** öffnen. Dort den Modbus-Dienst und den für die Anlage eingestellten Modbus-Login-Code prüfen. Unter **Einstellungen → Informationen** lässt sich die Nummer der Wärmepumpe ablesen.

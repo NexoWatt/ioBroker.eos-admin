@@ -14,6 +14,7 @@
   <script defer src="ems-assignment.js?v=9.0.19"></script>
   <script defer src="host-bridge.js?v=9.0.19"></script>
   <script defer src="words.js"></script>
+  <script defer src="modbus-authentication.js"></script>
   <script defer src="index_m.js"></script>
 <script defer src="/eos-session-idle.js"></script>
 </head>
@@ -440,8 +441,8 @@
         <div class="row">
           <div class="input-field col s12 m4">
             <input id="mb_writePass" type="password" autocomplete="new-password" />
-            <label for="mb_writePass"><span class="translate modbus-write-label">Schreibpasswort (optional)</span><span class="mira-login-hint" style="display:none">MIRA Modbus-Login-Code</span></label>
-            <span id="miraLoginHintTcp" class="helper-text nexo-muted mira-login-hint" style="display:none"><strong class="mira-code-status"></strong> Den Code am MIRA-Display unter Einstellungen → Netzwerk ablesen.</span>
+            <label for="mb_writePass"><span class="translate modbus-write-label">Schreibpasswort (optional)</span><span class="modbus-login-label" style="display:none"></span></label>
+            <span id="modbusLoginHintTcp" class="helper-text nexo-muted modbus-login-hint" style="display:none"><strong class="modbus-login-status"></strong> <span class="modbus-login-help"></span></span>
           </div>
         </div>
       </div>
@@ -545,8 +546,8 @@
         <div class="row">
           <div class="input-field col s12 m4">
             <input id="mb_writePass_rtu" type="password" autocomplete="new-password" />
-            <label for="mb_writePass_rtu"><span class="translate modbus-write-label">Schreibpasswort (optional)</span><span class="mira-login-hint" style="display:none">MIRA Modbus-Login-Code</span></label>
-            <span id="miraLoginHintRtu" class="helper-text nexo-muted mira-login-hint" style="display:none"><strong class="mira-code-status"></strong> Den am Gerät eingerichteten Code dieser Unit verwenden.</span>
+            <label for="mb_writePass_rtu"><span class="translate modbus-write-label">Schreibpasswort (optional)</span><span class="modbus-login-label" style="display:none"></span></label>
+            <span id="modbusLoginHintRtu" class="helper-text nexo-muted modbus-login-hint" style="display:none"><strong class="modbus-login-status"></strong> <span class="modbus-login-help"></span></span>
           </div>
         </div>
       </div>

@@ -1,0 +1,82 @@
+{
+  "version": "9.0.48",
+  "platform": "Windows",
+  "node": "v24.22.1",
+  "browser": "Google Chrome / Puppeteer, lokaler HTTP-Testserver",
+  "runs": {
+    "editor.log": {
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "testNames": [
+        "full hosted device editor loads profiles, edits and saves through the authenticated host contract"
+      ]
+    },
+    "editor-repeat.log": {
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "testNames": [
+        "full hosted device editor loads profiles, edits and saves through the authenticated host contract"
+      ]
+    },
+    "editor-unit.log": {
+      "passed": 35,
+      "failed": 0,
+      "skipped": 0,
+      "testNames": [
+        "MIRA sends unit-specific login using FC16, reads real WPM power and confirms volatile HSM writes on Modbus TCP",
+        "MIRA retries the meter after a TCP reset while keeping a genuine illegal optional register on cooldown",
+        "MIRA requires each login to be confirmed, rate-limits rejection and suppresses writes after authorization loss or mismatched readback",
+        "MIRA rejects unsupported units, protocol and malformed codes before any connection",
+        "a locked WPM without a configured code reports its unit and never probes credentials or reads meter registers",
+        "two MIRA RTU units serialize login, write and echo on one shared serial bus",
+        "MIRA editor keeps unsaved and stored login codes out of JSON export and preview while protected save retains the field",
+        "two browser drafts cannot silently overwrite a newer module configuration through real HTTP",
+        "missing or malformed HTTP draft revision cannot authorize a replacement",
+        "SMA device create/save/reload and enable toggle survive a new host with packaged defaults",
+        "a stopped legacy instance and a newly configured WPM share the preserved inventory across HTTP save and restart",
+        "blocked handover displays the saved devices and rejects replacement until explicit coordinator release",
+        "read failure on handover release cannot make a previously loaded stale configuration writable",
+        "operational start joins a concurrent editor read and stopping during that read never activates a module",
+        "operational start joins an accepted pre-start save, preserving commit errors and shutdown fencing",
+        "actual Devices HTTP response drives the browser bridge through one global Save, CSRF and automatic per-device status",
+        "real module HTTP status advances READY to failure and recovery without replacing the dirty browser draft",
+        "the authenticated module endpoint reports initialization while the first authoritative controller read is outstanding",
+        "initial configuration is pending; a transient startup read recovers the original active device without a UI request or write",
+        "a damaged module configuration remains fenced and keeps all persisted bytes across background retries",
+        "partial migration runs a genuine hardware-passive child, fences commands and changes generation once on takeover and return",
+        "an explicit process-only choice under a live legacy owner leaves the disabled module configuration untouched",
+        "a retry awaiting the controller does not block a validated configuration save for another module",
+        "a saved configuration cannot start a second worker while the previous transport is draining",
+        "real module pages and vendor assets are available through the guarded same-origin routes",
+        "backup download uses authenticated bounded binary streaming and refuses untrusted names",
+        "slow backup downloads have bounded admission and release their stream after client disconnect",
+        "stopping one backup source aborts its response and releases exactly one download slot",
+        "backup byte-count mismatches abort the response without exposing an unbounded stream",
+        "read-only migration page and status require fresh administrator authentication and expose no private journal fields",
+        "fresh admin role, same origin and session-bound CSRF are required for every module mutation",
+        "first-login password requirement and invalid expired sessions do not expose configuration",
+        "module command dispatch uses the current role after parsing",
+        "invalid and oversized module JSON and internal exceptions are contained without leaking bodies",
+        "migration preview requires admin; the separate action rechecks origin, CSRF and the exact revision before acceptance"
+      ]
+    }
+  },
+  "checked": [
+    "Gespeicherter und fehlender Code sowie Entwurf für Modbus TCP und RTU",
+    "Zusätzliches kompatibles WPM-Profil mit eigener Modellkennung",
+    "Unbekanntes Verfahren und fremdes HSM-Profil werden im Editor gesperrt",
+    "Geschützte HTTP-Route für das mit Browser und Laufzeit geteilte Prüfmodul",
+    "Synthetischer Zahlenwert 0 bleibt erhalten, Aufnahme von Gerätecodes in Vorschau und Export wird verhindert"
+  ],
+  "scope": "Browserablauf mit simuliertem Konfigurationsdienst. Separater HTTP-Routentest gegen den realen Handler. Kein Gerätetest.",
+  "filesSha256": {
+    "modules/devices/admin/index_m.js": "927353dba7e67c64999c3b011394d14837246d207d51d9288b938dc9fac7e855",
+    "modules/devices/admin/index.html": "a3ca1b7dd7bc8fa959250274d78023cfe3b790403d63fd0a0514dd27ad6f9272",
+    "modules/devices/admin/modbus-authentication.js": "896654a067edfd9c5c5d1996113b3f31cb83d492e80ebeff1284e7937bada135",
+    "src/lib/eosModuleHttp.js": "b307624d6cc83a2cd9d1448314b457d3567fc53ee386de23ada021242d5cfd63",
+    "modules/devices/checks/hostedEditor.check.js": "3ba0d91ea910974ff45b937b448fd3a3dd5f9aab276f6334378bf7c8560f6771",
+    "test/eos-module-http.test.cjs": "d2ca2f0292db22500f3e815f228139970f64101a3729029459d1411b32c57b04"
+  }
+}

@@ -13,7 +13,10 @@ test('full hosted device editor loads profiles, edits and saves through the auth
     let config = { enabled: false, pollIntervalMs: 5000, modbusTimeoutMs: 2000, registerAddressOffset: 0,
         devices: [{ id: 'battery1', enabled: true, name: 'Initial', category: 'BATTERY', templateId: 'battery.bmw.BatteryBmwImpl', protocol: 'modbusTcp', connection: { host: '192.0.2.1', port: 502, unitId: 1, password: 'fixture-only', customRetainedOption: 7 } },
             { id: 'pump', enabled: true, name: 'WPM', category: 'HEAT', manufacturer: 'OVUM', templateId: 'heat.ovum.mira.wpm', protocol: 'modbusTcp', connection: { host: '192.0.2.2', unitId: 111 } },
-            { id: 'rtu', enabled: true, name: 'WPM RTU', category: 'HEAT', manufacturer: 'OVUM', templateId: 'heat.ovum.mira.wpm', protocol: 'modbusRtu', connection: { path: '/dev/ttyUSB0', unitId: 112, writePassword: 0 } }] };
+            { id: 'rtu', enabled: true, name: 'WPM RTU', category: 'HEAT', manufacturer: 'OVUM', templateId: 'heat.ovum.mira.wpm', protocol: 'modbusRtu', connection: { path: '/dev/ttyUSB0', unitId: 112, writePassword: 0 } },
+            { id: 'future', enabled: false, name: 'Second model', category: 'HEAT', manufacturer: 'OVUM', templateId: 'fixture.second.wpm', protocol: 'modbusTcp', connection: { host: '192.0.2.3', unitId: 111 } },
+            { id: 'foreign', enabled: false, name: 'Other controller', category: 'HEAT', manufacturer: 'OVUM', templateId: 'fixture.unverified.hsm', protocol: 'modbusTcp', connection: { host: '192.0.2.5', unitId: 111 } },
+            { id: 'unsupported', enabled: false, name: 'New method', category: 'HEAT', manufacturer: 'OVUM', templateId: 'fixture.unknown.login', protocol: 'modbusTcp', connection: { host: '192.0.2.4', unitId: 111, writePassword: 0 } }] };
     const assets = {
         '/modules/devices/': 'modules/devices/admin/index.html',
         '/modules/devices/vendor/jquery.js': 'adminWww/lib/js/jquery-3.8.0.min.js',
@@ -24,7 +27,7 @@ test('full hosted device editor loads profiles, edits and saves through the auth
         '/modules/shared/eos-module.css': 'modules/shared/eos-module.css',
         '/system/img/eos/nexowatt-eos-brand-wide.png': 'adminWww/img/eos/nexowatt-eos-brand-wide.png',
     };
-    for (const file of ['host-bridge.js', 'ems-assignment.js', 'index_m.js', 'style.css', 'words.js']) assets[`/modules/devices/${file}`] = `modules/devices/admin/${file}`;
+    for (const file of ['host-bridge.js', 'ems-assignment.js', 'modbus-authentication.js', 'index_m.js', 'style.css', 'words.js']) assets[`/modules/devices/${file}`] = `modules/devices/admin/${file}`;
     const server = http.createServer(async (req, res) => {
         try {
             const url = new URL(req.url, 'http://localhost');
@@ -42,6 +45,18 @@ test('full hosted device editor loads profiles, edits and saves through the auth
             if (!asset) { res.writeHead(404).end(); return; }
             const extension = path.extname(asset);
             res.setHeader('Content-Type', ({ '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png' })[extension]);
+            if (url.pathname === '/modules/devices/templates.json') {
+                const catalog = JSON.parse(await fs.readFile(path.join(root, asset), 'utf8'));
+                const wpm = catalog.templates.find(template => template.id === 'heat.ovum.mira.wpm');
+                const future = { ...wpm, id: 'fixture.second.wpm' };
+                const unsupported = structuredClone(future);
+                unsupported.id = 'fixture.unknown.login';
+                unsupported.driverHints.modbus.authentication = 'futureLogin';
+                const foreign = { ...catalog.templates.find(t => t.id === 'heat.ovum.mira.hsm'), id: 'fixture.unverified.hsm' };
+                catalog.templates.push(future, unsupported, foreign);
+                res.end(JSON.stringify(catalog));
+                return;
+            }
             res.end(await fs.readFile(path.join(root, asset)));
         } catch (error) { errors.push(String(error)); res.writeHead(500).end(); }
     });
@@ -54,11 +69,14 @@ test('full hosted device editor loads profiles, edits and saves through the auth
     await page.setViewport({ width: 1280, height: 850 });
     await page.goto(`http://127.0.0.1:${server.address().port}/modules/devices/`);
     await page.waitForFunction(() => Number(document.getElementById('tplCount').textContent) > 100);
+    assert.equal(await page.evaluate(() => typeof window.EosModbusAuthentication?.modbusAuthentication), 'function');
     assert.equal(await page.$eval('a[href="/system/"]', element => element.textContent), 'EOS Administration');
     await page.click('a[href="#tabDevices"]');
     await page.waitForSelector('[data-action="edit"]', { visible: true });
     await page.click('[data-action="edit"]');
     await page.waitForSelector('#dev_name', { visible: true });
+    assert.equal(await page.$eval('#dev_id', el => el.value), 'battery1');
+    assert.equal(await page.$eval('#mb_writePass', el => el.disabled), false);
     await page.$eval('#dev_name', element => { element.value = 'Updated in EOS'; element.dispatchEvent(new Event('input', { bubbles: true })); });
     await page.click('#btnSaveDevice');
     await page.waitForSelector('#modalDevice', { hidden: true });
@@ -106,13 +124,37 @@ test('full hosted device editor loads profiles, edits and saves through the auth
     assert.equal(config.devices.find(d => d.id === 'pump').connection.writePassword, undefined);
     await open('pump', '#mb_writePass');
     await page.type('#mb_writePass', '1042');
+    assert.match(await page.$eval('#modbusLoginHintTcp', el => el.textContent), /Code im Entwurf/);
     await commit();
     assert.match(await open('pump', '#mb_writePass'), /Code gespeichert/);
     assert.equal(await page.$eval('#mb_writePass', el => el.value), '__EOS_SECRET_UNCHANGED__');
     await page.$eval('#mb_writePass', el => { el.value = ''; el.dispatchEvent(new Event('input', { bubbles: true })); });
+    assert.match(await page.$eval('#modbusLoginHintTcp', el => el.textContent), /zum Entfernen vorgemerkt/);
     await commit();
     assert.match(await open('pump', '#mb_writePass'), /Kein Code gespeichert/);
     assert.equal(config.devices.find(d => d.id === 'pump').connection.writePassword, undefined);
+    await page.click('#btnCancelDevice');
+    await page.waitForSelector('.modal-overlay', { hidden: true });
+    assert.match(await open('future', '#mb_writePass'), /Kein Code gespeichert/);
+    await page.type('#mb_writePass', '901287654');
+    await page.click('#btnSaveDevice');
+    await page.waitForSelector('.modal-overlay', { hidden: true });
+    assert.equal(await page.$eval('#jsonPreview', el => JSON.parse(el.textContent).find(d => d.id === 'future').connection.writePassword), '__EOS_SECRET_UNCHANGED__');
+    assert.equal(config.devices.find(d => d.id === 'future').connection.writePassword, undefined);
+    assert.match(await open('future', '#mb_writePass'), /Code im Entwurf/);
+    await page.click('#btnCancelDevice');
+    await page.waitForSelector('.modal-overlay', { hidden: true });
+    assert.match(await open('unsupported', '#mb_writePass'), /vom Editor nicht unterstützt/);
+    assert.equal(await page.$eval('#mb_writePass', el => el.disabled), true);
+    const requestsBefore = received.length;
+    await page.click('#btnSaveDevice');
+    await page.waitForFunction(() => Array.from(document.querySelectorAll('.toast')).some(el => el.textContent.includes('vom Editor nicht unterstützt')));
+    assert.equal(received.length, requestsBefore);
+    assert.equal(config.devices.find(d => d.id === 'unsupported').connection.writePassword, 0);
+    await page.click('#btnCancelDevice');
+    await page.waitForSelector('.modal-overlay', { hidden: true });
+    assert.match(await open('foreign', '#mb_writePass'), /vom Editor nicht unterstützt/);
+    assert.equal(await page.$eval('#mb_writePass', el => el.disabled), true);
     await page.click('#btnCancelDevice');
     assert.deepEqual(errors, []);
     await page.setViewport({ width: 390, height: 844 });

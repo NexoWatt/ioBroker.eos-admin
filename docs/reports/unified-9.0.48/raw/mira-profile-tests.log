@@ -1,0 +1,37 @@
+﻿✔ configuration rejects invalid identifiers, duplicate IDs, dangerous keys and CAN binary overrides (3.5771ms)
+✔ legacy JSON config imports without changing per-device IDs/settings or activating (1.1458ms)
+✔ disabled module never creates objects, runtimes, transport, or root connection state (4.1721ms)
+✔ one hosted runtime routes only its namespace and unacknowledged commands; stop is idempotent (46.457ms)
+✔ central license refusal prevents transport; revocation blocks all subsequent writes (1.0344ms)
+✔ unknown profile and incompatible protocol fail before any I/O (0.9335ms)
+✔ queued Modbus and periodic MQTT publish recheck ownership at the final dispatch (0.4534ms)
+✔ metadata commands work while runtime is disabled and reject unknown commands (1.1922ms)
+✔ startup failure cleans a partially initialized runtime without exposing error secrets (1.0054ms)
+✔ state cleanup failure still closes the captured driver; a failed close remains visible to the host (1.9793ms)
+✔ legacy preflight preserves 0.5.176 devicesJson when the native array is only its empty default (0.771ms)
+✔ two filled legacy sources must agree and neither conflicting source is silently selected (0.5471ms)
+✔ normal explicit empty-device save never resurrects a leftover legacy JSON list (0.2235ms)
+✔ legacy preflight rejects malformed, unsafe and unknown JSON devices before any hosted runtime (0.495ms)
+✔ migration preflight checks protocol, unit and login format for compatible meters before takeover (17.904ms)
+✔ only approved MIRA profiles select the login driver in the device and editor catalogues (34.5672ms)
+✔ an invalid authentication declaration fails before a transport is opened, including on an unrelated profile (13.153ms)
+✔ MIRA reports loss of permission immediately, retains the error and warns once until a measurement recovers (14.3066ms)
+✔ OVUM MIRA START uses distinct physical units, zero-based FC03 addresses and atomic writes only to five volatile HSM inputs (1.5862ms)
+✔ remapped measurement or command never becomes the built-in MIRA energy-flow or control alias (0.8541ms)
+✔ MIRA command acknowledgement never becomes physical FC03 readback; constant real samples refresh, unrelated polls do not (2.6952ms)
+✔ a bundled compatible meter authenticates and reads on its declared transport with every actuator path closed (245.0673ms)
+✔ MIRA sends unit-specific login using FC16, reads real WPM power and confirms volatile HSM writes on Modbus TCP (17.003ms)
+✔ MIRA retries the meter after a TCP reset while keeping a genuine illegal optional register on cooldown (535.877ms)
+✔ MIRA requires each login to be confirmed, rate-limits rejection and suppresses writes after authorization loss or mismatched readback (17.0469ms)
+✔ MIRA rejects unsupported units, protocol and malformed codes before any connection (2.8003ms)
+✔ a locked WPM without a configured code reports its unit and never probes credentials or reads meter registers (9.5264ms)
+✔ two MIRA RTU units serialize login, write and echo on one shared serial bus (5.9926ms)
+✔ MIRA editor keeps unsaved and stored login codes out of JSON export and preview while protected save retains the field (7.679ms)
+ℹ tests 29
+ℹ suites 0
+ℹ pass 29
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1062.1887

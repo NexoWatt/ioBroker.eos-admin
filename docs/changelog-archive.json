@@ -1,4 +1,8 @@
 {
+  "9.0.28": {
+    "de": "SmartHome-Geräteerkennung mit Funktionsordnern, deutschen und englischen Suchbegriffen sowie passender Datenpunktauswahl für Befehle und Rückmeldungen.",
+    "en": "SmartHome discovery with function folders, German and English search terms, and targeted datapoint selection for commands and feedback."
+  },
   "9.0.27": {
     "de": "OCPP-/Devices-Zuordnung ohne doppelte Ladepunkte; manuelle Stationsgruppen und dauerhafte Löschung. Tibber bleibt bei anderen EMS-Änderungen und Neustarts erhalten; Konfigurationszugriffe warten auf das Laden gespeicherter Werte. Begrenzte Modulstart-Wiederholung und konsistente Update-Metadaten.",
     "en": "Idempotent OCPP/Devices mappings, manual station groups and persistent removal. Preserve Tibber across unrelated EMS edits and restarts; configuration access waits for stored data. Bounded module startup retry and consistent update metadata."

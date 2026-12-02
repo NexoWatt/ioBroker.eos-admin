@@ -23,6 +23,11 @@ export interface DeviceTemplate {
     model?: string;
     name?: string;
     protocols?: string[];
+    driverHints?: {
+        modbus?: { authentication?: unknown; [key: string]: unknown };
+        ovumMira?: { module?: unknown };
+        [key: string]: unknown;
+    };
     [key: string]: unknown;
 }
 export interface State { val?: unknown; ack: boolean; }
