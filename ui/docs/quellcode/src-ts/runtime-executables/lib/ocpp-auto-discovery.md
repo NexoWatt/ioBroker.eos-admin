@@ -40,20 +40,22 @@ Parameter sind die Namen aus der Signatur, keine geratenen Datenverträge. Die A
 | [`collectOcppStations`](../../../../../src-ts/runtime-executables/lib/ocpp-auto-discovery.ts#L94) | objectInput, stateInput, hostNamespace | Array.isArray, JSON.parse, Number, Object.keys, connectors.set, connectors.values, count, fail, id.slice, id.startsWith, keys.filter, missing.push, ocppNamespace, record (weitere in der Quelle) |
 | [`count`](../../../../../src-ts/runtime-executables/lib/ocpp-auto-discovery.ts#L100) | value | Number.isInteger |
 | [`filterOcppDiscoverySources`](../../../../../src-ts/runtime-executables/lib/ocpp-auto-discovery.ts#L152) | stations, sourceInput, hostNamespace | Array.isArray, fail, id.slice, namespaces.add, record, stations.filter, text |
-| [`rootsOf`](../../../../../src-ts/runtime-executables/lib/ocpp-auto-discovery.ts#L174) | row | ID_FIELDS.map, ocppStationRoot, record |
-| [`excludedRoots`](../../../../../src-ts/runtime-executables/lib/ocpp-auto-discovery.ts#L181) | configInput | Array.isArray, fail, input.some, record |
-| [`prepareOcppDiscoveryExclusions`](../../../../../src-ts/runtime-executables/lib/ocpp-auto-discovery.ts#L194) | previousInput, nextInput | excludedRoots, exclusions.add, exclusions.delete, fail, next.has, rowsOf |
-| [`rowsOf`](../../../../../src-ts/runtime-executables/lib/ocpp-auto-discovery.ts#L195) | value | Array.isArray, fail, record, rows.map, rows.some |
-| [`normalizeOcppDiscovery`](../../../../../src-ts/runtime-executables/lib/ocpp-auto-discovery.ts#L211) | value | Array.isArray, String, count, input.connectors.slice, ocppStationRoot, record, text |
-| [`count`](../../../../../src-ts/runtime-executables/lib/ocpp-auto-discovery.ts#L216) | item | Number.isInteger |
-| [`knownAliasEquivalent`](../../../../../src-ts/runtime-executables/lib/ocpp-auto-discovery.ts#L224) | field, current, canonical, root | canonical.slice, id.startsWith, id.toLowerCase, ocppStationRoot, text |
-| [`planOcppDiscovery`](../../../../../src-ts/runtime-executables/lib/ocpp-auto-discovery.ts#L240) | configInput, stations, options | Array.isArray, JSON.stringify, Math.max, Math.min, Number.isInteger, Object.entries, empty, excludedRoots, exclusions.has, fail, knownAliasEquivalent, original.map, original.some, record (weitere in der Quelle) |
-| [`OcppAutoDiscovery.constructor`](../../../../../src-ts/runtime-executables/lib/ocpp-auto-discovery.ts#L321) | options | – |
-| [`OcppAutoDiscovery.status`](../../../../../src-ts/runtime-executables/lib/ocpp-auto-discovery.ts#L322) | – | this.view.stations.map |
-| [`OcppAutoDiscovery.start`](../../../../../src-ts/runtime-executables/lib/ocpp-auto-discovery.ts#L323) | – | setInterval, this.options.subscribe, this.options.warn, this.poll.unref, this.readBounded, this.refresh |
-| [`OcppAutoDiscovery.onStateChange`](../../../../../src-ts/runtime-executables/lib/ocpp-auto-discovery.ts#L332) | id, state | JSON.stringify, META.has, Number.isFinite, id.slice, id.startsWith, ocppRootInScope, ocppStationRoot, record, this.metadata.get, this.metadata.set, this.request |
-| [`OcppAutoDiscovery.request`](../../../../../src-ts/runtime-executables/lib/ocpp-auto-discovery.ts#L343) | – | setTimeout, this.timer.unref |
-| [`OcppAutoDiscovery.refresh`](../../../../../src-ts/runtime-executables/lib/ocpp-auto-discovery.ts#L350) | – | this.drain, this.request |
-| [`OcppAutoDiscovery.readBounded`](../../../../../src-ts/runtime-executables/lib/ocpp-auto-discovery.ts#L358) | operation | Promise.race, clearTimeout |
-| [`OcppAutoDiscovery.drain`](../../../../../src-ts/runtime-executables/lib/ocpp-auto-discovery.ts#L364) | – | Date.now, Promise.all, Promise.resolve, collectOcppStations, filterOcppDiscoverySources, setTimeout, this.options.canRun, this.options.readMetadata, this.options.readObjects, this.options.readSources, this.options.reconcile, this.options.warn, this.readBounded, this.timer.unref |
-| [`OcppAutoDiscovery.stop`](../../../../../src-ts/runtime-executables/lib/ocpp-auto-discovery.ts#L392) | – | clearInterval, clearTimeout, this.metadata.clear |
+| [`selectedPowerId`](../../../../../src-ts/runtime-executables/lib/ocpp-auto-discovery.ts#L174) | row | text |
+| [`rootsOf`](../../../../../src-ts/runtime-executables/lib/ocpp-auto-discovery.ts#L177) | row | ID_FIELDS.map, ocppStationRoot, record |
+| [`excludedRoots`](../../../../../src-ts/runtime-executables/lib/ocpp-auto-discovery.ts#L184) | configInput | Array.isArray, fail, input.some, record |
+| [`prepareOcppDiscoveryExclusions`](../../../../../src-ts/runtime-executables/lib/ocpp-auto-discovery.ts#L197) | previousInput, nextInput | excludedRoots, exclusions.add, exclusions.delete, fail, next.has, rowsOf |
+| [`rowsOf`](../../../../../src-ts/runtime-executables/lib/ocpp-auto-discovery.ts#L198) | value | Array.isArray, fail, record, rows.map, rows.some |
+| [`normalizeOcppDiscovery`](../../../../../src-ts/runtime-executables/lib/ocpp-auto-discovery.ts#L214) | value | Array.isArray, String, count, input.connectors.slice, ocppStationRoot, record, text |
+| [`count`](../../../../../src-ts/runtime-executables/lib/ocpp-auto-discovery.ts#L219) | item | Number.isInteger |
+| [`isStationMeterAlias`](../../../../../src-ts/runtime-executables/lib/ocpp-auto-discovery.ts#L229) | id, kind | – |
+| [`knownAliasEquivalent`](../../../../../src-ts/runtime-executables/lib/ocpp-auto-discovery.ts#L236) | field, current, canonical, root | canonical.slice, id.startsWith, id.toLowerCase, isStationMeterAlias, ocppStationRoot, text |
+| [`planOcppDiscovery`](../../../../../src-ts/runtime-executables/lib/ocpp-auto-discovery.ts#L252) | configInput, stations, options | Array.isArray, JSON.stringify, Math.max, Math.min, Number.isInteger, Object.entries, empty, excludedRoots, exclusions.has, fail, knownAliasEquivalent, original.map, original.some, record (weitere in der Quelle) |
+| [`OcppAutoDiscovery.constructor`](../../../../../src-ts/runtime-executables/lib/ocpp-auto-discovery.ts#L335) | options | – |
+| [`OcppAutoDiscovery.status`](../../../../../src-ts/runtime-executables/lib/ocpp-auto-discovery.ts#L336) | – | this.view.stations.map |
+| [`OcppAutoDiscovery.start`](../../../../../src-ts/runtime-executables/lib/ocpp-auto-discovery.ts#L337) | – | setInterval, this.options.subscribe, this.options.warn, this.poll.unref, this.readBounded, this.refresh |
+| [`OcppAutoDiscovery.onStateChange`](../../../../../src-ts/runtime-executables/lib/ocpp-auto-discovery.ts#L346) | id, state | JSON.stringify, META.has, Number.isFinite, id.slice, id.startsWith, ocppRootInScope, ocppStationRoot, record, this.metadata.get, this.metadata.set, this.request |
+| [`OcppAutoDiscovery.request`](../../../../../src-ts/runtime-executables/lib/ocpp-auto-discovery.ts#L357) | – | setTimeout, this.timer.unref |
+| [`OcppAutoDiscovery.refresh`](../../../../../src-ts/runtime-executables/lib/ocpp-auto-discovery.ts#L364) | – | this.drain, this.request |
+| [`OcppAutoDiscovery.readBounded`](../../../../../src-ts/runtime-executables/lib/ocpp-auto-discovery.ts#L372) | operation | Promise.race, clearTimeout |
+| [`OcppAutoDiscovery.drain`](../../../../../src-ts/runtime-executables/lib/ocpp-auto-discovery.ts#L378) | – | Date.now, Promise.all, Promise.resolve, collectOcppStations, filterOcppDiscoverySources, setTimeout, this.options.canRun, this.options.readMetadata, this.options.readObjects, this.options.readSources, this.options.reconcile, this.options.warn, this.readBounded, this.timer.unref |
+| [`OcppAutoDiscovery.stop`](../../../../../src-ts/runtime-executables/lib/ocpp-auto-discovery.ts#L406) | – | clearInterval, clearTimeout, this.metadata.clear |

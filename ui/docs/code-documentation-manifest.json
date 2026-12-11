@@ -608,8 +608,8 @@
     },
     {
       "path": "src-ts/runtime-executables/ems/modules/charging-management.ts",
-      "sourceHash": "db8c2b09ce42fc48a980a72e03c4028b367dbc14fa142ebaa8400298bf28f833",
-      "codeHash": "9bc0aa94d6979ae7082861c230540f9dc6dd7d96265122bd3a5a9a9c17ee57de"
+      "sourceHash": "7c31087805f3813977c18297301977abda314ef2e246edaae6310872336ce641",
+      "codeHash": "c445fb2b0741beb56595be5e29a9e5426f13b3daad48a670c91b77b52c46bdea"
     },
     {
       "path": "src-ts/runtime-executables/ems/modules/core-limits.ts",
@@ -1188,8 +1188,8 @@
     },
     {
       "path": "src-ts/runtime-executables/lib/ocpp-auto-discovery.ts",
-      "sourceHash": "1636f107ac3883c9b85c81d8d7420a18a269a588cc6fb986a3ea433a901720a9",
-      "codeHash": "7ef223a3db41d350f37f7517e50f3155443a5e0aa8af51b1f850cc3580d8c3da"
+      "sourceHash": "79eb2cf537bca99632c2dcd8bc85fc6bc63a944943b9b44c2012050fb55d9d06",
+      "codeHash": "6b9a4b0bb465e4165614456f0738fb3e503984b11b5b46bfc0ca08fd3706b431"
     },
     {
       "path": "src-ts/runtime-executables/lib/ocpp-limit-feedback.ts",
@@ -1373,8 +1373,8 @@
     },
     {
       "path": "src-ts/runtime-executables/www/ems-apps.ts",
-      "sourceHash": "c29d61329b2731ee2b406cb2faf2cf6b268041299006b4a367861cc5c04c4c3e",
-      "codeHash": "77a63e5fa234f69fee0db46bd9cafd61ef91ad14f441f150e2084d2f1fa7b6c9"
+      "sourceHash": "4ccf0a6c356e04a691eb007a689ec0ce7a17972fc6dd2f21d5663d05d6ebad7b",
+      "codeHash": "e500b8672b7cb6212694004df42a902fbed0449b950184d2b1699c1818dba91c"
     },
     {
       "path": "src-ts/runtime-executables/www/energy-ledger.ts",
@@ -2149,7 +2149,7 @@
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/ems/modules/charging-management.md",
-      "hash": "099ed1cf1bdb230a273adfdddfe31fbef5267ee29aeccb02a8583c6d07beaafd"
+      "hash": "0170366b0a339000e814ea8b35778ad386b6c51036f817d24b4e2f6ba321e9e7"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/ems/modules/core-limits.md",
@@ -2613,7 +2613,7 @@
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/lib/ocpp-auto-discovery.md",
-      "hash": "aca77ddc64d03392e690bd85c93119e1c34db88a69c500e73e0a07ce7597852f"
+      "hash": "4bc686a87fbb79c98c00a9a4ad0d72b0053d3a34d4d21d076ad2c76fb917d359"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/lib/ocpp-limit-feedback.md",
@@ -2761,7 +2761,7 @@
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/www/ems-apps.md",
-      "hash": "2844cfcff969dcd800a1c62601f7a523d3497ba289ddca9e4ff5242a30c0e201"
+      "hash": "a51e862a0e286428295f3a22ca787c457587b75b9cec9c8497d80f51e01c9cf2"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/www/energy-ledger.md",
@@ -2993,7 +2993,7 @@
     },
     {
       "path": "docs/QUELLCODE_VERKNUEPFUNGEN_DE.md",
-      "hash": "c762a3d85bc6095055dd9d1ecdcc2419959215dfc23aacb30dafafd5948683cc"
+      "hash": "006a79abbeb683e9f1d57de78ea0946a9bac17cdd0471aa9828dea0c2bcb0c94"
     }
   ]
 }

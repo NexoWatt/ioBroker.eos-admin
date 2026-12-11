@@ -31,6 +31,23 @@ test('repeated discovery preserves commissioned values and does not replace the 
     }
 });
 
+test('old selected meters survive App-Center discovery and can be edited and cleared explicitly', async () => {
+    const c = connector(), inlet = c.base + '.measurements.reportedInletPowerW_c1';
+    for (const action of ['ocppAutoDetect', 'ocppMapExisting']) {
+        const x = fixture([{ enabled: true, actualPowerWId: inlet }], [c]);
+        assert.equal(x.api._ensureEvcsList(1)[0].powerId, inlet, 'the editor displays the effective saved meter');
+        await x.api[action](); await x.api[action]();
+        assert.equal(x.rows().length, 1);
+        assert.equal(x.rows()[0].powerId, inlet);
+        assert.equal(x.rows()[0].setPowerWId, undefined);
+        x.api._updateEvcsField(1, 'powerId', 'meter.0.evse');
+        assert.equal(x.rows()[0].powerId, 'meter.0.evse');
+        x.api._updateEvcsField(1, 'powerId', '');
+        assert.equal(x.api._ensureEvcsList(1)[0].powerId, '');
+        assert.equal(x.rows()[0].actualPowerWId, undefined);
+    }
+});
+
 test('duplicate discovery entries and equivalent aliases yield one physical station row', async () => {
     const c = connector('ocpp21.0.ENERGYLINE');
     for (const action of ['ocppAutoDetect', 'ocppMapExisting']) {

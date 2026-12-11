@@ -1,0 +1,9 @@
+# EOS Admin 9.0.52 an der Wallbox prüfen
+
+1. Vor dem Update eine Anlagensicherung erstellen. Die Zuordnung des Wallboxzählers, Lademodus, Zielzeit, Netzgrenze, Speicherzuordnung und aktuelle Sollwerte zum Vergleich festhalten.
+2. Das Paket auf den ioBroker-Host kopieren. Für eine vorhandene Instanz lautet der lokale Updatebefehl `iobroker url /pfad/zur/iobroker.eos-admin-9.0.52.tgz eos-admin`. Den Pfad an den Ablageort anpassen. Nach dem Neustart die Version in der Admin-Übersicht kontrollieren und das App-Center im Browser neu laden.
+3. Im App-Center unter **Energiefluss → E-Mobilität** die Quelle für die elektrische Ladeleistung prüfen. Falls dort noch `transactionActive` ausgewählt ist, ausschließlich dieses Feld leeren und **Speichern & EMS neu starten** wählen. Anschließend das App-Center erneut öffnen und die automatische Zuordnung (**AUTO**) prüfen. Eine bewusst eingetragene Leistungsmessung in W oder kW kann bestehen bleiben.
+4. Bei einer laufenden Ladung den aktuellen Wert des Wallboxzählers, seine Einheit und seine Messzeit mit dem Istwert desselben Anschlusses im EMS und im Energiefluss vergleichen. Ein Beispiel für eine direkte OCPP-Messgröße ist `Power.Active.Import`. Die Anzeige von 11 kW Sollleistung oder ein aktiver Ladevorgang allein liefert keine gemessene Leistung.
+5. Den Gebäudeverbrauch bei gültigen und zeitlich passenden Messwerten gegen Gesamtverbrauch abzüglich der getrennt ausgewiesenen Verbraucher prüfen. Anschließend prüfen, ob Ladezeit, Betriebsmodus und die konfigurierten Speicherzuordnungen dem vor dem Update festgehaltenen Stand entsprechen.
+
+Falls die Leistung weiterhin fehlt, liefern die Stationsdiagnose während derselben Ladung und die Zeitstempel von `lastMeterValue` und `lastPowerValue` den nächsten Vergleichspunkt. [Fehlerbilder und Prüfergebnisse](../reports/unified-9.0.52/PRUEFBERICHT.md)

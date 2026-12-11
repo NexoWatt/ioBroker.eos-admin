@@ -103,7 +103,8 @@ test('App-Center recovery and save roundtrip preserve separate battery-flow feed
     }
     const base = 'eos-admin.0.devices.ess1';
     const row = {
-        name: 'Home', vendorProfile: 'fenecon-openems',
+        id: 'ess1', name: 'Home', vendorProfile: 'fenecon-openems',
+        _eosDevice: { v: 1, baseId: base, devId: 'ess1', mode: 'farm' },
         signedPowerId: `${base}.aliases.v1.r.essActivePower`,
         feneconEssActualPowerId: `${base}.aliases.v1.r.essActivePower`,
         batteryFlowPowerId: `${base}.aliases.v1.r.powerAc`,
@@ -111,6 +112,8 @@ test('App-Center recovery and save roundtrip preserve separate battery-flow feed
     const recovered = ctx._normalizeRecoveredStorageFarmRow(row, 0);
     const patch = ctx.deepMerge({}, { storages: [recovered] });
     const roundtrip = JSON.parse(JSON.stringify(patch));
+    assert.deepEqual(roundtrip.storages[0]._eosDevice, row._eosDevice);
+    assert.equal(roundtrip.storages[0].id, row.id);
     assert.equal(roundtrip.storages[0].batteryFlowPowerId, row.batteryFlowPowerId);
     assert.equal(roundtrip.storages[0].signedPowerId, row.signedPowerId);
     assert.equal(roundtrip.storages[0].feneconEssActualPowerId, row.feneconEssActualPowerId);

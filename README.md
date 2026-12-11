@@ -1,6 +1,6 @@
 # NexoWatt EOS
 
-**Version 9.0.51 · ioBroker-Paket `iobroker.eos-admin` · Testkanal `next`**
+**Version 9.0.52 · ioBroker-Paket `iobroker.eos-admin` · Testkanal `next`**
 
 NexoWatt EOS bündelt lokales Energiemanagement, Dashboard und Systemverwaltung in einem ioBroker-Adapter. Oberfläche, EMS, Geräteanbindung, EEBUS, OCPP und Sicherung werden in eigenen Prozessen ausgeführt.
 
@@ -11,6 +11,10 @@ NexoWatt EOS bündelt lokales Energiemanagement, Dashboard und Systemverwaltung 
 3. Nach dem Start prüfen, ob `eos-admin.0`, Oberfläche, EMS und die eingerichteten Module betriebsbereit sind.
 
 Voraussetzungen sind ioBroker JS-Controller ab 7.2.5 und Node.js `>=22.23.4 <23` oder `>=24.22.1 <25`. Die Schritte für das Update von einer Altinstallation stehen in der [Anleitung zu 9.0.38](docs/start/START_HIER_9.0.38.md).
+
+## Änderungen in 9.0.52
+
+Eine geänderte Wallbox-Zuordnung lässt sich bei laufender Speicherfarm speichern, ohne die Zuordnung der Speicher zum Gerät zu verlieren. OCPP 1.6 hält nachgelieferte Meldungen älterer Ladevorgänge vom aktuellen Messwert getrennt. Das EMS verwendet den ausdrücklich gewählten Leistungszähler. [Installation und Prüfung an der Wallbox](docs/start/START_HIER_9.0.52.md) · [Prüfbericht](docs/reports/unified-9.0.52/PRUEFBERICHT.md)
 
 ## Änderungen in 9.0.51
 

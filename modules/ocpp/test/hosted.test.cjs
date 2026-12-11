@@ -141,6 +141,41 @@ for (const protocol of ['ocpp2.0.1', 'ocpp2.1']) {
   });
 }
 
+test('hosted OCPP 1.6 keeps measuring the active vehicle when a buffered older transaction starts and stops', async t => {
+  const f = await startStation(t, 'ocpp1.6', undefined, { connectorDetails: true });
+  const now = Date.now();
+  const stamp = ageMs => new Date(now - ageMs).toISOString();
+  const start = async (idTag, meterStart, ageMs) => (await f.client.call('StartTransaction',
+    { connectorId: 1, idTag, meterStart, timestamp: stamp(ageMs) })).transactionId;
+  const meter = (transactionId, watts, ageMs) => f.client.call('MeterValues', { connectorId: 1, transactionId,
+    meterValue: [{ timestamp: stamp(ageMs), sampledValue: [{ measurand: 'Power.Active.Import', value: String(watts), unit: 'W' }] }] });
+  const read = key => f.states.get('cp.' + key)?.val;
+  const flush = async status => {
+    await f.client.call('FirmwareStatusNotification', { status });
+    await until(() => read('info.firmwareStatus'), value => value === status);
+  };
+  const active = await start('active', 10000, 30000);
+  await meter(active, 10547.58, 3000);
+  await flush('Downloading');
+  assert.equal(read('measurements.powerW'), 10547.58);
+
+  const buffered = await start('buffered', 3000, 3600000);
+  await meter(buffered, 22000, 2000);
+  await flush('Downloaded');
+  assert.equal(read('transactions.lastId'), String(active));
+  assert.equal(read('connectors.1_1.energyWh'), 10000);
+  assert.equal(read('measurements.powerW'), 10547.58);
+  await f.client.call('StopTransaction', { transactionId: buffered, meterStop: 3800, timestamp: stamp(600000) });
+  await meter(active, 10325.5, 0);
+  await flush('Installed');
+  assert.equal(read('transactions.lastTransactionConsumption'), 800);
+  assert.equal(read('transactions.transactionActive'), true);
+  assert.equal(read('measurements.powerW'), 10325.5);
+  assert.equal(f.states.get('cp.measurements.powerW').ts, now);
+  assert.equal(read('health.powerFresh'), true);
+  assert.deepEqual(f.limits, []);
+});
+
 test('hosted OCPP 1.6 ignores transaction-bound readings from a different vehicle while retaining connector-only meters', async t => {
   const f = await startStation(t);
   const time = new Date().toISOString();

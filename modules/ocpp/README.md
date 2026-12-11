@@ -10,6 +10,8 @@ Bei OCPP 1.6 kann die Wallbox nach einer Netzunterbrechung ohne erneute `BootNot
 
 Nimmt eine OCPP-1.6-Station die Messwertabfrage für einen Anschluss an und liefert weiterhin keine neue Wirkleistung, fragt EOS beim nächsten fälligen Abruf einmal die gesamte Station ab. Diese Form von `TriggerMessage` ohne Anschlussnummer verwendet auch der separate Community-Adapter. Lehnt die Station eine Anschlussabfrage ab, wartet EOS vor dem Wechsel die regulären zehn Minuten. Trifft eine neue Wirkleistung ein, bevorzugt EOS für die nächste Abfrage auf derselben Verbindung die zuletzt erfolgreiche Form. Bei mehreren Anschlüssen genügt eine stationsweite Anfrage pro Zyklus.
 
+Einige Stationen weisen die Anschlussnummer mit einem OCPP-Payloadfehler wie `PropertyConstraintViolation` zurück. EOS versucht nach der zehnminütigen Wartezeit die stationsweite Messwertabfrage. Bei einem Netzwerk-Timeout bleibt die bisherige Abfrageform erhalten. Eine neue Ladeleistung erscheint, sobald die Station einen zuordenbaren Leistungswert liefert.
+
 Unter „OCPP-Ladestationen“ zeigt die Stationskarte für OCPP 1.6 die zuletzt auf der Verbindung empfangene gültige Eingangsmessung mit Leistung, Anschluss und Gerätezeit an. Unter „Wichtige Datenpunkte“ steht der zugehörige Pfad. Für die Zuteilung zum geladenen Fahrzeug ist der Messort relevant. Bei mehreren Ladepunkten kann ein gemeinsamer Eingangszähler weitere Verbraucher enthalten.
 
 ## Gesamtleistung aus Phasenwerten
@@ -71,7 +73,7 @@ Bestätigt ein Ladebereich den Leerlauf mit Gerätezeitstempel, verwirft EOS nac
 
 ## Fahrzeugwechsel und nachgelieferte Messungen
 
-Wenn ein Fahrzeug am selben Anschluss wechselt, prüft EOS die Transaktionskennung vor der Übernahme der Live-Daten. Bei OCPP 2.0.1 und 2.1 berücksichtigt die Prüfung auch die Sequenznummer. Ein zum früheren Fahrzeug gehörender Ladezustand, eine alte Phasenzahl oder die Nulllast in dessen Schlussmeldung können dadurch den laufenden Vorgang nicht überschreiben. Ein nachgelieferter Endzähler kann weiterhin den Verbrauch seines früher gespeicherten Vorgangs abschließen. Bei OCPP 1.6 bleiben eigenständige Zählermeldungen ohne Transaktionskennung als Anschlussmessung nutzbar.
+Wenn ein Fahrzeug am selben Anschluss wechselt, prüft EOS die Transaktionskennung vor der Übernahme der Live-Daten. Liefert eine OCPP-1.6-Wallbox den Start eines älteren Ladevorgangs nach, verwendet EOS die Gerätezeit zur Zuordnung. Der jüngere Vorgang behält seine Leistungsmessung. Aus Start- und Endzähler der nachgelieferten Transaktion kann EOS deren Verbrauch berechnen. Bei OCPP 2.0.1 und 2.1 berücksichtigt die Prüfung auch die Sequenznummer. Ein zum früheren Fahrzeug gehörender Ladezustand, eine alte Phasenzahl oder die Nulllast in dessen Schlussmeldung können dadurch den laufenden Vorgang nicht überschreiben. Bei OCPP 1.6 bleiben eigenständige Zählermeldungen ohne Transaktionskennung als Anschlussmessung nutzbar.
 
 ## Stationszustand im LIVE-Dashboard ab EOS 9.0.35
 

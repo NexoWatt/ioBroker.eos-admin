@@ -57,6 +57,26 @@ test('mapping a known native station preserves the installer-approved activation
     }
 });
 
+test('importing known station aliases preserves the scope of selected meters and updates units on replacement', () => {
+    const root = 'ocpp21.0.TEST', alias = 'alias.0.nexowatt.ocpp.0.TEST';
+    const found = connector(root);
+    found.ids.energyTotalId = root + '.measurements.energyKWh';
+    for (const [power, energy] of [
+        ['connectors.1_2.powerW', 'connector1EnergyKWh'],
+        ['measurements.reportedInletPowerW_c1', 'connectors.1_2.energyKWh'],
+    ]) {
+        const row = { powerId: alias + '.' + power, energyTotalId: alias + '.' + energy, energyTotalInputIsWh: false };
+        const out = api._applyOcppConnectorToRow(row, found, { onlyEmpty: true });
+        assert.equal(out.powerId, row.powerId);
+        assert.equal(out.energyTotalId, row.energyTotalId);
+    }
+    const migrated = api._applyOcppConnectorToRow({ powerId: alias + '.powerW', energyTotalId: alias + '.energyWh',
+        energyTotalInputIsWh: true }, found, { onlyEmpty: true });
+    assert.equal(migrated.powerId, found.ids.powerId);
+    assert.equal(migrated.energyTotalId, found.ids.energyTotalId);
+    assert.equal(migrated.energyTotalInputIsWh, false);
+});
+
 test('station identities retain exact hosted namespace and legacy aliases without conflating equal station names', () => {
     const get = api._ocppStationIdentityFromDp;
     const identities = ['eos-admin.0.ocpp.CP_1', 'eos-admin.1.ocpp.CP_1', 'eos-admin.10.ocpp.CP_1', 'ocpp21.0.CP_1', 'ocpp21.1.CP_1']

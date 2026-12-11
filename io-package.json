@@ -1,7 +1,7 @@
 {
   "common": {
     "name": "eos-admin",
-    "version": "9.0.51",
+    "version": "9.0.52",
     "titleLang": {
       "en": "NexoWatt EOS",
       "de": "NexoWatt EOS",
@@ -18,6 +18,10 @@
     "connectionType": "local",
     "dataSource": "push",
     "news": {
+      "9.0.52": {
+        "de": "Beim Speichern der Ladepunktzuordnung im App-Center bleibt die Zuordnung der laufenden Speicherfarm erhalten. OCPP 1.6 ordnet verspätete Meldungen ihrem Ladevorgang zu. Das EMS verwendet den gewählten Leistungszähler und seine Einheit.",
+        "en": "The App Center preserves device ownership when saving a charge point alongside an active storage farm. OCPP 1.6 keeps delayed transaction messages with their original session. The EMS respects the selected power meter and its unit."
+      },
       "9.0.51": {
         "de": "EOS übernimmt Strom, Leistung und Gerätestatus für Ladepunkte und weitere EMS-Komponenten zuverlässiger. Die integrierten Treiber prüfen Messrahmen, Einheiten und Rückmeldungen nach einer neuen Verbindung.",
         "en": "EOS improves current, power and status reporting for charge points and other EMS components. Integrated drivers validate meter frames, units and readings after reconnecting."
@@ -93,10 +97,6 @@
       "9.0.33": {
         "de": "EMS prüft Bestätigung, Qualität und Alter der Netzanschlussmessung vor der Leistungsfreigabe. Verbesserungen an Energiefluss und Regelung bei Mess- und Kommunikationsstörungen.",
         "en": "The EMS checks acknowledgement, quality and age of grid measurements before granting power. Improves energy flow and control when measurements or communications fail."
-      },
-      "9.0.32": {
-        "de": "Gebäudeverbrauch im LIVE-Energiefluss wird aus gültigen Messwerten ermittelt. Die Anzeige unterscheidet unvollständige Messdaten und unplausible Bilanzen.",
-        "en": "Calculate live building consumption from valid power measurements. Distinguish incomplete measurements from inconsistent power balances."
       }
     },
     "desc": {
@@ -134,7 +134,7 @@
     "icon": "admin.svg",
     "messagebox": true,
     "enabled": true,
-    "extIcon": "https://unpkg.com/iobroker.eos-admin@9.0.51/admin/admin.svg",
+    "extIcon": "https://unpkg.com/iobroker.eos-admin@9.0.52/admin/admin.svg",
     "keywords": [
       "NexoWatt",
       "EOS",
@@ -145,7 +145,7 @@
       "licensed"
     ],
     "compact": false,
-    "readme": "https://unpkg.com/iobroker.eos-admin@9.0.51/README.md",
+    "readme": "https://unpkg.com/iobroker.eos-admin@9.0.52/README.md",
     "authors": [
       "NexoWatt"
     ],
@@ -157,7 +157,7 @@
     "type": "general",
     "licenseInformation": {
       "type": "paid",
-      "link": "https://unpkg.com/iobroker.eos-admin@9.0.51/LICENSE"
+      "link": "https://unpkg.com/iobroker.eos-admin@9.0.52/LICENSE"
     },
     "logTransporter": true,
     "stopBeforeUpdate": true,

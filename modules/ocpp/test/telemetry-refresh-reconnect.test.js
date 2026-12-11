@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { setImmediate: drain } = require('node:timers/promises');
 const net = require('node:net');
-const { RPCClient } = require('ocpp-rpc');
+const { RPCClient, RPCPropertyConstraintViolationError, TimeoutError } = require('ocpp-rpc');
 const { createOcppRuntime } = require('../runtime');
 const defaults = require('../native-defaults.json');
 
@@ -167,6 +167,34 @@ test('an addressed 1.6 meter rejection waits for its retry deadline before tryin
   await query(61_000);
   assert.deepEqual(requests[2], { requestedMessage: 'MeterValues' });
   assert.equal(read(runtime, 'measurements.powerW'), 10547.58);
+});
+
+test('1.6 retries the station-wide meter form after a connector payload CALLERROR; transport timeouts keep their scope', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+  for (const [failure, expected] of [
+    [new RPCPropertyConstraintViolationError('connectorId'), { requestedMessage: 'MeterValues' }],
+    [new TimeoutError('request timed out'), { requestedMessage: 'MeterValues', connectorId: 1 }],
+  ]) {
+    const runtime = new Runtime({});
+    const session = connect(runtime);
+    runtime._noteBoot(station, 300);
+    const requests = [];
+    session.client.call = async (method, payload) => {
+      assert.equal(method, 'TriggerMessage');
+      requests.push(payload);
+      if (requests.length === 1) throw failure;
+      return { status: 'Accepted' };
+    };
+    t.mock.timers.tick(61_000);
+    await runtime._requestFreshData(station, session.entry);
+    t.mock.timers.tick(300_000);
+    await runtime._requestFreshData(station, session.entry);
+    assert.deepEqual(requests, [{ requestedMessage: 'MeterValues', connectorId: 1 }]);
+    t.mock.timers.tick(300_000);
+    await runtime._requestFreshData(station, session.entry);
+    assert.deepEqual(requests.slice(1), [expected]);
+    assert.notEqual(read(runtime, 'health.powerFresh'), true);
+  }
 });
 
 test('a station-wide query replaces all connector requests for that cycle and respects rejection backoff', async t => {

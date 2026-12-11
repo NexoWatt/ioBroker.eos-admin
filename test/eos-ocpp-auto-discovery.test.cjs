@@ -141,6 +141,50 @@ test('existing aliases deduplicate to one station and manual limits/mappings sur
     assert.equal(mixed.changed, false); assert.equal(mixed.statuses[0].code, 'MIXED_MANUAL_MAPPING');
 });
 
+test('discovery preserves the effective meter from older configurations and never duplicates its station', () => {
+    const base = 'eos-admin.0.ocpp.ENERGYLINE';
+    const inv = inventory(base);
+    const stations = collectOcppStations(inv.objects, inv.states, 'eos-admin.0');
+    const inlet = base + '.measurements.reportedInletPowerW_c1';
+    const online = base + '.info.socketConnected';
+    for (const [row, expected] of [
+        [{ actualPowerWId: inlet }, inlet],
+        [{ powerId: '   ', actualPowerWId: 'meter.0.evse', onlineId: online }, 'meter.0.evse'],
+        [{ powerId: inlet, actualPowerWId: 'ocpp21.1.OTHER.measurements.powerW' }, inlet],
+    ]) {
+        const config = { settingsConfig: { evcsList: [{ ...row, enabled: true }], evcsCount: 1 } };
+        const plan = planOcppDiscovery(config, stations);
+        assert.equal(plan.statuses[0].code, 'MANUAL_MAPPING_REVIEW_REQUIRED');
+        const rows = plan.patch.settingsConfig.evcsList;
+        assert.equal(rows.length, 1);
+        assert.equal(rows[0].powerId, expected);
+        assert.equal(rows[0].setPowerWId, undefined);
+        assert.equal(planOcppDiscovery(plan.patch, stations).changed, false);
+    }
+});
+
+test('discovery and the EMS keep selection of a connector meter when migrating old station aliases', () => {
+    const alias = 'alias.0.nexowatt.ocpp.0.ENERGYLINE';
+    const inv = inventory();
+    const { inferIoBrokerOcppConnectorContext, resolveOcppCanonicalObjectId } = require('../ui/ems/modules/charging-management');
+    const ctx = inferIoBrokerOcppConnectorContext(root + '.info.status');
+    for (const [power, energy, aggregate] of [
+        ['connectors.1_2.powerW', 'connectors.1_2.energyKWh', false],
+        ['measurements.reportedInletPowerW_c1', 'connector1EnergyKWh', false],
+        ['powerW', 'energyWh', true],
+    ]) {
+        const row = { enabled: true, powerId: alias + '.' + power, energyTotalId: alias + '.' + energy, energyTotalInputIsWh: aggregate };
+        const saved = planOcppDiscovery({ settingsConfig: { evcsList: [row] } }, inv.stations()).patch.settingsConfig.evcsList[0];
+        const expectedPower = aggregate ? root + '.measurements.powerW' : row.powerId;
+        const expectedEnergy = aggregate ? root + '.measurements.energyKWh' : row.energyTotalId;
+        assert.equal(saved.powerId, expectedPower);
+        assert.equal(saved.energyTotalId, expectedEnergy);
+        assert.equal(saved.energyTotalInputIsWh, false);
+        assert.equal(resolveOcppCanonicalObjectId(row.powerId, ctx, 'power'), expectedPower);
+        assert.equal(resolveOcppCanonicalObjectId(row.energyTotalId, ctx, 'energy'), expectedEnergy);
+    }
+});
+
 test('multi EVSE topology remains one station aggregate writer; connector controls are never invented', () => {
     const inv = inventory(); inv.states[`${root}.info.connectorCount`].val = 3; inv.states[`${root}.info.evseCount`].val = 2;
     for (const key of ['1_1','1_2','2_1']) inv.add(`connectors.${key}.status`, 'string');

@@ -171,8 +171,11 @@ export function filterOcppDiscoverySources(stations: readonly OcppStation[], sou
     return stations.filter(station => namespaces.has(station.adapterInstance));
 }
 
+function selectedPowerId(row: Dict): string {
+    return text(row.powerId, 512).trim() || text(row.actualPowerWId, 512).trim();
+}
 function rootsOf(row: Dict): string[] {
-    return [...new Set([...ID_FIELDS.map(key => ocppStationRoot(row[key])), ocppStationRoot(record(row.ocppDiscovery).stationRoot)].filter(Boolean))];
+    return [...new Set([...ID_FIELDS.map(key => ocppStationRoot(key === 'powerId' ? selectedPowerId(row) : row[key])), ocppStationRoot(record(row.ocppDiscovery).stationRoot)].filter(Boolean))];
 }
 
 /** An explicit EMS removal suppresses registration, never the OCPP connection.
@@ -221,13 +224,22 @@ export function normalizeOcppDiscovery(value: unknown): Dict | null {
         code: input.code, autoCreated: input.autoCreated === true, connectorCount: count(input.connectorCount), evseCount: count(input.evseCount),
         topologySource: text(input.topologySource, 60) || 'unknown', connectors };
 }
+/** Only station totals are interchangeable. An explicitly selected inlet, phase
+ * or connector meter under the same alias tree measures a different load. */
+export function isStationMeterAlias(id: string, kind: 'power' | 'energy'): boolean {
+    const match = /^alias\.0\.(?:nexowatt\.ocpp|ocpp21)\.\d+\.[^.]+\.(.+)$/i.exec(id);
+    if (!match?.[1]) return false;
+    return kind === 'power'
+        ? /^(?:power|(?:measurements\.)?powerW|meterValues\.Power_Active_Import)$/i.test(match[1])
+        : /^(?:energyTotal|(?:measurements\.)?energyK?Wh|meterValues\.Energy_Active_Import_Register(?:_kWh)?)$/i.test(match[1]);
+}
 function knownAliasEquivalent(field: string, current: unknown, canonical: string, root: string): boolean {
     const id = text(current, 512);
     if (!id.startsWith('alias.0.') || ocppStationRoot(id) !== root) return false;
+    if (field === 'powerId' || field === 'energyTotalId') return isStationMeterAlias(id, field === 'powerId' ? 'power' : 'energy');
     const suffix = canonical.slice(root.length + 1).toLowerCase();
     if (id.toLowerCase().endsWith(`.${suffix}`)) return true;
     const aliases: Record<string, readonly string[]> = {
-        powerId: ['powerw', 'power'], energyTotalId: ['energykwh', 'energytotal'],
         statusId: ['status'], onlineId: ['socketconnected'], dataFreshId: ['datafresh'],
         setPowerWId: ['chargelimit', 'setpowerw'], enableWriteId: ['availability'],
         heartbeatId: ['lastseenms'], activeId: ['transactionactive'], chargingStateId: ['chargingstate'],
@@ -270,6 +282,8 @@ export function planOcppDiscovery(configInput: unknown, stations: readonly OcppS
             // Physical discovery identity lives in ocppDiscovery.stationRoot;
             // registration must not allocate a station page or electrical group.
             const next: Dict = existing ? { ...existing.row } : { enabled: false, name: station.name, connectorNo: 1 };
+            const meterId = selectedPowerId(next);
+            if (meterId) next.powerId = meterId;
             const autoCreated = !existing || record(next.ocppDiscovery).autoCreated === true;
             const manualMonitor = !!existing && next.enabled !== false
                 && empty(next.setCurrentAId) && empty(next.setPowerWId);

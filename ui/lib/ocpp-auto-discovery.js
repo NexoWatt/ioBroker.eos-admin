@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/lib/ocpp-auto-discovery.ts
- * Quell-Hash: sha256:1636f107ac3883c9b85c81d8d7420a18a269a588cc6fb986a3ea433a901720a9
+ * Quell-Hash: sha256:79eb2cf537bca99632c2dcd8bc85fc6bc63a944943b9b44c2012050fb55d9d06
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -31,6 +31,7 @@ exports.collectOcppStations = collectOcppStations;
 exports.filterOcppDiscoverySources = filterOcppDiscoverySources;
 exports.prepareOcppDiscoveryExclusions = prepareOcppDiscoveryExclusions;
 exports.normalizeOcppDiscovery = normalizeOcppDiscovery;
+exports.isStationMeterAlias = isStationMeterAlias;
 exports.planOcppDiscovery = planOcppDiscovery;
 exports.OCPP_NATIVE_CONTRACT = 'nexowatt-ocpp21-0.4-native';
 const MAX_STATIONS = 128;
@@ -191,8 +192,11 @@ function filterOcppDiscoverySources(stations, sourceInput, hostNamespace) {
     }
     return stations.filter(station => namespaces.has(station.adapterInstance));
 }
+function selectedPowerId(row) {
+    return text(row.powerId, 512).trim() || text(row.actualPowerWId, 512).trim();
+}
 function rootsOf(row) {
-    return [...new Set([...ID_FIELDS.map(key => ocppStationRoot(row[key])), ocppStationRoot(record(row.ocppDiscovery).stationRoot)].filter(Boolean))];
+    return [...new Set([...ID_FIELDS.map(key => ocppStationRoot(key === 'powerId' ? selectedPowerId(row) : row[key])), ocppStationRoot(record(row.ocppDiscovery).stationRoot)].filter(Boolean))];
 }
 /** An explicit EMS removal suppresses registration, never the OCPP connection.
  * This small persisted list survives restart. Only an explicit row re-import
@@ -247,15 +251,26 @@ function normalizeOcppDiscovery(value) {
         code: input.code, autoCreated: input.autoCreated === true, connectorCount: count(input.connectorCount), evseCount: count(input.evseCount),
         topologySource: text(input.topologySource, 60) || 'unknown', connectors };
 }
+/** Only station totals are interchangeable. An explicitly selected inlet, phase
+ * or connector meter under the same alias tree measures a different load. */
+function isStationMeterAlias(id, kind) {
+    const match = /^alias\.0\.(?:nexowatt\.ocpp|ocpp21)\.\d+\.[^.]+\.(.+)$/i.exec(id);
+    if (!match?.[1])
+        return false;
+    return kind === 'power'
+        ? /^(?:power|(?:measurements\.)?powerW|meterValues\.Power_Active_Import)$/i.test(match[1])
+        : /^(?:energyTotal|(?:measurements\.)?energyK?Wh|meterValues\.Energy_Active_Import_Register(?:_kWh)?)$/i.test(match[1]);
+}
 function knownAliasEquivalent(field, current, canonical, root) {
     const id = text(current, 512);
     if (!id.startsWith('alias.0.') || ocppStationRoot(id) !== root)
         return false;
+    if (field === 'powerId' || field === 'energyTotalId')
+        return isStationMeterAlias(id, field === 'powerId' ? 'power' : 'energy');
     const suffix = canonical.slice(root.length + 1).toLowerCase();
     if (id.toLowerCase().endsWith(`.${suffix}`))
         return true;
     const aliases = {
-        powerId: ['powerw', 'power'], energyTotalId: ['energykwh', 'energytotal'],
         statusId: ['status'], onlineId: ['socketconnected'], dataFreshId: ['datafresh'],
         setPowerWId: ['chargelimit', 'setpowerw'], enableWriteId: ['availability'],
         heartbeatId: ['lastseenms'], activeId: ['transactionactive'], chargingStateId: ['chargingstate'],
@@ -305,6 +320,9 @@ function planOcppDiscovery(configInput, stations, options = {}) {
             // Physical discovery identity lives in ocppDiscovery.stationRoot;
             // registration must not allocate a station page or electrical group.
             const next = existing ? { ...existing.row } : { enabled: false, name: station.name, connectorNo: 1 };
+            const meterId = selectedPowerId(next);
+            if (meterId)
+                next.powerId = meterId;
             const autoCreated = !existing || record(next.ocppDiscovery).autoCreated === true;
             const manualMonitor = !!existing && next.enabled !== false
                 && empty(next.setCurrentAId) && empty(next.setPowerWId);

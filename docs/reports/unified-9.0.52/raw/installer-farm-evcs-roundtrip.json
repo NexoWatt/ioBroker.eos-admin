@@ -1,0 +1,38 @@
+{
+  "checkedAt": "2026-12-11T17:09:22.711954+00:00",
+  "version": "9.0.52",
+  "node": "v24.22.1",
+  "platform": "Windows",
+  "test": "test/eos-device-ems-farm-handover.test.cjs",
+  "testSha256": "56ad6376a80ead06390d11e661561fcef7dbc2862bba97d6049c0db57cd85a03",
+  "cases": "App Center saves an EVCS mapping alongside a device-owned farm with pending hardware targets, MultiUse false and true",
+  "fixture": "Hosted installer HTTP routes, session fixture, simulated state store and outputs, browser farm form functions from the indicated script. Periodic control cycles are explicit in the fixture. The guarded restart and driver ACK deadlines run normally.",
+  "request": {
+    "restartEms": true,
+    "revision": "authenticated GET /api/installer/config"
+  },
+  "baseline": {
+    "browserCommit": "1b2f045fcd69ff096e0a0ba2528fbf26a8024c12",
+    "browserSha256": "30b71deb7c88063cd4c78f8fd4458b8f2ff352513a3ea82a1dd1dd0b0462d272",
+    "method": "Only the browser bundle was substituted from the base revision. Test fixture and HTTP server code were held constant.",
+    "failed": 2,
+    "status": 409,
+    "error": "EOS_STORAGE_FARM_RELEASE_UNCONFIRMED"
+  },
+  "candidate": {
+    "browserSha256": "0c210b1d4c8f5ed9683aeed3c8f8a54c7cacb1666ab41fc6fea493465abb29b5",
+    "passed": 2,
+    "status": 200,
+    "setpointsW": [
+      300,
+      300
+    ],
+    "ack": [
+      false,
+      false
+    ],
+    "deviceOwnershipAndMappingsPreserved": true,
+    "hardwareWrites": 0,
+    "actualOwnerChangeWithPendingSetpoint": 409
+  }
+}

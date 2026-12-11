@@ -1,7 +1,24 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const ts = require('typescript');
 const { createHarness } = require('../ui/test/unified/http-harness.cjs');
+
+function openAppCenterFarm(config) {
+    const file = require.resolve('../ui/www/ems-apps.js');
+    const source = ts.createSourceFile(file, fs.readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.JS);
+    const names = new Set(['_clampInt', 'normalizeStorageVendorProfile', '_normalizeRecoveredStorageFarmRow', '_ensureStorageFarmCfg']);
+    const declarations = [];
+    function visit(node) {
+        if (ts.isFunctionDeclaration(node) && names.has(node.name?.text)) declarations.push(node.getText(source));
+        ts.forEachChild(node, visit);
+    }
+    visit(source);
+    assert.equal(declarations.length, names.size, 'all farm form functions must come from the shipped browser');
+    return vm.runInNewContext(declarations.join('\n') + '\n_ensureStorageFarmCfg()', { currentConfig: structuredClone(config) });
+}
 
 async function plant(t, native = false, commissionOnly = false, previous = null) {
     const h = await createHarness();
@@ -121,6 +138,77 @@ test('unconfirmed release rejects the installer commit and an unrelated edit pre
     assert.equal(unchanged.status, 200);
     assert.deepEqual(f.values(), [300, 300]);
 });
+
+async function saveEvcsWithRunningFarm(t, multiUseActive) {
+    // Keep scheduled control cycles separate from the HTTP transaction. Driver ACK
+    // deadlines and the EMS restart still run, and the fixture dispatches explicitly.
+    t.mock.timers.enable({ apis: ['setInterval'] });
+    const f = await plant(t, false, true);
+    const license = f.bridge.getLicense();
+    f.bridge.getLicense = () => ({ ...license, edition: 'pro', features: [...license.features, 'multiUse'] });
+    const owned = f.members.map(member => ({ ...member, id: 'farm-' + member.name,
+        _eosDevice: { v: 1, devId: member.name, baseId: 'nexowatt-devices.0.devices.' + member.name } }));
+    const obsoleteOverride = 'ocpp21.0.garage.transactions.transactionActive';
+    const policy = { enabled: multiUseActive, selfEnabled: true, selfMinSocPct: 0, selfMaxSocPct: 100,
+        reserveEnabled: false, peakEnabled: false };
+    const assigned = await f.save({ storageFarm: { storages: owned }, datapoints: { consumptionEvcs: obsoleteOverride },
+        emsApps: { apps: { multiuse: { installed: true, enabled: multiUseActive } } },
+        installerConfig: { storageMultiUse: policy } });
+    assert.equal(assigned.status, 200, JSON.stringify(assigned.data));
+    await f.dispatch();
+    assert.deepEqual(f.values(), [300, 300]);
+
+    const targets = owned.map(row => row.setSignedPowerId);
+    const pending = targets.map(id => structuredClone(f.states.get(id)));
+    assert.ok(pending.every(state => state.ack === false), 'both drivers have pending setpoints');
+    const station = { name: 'OCPP Wallbox', enabled: true, stationKey: 'garage', minCurrentA: 6, maxCurrentA: 16,
+        powerId: 'eos-admin.0.ocpp.garage.measurements.powerW', setPowerWId: 'eos-admin.0.ocpp.garage.control.chargeLimit' };
+    f.point(station.powerId, 10547.58, 'W');
+    f.point(station.setPowerWId, 11000, 'W', true);
+    const hardwareWrites = [];
+    const submit = f.owner.setForeignStateAsync;
+    f.owner.setForeignStateAsync = (id, ...args) => {
+        if (targets.includes(id) || id === station.setPowerWId) hardwareWrites.push(id);
+        return submit(id, ...args);
+    };
+
+    const token = await f.login('installer');
+    const loaded = await f.request('/api/installer/config', { token });
+    assert.equal(loaded.status, 200, JSON.stringify(loaded.data));
+    assert.equal(loaded.data.config.datapoints.consumptionEvcs, obsoleteOverride);
+    assert.equal(loaded.data.config.emsApps.apps.multiuse.enabled, multiUseActive);
+    const storageFarm = openAppCenterFarm(loaded.data.config);
+    const saved = await f.request('/api/installer/config', { token, method: 'POST', body: {
+        patch: { storageFarm, datapoints: { consumptionEvcs: '' }, settingsConfig: { evcsCount: 1, evcsList: [station] } },
+        restartEms: true, expectedConfigurationRevision: loaded.data.configurationRevision,
+    } });
+    assert.equal(saved.status, 200, JSON.stringify(saved.data));
+    assert.equal(saved.data.config.settingsConfig.evcsList[0].powerId, station.powerId);
+    const reopened = await f.request('/api/installer/config', { token });
+    assert.equal(reopened.status, 200);
+    assert.equal(reopened.data.config.datapoints.consumptionEvcs, '');
+    assert.equal(reopened.data.config.settingsConfig.evcsList[0].powerId, station.powerId);
+    assert.equal(f.a.config.enableMultiUse, multiUseActive);
+    for (const [key, value] of Object.entries(policy)) assert.equal(reopened.data.config.installerConfig.storageMultiUse[key], value, key);
+    assert.equal(saved.data.config.storageFarm.storages.length, owned.length);
+    for (const [i, row] of saved.data.config.storageFarm.storages.entries()) {
+        for (const [key, value] of Object.entries(owned[i])) assert.deepEqual(row[key], value, key);
+    }
+    assert.deepEqual(targets.map(id => f.states.get(id)), pending);
+    assert.deepEqual(hardwareWrites, []);
+
+    const changed = structuredClone(saved.data.config.storageFarm.storages);
+    changed[0]._eosDevice.baseId = 'nexowatt-devices.0.devices.replacement';
+    const rejected = await f.save({ storageFarm: { storages: changed } });
+    assert.equal(rejected.status, 409, JSON.stringify(rejected.data));
+    assert.equal(rejected.data.error, 'EOS_STORAGE_FARM_RELEASE_UNCONFIRMED');
+    assert.deepEqual(f.a.config.storageFarm.storages[0]._eosDevice, owned[0]._eosDevice);
+    assert.deepEqual(f.states.get(targets[1]), pending[1]);
+}
+for (const active of [false, true]) {
+    test(`App Center saves an EVCS mapping alongside a device-owned farm with pending hardware targets (MultiUse ${active})`,
+        t => saveEvcsWithRunningFarm(t, active));
+}
 
 test('all disabled or intentionally removed members cannot return from the previous runtime mirror', async t => {
     const f = await plant(t);

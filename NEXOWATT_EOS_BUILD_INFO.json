@@ -1,16 +1,16 @@
 {
-  "version": "9.0.51",
+  "version": "9.0.52",
   "channel": "next",
   "baseFrontend": "Rebuilt from official Admin 8.3.5 sources plus reviewed EOS integration using React 19 and Vite; see source-bound frontend manifest.",
   "runtimeEntry": "vite-manifest",
   "releaseType": "unified-ems-control",
   "release": "unified-ems-control",
-  "label": "v9-0-51",
+  "label": "v9-0-52",
   "notes": [
-    "Test channel for integrated device drivers, charging telemetry and energy flow."
+    "Test channel for OCPP charge point measurements and App Center configuration."
   ],
   "changes": [
-    "Validate device measurements and units across integrated drivers and preserve session boundaries on reconnect."
+    "Preserve storage ownership and selected meter mappings, handle delayed OCPP 1.6 transactions and retry a rejected connector-specific request station-wide."
   ],
   "brandingCacheVersion": 7110,
   "shellCacheVersion": 7110,
@@ -24,7 +24,7 @@
     "commit": "6f77eedf525813a7a61d79188d1ff05dffd05086"
   },
   "product": "NexoWatt EOS",
-  "status": "9.0.51 test build. See docs/reports/unified-9.0.51 for test results and pending field validation.",
+  "status": "9.0.52 test build. See docs/reports/unified-9.0.52 for test results and pending field validation.",
   "sourceComponents": {
     "admin": "8.0.2",
     "ui": "1.0.38",
@@ -34,5 +34,5 @@
     "backup": "1.0.10",
     "ocpp": "0.4.4 integrated hosted module, based on iobroker.ocpp21 0.4.3"
   },
-  "repositoryEntry": "nexowatt-eos-admin-repository-entry-v9-0-51.json"
+  "repositoryEntry": "nexowatt-eos-admin-repository-entry-v9-0-52.json"
 }

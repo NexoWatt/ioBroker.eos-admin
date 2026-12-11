@@ -23,7 +23,7 @@ const { tariffPriceNumber, verifiedTariffAgeMs } = require('../../lib/tariff-pri
 const { EMS_CONTROL_FIELDS, checkedEmsControlState } = require('../../lib/ems-control-values');
 const { readFlowMeasurement } = require('../../lib/flow-measurement');
 const { resolveOcppLimitFeedback, resolveOcppRuntimeAlive, ocppConnectionConfirmed, ocppAliveSince, legacyOcppUnitIsWatt, ocppLeaseCapability, OcppControlLeases } = require('../../lib/ocpp-limit-feedback');
-const { ocppStationRoot, ocppRootInScope, ocppNamespace } = require('../../lib/ocpp-auto-discovery');
+const { ocppStationRoot, ocppRootInScope, ocppNamespace, isStationMeterAlias } = require('../../lib/ocpp-auto-discovery');
 const { resolveCurrentNvpSnapshot } = require('../services/measurement-freshness');
 const { confirmedZeroExportPvW, measuredFlexibleLoadW, requestZeroExportProbe, requestZeroExportHold, zeroExportEvcsPauseUntil, noteZeroExportEvcsCommand, readZeroExportMode, isZeroExportGrantValid } = require('../services/zero-export-pv-coordinator');
 const { resolveZeroExportStorageCredit } = require('../services/zero-export-storage-credit');
@@ -2004,6 +2004,9 @@ function isKnownOcppSemanticObjectId(objectId, ocppContext, semantic) {
     const id = String(objectId || '').trim();
     if (!id || !ocppContext || ocppContext.detected !== true || !belongsToOcppConnectorContext(id, ocppContext)) return false;
     const lower = id.toLowerCase();
+    if (lower.startsWith('alias.0.') && (semantic === 'power' || semantic === 'energy')) {
+        return isStationMeterAlias(id, semantic);
+    }
     const suffixes = {
         power: ['.metervalues.power_active_import', '.measurements.powerw', '.powerw'],
         current: ['.metervalues.current_import', '.measurements.currenta', '.currenttotala'],

@@ -1,0 +1,87 @@
+{
+  "checkedAt": "2026-12-11T17:14:20Z",
+  "version": "9.0.52",
+  "files": [
+    {
+      "path": "release-manifests/unified/build-environment.cdx.json",
+      "sha256": "75ea74579c06ebfac82edd9d423f0f81552463e30dff1dc2610cbfbae882954b",
+      "components": 866,
+      "packageSha256": "fdea2e9f5310dd37187a5804c34954fd7412ceaed06f56fdfd9bd3795bc7fdd6",
+      "lockSha256": "f151ea20b2dc8aeb13a0aed5cd2438151bd0355db1d1fd324939951657996585",
+      "command": [
+        "npm.cmd",
+        "sbom",
+        "--sbom-format=cyclonedx",
+        "--package-lock-only",
+        "--offline",
+        "--include=dev"
+      ],
+      "scope": ".",
+      "regeneratedWithFinalInputs": true,
+      "materialInventoryIdentical": true
+    },
+    {
+      "path": "release-manifests/unified/frontend.cdx.json",
+      "sha256": "9b11aa88bfa825036d7866f7131f68d6656b8c6112d4415a50ddee33903da230",
+      "components": 574,
+      "packageSha256": "36f7032d0c53f8c59e20c0c1ca708c3117dbc8c45ac5c2e080ff40c5df2a69d0",
+      "lockSha256": "41b0218a4c9d19c629bc001d03424d4d06ce8307f899bdd026ec915b8464bffa",
+      "command": [
+        "npm.cmd",
+        "sbom",
+        "--sbom-format=cyclonedx",
+        "--package-lock-only",
+        "--offline",
+        "--include=dev"
+      ],
+      "scope": "src-admin",
+      "regeneratedWithFinalInputs": true,
+      "materialInventoryIdentical": true
+    },
+    {
+      "path": "release-manifests/unified/installer.cdx.json",
+      "sha256": "43fceb8a0ffde0bc8d293e793dd9b89355539780def038e05076aeed283d2a23",
+      "components": 127,
+      "packageSha256": "b8faeee29bc9a5e7438e82a94504a106e8d70311f40adcdc0f588216b9bbbd28",
+      "lockSha256": "30b6a2f5b8fa980e6ceaba7c543076de48b40b64c6d6a3e0776431d44480d9f9",
+      "command": [
+        "npm.cmd",
+        "sbom",
+        "--sbom-format=cyclonedx",
+        "--package-lock-only",
+        "--offline",
+        "--include=dev"
+      ],
+      "scope": "ui/src-admin-tab",
+      "regeneratedWithFinalInputs": true,
+      "materialInventoryIdentical": true
+    },
+    {
+      "path": "release-manifests/unified/runtime.cdx.json",
+      "sha256": "281180c6e093080e347157cb2f8c6f91ae61823561e07488553cced4b95d3308",
+      "components": 434,
+      "version": "9.0.52",
+      "boundVendoredAndBrowserComponents": [
+        "nexowatt:browser:jquery@3.8.0",
+        "nexowatt:integrated:backup@9.0.52",
+        "nexowatt:integrated:devices@9.0.52",
+        "nexowatt:integrated:eebus@9.0.52",
+        "nexowatt:integrated:ocpp@9.0.52",
+        "nexowatt:vendored:webserver@3.4.0+nexowatt.9.0.52"
+      ],
+      "verified": {
+        "changed": false,
+        "component": "nexowatt:vendored:webserver@3.4.0+nexowatt.9.0.52",
+        "fullComponents": 866,
+        "runtimeDirectDependencies": 35,
+        "components": 434,
+        "bomVersion": 2
+      },
+      "command": [
+        "node",
+        "tools/eos-sbom-vendored.cjs",
+        "--check"
+      ]
+    }
+  ]
+}

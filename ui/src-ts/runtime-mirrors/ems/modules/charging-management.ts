@@ -24,7 +24,7 @@
  * - Der nächste Schritt ist pro Modul echte Typisierung statt pauschalem No-Check.
  * - Fachliche Kommentare markieren die Abschnitte, die später einzeln migriert werden.
  *
- * Original-Hash: 8cc92a0f2dceed13eec90eb3483c1ff0c5bc10b5c0460cf657f3e732f3408837
+ * Original-Hash: ff048aeeeb2a3ce46287b411b831874217abdf136cdafff6d937e9a72f956c64
  */
 
 /**
@@ -45,7 +45,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/ems/modules/charging-management.ts
- * Quell-Hash: sha256:2047bfc4f0ab6c7833e2c16cfa6ecd18e5342b6f6ee2f7cc7c27f48bd3dd612e
+ * Quell-Hash: sha256:7c31087805f3813977c18297301977abda314ef2e246edaae6310872336ce641
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -77,7 +77,7 @@ const { tariffPriceNumber, verifiedTariffAgeMs } = require('../../lib/tariff-pri
 const { EMS_CONTROL_FIELDS, checkedEmsControlState } = require('../../lib/ems-control-values');
 const { readFlowMeasurement } = require('../../lib/flow-measurement');
 const { resolveOcppLimitFeedback, resolveOcppRuntimeAlive, ocppConnectionConfirmed, ocppAliveSince, legacyOcppUnitIsWatt, ocppLeaseCapability, OcppControlLeases } = require('../../lib/ocpp-limit-feedback');
-const { ocppStationRoot, ocppRootInScope, ocppNamespace } = require('../../lib/ocpp-auto-discovery');
+const { ocppStationRoot, ocppRootInScope, ocppNamespace, isStationMeterAlias } = require('../../lib/ocpp-auto-discovery');
 const { resolveCurrentNvpSnapshot } = require('../services/measurement-freshness');
 const { confirmedZeroExportPvW, measuredFlexibleLoadW, requestZeroExportProbe, requestZeroExportHold, zeroExportEvcsPauseUntil, noteZeroExportEvcsCommand, readZeroExportMode, isZeroExportGrantValid } = require('../services/zero-export-pv-coordinator');
 const { resolveZeroExportStorageCredit } = require('../services/zero-export-storage-credit');
@@ -2124,6 +2124,9 @@ function isKnownOcppSemanticObjectId(objectId, ocppContext, semantic) {
     const id = String(objectId || '').trim();
     if (!id || !ocppContext || ocppContext.detected !== true || !belongsToOcppConnectorContext(id, ocppContext)) return false;
     const lower = id.toLowerCase();
+    if (lower.startsWith('alias.0.') && (semantic === 'power' || semantic === 'energy')) {
+        return isStationMeterAlias(id, semantic);
+    }
     const suffixes = {
         power: ['.metervalues.power_active_import', '.measurements.powerw', '.powerw'],
         current: ['.metervalues.current_import', '.measurements.currenta', '.currenttotala'],
@@ -4351,7 +4354,8 @@ class ChargingManagementModule extends BaseModule {
                 if (!this._ocppControlLeases) this._ocppControlLeases = new OcppControlLeases();
                 ocppLeaseReady = await this._ocppControlLeases.renew({
                     ...w.ocppControlLease, root: w.ocppNativeRoot, now: Date.now(),
-                    enabled: w.cfgEnabled && w.online && w.controlAvailable && !w.ocppControlConflict,
+                    enabled: w.cfgEnabled && w.online && w.controlAvailable && !w.ocppControlConflict
+                        && (!w.hostedSessionCurrent || w.hostedSessionCurrent()),
                     write: untilMs => this.dp.writeNumber(`cm.wb.${safe}.ocppLeaseUntil`, untilMs, false),
                 });
                 await this._queueState(`${w.ch}.ocppControlLeaseReady`, ocppLeaseReady, true);
@@ -4667,6 +4671,7 @@ class ChargingManagementModule extends BaseModule {
                             `evcs-write:${safe}:phase`,
                             5000,
                             async () => {
+                                if (w.hostedSessionCurrent && !w.hostedSessionCurrent()) return false;
                                 if (w.zeroExportPhaseProbe === true && !isZeroExportGrantValid(
                                     this.adapter, `evcs:${safe}`, String(w.zeroExportProbeLeaseId || ''), Date.now())) return false;
                                 if (w.stopBeforePhaseSwitch !== false || w.zeroExportPhaseProbe === true) {
@@ -4746,6 +4751,7 @@ class ChargingManagementModule extends BaseModule {
                     };
                     const consumer = {
                         ...consumerBase,
+                        hostedSessionCurrent: w.hostedSessionCurrent,
                         controlBasis: plannedBasis,
                         setAKey: plannedBasis === 'currentA' && plannedSetpointKey ? plannedSetpointKey : (consumerBase.setAKey || w.setAKey || ''),
                         setWKey: plannedBasis === 'powerW' && plannedSetpointKey ? plannedSetpointKey : (consumerBase.setWKey || w.setWKey || ''),
@@ -4821,9 +4827,9 @@ class ChargingManagementModule extends BaseModule {
                     commandAt: w.ocppLastCommandAtMs,
                     now: Date.now(),
                 });
-                hardwareConfirmed = confirmation.confirmed === true;
+                hardwareConfirmed = confirmation.confirmed === true && (!w.hostedSessionCurrent || w.hostedSessionCurrent());
                 hardwareCommandAgeMs = confirmation.ageMs === null ? 0 : Math.round(confirmation.ageMs);
-                hardwareCommandState = hardwareConfirmed
+                hardwareCommandState = applyStatus === 'ocpp-session-changed' ? applyStatus : hardwareConfirmed
                     ? 'confirmed'
                     : (applied ? 'pending-after-write' : String(confirmation.state || 'not-written'));
                 const confirmationMatchesTarget = confirmation.requestMatches === true;
@@ -5378,6 +5384,7 @@ class ChargingManagementModule extends BaseModule {
      */
     stop() {
         this._storageAssistSession.request = null;
+        this._chargingAudit.retainNativeMeters(new Set());
         this._externalOcppWattVersions.clear();
         if (this._pubFlushTimer) {
             try { this._clearTimeout(this._pubFlushTimer); } catch (_e) {}
@@ -6506,6 +6513,7 @@ class ChargingManagementModule extends BaseModule {
 
         /** @type {Array<any>} */
         const wbList = [];
+        const overviewPowerFreshIds = new Set();
 
         const now = Date.now();
         await this._queueState('chargingManagement.debug.lastRun', now, true);
@@ -6790,7 +6798,7 @@ class ChargingManagementModule extends BaseModule {
             const hostedMarkerEntry = this.dp?.getEntry?.(`cm.wb.${safe}.ocppHostedMarkerRaw`);
             const hostedContract = resolveOcppRuntimeAlive({ hostedNamespace: ocppContext.hostedNamespace === true,
                 marker: hostedMarkerEntry && this.dp?.cacheByObjectId?.get(hostedMarkerEntry.srcObjectId || hostedMarkerEntry.objectId),
-                runtimeAlive: null, now }).hosted;
+                runtimeAlive: null, now: Date.now() }).hosted;
             const telemetryProfile = hostedContract ? 'ocpp-1.6-event-driven' : resolveEvcsTelemetryProfile(wb.telemetryProfile, ocppContext);
             const controlGroupMembers = nativeOcppControlGroups.get(ocppContext.nativeDeviceRoot) || [];
             const ocppControlConflict = controlGroupMembers.length > 1;
@@ -6945,6 +6953,10 @@ class ChargingManagementModule extends BaseModule {
                     ? resolveOcppCanonicalObjectId(configuredActualCurrentAId, ocppContext, 'current')
                     : configuredActualCurrentAId,
             ).trim();
+            // Optional read-only provenance for the native station meter. A separately
+            // mapped external meter must never inherit the station's quality flag.
+            const overviewFreshId = telemetryProfile === 'ocpp-1.6-event-driven' && actualPowerWId === ocppContext.actualPowerId
+                ? ocppContext.powerFreshId : '';
             const separateOcppMeter = telemetryProfile === 'ocpp-1.6-event-driven'
                 && !!ocppContext.actualPowerId && !!configuredActualPowerWId && actualPowerWId !== ocppContext.actualPowerId;
             const setCurrentAId = String(wb.setCurrentAId || '').trim();
@@ -7152,8 +7164,11 @@ class ChargingManagementModule extends BaseModule {
             };
             // Derselbe Test läuft vor der Planung und unmittelbar vor dem Schreiben.
             // Einheit und Prozessstatus kommen aus den abonnierten Originalzuständen.
-            if (externalOcppPowerInput && !legacyOcppUnitIsWatt(feedbackState('externalOcppUnit'), now)) {
-                await this._prepareExternalOcppWattVersion(ocppContext.adapterInstance, ocppAliveSince(feedbackState('ocppAdapterAliveRaw'), now), now);
+            if (externalOcppPowerInput) {
+                const checkedAt = Date.now();
+                if (!legacyOcppUnitIsWatt(feedbackState('externalOcppUnit'), checkedAt)) {
+                    await this._prepareExternalOcppWattVersion(ocppContext.adapterInstance, ocppAliveSince(feedbackState('ocppAdapterAliveRaw'), checkedAt), checkedAt);
+                }
             }
             const externalWattReady = externalOcppPowerInput ? () => {
                 const at = Date.now();
@@ -7163,8 +7178,11 @@ class ChargingManagementModule extends BaseModule {
                 return !!started && entry?.started === started && entry.watts;
             } : null;
             const ocppWattUnitBlocked = externalWattReady && !externalWattReady();
+            // Subscriptions and controller reads above can receive a new heartbeat or
+            // socket event after this cycle began. Validate that evidence at observation.
+            const observedAt = Date.now();
             const hostedRuntime = resolveOcppRuntimeAlive({ hostedNamespace: ocppContext.hostedNamespace === true,
-                marker: feedbackState('ocppHostedMarkerRaw'), runtimeAlive: feedbackState('ocppRuntimeAliveRaw'), now });
+                marker: feedbackState('ocppHostedMarkerRaw'), runtimeAlive: feedbackState('ocppRuntimeAliveRaw'), now: observedAt });
             const hostedProfilePending = hostedRuntime.hosted && telemetryProfile !== 'ocpp-1.6-event-driven';
             if (hostedContract) hostedRuntime.hosted = true;
             if (hostedRuntime.hosted) {
@@ -7177,14 +7195,24 @@ class ChargingManagementModule extends BaseModule {
                 ...(externalOcppPowerInput ? { configuredUnit: feedbackState('externalOcppUnit') } : {}),
                 command: feedbackState('ocppLastCommandRaw'), commandAt: feedbackState('ocppLastCommandAtRaw'),
                 success: feedbackState('ocppLastCommandSuccessRaw'), error: feedbackState('ocppLastCommandErrorRaw'),
-                reason: feedbackState('ocppChargeLimitReasonRaw'), connected: feedbackState('onlineRaw'), alive: hostedRuntime.hosted ? hostedRuntime.state : feedbackState('ocppAdapterAliveRaw'), now,
+                reason: feedbackState('ocppChargeLimitReasonRaw'), connected: feedbackState('onlineRaw'), alive: hostedRuntime.hosted ? hostedRuntime.state : feedbackState('ocppAdapterAliveRaw'), now: observedAt,
             }) : null;
             const ocppAppliedChargeLimitValid = ocppLimitFeedback ? ocppLimitFeedback.valid : undefined;
             const ocppControlLease = ocppFeedbackIds && !ocppManualMappingReviewRequired ? ocppLeaseCapability(feedbackState('ocppFeedback.leaseSupported'),
-                feedbackState('ocppFeedback.atomic'), feedbackState('ocppFeedback.session'), now) : null;
+                feedbackState('ocppFeedback.atomic'), feedbackState('ocppFeedback.session'), observedAt) : null;
             // Hosted OCPP always enforces the process lease. A partial initial cache
             // cannot downgrade it to the pre-lease external 0.4.2 compatibility path.
             if (ocppControlLease && hostedRuntime.hosted) ocppControlLease.required = true;
+            // A station can reconnect while its lease write is in flight. Its next
+            // session needs a new plan before it can receive a positive profile.
+            const hostedSessionCurrent = hostedRuntime.hosted && ocppControlLease?.supported ? () => {
+                const at = Date.now();
+                const runtime = resolveOcppRuntimeAlive({ hostedNamespace: ocppContext.hostedNamespace === true,
+                    marker: feedbackState('ocppHostedMarkerRaw'), runtimeAlive: feedbackState('ocppRuntimeAliveRaw'), now: at });
+                const lease = ocppLeaseCapability(feedbackState('ocppFeedback.leaseSupported'), undefined, feedbackState('ocppFeedback.session'), at);
+                return runtime.alive && ocppConnectionConfirmed(feedbackState('onlineRaw'), at)
+                    && lease.supported && lease.sessionId === ocppControlLease.sessionId;
+            } : null;
             const ocppLastCommandAtMs = ocppLimitFeedback?.commandAtMs || parseEvcsCommandTimestamp(ocppLastCommandAtRaw);
             const ocppLastCommandSuccess = ocppLimitFeedback?.valid === true ? true : ocppLastCommandSuccessId ? toBool(ocppLastCommandSuccessRaw) : null;
             const ocppLastCommandError = ocppLastCommandErrorRaw === null || ocppLastCommandErrorRaw === undefined ? '' : String(ocppLastCommandErrorRaw);
@@ -7195,10 +7223,10 @@ class ChargingManagementModule extends BaseModule {
 
             const phaseFeedbackRaw = (phaseFeedbackId && this.dp) ? this.dp.getRaw(`cm.wb.${safe}.phaseFb`) : null;
             const feedbackPhaseCount = measuredAcPhaseCount(phaseFeedbackRaw);
-            const phaseFeedbackStamp = phaseFeedbackId && this.dp?.getVerifiedMeasurementTimestampMs?.(`cm.wb.${safe}.phaseFb`, now);
+            const phaseFeedbackStamp = phaseFeedbackId && this.dp?.getVerifiedMeasurementTimestampMs?.(`cm.wb.${safe}.phaseFb`, observedAt);
             const waitingPhase = this._chargingPhaseAwaitingFeedback.get(safe);
             if (waitingPhase && (waitingPhase.feedbackId !== phaseFeedbackId || (feedbackPhaseCount === waitingPhase.target
-                && Number.isFinite(phaseFeedbackStamp) && phaseFeedbackStamp >= waitingPhase.sentAt && phaseFeedbackStamp <= now))) {
+                && Number.isFinite(phaseFeedbackStamp) && phaseFeedbackStamp >= waitingPhase.sentAt && phaseFeedbackStamp <= observedAt))) {
                 this._chargingPhaseAwaitingFeedback.delete(safe);
             }
             const assumedPhaseCount = this._chargingPhaseAssumedBySafe && this._chargingPhaseAssumedBySafe.has(safe) ? this._chargingPhaseAssumedBySafe.get(safe) : null;
@@ -7230,8 +7258,13 @@ class ChargingManagementModule extends BaseModule {
             if (ocppDatapointMappingMigrated) mappingIssues.push('ocpp21_native_mapping_migrated');
 
             let meterAgeMs = 0;
-            const sampleTs = actualPowerWId && this.dp?.getVerifiedMeasurementTimestampMs?.(`cm.wb.${safe}.pW`, now);
-            const meterSampleAgeMs = Number.isFinite(sampleTs) && sampleTs > 0 && sampleTs <= now ? now - sampleTs : null;
+            const sampleTs = actualPowerWId && this.dp?.getVerifiedMeasurementTimestampMs?.(`cm.wb.${safe}.pW`, observedAt);
+            const meterSampleAgeMs = Number.isFinite(sampleTs) && sampleTs > 0 && sampleTs <= observedAt ? observedAt - sampleTs : null;
+            let meterPowerFresh;
+            if (overviewFreshId) {
+                overviewPowerFreshIds.add(overviewFreshId);
+                meterPowerFresh = this._chargingAudit.nativePowerFresh(this.dp, overviewFreshId, sampleTs, observedAt, wbMeterStaleTimeoutMs);
+            }
             let meterStale = false;
             if (actualPowerWId && this.dp && typeof this.dp.getAgeMs === 'function') {
                 const age = this.dp.getAgeMs(`cm.wb.${safe}.pW`);
@@ -7489,7 +7522,7 @@ class ChargingManagementModule extends BaseModule {
             if (hostedRuntime.hosted && !hostedRuntime.alive) {
                 online = false; onlineSource = 'ocpp-worker-not-alive';
             }
-            if (hostedRuntime.hosted && !ocppConnectionConfirmed(feedbackState('onlineRaw'), now)) {
+            if (hostedRuntime.hosted && !ocppConnectionConfirmed(feedbackState('onlineRaw'), observedAt)) {
                 online = false; onlineSource = 'ocpp-socket-unconfirmed';
             }
             let controlAvailable = !!(enabled && online && !operationalBlocked);
@@ -7528,7 +7561,7 @@ class ChargingManagementModule extends BaseModule {
                     lastError: ocppLastCommandError,
                     reason: ocppChargeLimitReason,
                     commandAt: ocppLastCommandAtMs,
-                    now,
+                    now: observedAt,
                 })
                 : { known: false, confirmed: true, state: 'not-applicable', ageMs: null, zeroHeld: false };
 
@@ -8306,6 +8339,7 @@ class ChargingManagementModule extends BaseModule {
                 ocppControlConflict,
                 ocppConflictStopOwner,
                 ocppControlLease,
+                hostedSessionCurrent,
                 ocppNativeRoot: ocppContext.nativeDeviceRoot,
                 externalWattReady,
                 userStationEnabled,
@@ -8349,6 +8383,8 @@ class ChargingManagementModule extends BaseModule {
                 meterRawStale: meterStale,
                 meterAgeMs,
                 meterSampleAgeMs: pWRawNum === null ? null : meterSampleAgeMs,
+                meterStaleTimeoutMs: wbMeterStaleTimeoutMs,
+                meterPowerFresh,
                 measuredPowerW: pWRawNum !== null && meterSampleAgeMs !== null && meterSampleAgeMs <= wbMeterStaleTimeoutMs && !meterStale ? Math.abs(pWRawNum) : null,
                 actualPowerWId,
                 telemetryProfile,
@@ -8450,8 +8486,8 @@ class ChargingManagementModule extends BaseModule {
                 phaseFeedbackId,
                 phaseFeedbackPending: !!needsStartupPhaseFeedback || this._chargingPhaseAwaitingFeedback.has(safe),
                 phaseFeedbackFresh: !!phaseFeedbackId && (feedbackPhaseCount === 1 || feedbackPhaseCount === 3)
-                    && Number.isFinite(phaseFeedbackStamp) && phaseFeedbackStamp > 0 && phaseFeedbackStamp <= now
-                    && now - phaseFeedbackStamp <= wbMeterStaleTimeoutMs,
+                    && Number.isFinite(phaseFeedbackStamp) && phaseFeedbackStamp > 0 && phaseFeedbackStamp <= observedAt
+                    && observedAt - phaseFeedbackStamp <= wbMeterStaleTimeoutMs,
                 currentPhaseCount,
                 targetPhaseCount: currentPhaseCount,
                 allocationPhaseCount: effectiveRuntimePhaseCount,
@@ -8520,6 +8556,7 @@ class ChargingManagementModule extends BaseModule {
 });
         }
 
+        this._chargingAudit.retainNativeMeters(overviewPowerFreshIds);
         await this._queueState('chargingManagement.wallboxCount', wbList.length, true);
         await this._queueState('chargingManagement.summary.totalPowerW', totalFreshActualPowerW, true);
         await this._queueState('chargingManagement.summary.totalReservedPowerW', 0, true);

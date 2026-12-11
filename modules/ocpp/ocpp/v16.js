@@ -154,15 +154,19 @@ function registerHandlers(client, ctx) {
       idTag: p.idTag,
       startedAt: ts,
     });
-    client._lastConnectorId = connectorId;
-    client._lastTransactionId = txId;
-
     defer('StartTransaction', async () => {
-      await ctx.states.pushTransactionEvent(id, {
+      const event = {
         type: 'Start', txId, evseId: 1, connectorId, idTag: p.idTag,
         meterStart: Number.isFinite(meterStart) ? meterStart : undefined,
         chargingState: 'Charging', ts,
-      });
+      };
+      if (ctx.runtime?.acceptsTransactionEvent?.(id, event) === false) {
+        ctx.states.rememberTransactionMeterStart?.(id, txId, event.meterStart);
+        return;
+      }
+      client._lastConnectorId = connectorId;
+      client._lastTransactionId = txId;
+      await ctx.states.pushTransactionEvent(id, event);
       if (Number.isFinite(meterStart)) {
         let base;
         if (ctx.states && typeof ctx.states.ensureConnectorStructure === 'function') {
@@ -181,20 +185,23 @@ function registerHandlers(client, ctx) {
 
   handle('StopTransaction', ({ params }) => {
     const p = params || {};
-    const txId = p.transactionId ?? client._lastTransactionId;
-    const txKey = txId === undefined || txId === null ? undefined : String(txId);
-    const txMeta = txKey && client._transactions instanceof Map ? client._transactions.get(txKey) : undefined;
-    const connectorId = txMeta && Number.isFinite(Number(txMeta.connectorId))
-      ? Math.max(1, Number(txMeta.connectorId))
-      : (client._lastConnectorId || 1);
+    const takeTransaction = txId => {
+      const key = String(txId);
+      const tx = client._transactions?.get(key);
+      client._transactions?.delete(key);
+      return tx;
+    };
+    const namedTransaction = p.transactionId != null ? takeTransaction(p.transactionId) : undefined;
     const ts = p.timestamp || new Date().toISOString();
-    if (txKey && client._transactions instanceof Map) client._transactions.delete(txKey);
     if (Number.isSafeInteger(p.transactionId) && Number.isSafeInteger(p.meterStop) &&
         typeof p.timestamp === 'string' && Number.isFinite(Date.parse(p.timestamp))) {
       fireRuntime('noteTransactionActivity', id, client);
     }
 
     defer('StopTransaction', async () => {
+      const txId = p.transactionId ?? client._lastTransactionId;
+      const txMeta = p.transactionId != null ? namedTransaction : takeTransaction(txId);
+      const connectorId = txMeta?.connectorId ?? client._lastConnectorId ?? 1;
       const event = {
         type: 'Stop', txId, evseId: 1, connectorId,
         idTag: p.idTag || (txMeta && txMeta.idTag),

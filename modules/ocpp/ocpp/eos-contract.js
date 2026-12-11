@@ -149,7 +149,7 @@ class StationTelemetry {
       if (previous.active && evt.type !== 'Start') return false;
       // A delayed Started from an earlier vehicle cannot take over the outlet.
       const sourceAt = Date.parse(evt.ts);
-      if (this.protocol !== 'ocpp1.6' && Number.isFinite(sourceAt) && sourceAt < previous.sourceAt) return false;
+      if (Number.isFinite(sourceAt) && sourceAt < previous.sourceAt) return false;
     }
     const seq = evt.seqNo == null ? undefined : Number(evt.seqNo);
     if (previous.id === txId && Number.isFinite(seq) && Number.isFinite(previous.seq) && seq <= previous.seq) return false;

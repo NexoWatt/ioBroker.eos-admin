@@ -54,6 +54,10 @@ const {
   interpretConfigurationRefreshResponse,
   interpretConfigurationWriteResponse,
 } = require('./ocpp/configuration');
+const triggerPayloadErrors = new Set([
+  'FormationViolation', 'FormatViolation', 'PropertyConstraintViolation', 'TypeConstraintViolation',
+  'OccurenceConstraintViolation', 'OccurrenceConstraintViolation',
+]);
 // Early compact meter objects could acquire the wire unit for these quantities.
 const legacyMeterUnits = new Set(['°C', 'Hz', 'rpm', 'VA', 'VAh', 'var', 'varh', 's', '']);
 
@@ -670,6 +674,20 @@ class NexoWattOcppAdapter extends AdapterBase {
     }
     const value = aggregatePhaseValues(measurand, samples);
     return Number.isFinite(value) ? { value, unit, phaseCount: samples.length } : undefined;
+  }
+
+  /**
+   * Keep the start counter for consumption accounting when a station replays a session.
+   * @param {string} identity
+   * @param {string | number} txId
+   * @param {number} startWh
+   */
+  _rememberTransactionMeterStart(identity, txId, startWh) {
+    const entry = this.runtimeIndex.get(identity);
+    const key = String(txId ?? '');
+    if (!entry || !key || !Number.isFinite(startWh)) return;
+    const starts = entry.transactionMeterStarts || (entry.transactionMeterStarts = new Map());
+    if (starts.size < 1000 || starts.has(key)) starts.set(key, startWh);
   }
 
   async _finishTransactionMeter(identity, event, superseded = false) {
@@ -2009,6 +2027,13 @@ class NexoWattOcppAdapter extends AdapterBase {
           } catch (e) {
             entry.triggerSupport[supportKey] = 'error';
             entry.triggerRetryAt[supportKey] = now + 10 * 60 * 1000;
+            // Some 1.6 firmware rejects an unsupported connectorId with a
+            // CALLERROR instead of a Rejected CALLRESULT. Try the other
+            // MeterValues scope at the normal retry deadline.
+            if (requestedMessage === 'MeterValues' && entry.proto === 'ocpp1.6' && triggerPayloadErrors.has(e?.rpcErrorCode)) {
+              entry.pendingMeterQuery = undefined;
+              entry.queryStationWideNext = !wholeStation;
+            }
             errors.push(`${requestedMessage}: ${e && e.message || e}`);
           }
         }
@@ -3204,6 +3229,7 @@ class NexoWattOcppAdapter extends AdapterBase {
           if (patch.vendorErrorCode !== undefined) await this._setStateFreshAsync(`${base}.vendorErrorCode`, patch.vendorErrorCode, true, 'status');
           if (patch.vendorId !== undefined) await this._setStateFreshAsync(`${base}.vendorId`, patch.vendorId, true, 'status');
         },
+        rememberTransactionMeterStart: (id, txId, startWh) => this._rememberTransactionMeterStart(id, txId, startWh),
         completeSupersededTransaction: (id, event) => this._finishTransactionMeter(id, event, true),
         pushTransactionEvent: async (id, evt) => {
           await this.ensureStructure(id, evt.evseId || 1, evt.connectorId || 1);
@@ -3221,12 +3247,9 @@ class NexoWattOcppAdapter extends AdapterBase {
             await this._setStateFreshAsync(`${id}.transactions.idTagType`, String(evt.idTokenType), true, 'transaction');
             await this._setStateFreshAsync(`${id}.info.rfidType`, String(evt.idTokenType), true, 'status');
           }
-          const meterEntry = this.runtimeIndex.get(id);
-          const meterStarts = meterEntry && (meterEntry.transactionMeterStarts || (meterEntry.transactionMeterStarts = new Map()));
-          const meterTxKey = evt.txId == null ? '' : String(evt.txId);
           if (evt.meterStart !== undefined && Number.isFinite(Number(evt.meterStart))) {
             const wh = Number(evt.meterStart);
-            if (meterStarts && meterTxKey && (meterStarts.size < 1000 || meterStarts.has(meterTxKey))) meterStarts.set(meterTxKey, wh);
+            this._rememberTransactionMeterStart(id, evt.txId, wh);
             await this._setStateFreshAsync(`${base}.lastMeterStartWh`, wh, true, 'counter');
             await this._setStateFreshAsync(`${base}.lastMeterStartKWh`, wh / 1000, true, 'counter');
             await this._setStateFreshAsync(`${id}.transactions.transactionStartMeter`, wh, true, 'counter');

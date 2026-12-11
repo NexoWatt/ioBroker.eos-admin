@@ -1502,6 +1502,9 @@
       ? 'fems-grid'
       : (['direct-ess', 'direct', 'ess', 'direct-power'].includes(feneconModeRaw) ? 'direct-ess' : 'auto');
     return {
+      // The installer compares the device owner when handing over a live setpoint.
+      ...(Object.hasOwn(r, 'id') ? { id: r.id } : {}),
+      ...(Object.hasOwn(r, '_eosDevice') ? { _eosDevice: r._eosDevice } : {}),
       enabled: boolFrom(true, 'enabled', 'active'),
       name: textFrom('name', 'label', 'title') || `Speicher ${index + 1}`,
       coupling: couplingRaw === 'dc' ? 'dc' : (couplingRaw === 'ac' ? 'ac' : ''),
@@ -10661,6 +10664,11 @@ http://mesh-peer.local:8188" ${isEos ? '' : 'disabled'}>${_meshHtmlEscape(Array.
     const list = Array.isArray(sc.evcsList) ? sc.evcsList : [];
     while (list.length < count) list.push({});
     if (list.length > count) list.length = count;
+    for (const row of list) {
+      if (row && typeof row.actualPowerWId === 'string' && !String(row.powerId || '').trim()) {
+        row.powerId = row.actualPowerWId.trim();
+      }
+    }
     sc.evcsList = list;
     return list;
   }
@@ -10675,6 +10683,7 @@ http://mesh-peer.local:8188" ${isEos ? '' : 'disabled'}>${_meshHtmlEscape(Array.
     const count = _clampInt(sc.evcsCount, 0, _maxEvcsCount(), 0);
     const list = _ensureEvcsList(count);
     const row = (list[idx - 1] && typeof list[idx - 1] === 'object') ? list[idx - 1] : {};
+    if (field === 'powerId') delete row.actualPowerWId;
     row[field] = value;
     list[idx - 1] = row;
     sc.evcsList = list;
@@ -11137,7 +11146,7 @@ http://mesh-peer.local:8188" ${isEos ? '' : 'disabled'}>${_meshHtmlEscape(Array.
           ? 'Automatisch erkannt; die Datenpunktregistrierung ist noch unvollständig und wird erneut geprüft.'
           : rowCfg.enabled === false
             ? 'Automatisch erkannt und zugeordnet. Typ, Phasen und elektrische Grenzen prüfen, danach die Regelung aktivieren.'
-            : 'Automatisch mit dem nativen OCPP21-Vertrag verknüpft.';
+            : 'Den OCPP-Datenpunkten der Station zugeordnet.';
         notice.textContent = `${status} Ein gemeinsames Leistungslimit für die gesamte Station.${count}`;
         body.appendChild(notice);
       }
@@ -12354,12 +12363,16 @@ http://mesh-peer.local:8188" ${isEos ? '' : 'disabled'}>${_meshHtmlEscape(Array.
     if (!currentStation || currentStation !== replacementStation) return false;
     const lower = current.toLowerCase();
     const replacementLower = replacement.toLowerCase();
-    // Alias paths of the same station are always migrated to the direct native
-    // OCPP21 contract. They are never retained as productive read/write paths.
+    // Only the station-wide meter aliases are equivalent to station totals.
     if (
       (lower.startsWith('alias.0.nexowatt.ocpp.') || lower.startsWith('alias.0.ocpp21.'))
       && replacementLower.startsWith('ocpp21.')
-    ) return true;
+    ) {
+      const suffix = lower.replace(/^alias\.0\.(?:nexowatt\.ocpp|ocpp21)\.\d+\.[^.]+\./, '');
+      if (field === 'powerId') return /^(?:power|(?:measurements\.)?powerw|metervalues\.power_active_import)$/.test(suffix);
+      if (field === 'energyTotalId') return /^(?:energytotal|(?:measurements\.)?energyk?wh|metervalues\.energy_active_import_register(?:_kwh)?)$/.test(suffix);
+      return true;
+    }
     const legacyByField = {
       powerId: ['.metervalues.power_active_import'],
       energyTotalId: ['.metervalues.energy_active_import_register', '.metervalues.energy_active_import_register_kwh'],
@@ -12436,8 +12449,8 @@ http://mesh-peer.local:8188" ${isEos ? '' : 'disabled'}>${_meshHtmlEscape(Array.
       if (monitorOnly && ['setCurrentAId', 'setPowerWId', 'enableWriteId'].includes(k)) continue;
       if (ids[k]) setField(k, ids[k]);
     }
-    const energyMappingWasApplied = !!ids.energyTotalId && (
-      overwrite || (onlyEmpty && !previousEnergyId)
+    const energyMappingWasApplied = !!ids.energyTotalId && out.energyTotalId === ids.energyTotalId && (
+      overwrite || (onlyEmpty && previousEnergyId !== out.energyTotalId)
     );
     if (energyMappingWasApplied) {
       out.energyTotalInputIsWh = c && c.energyTotalInputIsWh === true;
