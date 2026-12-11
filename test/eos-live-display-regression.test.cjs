@@ -18,7 +18,7 @@ function fixture(){
   setText:(id,v)=>element(id).textContent=v,nwApplyCustomerFeatureVisibility(){},nwLatestStateTimestamp:()=>now,nwFormatDashboardTimestamp:String,updateEmsControlUi(){}});
  vm.runInContext(helper,ctx);
  vm.runInContext(ts.transpileModule(fs.readFileSync(path.join(root,'ui/src-ts/runtime-executables/www/power-measurements.ts'),'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.None}}).outputText,ctx);
- for(const name of ['coerceNumber','isMappedDatapoint','getGridImportExport','getStateAgeMs','getFlowFreshMaxAgeMs','getFreshFlowNumber','getEvcsPowerW','getStableFlowNumber','getConfiguredDatapointId','getBalanceDerivedBatteryFlow','getNormalizedBatteryFlow','getCanonicalPvPowerW','getLiveMeasurementView','computeDerived','updateEnergyWeb','updateDashboardShellUi','nwDashboardAlarmChanged','nwRefreshDashboardStatus','nwRenderDashboardStatus','nwSetLiveOnline'])vm.runInContext(functions.get(name),ctx);
+ for(const name of ['coerceNumber','isMappedDatapoint','getGridImportExport','getStateAgeMs','getFlowFreshMaxAgeMs','getFreshFlowNumber','getEvcsPowerW','getStableFlowNumber','getConfiguredDatapointId','getBalanceDerivedBatteryFlow','getNormalizedBatteryFlow','getCanonicalPvPowerW','getLiveMeasurementView','getEvcsPowerMeasurement','computeDerived','updateEnergyWeb','updateDashboardShellUi','nwDashboardAlarmChanged','nwRefreshDashboardStatus','nwRenderDashboardStatus','nwSetLiveOnline'])vm.runInContext(functions.get(name),ctx);
  function state(values){ctx.state=Object.fromEntries(Object.entries(values).map(([k,value])=>[k,{value,ts:now}]));ctx.window.latestState=ctx.state;}
  return {ctx,element,state,now:()=>now,advance:ms=>now+=ms,flow(){ctx.updateEnergyWeb()},side(){ctx.updateDashboardShellUi({})},text:id=>element(id).textContent};
 }
@@ -197,6 +197,31 @@ test('consumer greater than total is reported as inconsistent, and fresh balance
  f.state({...valid,consumptionTotal:null,'derived.core.building.loadTotalW':12000,'evcs.totalPowerW':10000});f.flow();assert.equal(f.text('centerPower'),'2000 W');
  f.ctx.state['derived.core.building.loadTotalW'].ts=f.now()-31000;f.flow();assert.equal(f.text('centerPower'),'--');
 });
+
+test('the EV share and each independent consumer are deducted once using the active EV meter', () => {
+    const f = fixture();
+    for (const name of ['isHeatingRodFlowItem', 'resolveHeatingRodFlowPower', 'updateEnergyWebExtras']) {
+        vm.runInContext(functions.get(name), f.ctx);
+    }
+    f.ctx.nwEvcsFeatureFromConfig = () => true;
+    f.ctx.window.__nwCfg.datapoints.consumptionEvcs = 'meter.ev';
+    const slot = { idx: 1, stateKey: 'consumer1Power', valId: 'evSlot' };
+    f.ctx.flowExtras = { meta: { evcsAvailable: true }, consumers: [
+        slot, { idx: 2, stateKey: 'consumer2Power', valId: 'pump' },
+    ] };
+    const values = { ...valid, consumptionTotal: 13200, consumptionEvcs: 10600, 'evcs.totalPowerW': 10600,
+        consumer1Power: 10600, consumer2Power: 500 };
+    slot.evMeterOverlap = { override: true, aggregate: false };
+    f.state(values); f.flow(); assert.equal(f.text('centerPower'), '2100 W');
+    assert.equal(f.text('evSlot'), '10600 W'); assert.equal(f.text('pump'), '500 W');
+    f.state({ ...values, consumer1Power: null }); f.flow(); assert.equal(f.text('centerPower'), '2100 W');
+    f.state({ ...values, consumer2Power: null }); f.flow(); assert.equal(f.text('centerPower'), '--');
+    f.state({ ...values, consumptionEvcs: null, consumer1Power: 800 }); f.flow(); assert.equal(f.text('centerPower'), '1300 W');
+    slot.evMeterOverlap = { override: false, aggregate: true };
+    f.flow(); assert.equal(f.text('centerPower'), '2100 W');
+    f.state({ ...values, consumer1Power: 800, 'settings.flowSubtractEvFromBuilding': false });
+    f.flow(); assert.equal(f.text('centerPower'), '11900 W');
+});
 test('signed split flows retain conservation for simultaneous import/export and battery charge/discharge',()=>{
  const f=fixture();f.ctx.window.__nwCfg.datapoints={gridBuyPower:'grid.buy',gridSellPower:'grid.sell',storageChargePower:'bat.charge',storageDischargePower:'bat.discharge'};
  f.state({...valid,'derived.core.pv.totalW':0,consumptionTotal:2500,gridBuyPower:5000,gridSellPower:1500,storageChargePower:3000,storageDischargePower:2000});f.flow();
@@ -268,6 +293,25 @@ test('a new direct house meter sample between flow frames shows immediately, wit
  assert.equal(f.ctx.getLiveMeasurementView().load,0);
  delete f.ctx.window.__nwCfg.datapoints.consumptionTotal;
  assert.equal(f.ctx.getLiveMeasurementView().load,null);
+});
+
+test('a direct house meter stays visible when the matching balance frame acknowledges the sample', () => {
+    const f = fixture();
+    f.ctx.window.__nwCfg.datapoints.consumptionTotal = 'house.meter.power';
+    const source = 'derived.core.building.loadSource', derived = 'derived.core.building.loadTotalW';
+    for (const watts of [2600, 0]) {
+        f.state({ ...valid, consumptionTotal: watts, [derived]: watts, [source]: 'mapped:consumptionTotal' });
+        f.ctx.state[derived].ts -= 5000;
+        f.ctx.window.__nwPendingDirectSample = f.ctx.state.consumptionTotal;
+        f.flow();
+        assert.equal(f.text('centerPower'), watts + ' W');
+        f.ctx.state[derived].ts = f.ctx.state.consumptionTotal.ts;
+        f.ctx.window.__nwPendingDirectSample = null;
+        f.flow(); f.side();
+        assert.equal(f.text('centerPower'), watts + ' W');
+        assert.equal(f.text('sideBuildingPower'), watts + ' W');
+        assert.equal(f.ctx.getLiveMeasurementView().load, watts);
+    }
 });
 
 test('newer bad-quality direct sample invalidates a preceding frame from that meter without discarding an independent balance', () => {

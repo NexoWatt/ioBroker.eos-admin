@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/www/app.ts
- * Quell-Hash: sha256:ece2bef0b990bdb9f0896c5b84faaabb978d21382c1ccb4ecc10f61bc31ae5e2
+ * Quell-Hash: sha256:71fe6caaa5dae1694acdfe3c1dbafac62ed21500d26edab404dc9ecb3c5100ef
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -2016,13 +2016,16 @@ function nwSetLiveOnline(isOnline) {
  * Zusammenhang: Teil von Kunden-LIVE-Frontend: Dashboard, Energiefluss, Schnellsteuerung; Aufrufstellen und abhängige States/APIs beim Ändern mitprüfen.
  * TypeScript: Parameter, Rückgabewert und verwendete Config-/State-Objekte später explizit typisieren.
  */
-function getEvcsPowerW(readValue) {
+function getEvcsPowerMeasurement() {
   // Gleiche Zeit-/Qualitätsprüfung wie Netz, PV und Speicher, auch bei expliziter Zuordnung.
   const d = key => getFreshFlowNumber(key);
-  return window.NexoWattPowerMeasurements?.resolveEvcsPower({
+  return window.NexoWattPowerMeasurements?.selectEvcsPower({
     overrideConfigured: isMappedDatapoint('consumptionEvcs'),
     override: d('consumptionEvcs'), aggregate: d('evcs.totalPowerW'), legacy: d('evcsPower'),
   }) ?? null;
+}
+function getEvcsPowerW(readValue) {
+  return getEvcsPowerMeasurement()?.watts ?? null;
 }
 
 function updateDashboardShellUi(data) {
@@ -2298,6 +2301,7 @@ function initEnergyWebExtras(flowSlots){
       name: item && item.name != null ? item.name : undefined,
       icon: item && item.icon != null ? item.icon : undefined,
       consumerType: item && item.consumerType != null ? item.consumerType : undefined,
+      evMeterOverlap: item?.evMeterOverlap,
       qc: item && item.qc ? item.qc : undefined,
       nodeId,
       valId,
@@ -2799,7 +2803,7 @@ function resolveHeatingRodFlowPower(it, d, fallbackRaw){
  * Zusammenhang: Teil von Kunden-LIVE-Frontend: Dashboard, Energiefluss, Schnellsteuerung; Aufrufstellen und abhängige States/APIs beim Ändern mitprüfen.
  * TypeScript: Parameter, Rückgabewert und verwendete Config-/State-Objekte später explizit typisieren.
  */
-function updateEnergyWebExtras(d){
+function updateEnergyWebExtras(d, deductedEvSource){
   let consumersSum = 0;
   let consumersComplete = true;
   let producersSum = 0;
@@ -2910,6 +2914,7 @@ if (flowExtras && Array.isArray(flowExtras.special)) {
   // Verbraucher
   if (flowExtras && Array.isArray(flowExtras.consumers)) {
     for (const it of flowExtras.consumers) {
+      const alreadyDeducted = it.evMeterOverlap?.[deductedEvSource] === true;
       const rawCandidate = d(it.stateKey);
       const rawBase = (rawCandidate === null || rawCandidate === undefined || rawCandidate === '')
         ? NaN
@@ -2918,8 +2923,10 @@ if (flowExtras && Array.isArray(flowExtras.special)) {
         const rodPower = resolveHeatingRodFlowPower(it, d, rawBase);
         const valid = Number.isFinite(rodPower.valueW);
         const abs = valid ? Math.abs(rodPower.valueW) : 0;
-        if (!valid) consumersComplete = false;
-        consumersSum += abs;
+        if (!alreadyDeducted) {
+          if (!valid) consumersComplete = false;
+          consumersSum += abs;
+        }
         setText(it.valId, valid ? formatFlowPower(abs) : '--');
         show(it.lineId, abs);
         // Heizstab ist immer Verbraucher: Richtung stabil Gebäude -> Heizstab.
@@ -2930,10 +2937,12 @@ if (flowExtras && Array.isArray(flowExtras.special)) {
 
       const raw = rawBase;
       const valid = Number.isFinite(raw);
-      if (!valid) consumersComplete = false;
       const val = valid ? raw : 0;
       const abs = Math.abs(val);
-      consumersSum += abs; // Bestehender Verbrauchsvertrag: positive Beträge, kein V2G-Regelpfad.
+      if (!alreadyDeducted) {
+        if (!valid) consumersComplete = false;
+        consumersSum += abs;
+      }
       setText(it.valId, valid ? formatFlowPower(abs) : '--');
       show(it.lineId, abs);
       setRev(it.lineId, val < 0);
@@ -3434,14 +3443,15 @@ function getLiveMeasurementView() {
   const directKey = isMappedDatapoint('consumptionTotal') ? 'consumptionTotal'
     : isMappedDatapoint('housePower') ? 'housePower' : null;
   const directLoad = directKey ? fresh(directKey) : null;
+  const validDirectLoad = directLoad !== null && directLoad >= 0;
   const canonicalKey = 'derived.core.building.loadTotalW';
   const canonical = state?.[canonicalKey];
   let load = canonical ? fresh(canonicalKey) : fresh('consumptionTotal');
   const directRow = directKey ? state?.[directKey] : null;
   const evaluatedAt = Math.max(canonical?.ts || 0, state?.['derived.core.building.loadSource']?.ts || 0, state?.['derived.core.building.quality']?.ts || 0);
-  if (directLoad !== null && directLoad >= 0 && (!canonical || directRow.ts > evaluatedAt || directRow === window.__nwPendingDirectSample)) {
+  if (validDirectLoad && (!canonical || directRow.ts > evaluatedAt || directRow === window.__nwPendingDirectSample)) {
     load = directLoad;
-  } else if (directKey && state?.[directKey] && state?.['derived.core.building.loadSource']?.value === 'mapped:' + directKey
+  } else if (!validDirectLoad && directRow && state?.['derived.core.building.loadSource']?.value === 'mapped:' + directKey
     && (directRow === window.__nwPendingDirectSample || directRow.ts >= (canonical?.ts ?? 0))) {
     // An invalidating sample for the same physical meter takes precedence immediately.
     load = null;
@@ -8883,7 +8893,8 @@ function updateEnergyWeb() {
   let pv = measurements.pv ?? 0;
   const buy = measurements.buy ?? 0, sell = measurements.sell ?? 0;
   const load = measurements.load ?? 0;
-  const evcsPowerW = getEvcsPowerW(d);
+  const evMeasurement = getEvcsPowerMeasurement();
+  const evcsPowerW = evMeasurement?.watts ?? null;
   let c2 = evcsPowerW ?? 0; // Nur Geometrie, niemals Ersatzmessung.
   const batCharge = measurements.charge ?? 0, batDischarge = measurements.discharge ?? 0;
   const soc = measurements.soc;
@@ -8899,7 +8910,8 @@ function updateEnergyWeb() {
   if (!evAvail) c2 = 0;
 
   // Optionale Extra-Kreise aktualisieren (Rückgabe = Summe der optionalen Verbraucher)
-  const extrasConsumersSum = updateEnergyWebExtras(key => getFreshFlowNumber(key));
+  const extrasConsumersSum = updateEnergyWebExtras(key => getFreshFlowNumber(key),
+    evAvail && subEvFromLoad ? evMeasurement?.source : null);
 
   // Ein Snapshot für alle Zahlen; negative Restlast ist ein Mess-/Zuordnungsfehler,
   // keine echte Null. Die vorhandene EV-/Verbraucher-Betragskonvention bleibt erhalten.

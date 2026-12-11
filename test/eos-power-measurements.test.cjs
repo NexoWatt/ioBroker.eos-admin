@@ -34,6 +34,7 @@ function context(extra = {}) {
 test('EV card, sidebar, modal and flow use one source model; valid manual override wins, booleans never become watts', () => {
     const ctx = context();
     vm.runInContext(functionText(app, 'isMappedDatapoint'), ctx);
+    vm.runInContext(functionText(app, 'getEvcsPowerMeasurement'), ctx);
     vm.runInContext(functionText(app, 'getEvcsPowerW'), ctx);
     ctx.window.__nwCfg = { datapoints: { consumptionEvcs: 'ocpp.transactionActive' } };
     let states = { consumptionEvcs: true, 'evcs.totalPowerW': 10400 };
@@ -51,9 +52,8 @@ test('EV card, sidebar, modal and flow use one source model; valid manual overri
         states = { consumptionEvcs: value, 'evcs.totalPowerW': value, evcsPower: value };
         assert.equal(ctx.getEvcsPowerW(key => states[key]), null);
     }
-    for (const consumer of ['updateDashboardShellUi', 'updateEnergyWeb']) {
-        assert.match(functionText(app, consumer), /getEvcsPowerW\(d\)/, consumer);
-    }
+    assert.match(functionText(app, 'updateDashboardShellUi'), /getEvcsPowerW\(d\)/);
+    assert.match(functionText(app, 'updateEnergyWeb'), /getEvcsPowerMeasurement\(\)/);
     assert.match(app, /const evcsPowerNow = getEvcsPowerW\(d\);/);
     assert.match(app, /setText\('consumptionEvcs',[^\n]*evcsPowerNow === null \? '--'/);
     assert.match(app, /window\.__evcsApply = function\(d, s\)\{\s*const p = getEvcsPowerW\(d\)/);

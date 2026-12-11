@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/www/power-measurements.ts
- * Quell-Hash: sha256:2c80284a0e9ab1bb59646b93a3fbea348bfccbf56aeed6c9dcbab5c4108967a5
+ * Quell-Hash: sha256:7223a11ed2e43fdbaa463200cffe58a0a86dd0a23ba5a3833a61f4021f24a201
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -38,11 +38,18 @@
     const record = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
         ? value : {};
     const number = (value) => typeof value === 'number' && Number.isFinite(value) ? value : null;
-    function resolveEvcsPower(input) {
+    function selectEvcsPower(input) {
         const override = number(input.override);
         if (input.overrideConfigured && override !== null)
-            return override;
-        return number(input.aggregate) ?? override ?? number(input.legacy);
+            return { watts: override, source: 'override' };
+        const aggregate = number(input.aggregate);
+        if (aggregate !== null)
+            return { watts: aggregate, source: 'aggregate' };
+        const legacy = override ?? number(input.legacy);
+        return legacy === null ? null : { watts: legacy, source: 'legacy' };
+    }
+    function resolveEvcsPower(input) {
+        return selectEvcsPower(input)?.watts ?? null;
     }
     function validatePowerReference(value) {
         const info = record(value);
@@ -113,5 +120,5 @@
         const tolerance = Math.max(150, activity * 0.03);
         return { buildingW: residual, mismatchW: Math.abs(mismatch) > tolerance ? mismatch : null, status: '' };
     }
-    Reflect.set(window, 'NexoWattPowerMeasurements', Object.freeze({ resolveEvcsPower, validatePowerReference, resolveFlowBalance }));
+    Reflect.set(window, 'NexoWattPowerMeasurements', Object.freeze({ resolveEvcsPower, selectEvcsPower, validatePowerReference, resolveFlowBalance }));
 })();

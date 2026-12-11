@@ -7,6 +7,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const ts = require('typescript');
 const { numericMeasurement } = require('../ui/lib/installer-lifecycle');
+const { consumerFlowSources, sumAdditionalConsumerPower } = require('../ui/lib/flow-measurement');
 const root = path.resolve(__dirname, '..');
 const source = fs.readFileSync(path.join(root, 'ui/src-ts/runtime-executables/main.ts'), 'utf8');
 const parsed = ts.createSourceFile('main.ts', source, ts.ScriptTarget.ES2022, true);
@@ -19,7 +20,12 @@ function visit(node) {
 visit(parsed);
 assert.equal(methods.length, wanted.size);
 const now = 1795543200000;
-const ctx = vm.createContext({ numericMeasurement, nwNormalizeStorageDatapointsConfig: require('../ui/ems/services/storage-datapoint-config').normalizeStorageDatapointsConfig, nwPhysicalPvSourceKey: require('../ui/ems/services/pv-source-identity').physicalPvSourceKey, Date: class extends Date { static now() { return now; } } });
+const ctx = vm.createContext({
+    numericMeasurement, consumerFlowSources, sumAdditionalConsumerPower,
+    nwNormalizeStorageDatapointsConfig: require('../ui/ems/services/storage-datapoint-config').normalizeStorageDatapointsConfig,
+    nwPhysicalPvSourceKey: require('../ui/ems/services/pv-source-identity').physicalPvSourceKey,
+    Date: class extends Date { static now() { return now; } },
+});
 const ActualMethods = vm.runInContext(`class ActualMethods {\n${methods.join('\n')}\n}; ActualMethods;`, ctx);
 function fixture(values = {}, opts = {}) {
     const a = new ActualMethods();
@@ -92,6 +98,30 @@ test('EV history uses the configured power meter, falls back to fresh measured c
     assert.equal(value(a, 'historie.core.ev.totalW'), undefined);
     assert.equal(value(a, 'historie.core.building.loadRestW'), undefined);
     assert.equal(previousWrites['historie.core.ev.totalW'].value, 11000);
+});
+
+test('history subtracts EV and other measured consumers once and keeps gaps for unavailable residuals', async () => {
+    const meter = 'eos-admin.0.ocpp.Garage.measurements.reportedInletPowerW_c1';
+    const a = fixture({ 'derived.core.building.loadTotalW': 13200, 'evcs.totalPowerW': 10600,
+        consumer1Power: 10600, consumer2Power: 350 }, { evcsCount: 1,
+        config: { datapoints: { consumer1Power: meter, consumer2Power: 'meter.0.rod.power' } } });
+    a._nwEvcsPowerMeterIds = new Set([meter]);
+    await a.updateHistorieExportStates();
+    assert.equal(value(a, 'historie.core.building.loadRestW'), 2250);
+    a.config.datapoints.consumptionEvcs = 'meter.0.parking.power';
+    a.stateCache.consumptionEvcs = { value: 0, ts: now };
+    await a.updateHistorieExportStates();
+    assert.equal(value(a, 'historie.core.building.loadRestW'), 2250);
+    a.stateCache.consumptionEvcs.ts = now - 90000;
+    await a.updateHistorieExportStates();
+    assert.equal(value(a, 'historie.core.building.loadRestW'), 2250);
+    a.writes = {};
+    a.stateCache.consumer2Power.q = 64;
+    await a.updateHistorieExportStates();
+    assert.equal(value(a, 'historie.core.building.loadRestW'), undefined);
+    a.stateCache.consumer2Power = { value: 2700, ts: now };
+    await a.updateHistorieExportStates();
+    assert.equal(value(a, 'historie.core.building.loadRestW'), undefined);
 });
 
 test('History never adds DC PV to the already merged canonical derived total', async () => {

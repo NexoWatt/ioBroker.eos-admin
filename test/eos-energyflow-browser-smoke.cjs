@@ -15,7 +15,7 @@ const puppeteer = require('puppeteer');
 const root = path.resolve(__dirname, '..');
 const www = path.join(root, 'ui/www');
 const sourceRoot = path.join(root, 'ui/src-ts/runtime-executables/www');
-const names = ['coerceNumber','isMappedDatapoint','getGridImportExport','getStateAgeMs','getFlowFreshMaxAgeMs','getFreshFlowNumber','getStableFlowNumber','getConfiguredDatapointId','getBalanceDerivedBatteryFlow','getNormalizedBatteryFlow','getCanonicalPvPowerW','getLiveMeasurementView','getEvcsPowerW','updateEnergyWebExtras','updateEnergyWeb','updateEmsControlUi','nwRenderDashboardStatus','nwSetLiveOnline','formatPower','formatFlowPower','formatPricePerKwh','nxTryTsDashboardFormat','setText'];
+const names = ['coerceNumber','isMappedDatapoint','getGridImportExport','getStateAgeMs','getFlowFreshMaxAgeMs','getFreshFlowNumber','getStableFlowNumber','getConfiguredDatapointId','getBalanceDerivedBatteryFlow','getNormalizedBatteryFlow','getCanonicalPvPowerW','getLiveMeasurementView','getEvcsPowerMeasurement','getEvcsPowerW','updateEnergyWebExtras','updateEnergyWeb','updateEmsControlUi','nwRenderDashboardStatus','nwSetLiveOnline','formatPower','formatFlowPower','formatPricePerKwh','nxTryTsDashboardFormat','setText'];
 async function main() {
   const temp = await fs.mkdtemp(path.join(os.tmpdir(), 'eos-flow-browser-'));
   const shots = process.env.EOS_BROWSER_SCREENSHOTS ? path.resolve(process.env.EOS_BROWSER_SCREENSHOTS) : null;
@@ -89,7 +89,7 @@ window.__nwEmsCfg = {}; window.__nwTariffLiveOnline = true;
       values=await read();assert.equal(values.centerPower,'2.3 kW');assert.match(values.energyFlowQuality,/Bilanzabweichung 3\.9 kW/);
       results.push({scenario:`reported-incoherent-values-diagnosed-${label}`,result:'passed',values});
       await snapshot({...baseValues,'tarif.statusJson':tariffStatus()},{'evcs.totalPowerW':31000});
-      values=await read();assert.equal(values.centerPower,'--');assert.equal(values.c2Val,'--');assert.match(values.energyFlowQuality,/fehlt oder ist veraltet/);
+      values=await read();assert.equal(values.centerPower,'--');assert.equal(values.c2Val,'--');assert.match(values.energyFlowQuality,/fehlt die aktuelle Leistung der Ladestation/);
       results.push({scenario:`stale-ev-stays-unknown-${label}`,result:'passed',values});
       await snapshot({...baseValues,'tarif.statusJson':tariffStatus()},{},{'evcs.totalPowerW':64});
       values=await read();assert.equal(values.centerPower,'--');assert.equal(values.c2Val,'--');

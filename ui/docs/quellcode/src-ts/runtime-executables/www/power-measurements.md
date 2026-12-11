@@ -28,7 +28,8 @@ Parameter sind die Namen aus der Signatur, keine geratenen Datenverträge. Die A
 | --- | --- | --- |
 | [`record`](../../../../../src-ts/runtime-executables/www/power-measurements.ts#L23) | value | Array.isArray |
 | [`number`](../../../../../src-ts/runtime-executables/www/power-measurements.ts#L25) | value | Number.isFinite |
-| [`resolveEvcsPower`](../../../../../src-ts/runtime-executables/www/power-measurements.ts#L27) | input | number |
-| [`validatePowerReference`](../../../../../src-ts/runtime-executables/www/power-measurements.ts#L33) | value | common.unit.trim, number, record |
-| [`missingBuildingStatus`](../../../../../src-ts/runtime-executables/www/power-measurements.ts#L50) | quality | – |
-| [`resolveFlowBalance`](../../../../../src-ts/runtime-executables/www/power-measurements.ts#L69) | input | Math.abs, Math.max, missingBuildingStatus, number |
+| [`selectEvcsPower`](../../../../../src-ts/runtime-executables/www/power-measurements.ts#L29) | input | number |
+| [`resolveEvcsPower`](../../../../../src-ts/runtime-executables/www/power-measurements.ts#L37) | input | selectEvcsPower |
+| [`validatePowerReference`](../../../../../src-ts/runtime-executables/www/power-measurements.ts#L41) | value | common.unit.trim, number, record |
+| [`missingBuildingStatus`](../../../../../src-ts/runtime-executables/www/power-measurements.ts#L58) | quality | – |
+| [`resolveFlowBalance`](../../../../../src-ts/runtime-executables/www/power-measurements.ts#L77) | input | Math.abs, Math.max, missingBuildingStatus, number |

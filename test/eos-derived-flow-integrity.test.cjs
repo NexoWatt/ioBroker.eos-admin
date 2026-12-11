@@ -6,7 +6,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const ts = require('typescript');
 const { numericMeasurement } = require('../ui/lib/installer-lifecycle');
-const { readFlowMeasurement, sumFlowMeasurements, consumerFlowSources } = require('../ui/lib/flow-measurement');
+const { readFlowMeasurement, sumFlowMeasurements, consumerFlowSources, sumAdditionalConsumerPower } = require('../ui/lib/flow-measurement');
 const { resolveNvpDisplay } = require('../ui/ems/services/measurement-freshness');
 const { physicalPvSourceKey: nwPhysicalPvSourceKey, applyPvCapacityPlausibility: nwApplyPvCapacityPlausibility } = require('../ui/ems/services/pv-source-identity');
 const source = fs.readFileSync(path.join(__dirname, '../ui/main.js'), 'utf8');
@@ -22,7 +22,7 @@ visit(parsed);
 assert.equal(methods.length, names.size);
 let now = 1795608000000;
 const Actual = vm.runInNewContext(`class Actual { ${methods.join('\n')} }; Actual`, {
-    numericMeasurement, readFlowMeasurement, sumFlowMeasurements, consumerFlowSources, resolveNvpDisplay, nwPhysicalPvSourceKey, nwApplyPvCapacityPlausibility,
+    numericMeasurement, readFlowMeasurement, sumFlowMeasurements, consumerFlowSources, sumAdditionalConsumerPower, resolveNvpDisplay, nwPhysicalPvSourceKey, nwApplyPvCapacityPlausibility,
     nwDefaultFlowMappings: require('../ui/io-package.json').native.datapoints,
     nwNormalizeStorageDatapointsConfig: require('../ui/ems/services/storage-datapoint-config').normalizeStorageDatapointsConfig,
     nwCombineStorageFarmPv: require('../ui/ems/services/storage-farm-aggregation').combineStorageFarmPv,
@@ -390,6 +390,74 @@ for (const [meter, namespace] of [
     });
 }
 
+test('direct building and grid measurements survive a delayed initial database read and recover after removal', async t => {
+    const { createHarness } = require('../ui/test/unified/http-harness.cjs');
+    const h = await createHarness();
+    t.after(() => h.close());
+    const a = h.adapter;
+    const house = 'eos-admin.0.devices.house.aliases.v1.r.power';
+    const grid = 'eos-admin.0.devices.grid.aliases.v1.r.power';
+    a.config.datapoints = { consumptionTotal: house, gridPointPower: grid };
+    a.subscribeForeignStates = () => {};
+    a._nwStartLiveCoreRefresh = () => {};
+    a._nwRefreshLiveCoreDatapoints = async () => {};
+    const pending = Promise.withResolvers();
+    const started = Promise.withResolvers();
+    const timestamp = Date.now() - 2000;
+    const sample = (val, ts) => ({ val, ts, q: 0, ack: true });
+    const originalRead = a.getForeignStateAsync.bind(a);
+    a.getForeignStateAsync = async id => {
+        if (id !== house) return originalRead(id);
+        started.resolve();
+        return pending.promise;
+    };
+    const startup = a.subscribeConfiguredStates();
+    await started.promise;
+    await a.onStateChange(house, sample(2620, timestamp));
+    pending.resolve(sample(null, timestamp - 5000));
+    await startup;
+    assert.equal(a.stateCache.consumptionTotal.value, 2620);
+    assert.equal(a.stateCache.consumptionTotal.ts, timestamp);
+
+    await a.onStateChange(house, sample(null, timestamp - 1000));
+    assert.equal(a.stateCache.consumptionTotal.value, 2620, 'an earlier source observation cannot invalidate the house meter');
+    await a.onStateChange(grid, sample(1100, timestamp));
+    await a.onStateChange(grid, sample(9000, timestamp - 1000));
+    assert.equal(a.stateCache.gridPointPower.value, 1100, 'the balance keeps its latest grid sample');
+    await a.onStateChange(house, { ...sample(2620, timestamp + 250), q: 64 });
+    assert.equal(readFlowMeasurement(a.stateCache, 'consumptionTotal', Date.now(), 60000), null);
+    await a.onStateChange(house, null);
+    await a.onStateChange(grid, null);
+    for (const key of ['consumptionTotal', 'gridPointPower']) {
+        assert.equal(readFlowMeasurement(a.stateCache, key, Date.now(), 60000), null);
+    }
+    await a.onStateChange(house, sample(0, timestamp + 1000));
+    assert.deepEqual(readFlowMeasurement(a.stateCache, 'consumptionTotal', Date.now(), 60000), { value: 0, ts: timestamp + 1000 });
+    await a.onStateChange(house, sample(10000, Date.now() + 86400000));
+    assert.equal(readFlowMeasurement(a.stateCache, 'consumptionTotal', Date.now(), 60000), null);
+    await a.onStateChange(house, sample(1400, timestamp + 1250));
+    assert.equal(a.stateCache.consumptionTotal.value, 1400, 'corrected device clock restores the measurement immediately');
+
+    const replacement = 'meter.0.replacement.watts';
+    const remapRead = Promise.withResolvers();
+    const remapStarted = Promise.withResolvers();
+    a.getForeignStateAsync = async id => {
+        if (id !== house) return originalRead(id);
+        remapStarted.resolve();
+        return remapRead.promise;
+    };
+    const previousSetup = a.subscribeConfiguredStates();
+    await remapStarted.promise;
+    a.config.datapoints = { consumptionTotal: replacement, gridPointPower: grid };
+    await a.subscribeConfiguredStates();
+    assert.equal(readFlowMeasurement(a.stateCache, 'consumptionTotal', Date.now(), 60000), null, 'the replacement has not reported yet');
+    await a.onStateChange(replacement, sample(700, timestamp - 3000));
+    remapRead.resolve(sample(null, timestamp + 1450));
+    await previousSetup;
+    await a.onStateChange(house, sample(null, timestamp + 1500));
+    assert.deepEqual(readFlowMeasurement(a.stateCache, 'consumptionTotal', Date.now(), 60000), { value: 700, ts: timestamp - 3000 });
+});
+
 test('five-second inlet samples survive delayed echoes of the local power sum', async t => {
     const { createHarness } = require('../ui/test/unified/http-harness.cjs');
     const h = await createHarness();
@@ -427,6 +495,7 @@ test('two connectors mapped to one station meter contribute its observation only
         { connectorNo: 1, powerId: meter }, { connectorNo: 2, powerId: meter }, { connectorNo: 1, powerId: other },
     ] };
     await a.syncSettingsConfigToStates();
+    assert.deepEqual(a._nwEvcsPowerMeterIds, new Set([meter, other]));
     const ts = Date.now() - 2000;
     h.states.set(meter, { val: 11000, ts, ack: true, q: 0 });
     await a._nwReadAndApplyEvcsConfiguredId(meter);
@@ -509,6 +578,34 @@ test('legacy flow-slot aliases remain part of the balance and duplicate consumer
     await a.updateDerivedFlowStates();
     assert.equal(value(a, 'derived.core.building.loadTotalW'), 10100);
     assert.equal(value(a, 'derived.core.building.loadRestW'), 9600);
+});
+
+test('remaining building load subtracts only overlapping meters in the selected EV source', async () => {
+    const meter = 'eos-admin.0.ocpp.Garage.measurements.reportedInletPowerW_c1';
+    const other = 'meter.0.ev-parking.power';
+    const a = fixture({
+        pvPower: 0, gridPointPower: 13200, batteryPower: 0,
+        'evcs.totalPowerW': 10600, consumer1Power: 10600, consumer2Power: 350,
+    }, { evcsCount: 1, dps: { consumer1Power: meter, consumer2Power: 'meter.0.rod.power' } });
+    a._nwEvcsPowerMeterIds = new Set([meter]);
+    const remaining = async () => {
+        await a.updateDerivedFlowStates();
+        return value(a, 'derived.core.building.loadRestW');
+    };
+    assert.equal(await remaining(), 2250, '10.6 kW appears in both EV and slot 1');
+    a.config.datapoints.consumptionEvcs = other;
+    a.stateCache.consumptionEvcs = { value: 0, ts: now };
+    assert.equal(await remaining(), 2250, 'independent 0 W override leaves slot 1 as a consumer');
+    a.stateCache.consumptionEvcs.q = 64;
+    assert.equal(await remaining(), 2250, 'quality loss switches overlap detection to connector meters');
+    a.config.datapoints.consumer1Power = other;
+    assert.equal(await remaining(), null, 'fallback cannot exclude the expired override ID from independent slots');
+    a.config.datapoints.consumptionEvcs = meter;
+    a.config.datapoints.consumer1Power = meter;
+    a.stateCache.consumptionEvcs = { value: 10800, ts: now };
+    assert.equal(await remaining(), 2050, 'explicit override overlaps slot 1');
+    a.stateCache.consumer2Power.q = 64;
+    assert.equal(await remaining(), null, 'independent consumer still requires its own valid sample');
 });
 
 test('a legacy heat meter is accounted once; separate pumps and stale or missing measurements stay distinct', async () => {

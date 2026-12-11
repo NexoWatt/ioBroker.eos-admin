@@ -30,9 +30,10 @@ Parameter sind die Namen aus der Signatur, keine geratenen Datenverträge. Die A
 
 | Funktion / Methode | Parameter | Direkt sichtbare Aufrufe (Auszug) |
 | --- | --- | --- |
-| [`isSharedDeviceInput`](../../../../../src-ts/runtime-executables/lib/flow-measurement.ts#L18) | id, namespace | id.slice, id.startsWith, relative.startsWith |
-| [`ownData`](../../../../../src-ts/runtime-executables/lib/flow-measurement.ts#L25) | record, key | Object.getOwnPropertyDescriptor |
-| [`finite`](../../../../../src-ts/runtime-executables/lib/flow-measurement.ts#L30) | value | Number, Number.isFinite, text.replace, value.trim |
-| [`consumerFlowSources`](../../../../../src-ts/runtime-executables/lib/flow-measurement.ts#L41) | datapoints, bindings, resolveSlot | configuredId.trim, configuredKey.trim, managedMeters.add, managedMeters.has, meter.trim, ownData, physical.trim, preferred.get, preferred.set, readTargets.get, readTargets.set, resolveSlot, sources.set |
-| [`readFlowMeasurement`](../../../../../src-ts/runtime-executables/lib/flow-measurement.ts#L80) | cache, key, now, maxAgeMs | Number.isFinite, Object.getOwnPropertyDescriptor, finite, ownData |
-| [`sumFlowMeasurements`](../../../../../src-ts/runtime-executables/lib/flow-measurement.ts#L95) | cache, keys, now, maxAgeMs | Math.min, Number.isFinite, readFlowMeasurement |
+| [`isSharedDeviceInput`](../../../../../src-ts/runtime-executables/lib/flow-measurement.ts#L24) | id, namespace | id.slice, id.startsWith, relative.startsWith |
+| [`ownData`](../../../../../src-ts/runtime-executables/lib/flow-measurement.ts#L31) | record, key | Object.getOwnPropertyDescriptor |
+| [`finite`](../../../../../src-ts/runtime-executables/lib/flow-measurement.ts#L36) | value | Number, Number.isFinite, text.replace, value.trim |
+| [`consumerFlowSources`](../../../../../src-ts/runtime-executables/lib/flow-measurement.ts#L47) | datapoints, bindings, resolveSlot, connectorMeterIds | configuredId.trim, configuredKey.trim, configuredOverride.trim, connectorMeterIds?.has, managedMeters.add, managedMeters.has, meter.trim, ownData, physical.trim, preferred.get, preferred.set, readTargets.get, readTargets.set, resolveSlot (weitere in der Quelle) |
+| [`sumAdditionalConsumerPower`](../../../../../src-ts/runtime-executables/lib/flow-measurement.ts#L94) | sources, evSource, read | Math.abs, read, sources.values |
+| [`readFlowMeasurement`](../../../../../src-ts/runtime-executables/lib/flow-measurement.ts#L105) | cache, key, now, maxAgeMs | Number.isFinite, Object.getOwnPropertyDescriptor, finite, ownData |
+| [`sumFlowMeasurements`](../../../../../src-ts/runtime-executables/lib/flow-measurement.ts#L120) | cache, keys, now, maxAgeMs | Math.min, Number.isFinite, readFlowMeasurement |

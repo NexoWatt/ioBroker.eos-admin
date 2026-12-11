@@ -24,7 +24,7 @@
  * - Der nächste Schritt ist pro Modul echte Typisierung statt pauschalem No-Check.
  * - Fachliche Kommentare markieren die Abschnitte, die später einzeln migriert werden.
  *
- * Original-Hash: f55f26ab80a1463b48d6c5f2b1799e96b576fd80bb0c500d5003e51eb4e15398
+ * Original-Hash: b77a1eea6a1e76bb139e52de4e4f92126ffc39e8b574b366ae3057a6a7f1b693
  */
 
 /**
@@ -51,8 +51,8 @@
  * 1. Ein explizit im Energiefluss zugeordneter Speicher-SoC muss auch ohne
  *    aktive Speicherregelung in die kanonische Historie geschrieben werden.
  * 2. Beim Heizstab ist der manuell zugeordnete Leistungs-DP die primaere
- *    Istwertquelle (inklusive gueltigem 0-W-Wert). Stufen-/Sollwerte bleiben
- *    ausschliesslich Fallback bzw. Budgetreservierung.
+ *    Istwertquelle (inklusive gueltigem 0-W-Wert). Eine Budgetreservierung
+ *    allein ergibt im Energiefluss keine gemessene Leistung.
  */
 
 const assert = require('assert');
@@ -138,50 +138,24 @@ function extractBalancedFunction(source, needle) {
  * welcher konkrete Code-Abschnitt später typisiert, getestet und übernommen werden muss.
  */
 async function verifyStorageSocHistory() {
-  const mainTs = read('src-ts/runtime-executables/main.ts');
-  const methodText = extractBalancedFunction(mainTs, 'async updateHistorieExportStates(');
-  const holder = Function(`return ({${methodText}});`)(); // eslint-disable-line no-new-func
-
-  const writes = new Map();
-  const fake = {
-    config: {
-      datapoints: { storageSoc: 'vendor.0.storage.soc' },
-      settings: {},
-      peakShaving: {},
-    },
-    stateCache: {},
-    evcsCount: 0,
-    _nwResolveGridImportExportFromCache: () => ({ gridBuyW: 0, gridSellW: 0 }),
-    _nwGetNumberFromCacheFresh: () => null,
-    _nwGetNumberFromCache: (key) => key === 'storageSoc' ? 73 : null,
-    _nwGetStorageControlAuthority: () => ({ selectedTopology: 'none', writerActive: false }),
-    _nwResolveBatteryFlowFromCache: () => ({ chargeW: 0, dischargeW: 0 }),
-    _nwResolveStorageFarmMetricsFromCache: () => null,
-    _nwGetFlowSlotInfo: () => null,
-    _nwSetHistorieValue: (id, val) => writes.set(id, val),
-    setLocalStateWithCache: async () => {},
-  };
-  await holder.updateHistorieExportStates.call(fake, 'test-display-only-storage');
-  assert.strictEqual(
-    writes.get('historie.core.storage.socPct'),
-    73,
-    'Expliziter Energiefluss-SoC muss ohne aktive Speicherregelung geloggt werden',
-  );
-
-  // Ohne Mapping und ohne aktive Topologie darf kein erfundener SoC entstehen.
-  const writesNoMapping = new Map();
-  const noMapping = {
-    ...fake,
-    config: { datapoints: {}, settings: {}, peakShaving: {} },
-    _nwSetHistorieValue: (id, val) => writesNoMapping.set(id, val),
-  };
-  await holder.updateHistorieExportStates.call(noMapping, 'test-no-storage-source');
-  assert.ok(!writesNoMapping.has('historie.core.storage.socPct'));
-
-  assert.ok(
-    mainTs.includes("'batteryPower',\n        'storageSoc'"),
-    'storageSoc muss im fokussierten Live-Refreshplan enthalten sein',
-  );
+  const { createHarness } = require('../test/unified/http-harness.cjs');
+  const fixture = await createHarness();
+  try {
+    const adapter = fixture.adapter;
+    adapter.config.datapoints = {};
+    adapter._nwGetStorageControlAuthority = () => ({ selectedTopology: 'none', writerActive: false });
+    adapter.stateCache.storageSoc = { value: 73, ts: Date.now(), ack: true, q: 0 };
+    const historyKey = 'historie.core.storage.socPct';
+    await adapter.updateHistorieExportStates('test-no-storage-source');
+    assert.equal(adapter.stateCache[historyKey], undefined);
+    const source = 'vendor.0.storage.soc';
+    adapter.config.datapoints.storageSoc = source;
+    assert.ok(adapter._nwBuildLiveCoreRefreshPlan().some(entry => entry.id === source && entry.keys.includes('storageSoc')));
+    await adapter.updateHistorieExportStates('test-display-only-storage');
+    assert.equal(adapter.stateCache[historyKey]?.value, 73);
+  } finally {
+    await fixture.close();
+  }
 }
 
 /**
@@ -247,10 +221,9 @@ function verifyHeatingRodFrontend() {
  * welcher konkrete Code-Abschnitt später typisiert, getestet und übernommen werden muss.
  */
   const noMeasured = (key) => key.endsWith('.measuredW') ? undefined : baseStates[key];
-  assert.strictEqual(
-    resolveHeatingRodFlowPower(item, noMeasured, Number.NaN).valueW,
-    6000,
-    'Stufen-/Applied-Wert bleibt Fallback, wenn kein Messwert existiert',
+  assert.ok(
+    Number.isNaN(resolveHeatingRodFlowPower(item, noMeasured, Number.NaN).valueW),
+    'Ohne Leistungsrückmeldung bleibt der Heizstab-Messwert unbekannt',
   );
 
   assert.ok(appTs.includes('const rawCandidate = d(it.stateKey);'));

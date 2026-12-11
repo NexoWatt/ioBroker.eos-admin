@@ -92,3 +92,18 @@ test('flow configuration gives the measured pump one circle across legacy, direc
     dps.consumptionHeating='other.separateHeat'; delete dps.consumer2Power;
     assert.deepEqual(ids(),[1,3,10], 'physical pumps named alike remain distinct');
 });
+
+test('flow configuration identifies each consumer meter included in the EV override or connector sum', () => {
+    const dps = { consumptionEvcs:'parking.main', consumer1Power:'parking.main',
+        consumer2Power:'garage.port1', consumer3Power:'heating.power' };
+    const ctx = vm.createContext({ cfg:{}, dps, _nwEvcsPowerMeterIds:new Set(['garage.port1']),
+        consumerFlowSources:require('../ui/lib/flow-measurement').consumerFlowSources, SLOT_COUNT_BY_KIND:{consumers:3},
+        getArr:()=>[], pickName:()=>'', pickIcon:()=>'', pickQuick:()=>({enabled:false}),
+    });
+    vm.runInContext(functions('main.js',['buildSlots'])+'\nthis.view=()=>buildSlots("consumers");',ctx);
+    const slots = ctx.view();
+    assert.deepEqual(slots[0].evMeterOverlap, { override:true, aggregate:false });
+    assert.deepEqual(slots[1].evMeterOverlap, { override:false, aggregate:true });
+    assert.equal(slots[2].evMeterOverlap, undefined);
+    assert.deepEqual(Array.from(slots, slot => slot.mapped), [true,true,true]);
+});

@@ -113,291 +113,292 @@ Parameter sind die Namen aus der Signatur, keine geratenen Datenverträge. Die A
 | [`read`](../../../../../src-ts/runtime-executables/www/app.ts#L1947) | key | – |
 | [`nwDashboardAlarmChanged`](../../../../../src-ts/runtime-executables/www/app.ts#L1956) | patch, previous | Date.now, window.NexoWattLiveDisplay?.farmWarningChanged, window.NexoWattLiveDisplay?.reportChanged |
 | [`nwSetLiveOnline`](../../../../../src-ts/runtime-executables/www/app.ts#L1983) | isOnline | document.getElementById, dot.classList.toggle, nwRenderDashboardStatus, setText, updateEmsControlUi |
-| [`getEvcsPowerW`](../../../../../src-ts/runtime-executables/www/app.ts#L2003) | readValue | d, isMappedDatapoint, window.NexoWattPowerMeasurements?.resolveEvcsPower |
+| [`getEvcsPowerMeasurement`](../../../../../src-ts/runtime-executables/www/app.ts#L2003) | – | d, isMappedDatapoint, window.NexoWattPowerMeasurements?.selectEvcsPower |
 | [`d`](../../../../../src-ts/runtime-executables/www/app.ts#L2005) | key | getFreshFlowNumber |
-| [`updateDashboardShellUi`](../../../../../src-ts/runtime-executables/www/app.ts#L2012) | data | Date.now, Math.abs, Math.max, Math.round, Number, Number.isFinite, String, d, formatFlowPower, getEvcsPowerW, getFlowFreshMaxAgeMs, getFreshFlowNumber, getLiveMeasurementView, nwApplyCustomerFeatureVisibility (weitere in der Quelle) |
-| [`_svgEl`](../../../../../src-ts/runtime-executables/www/app.ts#L2071) | tag, attrs | Object.entries, String, document.createElementNS, el.setAttribute |
-| [`initEnergyWebExtras`](../../../../../src-ts/runtime-executables/www/app.ts#L2087) | flowSlots | Array.isArray, Math.max, Math.min, Number.isFinite, Object.assign, String, bhkwAll.filter, consumersAll.filter, document.getElementById, genAll.filter, nwEvcsFeatureFromConfig, parts.every, placeConsumersRightArc, placeProducersLeftArc (weitere in der Quelle) |
-| [`placeItem`](../../../../../src-ts/runtime-executables/www/app.ts#L2188) | item, x, y, kind, idx, rNode | Math.max, Number, Number.isInteger, String, _svgEl, flowExtras.consumers.push, flowExtras.producers.push, g.addEventListener, g.appendChild, g.classList.add, g.setAttribute, gLines.appendChild, gNodes.appendChild, icoText.appendChild (weitere in der Quelle) |
-| [`_readTranslate`](../../../../../src-ts/runtime-executables/www/app.ts#L2312) | id, fallback | Number, Number.isFinite, document.getElementById, el.getAttribute, tr.match |
-| [`placeSpecialProducer`](../../../../../src-ts/runtime-executables/www/app.ts#L2339) | item, x, y, role, rNode | Array.isArray, Math.max, String, _svgEl, flowExtras.special.push, formatFlowPower, g.appendChild, g.setAttribute, gLines.appendChild, gNodes.appendChild, icoText.appendChild, rawLabel.slice |
-| [`placeSpecialLowerLeftArc`](../../../../../src-ts/runtime-executables/www/app.ts#L2414) | items | Array.isArray, Math.cos, Math.max, Math.min, Math.sin, Number.isFinite, items.filter, placeSpecialProducer |
-| [`clampFlowPoint`](../../../../../src-ts/runtime-executables/www/app.ts#L2504) | pt | Math.max, Math.min |
-| [`sampleAngles`](../../../../../src-ts/runtime-executables/www/app.ts#L2514) | startDeg, endDeg, count | Array.from, Math.round |
-| [`buildConsumerAngles`](../../../../../src-ts/runtime-executables/www/app.ts#L2533) | count | Math.ceil, sampleAngles, upper.concat |
-| [`nudgeAway`](../../../../../src-ts/runtime-executables/www/app.ts#L2564) | pt, blocker, minDist | Math.hypot, Number.isFinite |
-| [`resolveExtraNodePoint`](../../../../../src-ts/runtime-executables/www/app.ts#L2592) | kind, x, y, rNode, placed | Array.isArray, clampFlowPoint, fixedBlockers.concat, fixedBlockers.push, nudgeAway |
-| [`placeConsumersRightArc`](../../../../../src-ts/runtime-executables/www/app.ts#L2634) | items | Math.cos, Math.min, Math.sin, buildConsumerAngles, placeItem, placed.push, resolveExtraNodePoint |
-| [`placeProducersLeftArc`](../../../../../src-ts/runtime-executables/www/app.ts#L2665) | items | Math.cos, Math.sin, placeItem |
-| [`isHeatingRodFlowItem`](../../../../../src-ts/runtime-executables/www/app.ts#L2736) | it | String |
-| [`resolveHeatingRodFlowPower`](../../../../../src-ts/runtime-executables/www/app.ts#L2749) | it, d, fallbackRaw | Math.abs, Math.max, Math.round, Number, Number.isFinite, readN |
-| [`readN`](../../../../../src-ts/runtime-executables/www/app.ts#L2757) | key | Number, Number.isFinite, d |
-| [`updateEnergyWebExtras`](../../../../../src-ts/runtime-executables/www/app.ts#L2786) | d | Array.isArray, Math.abs, Number, Number.isFinite, coerceNumber, d, formatFlowPower, isHeatingRodFlowItem, resolveHeatingRodFlowPower, setNodeActive, setRev, setText, show, sumSpecialPower |
-| [`show`](../../../../../src-ts/runtime-executables/www/app.ts#L2797) | id, abs | Math.max, Math.min, Number, String, document.getElementById |
-| [`setRev`](../../../../../src-ts/runtime-executables/www/app.ts#L2817) | id, rev | document.getElementById, el.classList.toggle |
-| [`setNodeActive`](../../../../../src-ts/runtime-executables/www/app.ts#L2828) | nodeId, active | document.getElementById |
-| [`sumSpecialPower`](../../../../../src-ts/runtime-executables/www/app.ts#L2865) | role, devices | Array.isArray, Number, String, coerceNumber, d |
-| [`setRingSegment`](../../../../../src-ts/runtime-executables/www/app.ts#L2937) | cls, pct | Math.max, Math.min, document.querySelector, el.setAttribute |
-| [`computeDerived`](../../../../../src-ts/runtime-executables/www/app.ts#L2953) | – | Math.max, Math.min, getLiveMeasurementView |
-| [`coerceNumber`](../../../../../src-ts/runtime-executables/www/app.ts#L2970) | v | Number.isFinite, String, parseFloat, s.replace |
-| [`clamp01`](../../../../../src-ts/runtime-executables/www/app.ts#L2986) | v, lo, hi | Math.max, Math.min, Number.isFinite |
-| [`isMappedDatapoint`](../../../../../src-ts/runtime-executables/www/app.ts#L2996) | key | Object.prototype.hasOwnProperty.call, String |
-| [`getGridImportExport`](../../../../../src-ts/runtime-executables/www/app.ts#L3016) | read | Math.max, coerceNumber, getter, isMappedDatapoint |
-| [`getStateAgeMs`](../../../../../src-ts/runtime-executables/www/app.ts#L3052) | key | Date.now, Math.max, Number, Number.isFinite |
-| [`getFlowFreshMaxAgeMs`](../../../../../src-ts/runtime-executables/www/app.ts#L3069) | – | Math.max, Math.round, coerceNumber |
-| [`getFreshFlowNumber`](../../../../../src-ts/runtime-executables/www/app.ts#L3085) | key, opts | Date.now, getFlowFreshMaxAgeMs, isMappedDatapoint, window.NexoWattLiveDisplay?.read |
-| [`getStableFlowNumber`](../../../../../src-ts/runtime-executables/www/app.ts#L3095) | key, opts | getFreshFlowNumber |
-| [`getConfiguredDatapointId`](../../../../../src-ts/runtime-executables/www/app.ts#L3106) | key | String |
-| [`getBalanceDerivedBatteryFlow`](../../../../../src-ts/runtime-executables/www/app.ts#L3121) | opts | Math.abs, Math.max, Math.round, Number, Number.isFinite, Object.hasOwn, coerceNumber, getFlowFreshMaxAgeMs, getGridImportExport, getStateAgeMs, isMappedDatapoint, nwStorageFarmFeatureFromConfig, read |
-| [`read`](../../../../../src-ts/runtime-executables/www/app.ts#L3131) | k | getFreshFlowNumber |
-| [`preferBalanceDerivedBatteryFlow`](../../../../../src-ts/runtime-executables/www/app.ts#L3206) | current, opts | Math.max, Number, Number.isFinite, Object.assign, String, getBalanceDerivedBatteryFlow |
-| [`getNormalizedBatteryFlow`](../../../../../src-ts/runtime-executables/www/app.ts#L3230) | – | Math.abs, Math.max, Number, Number.isFinite, fromSigned, getBalanceDerivedBatteryFlow, getConfiguredDatapointId, getStableFlowNumber, nwStorageFarmFeatureFromConfig |
-| [`fromSigned`](../../../../../src-ts/runtime-executables/www/app.ts#L3254) | raw, src | Math.abs, Number, Number.isFinite |
-| [`getCanonicalPvPowerW`](../../../../../src-ts/runtime-executables/www/app.ts#L3340) | readValue | Math.abs, Math.max, Number, coerceNumber, d, nwStorageFarmFeatureFromConfig |
-| [`getLiveMeasurementView`](../../../../../src-ts/runtime-executables/www/app.ts#L3368) | – | Date.now, Math.max, Object.hasOwn, String, fresh, getBalanceDerivedBatteryFlow, getCanonicalPvPowerW, getFlowFreshMaxAgeMs, getGridImportExport, getNormalizedBatteryFlow, getStateAgeMs, isMappedDatapoint, missing.includes, nwStorageFarmFeatureFromConfig (weitere in der Quelle) |
-| [`fresh`](../../../../../src-ts/runtime-executables/www/app.ts#L3369) | key | getFreshFlowNumber |
-| [`render`](../../../../../src-ts/runtime-executables/www/app.ts#L3449) | – | Math.max, Math.round, Number, String, _fmtKmh, _fmtNumLocal, _fmtPct, _fmtTempC, _fmtTimeHHmm, _pickWeatherIcon, autarkyN.toFixed, clamp01, co2FromPvT.toFixed, coerceNumber (weitere in der Quelle) |
-| [`d`](../../../../../src-ts/runtime-executables/www/app.ts#L3457) | k | – |
-| [`pct`](../../../../../src-ts/runtime-executables/www/app.ts#L3477) | v | Math.abs |
-| [`rememberChargingControlIdentity`](../../../../../src-ts/runtime-executables/www/app.ts#L3695) | config | JSON.parse, JSON.stringify |
-| [`chargingControlFetch`](../../../../../src-ts/runtime-executables/www/app.ts#L3700) | url, options | JSON.parse, JSON.stringify, String, document.createElement, document.getElementById, document.querySelector, fetch, key.match, notice.appendChild, notice.setAttribute, reload.addEventListener, response.clone |
-| [`bootstrap`](../../../../../src-ts/runtime-executables/www/app.ts#L3733) | – | Array.isArray, Object.keys, String, applyFlowCoreLabels, bindToggleButtonGroups, cfgRes.json, console.warn, document.documentElement.setAttribute, document.getElementById, fetch, initBhkwModal, initEnergyWebExtras, initGeneratorModal, initRelayModal (weitere in der Quelle) |
-| [`applyConfigSnapshot`](../../../../../src-ts/runtime-executables/www/app.ts#L3822) | nextCfg | Math.max, Math.round, Number, Number.isFinite, applyFlowCoreLabels, console.warn, document.getElementById, initEnergyWebExtras, menuEvcsLink.classList.toggle, menuSmartHomeLink.classList.toggle, menuStorageFarmLink.classList.toggle, nwApplyCustomerFeatureVisibility, nwEvcsFeatureFromConfig, nwSmartHomeFeatureFromConfig (weitere in der Quelle) |
-| [`refreshConfig`](../../../../../src-ts/runtime-executables/www/app.ts#L3900) | – | applyConfigSnapshot, console.warn, fetch, refreshConfig, scheduleRender |
-| [`startEvents`](../../../../../src-ts/runtime-executables/www/app.ts#L3965) | – | console.warn, document.getElementById, nwSetLiveOnline, scheduleLiveTelemetryRender, setTimeout, window.NW_RUNTIME?.url |
-| [`reconnect`](../../../../../src-ts/runtime-executables/www/app.ts#L3971) | – | dot?.classList.remove, es.close, nwSetLiveOnline, scheduleLiveTelemetryRender, setTimeout |
-| [`initMenu`](../../../../../src-ts/runtime-executables/www/app.ts#L4047) | – | btn.addEventListener, document.addEventListener, document.getElementById, menu.addEventListener, settingsBtn.addEventListener |
-| [`open`](../../../../../src-ts/runtime-executables/www/app.ts#L4068) | – | menu.classList.toggle |
-| [`close`](../../../../../src-ts/runtime-executables/www/app.ts#L4075) | – | menu.classList.add |
-| [`initSettingsPanel`](../../../../../src-ts/runtime-executables/www/app.ts#L4114) | – | JSON.parse, String, applySoc, document.getElementById, dynToggle.addEventListener, elRef.addEventListener, elSoc.addEventListener, energyWalletToggle.addEventListener, localStorage.getItem, netFeeModelSel.addEventListener, netFeeTabs.querySelectorAll, netFeeToggle.addEventListener, normalizePriorityValue, notifyTestBtn.addEventListener (weitere in der Quelle) |
-| [`updatePriorityLabel`](../../../../../src-ts/runtime-executables/www/app.ts#L4144) | – | Number |
-| [`updateTariffModeLabel`](../../../../../src-ts/runtime-executables/www/app.ts#L4155) | – | Number |
-| [`updateDynVisibility`](../../../../../src-ts/runtime-executables/www/app.ts#L4172) | – | syncToggleButtonsForInputId |
-| [`updateEnergyWalletSettingsVisibility`](../../../../../src-ts/runtime-executables/www/app.ts#L4180) | – | syncToggleButtonsForInputId |
-| [`normalizePriorityValue`](../../../../../src-ts/runtime-executables/www/app.ts#L4201) | – | Number, Number.isFinite, String |
-| [`snapPriority`](../../../../../src-ts/runtime-executables/www/app.ts#L4228) | – | Number, Number.isFinite, String, updatePriorityLabel |
-| [`snapTariffMode`](../../../../../src-ts/runtime-executables/www/app.ts#L4250) | – | Number, Number.isFinite, String, updateTariffModeLabel |
-| [`setDynSubTab`](../../../../../src-ts/runtime-executables/www/app.ts#L4285) | tab | netFeeTabs.querySelectorAll |
-| [`updateNetFeeUi`](../../../../../src-ts/runtime-executables/www/app.ts#L4304) | opts | String, setDynSubTab, syncToggleButtonsForInputId |
-| [`updatePvSeasonUi`](../../../../../src-ts/runtime-executables/www/app.ts#L4359) | – | syncToggleButtonsForInputId |
-| [`_nwBool`](../../../../../src-ts/runtime-executables/www/app.ts#L4415) | v | String |
-| [`updateWeatherVisibility`](../../../../../src-ts/runtime-executables/www/app.ts#L4426) | – | _nwBool, syncToggleButtonsForInputId |
-| [`updateWeatherModeUi`](../../../../../src-ts/runtime-executables/www/app.ts#L4451) | – | String, weatherBtns.querySelectorAll |
-| [`applySoc`](../../../../../src-ts/runtime-executables/www/app.ts#L4629) | – | document.getElementById |
-| [`applyInitialTabFromUrl`](../../../../../src-ts/runtime-executables/www/app.ts#L4660) | – | String, params.get, tryActivate, window.NW_RUNTIME?.url, window.location.replace |
-| [`tryActivate`](../../../../../src-ts/runtime-executables/www/app.ts#L4685) | – | btn.classList.contains, btn.click, document.querySelector, setTimeout |
-| [`_nwCssEscapeIdent`](../../../../../src-ts/runtime-executables/www/app.ts#L4705) | s | CSS.escape, String |
-| [`syncToggleGroup`](../../../../../src-ts/runtime-executables/www/app.ts#L4718) | groupEl, checked | Array.from, btns.forEach, groupEl.querySelectorAll |
-| [`syncToggleButtonsForInputId`](../../../../../src-ts/runtime-executables/www/app.ts#L4733) | inputId | _nwCssEscapeIdent, document.getElementById, document.querySelectorAll |
-| [`syncAllToggleButtons`](../../../../../src-ts/runtime-executables/www/app.ts#L4746) | – | document.querySelectorAll |
-| [`bindToggleButtonGroups`](../../../../../src-ts/runtime-executables/www/app.ts#L4765) | – | document.addEventListener, syncAllToggleButtons |
-| [`hideAllPanels`](../../../../../src-ts/runtime-executables/www/app.ts#L4841) | – | document.body.classList.remove, document.querySelector, document.querySelectorAll |
-| [`showDashboardTab`](../../../../../src-ts/runtime-executables/www/app.ts#L4853) | tab | String, document.body.classList.toggle, document.querySelector, document.querySelectorAll, window.NW_RUNTIME?.url |
-| [`loadConfig`](../../../../../src-ts/runtime-executables/www/app.ts#L4885) | – | console.warn, fetch, r.json |
-| [`bindInputValue`](../../../../../src-ts/runtime-executables/www/app.ts#L4899) | el, stateKey | String, el.addEventListener, sk.slice, sk.startsWith, v.trim |
-| [`updatePvSurplusSettingsUi`](../../../../../src-ts/runtime-executables/www/app.ts#L4978) | – | String, block.classList.toggle, document.getElementById, row.classList.toggle |
-| [`setupPvSurplusSettingsUi`](../../../../../src-ts/runtime-executables/www/app.ts#L4995) | – | document.getElementById, enabled.addEventListener, select.addEventListener, updatePvSurplusSettingsUi |
-| [`initSettingsPageTabs`](../../../../../src-ts/runtime-executables/www/app.ts#L5012) | – | Array.from, activatePage, buttons.forEach, document.querySelector, window.addEventListener, wrap.querySelectorAll |
-| [`normalizePage`](../../../../../src-ts/runtime-executables/www/app.ts#L5023) | value | String, allowed.includes, buttons.map |
-| [`activatePage`](../../../../../src-ts/runtime-executables/www/app.ts#L5042) | value | buttons.forEach, normalizePage, renderSettingsLogPanel, sessionStorage.setItem, wrap.querySelectorAll |
-| [`_nwSettingsStateValue`](../../../../../src-ts/runtime-executables/www/app.ts#L5076) | key | – |
-| [`_nwSettingsText`](../../../../../src-ts/runtime-executables/www/app.ts#L5086) | value, fallback | String |
-| [`_nwSettingsBool`](../../../../../src-ts/runtime-executables/www/app.ts#L5097) | value | String |
-| [`_nwSettingsCount`](../../../../../src-ts/runtime-executables/www/app.ts#L5111) | value | Math.round, Number, Number.isFinite, String |
-| [`_nwSettingsTs`](../../../../../src-ts/runtime-executables/www/app.ts#L5121) | value | Number, Number.isFinite, nwUiLocaleTag |
-| [`_nwSettingsPower`](../../../../../src-ts/runtime-executables/www/app.ts#L5132) | value | Number, Number.isFinite, formatPower |
-| [`_nwSettingsDays`](../../../../../src-ts/runtime-executables/www/app.ts#L5142) | value | Math.round, Number, Number.isFinite |
-| [`_nwSettingsJson`](../../../../../src-ts/runtime-executables/www/app.ts#L5152) | value | JSON.parse, JSON.stringify, _nwSettingsText |
-| [`renderSettingsLogPanel`](../../../../../src-ts/runtime-executables/www/app.ts#L5163) | – | String, _nwSettingsBool, _nwSettingsCount, _nwSettingsDays, _nwSettingsJson, _nwSettingsPower, _nwSettingsStateValue, _nwSettingsText, _nwSettingsTs, document.getElementById, document.querySelector, set |
-| [`set`](../../../../../src-ts/runtime-executables/www/app.ts#L5190) | id, value | document.getElementById |
-| [`setupSettingsReportButtons`](../../../../../src-ts/runtime-executables/www/app.ts#L5274) | – | btn.addEventListener, document.getElementById |
-| [`setupSettings`](../../../../../src-ts/runtime-executables/www/app.ts#L5293) | – | document.querySelectorAll, initSettingsPageTabs, renderSettingsLogPanel, setupPvSurplusSettingsUi, setupRfidBillingUi, setupRfidLearningUi, setupRfidWhitelistUi, setupSettingsReportButtons |
-| [`parseJsonSafe`](../../../../../src-ts/runtime-executables/www/app.ts#L5316) | raw, fallback | JSON.parse, JSON.stringify |
-| [`storageFarmGetStatusList`](../../../../../src-ts/runtime-executables/www/app.ts#L5329) | – | Array.isArray, parseJsonSafe |
-| [`storageFarmUpdateModeLabel`](../../../../../src-ts/runtime-executables/www/app.ts#L5341) | – | String, document.getElementById |
-| [`storageFarmUpdateSummary`](../../../../../src-ts/runtime-executables/www/app.ts#L5354) | – | Number, document.getElementById, formatPower |
-| [`storageFarmRenderStatusRows`](../../../../../src-ts/runtime-executables/www/app.ts#L5373) | list | Array.isArray, document.getElementById, list.forEach |
-| [`mkCell`](../../../../../src-ts/runtime-executables/www/app.ts#L5398) | txt, label | String, d.setAttribute, document.createElement |
-| [`storageFarmApply`](../../../../../src-ts/runtime-executables/www/app.ts#L5461) | – | storageFarmGetStatusList, storageFarmRenderStatusRows, storageFarmUpdateModeLabel, storageFarmUpdateSummary |
-| [`initStorageFarmPanel`](../../../../../src-ts/runtime-executables/www/app.ts#L5475) | – | btnReload.addEventListener, document.getElementById, storageFarmApply |
-| [`loadRfidCustomerState`](../../../../../src-ts/runtime-executables/www/app.ts#L5491) | – | Array.isArray, Date.now, JSON.stringify, Number, Object.assign, String, fetch, response.json |
-| [`setupRfidWhitelistUi`](../../../../../src-ts/runtime-executables/www/app.ts#L5516) | – | btnAdd.addEventListener, btnReload.addEventListener, btnSave.addEventListener, document.getElementById, readWhitelistFromState, render |
-| [`normRfid`](../../../../../src-ts/runtime-executables/www/app.ts#L5529) | v | String |
-| [`safeText`](../../../../../src-ts/runtime-executables/www/app.ts#L5536) | v | String |
-| [`readWhitelistFromState`](../../../../../src-ts/runtime-executables/www/app.ts#L5543) | – | Array.isArray, JSON.parse, String, arr.map |
-| [`setMsg`](../../../../../src-ts/runtime-executables/www/app.ts#L5569) | t | – |
-| [`render`](../../../../../src-ts/runtime-executables/www/app.ts#L5576) | – | setMsg |
-| [`save`](../../../../../src-ts/runtime-executables/www/app.ts#L5626) | – | JSON.stringify, chargingControlFetch, cleaned.push, normRfid, render, safeText, seen.add, seen.has, setMsg |
-| [`reload`](../../../../../src-ts/runtime-executables/www/app.ts#L5659) | – | loadRfidCustomerState, readWhitelistFromState, render, setMsg |
-| [`setupRfidLearningUi`](../../../../../src-ts/runtime-executables/www/app.ts#L5732) | – | applyUi, btnAdd.addEventListener, btnLearn.addEventListener, document.getElementById, loadRfidCustomerState |
-| [`setMsg`](../../../../../src-ts/runtime-executables/www/app.ts#L5746) | t | – |
-| [`setLearningActive`](../../../../../src-ts/runtime-executables/www/app.ts#L5753) | active | JSON.stringify, chargingControlFetch |
-| [`readStateVal`](../../../../../src-ts/runtime-executables/www/app.ts#L5770) | key | – |
-| [`stopLearningPoll`](../../../../../src-ts/runtime-executables/www/app.ts#L5776) | – | clearTimeout |
-| [`pollLearningState`](../../../../../src-ts/runtime-executables/www/app.ts#L5780) | – | Date.now, applyUi, loadRfidCustomerState, readStateVal, setTimeout, stopLearningPoll |
-| [`startLearningPoll`](../../../../../src-ts/runtime-executables/www/app.ts#L5789) | – | Date.now, pollLearningState |
-| [`applyUi`](../../../../../src-ts/runtime-executables/www/app.ts#L5799) | – | Number, String, nwUiLocaleTag, readStateVal, setMsg |
-| [`setupRfidBillingUi`](../../../../../src-ts/runtime-executables/www/app.ts#L5872) | – | String, applyMode, btnOpen.addEventListener, document.getElementById, modeWrap.querySelectorAll, now.getFullYear, now.getMonth, pad2, renderOptions |
-| [`pad2`](../../../../../src-ts/runtime-executables/www/app.ts#L5889) | n | Number, String |
-| [`setMsg`](../../../../../src-ts/runtime-executables/www/app.ts#L5896) | t | – |
-| [`getWhitelist`](../../../../../src-ts/runtime-executables/www/app.ts#L5903) | – | Array.isArray, JSON.parse, window.__nwRfidWhitelist.get |
-| [`renderOptions`](../../../../../src-ts/runtime-executables/www/app.ts#L5929) | – | Array.isArray, String, document.createElement, getWhitelist, sel.appendChild |
-| [`applyMode`](../../../../../src-ts/runtime-executables/www/app.ts#L5979) | m | modeWrap.querySelectorAll, monthRow.classList.toggle, setMsg, yearRow.classList.toggle |
-| [`setupInstaller`](../../../../../src-ts/runtime-executables/www/app.ts#L6066) | – | btn.addEventListener, cancel.addEventListener, document.getElementById, form.addEventListener, refreshLock |
-| [`refreshLock`](../../../../../src-ts/runtime-executables/www/app.ts#L6079) | – | fetch, formBox.classList.toggle, formBox.querySelectorAll, loginBox.classList.toggle, r.json |
-| [`doLogin`](../../../../../src-ts/runtime-executables/www/app.ts#L6099) | – | JSON.stringify, String, alert, fetch, refreshLock |
-| [`initInstallerPanel`](../../../../../src-ts/runtime-executables/www/app.ts#L6143) | – | document.getElementById, document.querySelectorAll, window.NW_RUNTIME?.url |
-| [`initTabs`](../../../../../src-ts/runtime-executables/www/app.ts#L6159) | – | buttons.forEach, document.querySelectorAll |
-| [`renderSmartHome`](../../../../../src-ts/runtime-executables/www/app.ts#L6178) | – | Number, document.getElementById, get, onTxt |
-| [`onTxt`](../../../../../src-ts/runtime-executables/www/app.ts#L6185) | v | – |
-| [`d`](../../../../../src-ts/runtime-executables/www/app.ts#L6192) | k | – |
-| [`get`](../../../../../src-ts/runtime-executables/www/app.ts#L6199) | path | d |
-| [`d`](../../../../../src-ts/runtime-executables/www/app.ts#L6231) | k | – |
-| [`pctDeg`](../../../../../src-ts/runtime-executables/www/app.ts#L6256) | val, maxDeg | Math.max, Math.min |
-| [`setText`](../../../../../src-ts/runtime-executables/www/app.ts#L6275) | id, t | document.getElementById |
-| [`d`](../../../../../src-ts/runtime-executables/www/app.ts#L6315) | k | – |
-| [`setText`](../../../../../src-ts/runtime-executables/www/app.ts#L6338) | id, t | document.getElementById |
-| [`pct`](../../../../../src-ts/runtime-executables/www/app.ts#L6376) | v | Math.max, Math.min |
-| [`d`](../../../../../src-ts/runtime-executables/www/app.ts#L6407) | k | – |
-| [`pctDeg`](../../../../../src-ts/runtime-executables/www/app.ts#L6432) | val, maxDeg | Math.max, Math.min |
-| [`setText`](../../../../../src-ts/runtime-executables/www/app.ts#L6451) | id, t | document.getElementById |
-| [`d`](../../../../../src-ts/runtime-executables/www/app.ts#L6491) | k | – |
-| [`setText`](../../../../../src-ts/runtime-executables/www/app.ts#L6514) | id, t | document.getElementById |
-| [`pct`](../../../../../src-ts/runtime-executables/www/app.ts#L6552) | v | Math.max, Math.min |
-| [`d`](../../../../../src-ts/runtime-executables/www/app.ts#L6575) | k | – |
-| [`setText`](../../../../../src-ts/runtime-executables/www/app.ts#L6584) | id, txt | document.getElementById |
-| [`setSideValue`](../../../../../src-ts/runtime-executables/www/app.ts#L6599) | id, val | document.getElementById |
-| [`updateEmsControlUi`](../../../../../src-ts/runtime-executables/www/app.ts#L6609) | – | Date.now, Number, Number.isFinite, String, card.classList.toggle, document.getElementById, flowStatusElement.classList.toggle, flowStatusWrap.classList.toggle, formatPower, formatPricePerKwh, modal.classList.contains, modeWrap.querySelectorAll, prioWrap.querySelectorAll, setText (weitere in der Quelle) |
-| [`v`](../../../../../src-ts/runtime-executables/www/app.ts#L6624) | k | – |
-| [`setText`](../../../../../src-ts/runtime-executables/www/app.ts#L6653) | id, txt | document.getElementById |
-| [`initEmsControlModal`](../../../../../src-ts/runtime-executables/www/app.ts#L6827) | – | closeBtn.addEventListener, document.getElementById, energyDetailsBtn.addEventListener, modal.addEventListener, modeWrap.querySelectorAll, openBtn.addEventListener, openSettingsBtn.addEventListener, prioWrap.querySelectorAll, tariffToggle.addEventListener |
-| [`setSetting`](../../../../../src-ts/runtime-executables/www/app.ts#L6848) | key, value | JSON.stringify, chargingControlFetch |
-| [`open`](../../../../../src-ts/runtime-executables/www/app.ts#L6871) | e | e.preventDefault, modal.classList.remove, updateEmsControlUi |
-| [`close`](../../../../../src-ts/runtime-executables/www/app.ts#L6882) | – | modal.classList.add |
-| [`initThresholdModal`](../../../../../src-ts/runtime-executables/www/app.ts#L6942) | – | card.addEventListener, closeBtn.addEventListener, document.addEventListener, document.getElementById, modal.addEventListener |
-| [`setHint`](../../../../../src-ts/runtime-executables/www/app.ts#L6959) | msg, isError | String |
-| [`apiSet`](../../../../../src-ts/runtime-executables/www/app.ts#L6970) | key, value | JSON.stringify, chargingControlFetch, resp.json, setHint |
-| [`renderModal`](../../../../../src-ts/runtime-executables/www/app.ts#L7002) | – | Array.isArray, configured.forEach, document.createElement, listEl.appendChild, setHint |
-| [`v`](../../../../../src-ts/runtime-executables/www/app.ts#L7013) | k | – |
-| [`mkRow`](../../../../../src-ts/runtime-executables/www/app.ts#L7041) | r | Math.max, Math.min, Math.round, Number, Number.isFinite, String, body.appendChild, box.appendChild, btnWrap.appendChild, ctl.appendChild, document.createElement, head.appendChild, inp.addEventListener, mkBtn (weitere in der Quelle) |
-| [`prettyStatus`](../../../../../src-ts/runtime-executables/www/app.ts#L7076) | raw | String |
-| [`mkKpi`](../../../../../src-ts/runtime-executables/www/app.ts#L7121) | label, valueText | box.appendChild, document.createElement |
-| [`setActive`](../../../../../src-ts/runtime-executables/www/app.ts#L7178) | uiVal | Array.from, btnWrap.querySelectorAll |
-| [`mkBtn`](../../../../../src-ts/runtime-executables/www/app.ts#L7197) | label, uiVal, sendMode | String, b.addEventListener, b.classList.add, document.createElement |
-| [`open`](../../../../../src-ts/runtime-executables/www/app.ts#L7340) | e | e.preventDefault, modal.classList.remove, renderModal |
-| [`close`](../../../../../src-ts/runtime-executables/www/app.ts#L7351) | – | modal.classList.add |
-| [`initRelayModal`](../../../../../src-ts/runtime-executables/www/app.ts#L7376) | – | card.addEventListener, closeBtn.addEventListener, document.addEventListener, document.getElementById, modal.addEventListener |
-| [`setHint`](../../../../../src-ts/runtime-executables/www/app.ts#L7395) | msg, isError | String |
-| [`apiSet`](../../../../../src-ts/runtime-executables/www/app.ts#L7406) | idx, prop, value | JSON.stringify, chargingControlFetch, resp.json, setHint |
-| [`fetchSnapshot`](../../../../../src-ts/runtime-executables/www/app.ts#L7438) | – | fetch, r.json |
-| [`renderModal`](../../../../../src-ts/runtime-executables/www/app.ts#L7461) | – | Array.isArray, document.createElement, fetchSnapshot, listEl.appendChild, relays.filter, setHint, shown.forEach |
-| [`mkRow`](../../../../../src-ts/runtime-executables/www/app.ts#L7500) | r | Number, Number.isFinite, String, body.appendChild, box.appendChild, btnWrap.appendChild, ctl.appendChild, document.createElement, head.appendChild, inp.addEventListener, mkBtn, mkKpi, row.appendChild |
-| [`mkKpi`](../../../../../src-ts/runtime-executables/www/app.ts#L7544) | label, valueText | box.appendChild, document.createElement |
-| [`mkBtn`](../../../../../src-ts/runtime-executables/www/app.ts#L7589) | label, val | b.addEventListener, document.createElement |
-| [`open`](../../../../../src-ts/runtime-executables/www/app.ts#L7668) | e | clearInterval, e.preventDefault, modal.classList.remove, renderModal, setInterval |
-| [`close`](../../../../../src-ts/runtime-executables/www/app.ts#L7691) | – | clearInterval, modal.classList.add |
-| [`initBhkwModal`](../../../../../src-ts/runtime-executables/www/app.ts#L7718) | – | card.addEventListener, closeBtn.addEventListener, document.addEventListener, document.getElementById, modal.addEventListener |
-| [`setHint`](../../../../../src-ts/runtime-executables/www/app.ts#L7737) | msg, isError | String |
-| [`apiSet`](../../../../../src-ts/runtime-executables/www/app.ts#L7748) | idx, prop, value | JSON.stringify, chargingControlFetch, resp.json, setHint |
-| [`fetchSnapshot`](../../../../../src-ts/runtime-executables/www/app.ts#L7780) | – | fetch, r.json |
-| [`renderModal`](../../../../../src-ts/runtime-executables/www/app.ts#L7803) | – | Array.isArray, devices.filter, document.createElement, fetchSnapshot, listEl.appendChild, setHint, shown.forEach |
-| [`mkKpi`](../../../../../src-ts/runtime-executables/www/app.ts#L7844) | label, valueText | box.appendChild, document.createElement |
-| [`mkRow`](../../../../../src-ts/runtime-executables/www/app.ts#L7870) | d | Math.round, Number, Number.isNaN, String, addBtn, body.appendChild, cmdRow.appendChild, ctl.appendChild, document.createElement, head.appendChild, mkKpi, modeBox.appendChild, row.appendChild, startBtn.addEventListener (weitere in der Quelle) |
-| [`addBtn`](../../../../../src-ts/runtime-executables/www/app.ts#L7941) | val, label | b.addEventListener, b.classList.toggle, document.createElement, grp.appendChild |
-| [`open`](../../../../../src-ts/runtime-executables/www/app.ts#L8017) | e | clearInterval, e.preventDefault, modal.classList.remove, renderModal, setInterval |
-| [`close`](../../../../../src-ts/runtime-executables/www/app.ts#L8039) | – | clearInterval, modal.classList.add |
-| [`initGeneratorModal`](../../../../../src-ts/runtime-executables/www/app.ts#L8062) | – | card.addEventListener, closeBtn.addEventListener, document.addEventListener, document.getElementById, modal.addEventListener |
-| [`setHint`](../../../../../src-ts/runtime-executables/www/app.ts#L8081) | msg, isError | String |
-| [`apiSet`](../../../../../src-ts/runtime-executables/www/app.ts#L8092) | idx, prop, value | JSON.stringify, chargingControlFetch, resp.json, setHint |
-| [`fetchSnapshot`](../../../../../src-ts/runtime-executables/www/app.ts#L8124) | – | fetch, r.json |
-| [`renderModal`](../../../../../src-ts/runtime-executables/www/app.ts#L8147) | – | Array.isArray, devices.filter, document.createElement, fetchSnapshot, listEl.appendChild, setHint, shown.forEach |
-| [`mkKpi`](../../../../../src-ts/runtime-executables/www/app.ts#L8188) | label, valueText | box.appendChild, document.createElement |
-| [`mkRow`](../../../../../src-ts/runtime-executables/www/app.ts#L8214) | d | Math.round, Number, Number.isNaN, String, addBtn, body.appendChild, cmdRow.appendChild, ctl.appendChild, document.createElement, head.appendChild, mkKpi, modeBox.appendChild, row.appendChild, startBtn.addEventListener (weitere in der Quelle) |
-| [`addBtn`](../../../../../src-ts/runtime-executables/www/app.ts#L8285) | val, label | b.addEventListener, b.classList.toggle, document.createElement, grp.appendChild |
-| [`open`](../../../../../src-ts/runtime-executables/www/app.ts#L8361) | e | clearInterval, e.preventDefault, modal.classList.remove, renderModal, setInterval |
-| [`close`](../../../../../src-ts/runtime-executables/www/app.ts#L8383) | – | clearInterval, modal.classList.add |
-| [`updateRelayUi`](../../../../../src-ts/runtime-executables/www/app.ts#L8406) | – | Array.isArray, String, card.classList.add, card.classList.remove, document.getElementById, relays.filter, setText, visible.filter |
-| [`updateThresholdUi`](../../../../../src-ts/runtime-executables/www/app.ts#L8445) | – | Array.isArray, String, card.classList.add, card.classList.remove, configured.filter, document.getElementById, rules.filter, setText |
-| [`updateBhkwUi`](../../../../../src-ts/runtime-executables/www/app.ts#L8484) | – | Array.isArray, Number, String, card.classList.add, card.classList.remove, devs.filter, document.getElementById, setText, sv |
-| [`sv`](../../../../../src-ts/runtime-executables/www/app.ts#L8527) | k | – |
-| [`updateGeneratorUi`](../../../../../src-ts/runtime-executables/www/app.ts#L8547) | – | Array.isArray, Number, String, card.classList.add, card.classList.remove, devs.filter, document.getElementById, setText, sv |
-| [`sv`](../../../../../src-ts/runtime-executables/www/app.ts#L8589) | k | – |
-| [`_ensureThermalConsumerTiles`](../../../../../src-ts/runtime-executables/www/app.ts#L8614) | – | _thermalConsTiles.set, document.createElement, document.getElementById, grid.appendChild, tile.addEventListener, tile.setAttribute |
-| [`open`](../../../../../src-ts/runtime-executables/www/app.ts#L8662) | – | console.warn, openFlowQc |
-| [`_labelThermalMode`](../../../../../src-ts/runtime-executables/www/app.ts#L8696) | mode | String, m.toLowerCase |
-| [`updateThermalConsumerUi`](../../../../../src-ts/runtime-executables/www/app.ts#L8717) | – | Array.isArray, Math.abs, Math.max, Number, Number.isFinite, String, _ensureThermalConsumerTiles, _labelThermalMode, _thermalConsTiles.get, devices.find, document.getElementById, formatPower, getFreshFlowNumber, normalizeConsumerType (weitere in der Quelle) |
-| [`normalizeConsumerType`](../../../../../src-ts/runtime-executables/www/app.ts#L8744) | raw | String |
-| [`sv`](../../../../../src-ts/runtime-executables/www/app.ts#L8765) | k | – |
-| [`updateEnergyWeb`](../../../../../src-ts/runtime-executables/www/app.ts#L8853) | – | Date.now, Math.abs, Number, Number.isFinite, Object.hasOwn, T, document.getElementById, formatFlowPower, formatPower, getEvcsPowerW, getFlowFreshMaxAgeMs, getFreshFlowNumber, getLiveMeasurementView, lg.classList.add (weitere in der Quelle) |
-| [`d`](../../../../../src-ts/runtime-executables/www/app.ts#L8860) | k | – |
-| [`T`](../../../../../src-ts/runtime-executables/www/app.ts#L8945) | id, t | document.getElementById |
-| [`show`](../../../../../src-ts/runtime-executables/www/app.ts#L8992) | id, on | document.getElementById |
-| [`toggleRev`](../../../../../src-ts/runtime-executables/www/app.ts#L9015) | id, on | document.getElementById, el.classList.toggle |
-| [`_nwAiAdvisorStateValue`](../../../../../src-ts/runtime-executables/www/app.ts#L9048) | key, fallback | – |
-| [`_nwAiAdvisorBool`](../../../../../src-ts/runtime-executables/www/app.ts#L9063) | key, fallback | String, _nwAiAdvisorStateValue |
-| [`_nwAiAdvisorPriorityLabel`](../../../../../src-ts/runtime-executables/www/app.ts#L9078) | p | Number, Number.isFinite, String |
-| [`_nwAiAdvisorCategoryLabel`](../../../../../src-ts/runtime-executables/www/app.ts#L9098) | c | String |
-| [`_nwEnergyWalletStateValue`](../../../../../src-ts/runtime-executables/www/app.ts#L9124) | key, fallback | Object.prototype.hasOwnProperty.call |
-| [`_nwEnergyWalletNum`](../../../../../src-ts/runtime-executables/www/app.ts#L9133) | key, fallback | Number, Number.isFinite, _nwEnergyWalletStateValue |
-| [`_nwEnergyWalletMoney`](../../../../../src-ts/runtime-executables/www/app.ts#L9138) | value | Number, Number.isFinite, n.toFixed, n.toLocaleString, nwUiLocaleTag |
-| [`_nwEnergyWalletKwh`](../../../../../src-ts/runtime-executables/www/app.ts#L9145) | value | Number, Number.isFinite, n.toFixed, n.toLocaleString, nwUiLocaleTag |
-| [`_nwEnergyWalletPricePerKwh`](../../../../../src-ts/runtime-executables/www/app.ts#L9151) | value | Number, Number.isFinite, n.toFixed, n.toLocaleString, nwUiLocaleTag |
-| [`_nwEnergyWalletAgeLabel`](../../../../../src-ts/runtime-executables/www/app.ts#L9157) | seconds | Math.max, Math.round, Number |
-| [`_nwEnergyWalletEnsureExtendedUi`](../../../../../src-ts/runtime-executables/www/app.ts#L9166) | card | card.appendChild, document.createElement, document.getElementById |
-| [`updateEnergyWalletLiveUi`](../../../../../src-ts/runtime-executables/www/app.ts#L9203) | – | Math.round, String, _nwEnergyWalletAgeLabel, _nwEnergyWalletEnsureExtendedUi, _nwEnergyWalletKwh, _nwEnergyWalletMoney, _nwEnergyWalletNum, _nwEnergyWalletPricePerKwh, _nwEnergyWalletStateValue, card.classList.toggle, document.getElementById, eg.classList.toggle, priceEl.classList.toggle, setText (weitere in der Quelle) |
-| [`setText`](../../../../../src-ts/runtime-executables/www/app.ts#L9218) | id, text | document.getElementById |
-| [`_nwAiAdvisorParseSuggestions`](../../../../../src-ts/runtime-executables/www/app.ts#L9269) | – | Array.isArray, JSON.parse, String, _nwAiAdvisorStateValue, arr.filter |
-| [`updateAiAdvisorLiveUi`](../../../../../src-ts/runtime-executables/www/app.ts#L9284) | – | String, _nwAiAdvisorBool, _nwAiAdvisorCategoryLabel, _nwAiAdvisorParseSuggestions, _nwAiAdvisorPriorityLabel, _nwAiAdvisorStateValue, badgeEl.setAttribute, card.classList.toggle, document.createElement, document.getElementById, item.appendChild, listEl.appendChild, suggestions.slice, toggleBtn.addEventListener (weitere in der Quelle) |
-| [`openSettings`](../../../../../src-ts/runtime-executables/www/app.ts#L9406) | – | bindToggleButtonGroups, document.getElementById, document.querySelector, initSettingsPanel, sbtn.click, sec.classList.remove, setupSettings |
-| [`qs`](../../../../../src-ts/runtime-executables/www/app.ts#L9445) | id | document.getElementById |
-| [`apiSet`](../../../../../src-ts/runtime-executables/www/app.ts#L9480) | scope, key, value | JSON.stringify, chargingControlFetch, r.text |
-| [`saveGoal`](../../../../../src-ts/runtime-executables/www/app.ts#L9540) | field, value, input | JSON.stringify, fetchModeJson, goalWriteErrors.add, goalWriteErrors.delete, input.blur, scheduleRender |
-| [`renderModeWriteStatus`](../../../../../src-ts/runtime-executables/www/app.ts#L9563) | – | buttons.insertAdjacentElement, buttons.querySelectorAll, buttons.setAttribute, document.createElement, modeStatus.insertAdjacentElement, modeStatus.setAttribute |
-| [`observeConfirmedMode`](../../../../../src-ts/runtime-executables/www/app.ts#L9589) | key, entry | Array.isArray, Number.isFinite, Number.isInteger, legacyNumToMode, normalizeEmsMode, raw.trim |
-| [`modeEntry`](../../../../../src-ts/runtime-executables/www/app.ts#L9606) | snapshot, key | Array.isArray |
-| [`fetchModeJson`](../../../../../src-ts/runtime-executables/www/app.ts#L9615) | url, options | chargingControlFetch, clearTimeout, response.headers.get, response.json, setTimeout |
-| [`modeRequestFailed`](../../../../../src-ts/runtime-executables/www/app.ts#L9635) | error, readback | – |
-| [`touchGoalEdit`](../../../../../src-ts/runtime-executables/www/app.ts#L9656) | ms | Date.now |
-| [`goalEditLocked`](../../../../../src-ts/runtime-executables/www/app.ts#L9666) | – | Date.now |
-| [`bindGoalLock`](../../../../../src-ts/runtime-executables/www/app.ts#L9675) | el, ms | el.addEventListener |
-| [`bump`](../../../../../src-ts/runtime-executables/www/app.ts#L9683) | – | touchGoalEdit |
-| [`clampUiMode`](../../../../../src-ts/runtime-executables/www/app.ts#L9701) | v | Math.max, Math.min, Math.round, Number, isFinite |
-| [`normalizeEmsMode`](../../../../../src-ts/runtime-executables/www/app.ts#L9712) | raw | String |
-| [`normalizeEvcsPhaseMode`](../../../../../src-ts/runtime-executables/www/app.ts#L9723) | raw | String, s.replace |
-| [`phaseModeLabel`](../../../../../src-ts/runtime-executables/www/app.ts#L9732) | mode | normalizeEvcsPhaseMode |
-| [`evcsConfigRow`](../../../../../src-ts/runtime-executables/www/app.ts#L9747) | index | Array.isArray, Math.max, Math.round, Number |
-| [`evcsPhaseSwitchDpAssigned`](../../../../../src-ts/runtime-executables/www/app.ts#L9758) | index | String, evcsConfigRow |
-| [`evcsStorageAssistCustomerAllowed`](../../../../../src-ts/runtime-executables/www/app.ts#L9763) | index | evcsConfigRow |
-| [`applyStorageAssistUi`](../../../../../src-ts/runtime-executables/www/app.ts#L9768) | enabled | btns.forEach, storageAssistButtons.querySelectorAll |
-| [`evcsConfiguredPhaseMode`](../../../../../src-ts/runtime-executables/www/app.ts#L9779) | index, fallbackPhases | Number, String, evcsConfigRow, normalizeEvcsPhaseMode |
-| [`applyPhaseModeUi`](../../../../../src-ts/runtime-executables/www/app.ts#L9786) | mode | btns.forEach, normalizeEvcsPhaseMode, phaseButtons.querySelectorAll |
-| [`legacyNumToMode`](../../../../../src-ts/runtime-executables/www/app.ts#L9798) | n | clampUiMode |
-| [`nextTsFromTimeInput`](../../../../../src-ts/runtime-executables/www/app.ts#L9810) | hhmm | Number, String, d.getDate, d.getTime, d.setDate, d.setHours, isFinite, now.getTime, s.split, snapHhmmTo15Min |
-| [`snapHhmmTo15Min`](../../../../../src-ts/runtime-executables/www/app.ts#L9834) | hhmm | Math.floor, Math.max, Math.min, Math.round, Number, String, isFinite, s.split |
-| [`clockValueFromTs`](../../../../../src-ts/runtime-executables/www/app.ts#L9855) | ts | Number, Number.isFinite, String, dt.getHours, dt.getMinutes |
-| [`modeToLegacyNum`](../../../../../src-ts/runtime-executables/www/app.ts#L9873) | mode | normalizeEmsMode |
-| [`ensureAutoVisibility`](../../../../../src-ts/runtime-executables/www/app.ts#L9885) | – | autoBtn.classList.toggle, buttons.querySelector |
-| [`applyModeUi`](../../../../../src-ts/runtime-executables/www/app.ts#L9896) | mode | btns.forEach, buttons.querySelectorAll, normalizeEmsMode |
-| [`fmtP`](../../../../../src-ts/runtime-executables/www/app.ts#L10133) | val | Math.abs, Number, n.toFixed |
-| [`nwHeatingRodNightStatus`](../../../../../src-ts/runtime-executables/www/app.ts#L10417) | ctl | Number, String, status.replace |
-| [`openFlowQc`](../../../../../src-ts/runtime-executables/www/app.ts#L10445) | kind, idx | window.__nwFlowQcOpen |
-| [`resetGaugeSmoothing`](../../../../../src-ts/runtime-executables/www/app.ts#L10506) | – | – |
-| [`smoothGaugePower`](../../../../../src-ts/runtime-executables/www/app.ts#L10519) | valueW, maxW, opts | Math.abs, Math.max, Math.round, Number |
-| [`showMsg`](../../../../../src-ts/runtime-executables/www/app.ts#L10553) | t, kind | – |
-| [`modeLabel`](../../../../../src-ts/runtime-executables/www/app.ts#L10564) | m | String, s.toLowerCase |
-| [`getSlotMeta`](../../../../../src-ts/runtime-executables/www/app.ts#L10583) | k, i | Number, arr.find |
-| [`getEntry`](../../../../../src-ts/runtime-executables/www/app.ts#L10595) | k, i | Number, arr.find |
-| [`readStateNumber`](../../../../../src-ts/runtime-executables/www/app.ts#L10607) | key, fallback | Number, Number.isFinite |
-| [`getHeatingRodDeviceCfg`](../../../../../src-ts/runtime-executables/www/app.ts#L10624) | idx | Array.isArray, Math.round, Number, devices.find |
-| [`setFlowGaugeFill`](../../../../../src-ts/runtime-executables/www/app.ts#L10639) | valueW, maxW | Math.abs, Math.max, Math.min, Number, formatPower |
-| [`resolveFlowPower`](../../../../../src-ts/runtime-executables/www/app.ts#L10659) | readbackData | Math.abs, Math.max, Number, Number.isFinite, String, getEntry, getFreshFlowNumber, getHeatingRodDeviceCfg, getSlotMeta, readStateNumber |
-| [`updatePower`](../../../../../src-ts/runtime-executables/www/app.ts#L10699) | readbackData | Math.abs, Number, String, formatPower, formatPowerSigned, resolveFlowPower, setFlowGaugeFill, smoothGaugePower |
-| [`renderModeButtons`](../../../../../src-ts/runtime-executables/www/app.ts#L10723) | modes, activeMode | Array.isArray, list.forEach |
-| [`readback`](../../../../../src-ts/runtime-executables/www/app.ts#L10745) | – | Array.isArray, Date.now, Math.ceil, Math.max, Number, Number.isFinite, String, fetch, formatPower, modeLabel, nwHeatingRodNightStatus, qp.toString, r.json, renderModeButtons (weitere in der Quelle) |
-| [`setSwitch`](../../../../../src-ts/runtime-executables/www/app.ts#L10880) | v | JSON.stringify, chargingControlFetch, setTimeout, showMsg |
-| [`setSetpoint`](../../../../../src-ts/runtime-executables/www/app.ts#L10904) | v | JSON.stringify, Number, Number.isFinite, chargingControlFetch, setTimeout, showMsg |
-| [`setRegEnabled`](../../../../../src-ts/runtime-executables/www/app.ts#L10930) | enable | JSON.stringify, chargingControlFetch, setTimeout, showMsg |
-| [`setMode`](../../../../../src-ts/runtime-executables/www/app.ts#L10955) | mode | JSON.stringify, String, chargingControlFetch, setTimeout, showMsg |
-| [`setBoost`](../../../../../src-ts/runtime-executables/www/app.ts#L10982) | enable | JSON.stringify, chargingControlFetch, setTimeout, showMsg |
-| [`open`](../../../../../src-ts/runtime-executables/www/app.ts#L11007) | kind, idx | Number, String, clearInterval, getSlotMeta, isFinite, modal.classList.remove, readback, renderModeButtons, resetGaugeSmoothing, setInterval, showMsg, updatePower, window.nwSyncToggleButtons |
-| [`close`](../../../../../src-ts/runtime-executables/www/app.ts#L11102) | – | clearInterval, modal.classList.add, resetGaugeSmoothing, showMsg |
+| [`getEvcsPowerW`](../../../../../src-ts/runtime-executables/www/app.ts#L2011) | readValue | getEvcsPowerMeasurement |
+| [`updateDashboardShellUi`](../../../../../src-ts/runtime-executables/www/app.ts#L2015) | data | Date.now, Math.abs, Math.max, Math.round, Number, Number.isFinite, String, d, formatFlowPower, getEvcsPowerW, getFlowFreshMaxAgeMs, getFreshFlowNumber, getLiveMeasurementView, nwApplyCustomerFeatureVisibility (weitere in der Quelle) |
+| [`_svgEl`](../../../../../src-ts/runtime-executables/www/app.ts#L2074) | tag, attrs | Object.entries, String, document.createElementNS, el.setAttribute |
+| [`initEnergyWebExtras`](../../../../../src-ts/runtime-executables/www/app.ts#L2090) | flowSlots | Array.isArray, Math.max, Math.min, Number.isFinite, Object.assign, String, bhkwAll.filter, consumersAll.filter, document.getElementById, genAll.filter, nwEvcsFeatureFromConfig, parts.every, placeConsumersRightArc, placeProducersLeftArc (weitere in der Quelle) |
+| [`placeItem`](../../../../../src-ts/runtime-executables/www/app.ts#L2191) | item, x, y, kind, idx, rNode | Math.max, Number, Number.isInteger, String, _svgEl, flowExtras.consumers.push, flowExtras.producers.push, g.addEventListener, g.appendChild, g.classList.add, g.setAttribute, gLines.appendChild, gNodes.appendChild, icoText.appendChild (weitere in der Quelle) |
+| [`_readTranslate`](../../../../../src-ts/runtime-executables/www/app.ts#L2316) | id, fallback | Number, Number.isFinite, document.getElementById, el.getAttribute, tr.match |
+| [`placeSpecialProducer`](../../../../../src-ts/runtime-executables/www/app.ts#L2343) | item, x, y, role, rNode | Array.isArray, Math.max, String, _svgEl, flowExtras.special.push, formatFlowPower, g.appendChild, g.setAttribute, gLines.appendChild, gNodes.appendChild, icoText.appendChild, rawLabel.slice |
+| [`placeSpecialLowerLeftArc`](../../../../../src-ts/runtime-executables/www/app.ts#L2418) | items | Array.isArray, Math.cos, Math.max, Math.min, Math.sin, Number.isFinite, items.filter, placeSpecialProducer |
+| [`clampFlowPoint`](../../../../../src-ts/runtime-executables/www/app.ts#L2508) | pt | Math.max, Math.min |
+| [`sampleAngles`](../../../../../src-ts/runtime-executables/www/app.ts#L2518) | startDeg, endDeg, count | Array.from, Math.round |
+| [`buildConsumerAngles`](../../../../../src-ts/runtime-executables/www/app.ts#L2537) | count | Math.ceil, sampleAngles, upper.concat |
+| [`nudgeAway`](../../../../../src-ts/runtime-executables/www/app.ts#L2568) | pt, blocker, minDist | Math.hypot, Number.isFinite |
+| [`resolveExtraNodePoint`](../../../../../src-ts/runtime-executables/www/app.ts#L2596) | kind, x, y, rNode, placed | Array.isArray, clampFlowPoint, fixedBlockers.concat, fixedBlockers.push, nudgeAway |
+| [`placeConsumersRightArc`](../../../../../src-ts/runtime-executables/www/app.ts#L2638) | items | Math.cos, Math.min, Math.sin, buildConsumerAngles, placeItem, placed.push, resolveExtraNodePoint |
+| [`placeProducersLeftArc`](../../../../../src-ts/runtime-executables/www/app.ts#L2669) | items | Math.cos, Math.sin, placeItem |
+| [`isHeatingRodFlowItem`](../../../../../src-ts/runtime-executables/www/app.ts#L2740) | it | String |
+| [`resolveHeatingRodFlowPower`](../../../../../src-ts/runtime-executables/www/app.ts#L2753) | it, d, fallbackRaw | Math.abs, Math.max, Math.round, Number, Number.isFinite, readN |
+| [`readN`](../../../../../src-ts/runtime-executables/www/app.ts#L2761) | key | Number, Number.isFinite, d |
+| [`updateEnergyWebExtras`](../../../../../src-ts/runtime-executables/www/app.ts#L2790) | d, deductedEvSource | Array.isArray, Math.abs, Number, Number.isFinite, coerceNumber, d, formatFlowPower, isHeatingRodFlowItem, resolveHeatingRodFlowPower, setNodeActive, setRev, setText, show, sumSpecialPower |
+| [`show`](../../../../../src-ts/runtime-executables/www/app.ts#L2801) | id, abs | Math.max, Math.min, Number, String, document.getElementById |
+| [`setRev`](../../../../../src-ts/runtime-executables/www/app.ts#L2821) | id, rev | document.getElementById, el.classList.toggle |
+| [`setNodeActive`](../../../../../src-ts/runtime-executables/www/app.ts#L2832) | nodeId, active | document.getElementById |
+| [`sumSpecialPower`](../../../../../src-ts/runtime-executables/www/app.ts#L2869) | role, devices | Array.isArray, Number, String, coerceNumber, d |
+| [`setRingSegment`](../../../../../src-ts/runtime-executables/www/app.ts#L2946) | cls, pct | Math.max, Math.min, document.querySelector, el.setAttribute |
+| [`computeDerived`](../../../../../src-ts/runtime-executables/www/app.ts#L2962) | – | Math.max, Math.min, getLiveMeasurementView |
+| [`coerceNumber`](../../../../../src-ts/runtime-executables/www/app.ts#L2979) | v | Number.isFinite, String, parseFloat, s.replace |
+| [`clamp01`](../../../../../src-ts/runtime-executables/www/app.ts#L2995) | v, lo, hi | Math.max, Math.min, Number.isFinite |
+| [`isMappedDatapoint`](../../../../../src-ts/runtime-executables/www/app.ts#L3005) | key | Object.prototype.hasOwnProperty.call, String |
+| [`getGridImportExport`](../../../../../src-ts/runtime-executables/www/app.ts#L3025) | read | Math.max, coerceNumber, getter, isMappedDatapoint |
+| [`getStateAgeMs`](../../../../../src-ts/runtime-executables/www/app.ts#L3061) | key | Date.now, Math.max, Number, Number.isFinite |
+| [`getFlowFreshMaxAgeMs`](../../../../../src-ts/runtime-executables/www/app.ts#L3078) | – | Math.max, Math.round, coerceNumber |
+| [`getFreshFlowNumber`](../../../../../src-ts/runtime-executables/www/app.ts#L3094) | key, opts | Date.now, getFlowFreshMaxAgeMs, isMappedDatapoint, window.NexoWattLiveDisplay?.read |
+| [`getStableFlowNumber`](../../../../../src-ts/runtime-executables/www/app.ts#L3104) | key, opts | getFreshFlowNumber |
+| [`getConfiguredDatapointId`](../../../../../src-ts/runtime-executables/www/app.ts#L3115) | key | String |
+| [`getBalanceDerivedBatteryFlow`](../../../../../src-ts/runtime-executables/www/app.ts#L3130) | opts | Math.abs, Math.max, Math.round, Number, Number.isFinite, Object.hasOwn, coerceNumber, getFlowFreshMaxAgeMs, getGridImportExport, getStateAgeMs, isMappedDatapoint, nwStorageFarmFeatureFromConfig, read |
+| [`read`](../../../../../src-ts/runtime-executables/www/app.ts#L3140) | k | getFreshFlowNumber |
+| [`preferBalanceDerivedBatteryFlow`](../../../../../src-ts/runtime-executables/www/app.ts#L3215) | current, opts | Math.max, Number, Number.isFinite, Object.assign, String, getBalanceDerivedBatteryFlow |
+| [`getNormalizedBatteryFlow`](../../../../../src-ts/runtime-executables/www/app.ts#L3239) | – | Math.abs, Math.max, Number, Number.isFinite, fromSigned, getBalanceDerivedBatteryFlow, getConfiguredDatapointId, getStableFlowNumber, nwStorageFarmFeatureFromConfig |
+| [`fromSigned`](../../../../../src-ts/runtime-executables/www/app.ts#L3263) | raw, src | Math.abs, Number, Number.isFinite |
+| [`getCanonicalPvPowerW`](../../../../../src-ts/runtime-executables/www/app.ts#L3349) | readValue | Math.abs, Math.max, Number, coerceNumber, d, nwStorageFarmFeatureFromConfig |
+| [`getLiveMeasurementView`](../../../../../src-ts/runtime-executables/www/app.ts#L3377) | – | Date.now, Math.max, Object.hasOwn, String, fresh, getBalanceDerivedBatteryFlow, getCanonicalPvPowerW, getFlowFreshMaxAgeMs, getGridImportExport, getNormalizedBatteryFlow, getStateAgeMs, isMappedDatapoint, missing.includes, nwStorageFarmFeatureFromConfig (weitere in der Quelle) |
+| [`fresh`](../../../../../src-ts/runtime-executables/www/app.ts#L3378) | key | getFreshFlowNumber |
+| [`render`](../../../../../src-ts/runtime-executables/www/app.ts#L3459) | – | Math.max, Math.round, Number, String, _fmtKmh, _fmtNumLocal, _fmtPct, _fmtTempC, _fmtTimeHHmm, _pickWeatherIcon, autarkyN.toFixed, clamp01, co2FromPvT.toFixed, coerceNumber (weitere in der Quelle) |
+| [`d`](../../../../../src-ts/runtime-executables/www/app.ts#L3467) | k | – |
+| [`pct`](../../../../../src-ts/runtime-executables/www/app.ts#L3487) | v | Math.abs |
+| [`rememberChargingControlIdentity`](../../../../../src-ts/runtime-executables/www/app.ts#L3705) | config | JSON.parse, JSON.stringify |
+| [`chargingControlFetch`](../../../../../src-ts/runtime-executables/www/app.ts#L3710) | url, options | JSON.parse, JSON.stringify, String, document.createElement, document.getElementById, document.querySelector, fetch, key.match, notice.appendChild, notice.setAttribute, reload.addEventListener, response.clone |
+| [`bootstrap`](../../../../../src-ts/runtime-executables/www/app.ts#L3743) | – | Array.isArray, Object.keys, String, applyFlowCoreLabels, bindToggleButtonGroups, cfgRes.json, console.warn, document.documentElement.setAttribute, document.getElementById, fetch, initBhkwModal, initEnergyWebExtras, initGeneratorModal, initRelayModal (weitere in der Quelle) |
+| [`applyConfigSnapshot`](../../../../../src-ts/runtime-executables/www/app.ts#L3832) | nextCfg | Math.max, Math.round, Number, Number.isFinite, applyFlowCoreLabels, console.warn, document.getElementById, initEnergyWebExtras, menuEvcsLink.classList.toggle, menuSmartHomeLink.classList.toggle, menuStorageFarmLink.classList.toggle, nwApplyCustomerFeatureVisibility, nwEvcsFeatureFromConfig, nwSmartHomeFeatureFromConfig (weitere in der Quelle) |
+| [`refreshConfig`](../../../../../src-ts/runtime-executables/www/app.ts#L3910) | – | applyConfigSnapshot, console.warn, fetch, refreshConfig, scheduleRender |
+| [`startEvents`](../../../../../src-ts/runtime-executables/www/app.ts#L3975) | – | console.warn, document.getElementById, nwSetLiveOnline, scheduleLiveTelemetryRender, setTimeout, window.NW_RUNTIME?.url |
+| [`reconnect`](../../../../../src-ts/runtime-executables/www/app.ts#L3981) | – | dot?.classList.remove, es.close, nwSetLiveOnline, scheduleLiveTelemetryRender, setTimeout |
+| [`initMenu`](../../../../../src-ts/runtime-executables/www/app.ts#L4057) | – | btn.addEventListener, document.addEventListener, document.getElementById, menu.addEventListener, settingsBtn.addEventListener |
+| [`open`](../../../../../src-ts/runtime-executables/www/app.ts#L4078) | – | menu.classList.toggle |
+| [`close`](../../../../../src-ts/runtime-executables/www/app.ts#L4085) | – | menu.classList.add |
+| [`initSettingsPanel`](../../../../../src-ts/runtime-executables/www/app.ts#L4124) | – | JSON.parse, String, applySoc, document.getElementById, dynToggle.addEventListener, elRef.addEventListener, elSoc.addEventListener, energyWalletToggle.addEventListener, localStorage.getItem, netFeeModelSel.addEventListener, netFeeTabs.querySelectorAll, netFeeToggle.addEventListener, normalizePriorityValue, notifyTestBtn.addEventListener (weitere in der Quelle) |
+| [`updatePriorityLabel`](../../../../../src-ts/runtime-executables/www/app.ts#L4154) | – | Number |
+| [`updateTariffModeLabel`](../../../../../src-ts/runtime-executables/www/app.ts#L4165) | – | Number |
+| [`updateDynVisibility`](../../../../../src-ts/runtime-executables/www/app.ts#L4182) | – | syncToggleButtonsForInputId |
+| [`updateEnergyWalletSettingsVisibility`](../../../../../src-ts/runtime-executables/www/app.ts#L4190) | – | syncToggleButtonsForInputId |
+| [`normalizePriorityValue`](../../../../../src-ts/runtime-executables/www/app.ts#L4211) | – | Number, Number.isFinite, String |
+| [`snapPriority`](../../../../../src-ts/runtime-executables/www/app.ts#L4238) | – | Number, Number.isFinite, String, updatePriorityLabel |
+| [`snapTariffMode`](../../../../../src-ts/runtime-executables/www/app.ts#L4260) | – | Number, Number.isFinite, String, updateTariffModeLabel |
+| [`setDynSubTab`](../../../../../src-ts/runtime-executables/www/app.ts#L4295) | tab | netFeeTabs.querySelectorAll |
+| [`updateNetFeeUi`](../../../../../src-ts/runtime-executables/www/app.ts#L4314) | opts | String, setDynSubTab, syncToggleButtonsForInputId |
+| [`updatePvSeasonUi`](../../../../../src-ts/runtime-executables/www/app.ts#L4369) | – | syncToggleButtonsForInputId |
+| [`_nwBool`](../../../../../src-ts/runtime-executables/www/app.ts#L4425) | v | String |
+| [`updateWeatherVisibility`](../../../../../src-ts/runtime-executables/www/app.ts#L4436) | – | _nwBool, syncToggleButtonsForInputId |
+| [`updateWeatherModeUi`](../../../../../src-ts/runtime-executables/www/app.ts#L4461) | – | String, weatherBtns.querySelectorAll |
+| [`applySoc`](../../../../../src-ts/runtime-executables/www/app.ts#L4639) | – | document.getElementById |
+| [`applyInitialTabFromUrl`](../../../../../src-ts/runtime-executables/www/app.ts#L4670) | – | String, params.get, tryActivate, window.NW_RUNTIME?.url, window.location.replace |
+| [`tryActivate`](../../../../../src-ts/runtime-executables/www/app.ts#L4695) | – | btn.classList.contains, btn.click, document.querySelector, setTimeout |
+| [`_nwCssEscapeIdent`](../../../../../src-ts/runtime-executables/www/app.ts#L4715) | s | CSS.escape, String |
+| [`syncToggleGroup`](../../../../../src-ts/runtime-executables/www/app.ts#L4728) | groupEl, checked | Array.from, btns.forEach, groupEl.querySelectorAll |
+| [`syncToggleButtonsForInputId`](../../../../../src-ts/runtime-executables/www/app.ts#L4743) | inputId | _nwCssEscapeIdent, document.getElementById, document.querySelectorAll |
+| [`syncAllToggleButtons`](../../../../../src-ts/runtime-executables/www/app.ts#L4756) | – | document.querySelectorAll |
+| [`bindToggleButtonGroups`](../../../../../src-ts/runtime-executables/www/app.ts#L4775) | – | document.addEventListener, syncAllToggleButtons |
+| [`hideAllPanels`](../../../../../src-ts/runtime-executables/www/app.ts#L4851) | – | document.body.classList.remove, document.querySelector, document.querySelectorAll |
+| [`showDashboardTab`](../../../../../src-ts/runtime-executables/www/app.ts#L4863) | tab | String, document.body.classList.toggle, document.querySelector, document.querySelectorAll, window.NW_RUNTIME?.url |
+| [`loadConfig`](../../../../../src-ts/runtime-executables/www/app.ts#L4895) | – | console.warn, fetch, r.json |
+| [`bindInputValue`](../../../../../src-ts/runtime-executables/www/app.ts#L4909) | el, stateKey | String, el.addEventListener, sk.slice, sk.startsWith, v.trim |
+| [`updatePvSurplusSettingsUi`](../../../../../src-ts/runtime-executables/www/app.ts#L4988) | – | String, block.classList.toggle, document.getElementById, row.classList.toggle |
+| [`setupPvSurplusSettingsUi`](../../../../../src-ts/runtime-executables/www/app.ts#L5005) | – | document.getElementById, enabled.addEventListener, select.addEventListener, updatePvSurplusSettingsUi |
+| [`initSettingsPageTabs`](../../../../../src-ts/runtime-executables/www/app.ts#L5022) | – | Array.from, activatePage, buttons.forEach, document.querySelector, window.addEventListener, wrap.querySelectorAll |
+| [`normalizePage`](../../../../../src-ts/runtime-executables/www/app.ts#L5033) | value | String, allowed.includes, buttons.map |
+| [`activatePage`](../../../../../src-ts/runtime-executables/www/app.ts#L5052) | value | buttons.forEach, normalizePage, renderSettingsLogPanel, sessionStorage.setItem, wrap.querySelectorAll |
+| [`_nwSettingsStateValue`](../../../../../src-ts/runtime-executables/www/app.ts#L5086) | key | – |
+| [`_nwSettingsText`](../../../../../src-ts/runtime-executables/www/app.ts#L5096) | value, fallback | String |
+| [`_nwSettingsBool`](../../../../../src-ts/runtime-executables/www/app.ts#L5107) | value | String |
+| [`_nwSettingsCount`](../../../../../src-ts/runtime-executables/www/app.ts#L5121) | value | Math.round, Number, Number.isFinite, String |
+| [`_nwSettingsTs`](../../../../../src-ts/runtime-executables/www/app.ts#L5131) | value | Number, Number.isFinite, nwUiLocaleTag |
+| [`_nwSettingsPower`](../../../../../src-ts/runtime-executables/www/app.ts#L5142) | value | Number, Number.isFinite, formatPower |
+| [`_nwSettingsDays`](../../../../../src-ts/runtime-executables/www/app.ts#L5152) | value | Math.round, Number, Number.isFinite |
+| [`_nwSettingsJson`](../../../../../src-ts/runtime-executables/www/app.ts#L5162) | value | JSON.parse, JSON.stringify, _nwSettingsText |
+| [`renderSettingsLogPanel`](../../../../../src-ts/runtime-executables/www/app.ts#L5173) | – | String, _nwSettingsBool, _nwSettingsCount, _nwSettingsDays, _nwSettingsJson, _nwSettingsPower, _nwSettingsStateValue, _nwSettingsText, _nwSettingsTs, document.getElementById, document.querySelector, set |
+| [`set`](../../../../../src-ts/runtime-executables/www/app.ts#L5200) | id, value | document.getElementById |
+| [`setupSettingsReportButtons`](../../../../../src-ts/runtime-executables/www/app.ts#L5284) | – | btn.addEventListener, document.getElementById |
+| [`setupSettings`](../../../../../src-ts/runtime-executables/www/app.ts#L5303) | – | document.querySelectorAll, initSettingsPageTabs, renderSettingsLogPanel, setupPvSurplusSettingsUi, setupRfidBillingUi, setupRfidLearningUi, setupRfidWhitelistUi, setupSettingsReportButtons |
+| [`parseJsonSafe`](../../../../../src-ts/runtime-executables/www/app.ts#L5326) | raw, fallback | JSON.parse, JSON.stringify |
+| [`storageFarmGetStatusList`](../../../../../src-ts/runtime-executables/www/app.ts#L5339) | – | Array.isArray, parseJsonSafe |
+| [`storageFarmUpdateModeLabel`](../../../../../src-ts/runtime-executables/www/app.ts#L5351) | – | String, document.getElementById |
+| [`storageFarmUpdateSummary`](../../../../../src-ts/runtime-executables/www/app.ts#L5364) | – | Number, document.getElementById, formatPower |
+| [`storageFarmRenderStatusRows`](../../../../../src-ts/runtime-executables/www/app.ts#L5383) | list | Array.isArray, document.getElementById, list.forEach |
+| [`mkCell`](../../../../../src-ts/runtime-executables/www/app.ts#L5408) | txt, label | String, d.setAttribute, document.createElement |
+| [`storageFarmApply`](../../../../../src-ts/runtime-executables/www/app.ts#L5471) | – | storageFarmGetStatusList, storageFarmRenderStatusRows, storageFarmUpdateModeLabel, storageFarmUpdateSummary |
+| [`initStorageFarmPanel`](../../../../../src-ts/runtime-executables/www/app.ts#L5485) | – | btnReload.addEventListener, document.getElementById, storageFarmApply |
+| [`loadRfidCustomerState`](../../../../../src-ts/runtime-executables/www/app.ts#L5501) | – | Array.isArray, Date.now, JSON.stringify, Number, Object.assign, String, fetch, response.json |
+| [`setupRfidWhitelistUi`](../../../../../src-ts/runtime-executables/www/app.ts#L5526) | – | btnAdd.addEventListener, btnReload.addEventListener, btnSave.addEventListener, document.getElementById, readWhitelistFromState, render |
+| [`normRfid`](../../../../../src-ts/runtime-executables/www/app.ts#L5539) | v | String |
+| [`safeText`](../../../../../src-ts/runtime-executables/www/app.ts#L5546) | v | String |
+| [`readWhitelistFromState`](../../../../../src-ts/runtime-executables/www/app.ts#L5553) | – | Array.isArray, JSON.parse, String, arr.map |
+| [`setMsg`](../../../../../src-ts/runtime-executables/www/app.ts#L5579) | t | – |
+| [`render`](../../../../../src-ts/runtime-executables/www/app.ts#L5586) | – | setMsg |
+| [`save`](../../../../../src-ts/runtime-executables/www/app.ts#L5636) | – | JSON.stringify, chargingControlFetch, cleaned.push, normRfid, render, safeText, seen.add, seen.has, setMsg |
+| [`reload`](../../../../../src-ts/runtime-executables/www/app.ts#L5669) | – | loadRfidCustomerState, readWhitelistFromState, render, setMsg |
+| [`setupRfidLearningUi`](../../../../../src-ts/runtime-executables/www/app.ts#L5742) | – | applyUi, btnAdd.addEventListener, btnLearn.addEventListener, document.getElementById, loadRfidCustomerState |
+| [`setMsg`](../../../../../src-ts/runtime-executables/www/app.ts#L5756) | t | – |
+| [`setLearningActive`](../../../../../src-ts/runtime-executables/www/app.ts#L5763) | active | JSON.stringify, chargingControlFetch |
+| [`readStateVal`](../../../../../src-ts/runtime-executables/www/app.ts#L5780) | key | – |
+| [`stopLearningPoll`](../../../../../src-ts/runtime-executables/www/app.ts#L5786) | – | clearTimeout |
+| [`pollLearningState`](../../../../../src-ts/runtime-executables/www/app.ts#L5790) | – | Date.now, applyUi, loadRfidCustomerState, readStateVal, setTimeout, stopLearningPoll |
+| [`startLearningPoll`](../../../../../src-ts/runtime-executables/www/app.ts#L5799) | – | Date.now, pollLearningState |
+| [`applyUi`](../../../../../src-ts/runtime-executables/www/app.ts#L5809) | – | Number, String, nwUiLocaleTag, readStateVal, setMsg |
+| [`setupRfidBillingUi`](../../../../../src-ts/runtime-executables/www/app.ts#L5882) | – | String, applyMode, btnOpen.addEventListener, document.getElementById, modeWrap.querySelectorAll, now.getFullYear, now.getMonth, pad2, renderOptions |
+| [`pad2`](../../../../../src-ts/runtime-executables/www/app.ts#L5899) | n | Number, String |
+| [`setMsg`](../../../../../src-ts/runtime-executables/www/app.ts#L5906) | t | – |
+| [`getWhitelist`](../../../../../src-ts/runtime-executables/www/app.ts#L5913) | – | Array.isArray, JSON.parse, window.__nwRfidWhitelist.get |
+| [`renderOptions`](../../../../../src-ts/runtime-executables/www/app.ts#L5939) | – | Array.isArray, String, document.createElement, getWhitelist, sel.appendChild |
+| [`applyMode`](../../../../../src-ts/runtime-executables/www/app.ts#L5989) | m | modeWrap.querySelectorAll, monthRow.classList.toggle, setMsg, yearRow.classList.toggle |
+| [`setupInstaller`](../../../../../src-ts/runtime-executables/www/app.ts#L6076) | – | btn.addEventListener, cancel.addEventListener, document.getElementById, form.addEventListener, refreshLock |
+| [`refreshLock`](../../../../../src-ts/runtime-executables/www/app.ts#L6089) | – | fetch, formBox.classList.toggle, formBox.querySelectorAll, loginBox.classList.toggle, r.json |
+| [`doLogin`](../../../../../src-ts/runtime-executables/www/app.ts#L6109) | – | JSON.stringify, String, alert, fetch, refreshLock |
+| [`initInstallerPanel`](../../../../../src-ts/runtime-executables/www/app.ts#L6153) | – | document.getElementById, document.querySelectorAll, window.NW_RUNTIME?.url |
+| [`initTabs`](../../../../../src-ts/runtime-executables/www/app.ts#L6169) | – | buttons.forEach, document.querySelectorAll |
+| [`renderSmartHome`](../../../../../src-ts/runtime-executables/www/app.ts#L6188) | – | Number, document.getElementById, get, onTxt |
+| [`onTxt`](../../../../../src-ts/runtime-executables/www/app.ts#L6195) | v | – |
+| [`d`](../../../../../src-ts/runtime-executables/www/app.ts#L6202) | k | – |
+| [`get`](../../../../../src-ts/runtime-executables/www/app.ts#L6209) | path | d |
+| [`d`](../../../../../src-ts/runtime-executables/www/app.ts#L6241) | k | – |
+| [`pctDeg`](../../../../../src-ts/runtime-executables/www/app.ts#L6266) | val, maxDeg | Math.max, Math.min |
+| [`setText`](../../../../../src-ts/runtime-executables/www/app.ts#L6285) | id, t | document.getElementById |
+| [`d`](../../../../../src-ts/runtime-executables/www/app.ts#L6325) | k | – |
+| [`setText`](../../../../../src-ts/runtime-executables/www/app.ts#L6348) | id, t | document.getElementById |
+| [`pct`](../../../../../src-ts/runtime-executables/www/app.ts#L6386) | v | Math.max, Math.min |
+| [`d`](../../../../../src-ts/runtime-executables/www/app.ts#L6417) | k | – |
+| [`pctDeg`](../../../../../src-ts/runtime-executables/www/app.ts#L6442) | val, maxDeg | Math.max, Math.min |
+| [`setText`](../../../../../src-ts/runtime-executables/www/app.ts#L6461) | id, t | document.getElementById |
+| [`d`](../../../../../src-ts/runtime-executables/www/app.ts#L6501) | k | – |
+| [`setText`](../../../../../src-ts/runtime-executables/www/app.ts#L6524) | id, t | document.getElementById |
+| [`pct`](../../../../../src-ts/runtime-executables/www/app.ts#L6562) | v | Math.max, Math.min |
+| [`d`](../../../../../src-ts/runtime-executables/www/app.ts#L6585) | k | – |
+| [`setText`](../../../../../src-ts/runtime-executables/www/app.ts#L6594) | id, txt | document.getElementById |
+| [`setSideValue`](../../../../../src-ts/runtime-executables/www/app.ts#L6609) | id, val | document.getElementById |
+| [`updateEmsControlUi`](../../../../../src-ts/runtime-executables/www/app.ts#L6619) | – | Date.now, Number, Number.isFinite, String, card.classList.toggle, document.getElementById, flowStatusElement.classList.toggle, flowStatusWrap.classList.toggle, formatPower, formatPricePerKwh, modal.classList.contains, modeWrap.querySelectorAll, prioWrap.querySelectorAll, setText (weitere in der Quelle) |
+| [`v`](../../../../../src-ts/runtime-executables/www/app.ts#L6634) | k | – |
+| [`setText`](../../../../../src-ts/runtime-executables/www/app.ts#L6663) | id, txt | document.getElementById |
+| [`initEmsControlModal`](../../../../../src-ts/runtime-executables/www/app.ts#L6837) | – | closeBtn.addEventListener, document.getElementById, energyDetailsBtn.addEventListener, modal.addEventListener, modeWrap.querySelectorAll, openBtn.addEventListener, openSettingsBtn.addEventListener, prioWrap.querySelectorAll, tariffToggle.addEventListener |
+| [`setSetting`](../../../../../src-ts/runtime-executables/www/app.ts#L6858) | key, value | JSON.stringify, chargingControlFetch |
+| [`open`](../../../../../src-ts/runtime-executables/www/app.ts#L6881) | e | e.preventDefault, modal.classList.remove, updateEmsControlUi |
+| [`close`](../../../../../src-ts/runtime-executables/www/app.ts#L6892) | – | modal.classList.add |
+| [`initThresholdModal`](../../../../../src-ts/runtime-executables/www/app.ts#L6952) | – | card.addEventListener, closeBtn.addEventListener, document.addEventListener, document.getElementById, modal.addEventListener |
+| [`setHint`](../../../../../src-ts/runtime-executables/www/app.ts#L6969) | msg, isError | String |
+| [`apiSet`](../../../../../src-ts/runtime-executables/www/app.ts#L6980) | key, value | JSON.stringify, chargingControlFetch, resp.json, setHint |
+| [`renderModal`](../../../../../src-ts/runtime-executables/www/app.ts#L7012) | – | Array.isArray, configured.forEach, document.createElement, listEl.appendChild, setHint |
+| [`v`](../../../../../src-ts/runtime-executables/www/app.ts#L7023) | k | – |
+| [`mkRow`](../../../../../src-ts/runtime-executables/www/app.ts#L7051) | r | Math.max, Math.min, Math.round, Number, Number.isFinite, String, body.appendChild, box.appendChild, btnWrap.appendChild, ctl.appendChild, document.createElement, head.appendChild, inp.addEventListener, mkBtn (weitere in der Quelle) |
+| [`prettyStatus`](../../../../../src-ts/runtime-executables/www/app.ts#L7086) | raw | String |
+| [`mkKpi`](../../../../../src-ts/runtime-executables/www/app.ts#L7131) | label, valueText | box.appendChild, document.createElement |
+| [`setActive`](../../../../../src-ts/runtime-executables/www/app.ts#L7188) | uiVal | Array.from, btnWrap.querySelectorAll |
+| [`mkBtn`](../../../../../src-ts/runtime-executables/www/app.ts#L7207) | label, uiVal, sendMode | String, b.addEventListener, b.classList.add, document.createElement |
+| [`open`](../../../../../src-ts/runtime-executables/www/app.ts#L7350) | e | e.preventDefault, modal.classList.remove, renderModal |
+| [`close`](../../../../../src-ts/runtime-executables/www/app.ts#L7361) | – | modal.classList.add |
+| [`initRelayModal`](../../../../../src-ts/runtime-executables/www/app.ts#L7386) | – | card.addEventListener, closeBtn.addEventListener, document.addEventListener, document.getElementById, modal.addEventListener |
+| [`setHint`](../../../../../src-ts/runtime-executables/www/app.ts#L7405) | msg, isError | String |
+| [`apiSet`](../../../../../src-ts/runtime-executables/www/app.ts#L7416) | idx, prop, value | JSON.stringify, chargingControlFetch, resp.json, setHint |
+| [`fetchSnapshot`](../../../../../src-ts/runtime-executables/www/app.ts#L7448) | – | fetch, r.json |
+| [`renderModal`](../../../../../src-ts/runtime-executables/www/app.ts#L7471) | – | Array.isArray, document.createElement, fetchSnapshot, listEl.appendChild, relays.filter, setHint, shown.forEach |
+| [`mkRow`](../../../../../src-ts/runtime-executables/www/app.ts#L7510) | r | Number, Number.isFinite, String, body.appendChild, box.appendChild, btnWrap.appendChild, ctl.appendChild, document.createElement, head.appendChild, inp.addEventListener, mkBtn, mkKpi, row.appendChild |
+| [`mkKpi`](../../../../../src-ts/runtime-executables/www/app.ts#L7554) | label, valueText | box.appendChild, document.createElement |
+| [`mkBtn`](../../../../../src-ts/runtime-executables/www/app.ts#L7599) | label, val | b.addEventListener, document.createElement |
+| [`open`](../../../../../src-ts/runtime-executables/www/app.ts#L7678) | e | clearInterval, e.preventDefault, modal.classList.remove, renderModal, setInterval |
+| [`close`](../../../../../src-ts/runtime-executables/www/app.ts#L7701) | – | clearInterval, modal.classList.add |
+| [`initBhkwModal`](../../../../../src-ts/runtime-executables/www/app.ts#L7728) | – | card.addEventListener, closeBtn.addEventListener, document.addEventListener, document.getElementById, modal.addEventListener |
+| [`setHint`](../../../../../src-ts/runtime-executables/www/app.ts#L7747) | msg, isError | String |
+| [`apiSet`](../../../../../src-ts/runtime-executables/www/app.ts#L7758) | idx, prop, value | JSON.stringify, chargingControlFetch, resp.json, setHint |
+| [`fetchSnapshot`](../../../../../src-ts/runtime-executables/www/app.ts#L7790) | – | fetch, r.json |
+| [`renderModal`](../../../../../src-ts/runtime-executables/www/app.ts#L7813) | – | Array.isArray, devices.filter, document.createElement, fetchSnapshot, listEl.appendChild, setHint, shown.forEach |
+| [`mkKpi`](../../../../../src-ts/runtime-executables/www/app.ts#L7854) | label, valueText | box.appendChild, document.createElement |
+| [`mkRow`](../../../../../src-ts/runtime-executables/www/app.ts#L7880) | d | Math.round, Number, Number.isNaN, String, addBtn, body.appendChild, cmdRow.appendChild, ctl.appendChild, document.createElement, head.appendChild, mkKpi, modeBox.appendChild, row.appendChild, startBtn.addEventListener (weitere in der Quelle) |
+| [`addBtn`](../../../../../src-ts/runtime-executables/www/app.ts#L7951) | val, label | b.addEventListener, b.classList.toggle, document.createElement, grp.appendChild |
+| [`open`](../../../../../src-ts/runtime-executables/www/app.ts#L8027) | e | clearInterval, e.preventDefault, modal.classList.remove, renderModal, setInterval |
+| [`close`](../../../../../src-ts/runtime-executables/www/app.ts#L8049) | – | clearInterval, modal.classList.add |
+| [`initGeneratorModal`](../../../../../src-ts/runtime-executables/www/app.ts#L8072) | – | card.addEventListener, closeBtn.addEventListener, document.addEventListener, document.getElementById, modal.addEventListener |
+| [`setHint`](../../../../../src-ts/runtime-executables/www/app.ts#L8091) | msg, isError | String |
+| [`apiSet`](../../../../../src-ts/runtime-executables/www/app.ts#L8102) | idx, prop, value | JSON.stringify, chargingControlFetch, resp.json, setHint |
+| [`fetchSnapshot`](../../../../../src-ts/runtime-executables/www/app.ts#L8134) | – | fetch, r.json |
+| [`renderModal`](../../../../../src-ts/runtime-executables/www/app.ts#L8157) | – | Array.isArray, devices.filter, document.createElement, fetchSnapshot, listEl.appendChild, setHint, shown.forEach |
+| [`mkKpi`](../../../../../src-ts/runtime-executables/www/app.ts#L8198) | label, valueText | box.appendChild, document.createElement |
+| [`mkRow`](../../../../../src-ts/runtime-executables/www/app.ts#L8224) | d | Math.round, Number, Number.isNaN, String, addBtn, body.appendChild, cmdRow.appendChild, ctl.appendChild, document.createElement, head.appendChild, mkKpi, modeBox.appendChild, row.appendChild, startBtn.addEventListener (weitere in der Quelle) |
+| [`addBtn`](../../../../../src-ts/runtime-executables/www/app.ts#L8295) | val, label | b.addEventListener, b.classList.toggle, document.createElement, grp.appendChild |
+| [`open`](../../../../../src-ts/runtime-executables/www/app.ts#L8371) | e | clearInterval, e.preventDefault, modal.classList.remove, renderModal, setInterval |
+| [`close`](../../../../../src-ts/runtime-executables/www/app.ts#L8393) | – | clearInterval, modal.classList.add |
+| [`updateRelayUi`](../../../../../src-ts/runtime-executables/www/app.ts#L8416) | – | Array.isArray, String, card.classList.add, card.classList.remove, document.getElementById, relays.filter, setText, visible.filter |
+| [`updateThresholdUi`](../../../../../src-ts/runtime-executables/www/app.ts#L8455) | – | Array.isArray, String, card.classList.add, card.classList.remove, configured.filter, document.getElementById, rules.filter, setText |
+| [`updateBhkwUi`](../../../../../src-ts/runtime-executables/www/app.ts#L8494) | – | Array.isArray, Number, String, card.classList.add, card.classList.remove, devs.filter, document.getElementById, setText, sv |
+| [`sv`](../../../../../src-ts/runtime-executables/www/app.ts#L8537) | k | – |
+| [`updateGeneratorUi`](../../../../../src-ts/runtime-executables/www/app.ts#L8557) | – | Array.isArray, Number, String, card.classList.add, card.classList.remove, devs.filter, document.getElementById, setText, sv |
+| [`sv`](../../../../../src-ts/runtime-executables/www/app.ts#L8599) | k | – |
+| [`_ensureThermalConsumerTiles`](../../../../../src-ts/runtime-executables/www/app.ts#L8624) | – | _thermalConsTiles.set, document.createElement, document.getElementById, grid.appendChild, tile.addEventListener, tile.setAttribute |
+| [`open`](../../../../../src-ts/runtime-executables/www/app.ts#L8672) | – | console.warn, openFlowQc |
+| [`_labelThermalMode`](../../../../../src-ts/runtime-executables/www/app.ts#L8706) | mode | String, m.toLowerCase |
+| [`updateThermalConsumerUi`](../../../../../src-ts/runtime-executables/www/app.ts#L8727) | – | Array.isArray, Math.abs, Math.max, Number, Number.isFinite, String, _ensureThermalConsumerTiles, _labelThermalMode, _thermalConsTiles.get, devices.find, document.getElementById, formatPower, getFreshFlowNumber, normalizeConsumerType (weitere in der Quelle) |
+| [`normalizeConsumerType`](../../../../../src-ts/runtime-executables/www/app.ts#L8754) | raw | String |
+| [`sv`](../../../../../src-ts/runtime-executables/www/app.ts#L8775) | k | – |
+| [`updateEnergyWeb`](../../../../../src-ts/runtime-executables/www/app.ts#L8863) | – | Date.now, Math.abs, Number, Number.isFinite, Object.hasOwn, T, document.getElementById, formatFlowPower, formatPower, getEvcsPowerMeasurement, getFlowFreshMaxAgeMs, getFreshFlowNumber, getLiveMeasurementView, lg.classList.add (weitere in der Quelle) |
+| [`d`](../../../../../src-ts/runtime-executables/www/app.ts#L8870) | k | – |
+| [`T`](../../../../../src-ts/runtime-executables/www/app.ts#L8957) | id, t | document.getElementById |
+| [`show`](../../../../../src-ts/runtime-executables/www/app.ts#L9004) | id, on | document.getElementById |
+| [`toggleRev`](../../../../../src-ts/runtime-executables/www/app.ts#L9027) | id, on | document.getElementById, el.classList.toggle |
+| [`_nwAiAdvisorStateValue`](../../../../../src-ts/runtime-executables/www/app.ts#L9060) | key, fallback | – |
+| [`_nwAiAdvisorBool`](../../../../../src-ts/runtime-executables/www/app.ts#L9075) | key, fallback | String, _nwAiAdvisorStateValue |
+| [`_nwAiAdvisorPriorityLabel`](../../../../../src-ts/runtime-executables/www/app.ts#L9090) | p | Number, Number.isFinite, String |
+| [`_nwAiAdvisorCategoryLabel`](../../../../../src-ts/runtime-executables/www/app.ts#L9110) | c | String |
+| [`_nwEnergyWalletStateValue`](../../../../../src-ts/runtime-executables/www/app.ts#L9136) | key, fallback | Object.prototype.hasOwnProperty.call |
+| [`_nwEnergyWalletNum`](../../../../../src-ts/runtime-executables/www/app.ts#L9145) | key, fallback | Number, Number.isFinite, _nwEnergyWalletStateValue |
+| [`_nwEnergyWalletMoney`](../../../../../src-ts/runtime-executables/www/app.ts#L9150) | value | Number, Number.isFinite, n.toFixed, n.toLocaleString, nwUiLocaleTag |
+| [`_nwEnergyWalletKwh`](../../../../../src-ts/runtime-executables/www/app.ts#L9157) | value | Number, Number.isFinite, n.toFixed, n.toLocaleString, nwUiLocaleTag |
+| [`_nwEnergyWalletPricePerKwh`](../../../../../src-ts/runtime-executables/www/app.ts#L9163) | value | Number, Number.isFinite, n.toFixed, n.toLocaleString, nwUiLocaleTag |
+| [`_nwEnergyWalletAgeLabel`](../../../../../src-ts/runtime-executables/www/app.ts#L9169) | seconds | Math.max, Math.round, Number |
+| [`_nwEnergyWalletEnsureExtendedUi`](../../../../../src-ts/runtime-executables/www/app.ts#L9178) | card | card.appendChild, document.createElement, document.getElementById |
+| [`updateEnergyWalletLiveUi`](../../../../../src-ts/runtime-executables/www/app.ts#L9215) | – | Math.round, String, _nwEnergyWalletAgeLabel, _nwEnergyWalletEnsureExtendedUi, _nwEnergyWalletKwh, _nwEnergyWalletMoney, _nwEnergyWalletNum, _nwEnergyWalletPricePerKwh, _nwEnergyWalletStateValue, card.classList.toggle, document.getElementById, eg.classList.toggle, priceEl.classList.toggle, setText (weitere in der Quelle) |
+| [`setText`](../../../../../src-ts/runtime-executables/www/app.ts#L9230) | id, text | document.getElementById |
+| [`_nwAiAdvisorParseSuggestions`](../../../../../src-ts/runtime-executables/www/app.ts#L9281) | – | Array.isArray, JSON.parse, String, _nwAiAdvisorStateValue, arr.filter |
+| [`updateAiAdvisorLiveUi`](../../../../../src-ts/runtime-executables/www/app.ts#L9296) | – | String, _nwAiAdvisorBool, _nwAiAdvisorCategoryLabel, _nwAiAdvisorParseSuggestions, _nwAiAdvisorPriorityLabel, _nwAiAdvisorStateValue, badgeEl.setAttribute, card.classList.toggle, document.createElement, document.getElementById, item.appendChild, listEl.appendChild, suggestions.slice, toggleBtn.addEventListener (weitere in der Quelle) |
+| [`openSettings`](../../../../../src-ts/runtime-executables/www/app.ts#L9418) | – | bindToggleButtonGroups, document.getElementById, document.querySelector, initSettingsPanel, sbtn.click, sec.classList.remove, setupSettings |
+| [`qs`](../../../../../src-ts/runtime-executables/www/app.ts#L9457) | id | document.getElementById |
+| [`apiSet`](../../../../../src-ts/runtime-executables/www/app.ts#L9492) | scope, key, value | JSON.stringify, chargingControlFetch, r.text |
+| [`saveGoal`](../../../../../src-ts/runtime-executables/www/app.ts#L9552) | field, value, input | JSON.stringify, fetchModeJson, goalWriteErrors.add, goalWriteErrors.delete, input.blur, scheduleRender |
+| [`renderModeWriteStatus`](../../../../../src-ts/runtime-executables/www/app.ts#L9575) | – | buttons.insertAdjacentElement, buttons.querySelectorAll, buttons.setAttribute, document.createElement, modeStatus.insertAdjacentElement, modeStatus.setAttribute |
+| [`observeConfirmedMode`](../../../../../src-ts/runtime-executables/www/app.ts#L9601) | key, entry | Array.isArray, Number.isFinite, Number.isInteger, legacyNumToMode, normalizeEmsMode, raw.trim |
+| [`modeEntry`](../../../../../src-ts/runtime-executables/www/app.ts#L9618) | snapshot, key | Array.isArray |
+| [`fetchModeJson`](../../../../../src-ts/runtime-executables/www/app.ts#L9627) | url, options | chargingControlFetch, clearTimeout, response.headers.get, response.json, setTimeout |
+| [`modeRequestFailed`](../../../../../src-ts/runtime-executables/www/app.ts#L9647) | error, readback | – |
+| [`touchGoalEdit`](../../../../../src-ts/runtime-executables/www/app.ts#L9668) | ms | Date.now |
+| [`goalEditLocked`](../../../../../src-ts/runtime-executables/www/app.ts#L9678) | – | Date.now |
+| [`bindGoalLock`](../../../../../src-ts/runtime-executables/www/app.ts#L9687) | el, ms | el.addEventListener |
+| [`bump`](../../../../../src-ts/runtime-executables/www/app.ts#L9695) | – | touchGoalEdit |
+| [`clampUiMode`](../../../../../src-ts/runtime-executables/www/app.ts#L9713) | v | Math.max, Math.min, Math.round, Number, isFinite |
+| [`normalizeEmsMode`](../../../../../src-ts/runtime-executables/www/app.ts#L9724) | raw | String |
+| [`normalizeEvcsPhaseMode`](../../../../../src-ts/runtime-executables/www/app.ts#L9735) | raw | String, s.replace |
+| [`phaseModeLabel`](../../../../../src-ts/runtime-executables/www/app.ts#L9744) | mode | normalizeEvcsPhaseMode |
+| [`evcsConfigRow`](../../../../../src-ts/runtime-executables/www/app.ts#L9759) | index | Array.isArray, Math.max, Math.round, Number |
+| [`evcsPhaseSwitchDpAssigned`](../../../../../src-ts/runtime-executables/www/app.ts#L9770) | index | String, evcsConfigRow |
+| [`evcsStorageAssistCustomerAllowed`](../../../../../src-ts/runtime-executables/www/app.ts#L9775) | index | evcsConfigRow |
+| [`applyStorageAssistUi`](../../../../../src-ts/runtime-executables/www/app.ts#L9780) | enabled | btns.forEach, storageAssistButtons.querySelectorAll |
+| [`evcsConfiguredPhaseMode`](../../../../../src-ts/runtime-executables/www/app.ts#L9791) | index, fallbackPhases | Number, String, evcsConfigRow, normalizeEvcsPhaseMode |
+| [`applyPhaseModeUi`](../../../../../src-ts/runtime-executables/www/app.ts#L9798) | mode | btns.forEach, normalizeEvcsPhaseMode, phaseButtons.querySelectorAll |
+| [`legacyNumToMode`](../../../../../src-ts/runtime-executables/www/app.ts#L9810) | n | clampUiMode |
+| [`nextTsFromTimeInput`](../../../../../src-ts/runtime-executables/www/app.ts#L9822) | hhmm | Number, String, d.getDate, d.getTime, d.setDate, d.setHours, isFinite, now.getTime, s.split, snapHhmmTo15Min |
+| [`snapHhmmTo15Min`](../../../../../src-ts/runtime-executables/www/app.ts#L9846) | hhmm | Math.floor, Math.max, Math.min, Math.round, Number, String, isFinite, s.split |
+| [`clockValueFromTs`](../../../../../src-ts/runtime-executables/www/app.ts#L9867) | ts | Number, Number.isFinite, String, dt.getHours, dt.getMinutes |
+| [`modeToLegacyNum`](../../../../../src-ts/runtime-executables/www/app.ts#L9885) | mode | normalizeEmsMode |
+| [`ensureAutoVisibility`](../../../../../src-ts/runtime-executables/www/app.ts#L9897) | – | autoBtn.classList.toggle, buttons.querySelector |
+| [`applyModeUi`](../../../../../src-ts/runtime-executables/www/app.ts#L9908) | mode | btns.forEach, buttons.querySelectorAll, normalizeEmsMode |
+| [`fmtP`](../../../../../src-ts/runtime-executables/www/app.ts#L10145) | val | Math.abs, Number, n.toFixed |
+| [`nwHeatingRodNightStatus`](../../../../../src-ts/runtime-executables/www/app.ts#L10429) | ctl | Number, String, status.replace |
+| [`openFlowQc`](../../../../../src-ts/runtime-executables/www/app.ts#L10457) | kind, idx | window.__nwFlowQcOpen |
+| [`resetGaugeSmoothing`](../../../../../src-ts/runtime-executables/www/app.ts#L10518) | – | – |
+| [`smoothGaugePower`](../../../../../src-ts/runtime-executables/www/app.ts#L10531) | valueW, maxW, opts | Math.abs, Math.max, Math.round, Number |
+| [`showMsg`](../../../../../src-ts/runtime-executables/www/app.ts#L10565) | t, kind | – |
+| [`modeLabel`](../../../../../src-ts/runtime-executables/www/app.ts#L10576) | m | String, s.toLowerCase |
+| [`getSlotMeta`](../../../../../src-ts/runtime-executables/www/app.ts#L10595) | k, i | Number, arr.find |
+| [`getEntry`](../../../../../src-ts/runtime-executables/www/app.ts#L10607) | k, i | Number, arr.find |
+| [`readStateNumber`](../../../../../src-ts/runtime-executables/www/app.ts#L10619) | key, fallback | Number, Number.isFinite |
+| [`getHeatingRodDeviceCfg`](../../../../../src-ts/runtime-executables/www/app.ts#L10636) | idx | Array.isArray, Math.round, Number, devices.find |
+| [`setFlowGaugeFill`](../../../../../src-ts/runtime-executables/www/app.ts#L10651) | valueW, maxW | Math.abs, Math.max, Math.min, Number, formatPower |
+| [`resolveFlowPower`](../../../../../src-ts/runtime-executables/www/app.ts#L10671) | readbackData | Math.abs, Math.max, Number, Number.isFinite, String, getEntry, getFreshFlowNumber, getHeatingRodDeviceCfg, getSlotMeta, readStateNumber |
+| [`updatePower`](../../../../../src-ts/runtime-executables/www/app.ts#L10711) | readbackData | Math.abs, Number, String, formatPower, formatPowerSigned, resolveFlowPower, setFlowGaugeFill, smoothGaugePower |
+| [`renderModeButtons`](../../../../../src-ts/runtime-executables/www/app.ts#L10735) | modes, activeMode | Array.isArray, list.forEach |
+| [`readback`](../../../../../src-ts/runtime-executables/www/app.ts#L10757) | – | Array.isArray, Date.now, Math.ceil, Math.max, Number, Number.isFinite, String, fetch, formatPower, modeLabel, nwHeatingRodNightStatus, qp.toString, r.json, renderModeButtons (weitere in der Quelle) |
+| [`setSwitch`](../../../../../src-ts/runtime-executables/www/app.ts#L10892) | v | JSON.stringify, chargingControlFetch, setTimeout, showMsg |
+| [`setSetpoint`](../../../../../src-ts/runtime-executables/www/app.ts#L10916) | v | JSON.stringify, Number, Number.isFinite, chargingControlFetch, setTimeout, showMsg |
+| [`setRegEnabled`](../../../../../src-ts/runtime-executables/www/app.ts#L10942) | enable | JSON.stringify, chargingControlFetch, setTimeout, showMsg |
+| [`setMode`](../../../../../src-ts/runtime-executables/www/app.ts#L10967) | mode | JSON.stringify, String, chargingControlFetch, setTimeout, showMsg |
+| [`setBoost`](../../../../../src-ts/runtime-executables/www/app.ts#L10994) | enable | JSON.stringify, chargingControlFetch, setTimeout, showMsg |
+| [`open`](../../../../../src-ts/runtime-executables/www/app.ts#L11019) | kind, idx | Number, String, clearInterval, getSlotMeta, isFinite, modal.classList.remove, readback, renderModeButtons, resetGaugeSmoothing, setInterval, showMsg, updatePower, window.nwSyncToggleButtons |
+| [`close`](../../../../../src-ts/runtime-executables/www/app.ts#L11114) | – | clearInterval, modal.classList.add, resetGaugeSmoothing, showMsg |

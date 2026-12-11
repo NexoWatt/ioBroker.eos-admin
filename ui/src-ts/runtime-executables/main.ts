@@ -46,7 +46,11 @@ const { sessionEnergySources } = require('./ems/services/energy-origin-accountin
 const { installerRevision, assertInstallerRevision, provisionInstallerObjects, assertDeviceAppActivations, numericMeasurement, activeDeviceProfileReferences, awaitEmsTransition } = require('./lib/installer-lifecycle');
 const { buildFarmOverview } = require('./lib/storage-farm-overview');
 const { compareFarmPower } = require('./www/live-display');
-const { readFlowMeasurement, sumFlowMeasurements, consumerFlowSources, isSharedDeviceInput } = require('./lib/flow-measurement');
+const { readFlowMeasurement, sumFlowMeasurements, consumerFlowSources, sumAdditionalConsumerPower, isSharedDeviceInput } = require('./lib/flow-measurement');
+const liveFlowInputKeys = [
+  'gridBuyPower', 'gridSellPower', 'gridPointPower', 'pvPower', 'productionTotal', 'consumptionTotal',
+  'consumptionHeating', 'consumptionEvcs', 'storageChargePower', 'storageDischargePower', 'batteryPower', 'storageSoc',
+];
 const nwDefaultFlowMappings = require('./io-package.json').native.datapoints;
 const { tariffDisplayConfig, tariffPriceNumber } = require('./lib/tariff-price');
 const { customerTariffView, prepareCustomerTariffChange, mergeInstallerTariffSecrets } = require('./lib/customer-tariff');
@@ -10071,6 +10075,7 @@ class NexoWattVis extends HostedAdapter {
       if (wb.powerId) evcsPowerSources.add(wb.powerId);
       this._nwEvcsPowerSumKeys.push(`evcs.${wb.index}.powerW`);
     }
+    this._nwEvcsPowerMeterIds = evcsPowerSources;
     // Stationsgruppen (für DC-Stationen mit mehreren Ladepunkten)
     const sgRaw = Array.isArray(cfg.stationGroups) ? cfg.stationGroups : [];
     const stationGroups = [];
@@ -24136,7 +24141,7 @@ app.get('/config', async (req, res) => {
            */
           const buildSlots = (kind) => {
             const arr = getArr(kind);
-            const consumerSources = kind === 'consumers' ? consumerFlowSources(dps, cfg.eosDeviceEms?.bindings, idx => this._nwGetFlowSlotInfo?.(kind, idx)) : null;
+            const consumerSources = kind === 'consumers' ? consumerFlowSources(dps, cfg.eosDeviceEms?.bindings, idx => this._nwGetFlowSlotInfo?.(kind, idx), this._nwEvcsPowerMeterIds) : null;
 	            const out = [];
 	            const SLOT_COUNT = SLOT_COUNT_BY_KIND[kind] || 10;
 	            for (let i = 1; i <= SLOT_COUNT; i++) {
@@ -24174,6 +24179,7 @@ app.get('/config', async (req, res) => {
                 consumerType: slotConsumerType,
                 mapped,
                 ...(consumerSource?.duplicate ? { duplicateMeasurement: true } : {}),
+                ...(consumerSource?.evMeterOverlap ? { evMeterOverlap: consumerSource.evMeterOverlap } : {}),
                 qc: pickQuick(arr, i, kind)
               });
             }
@@ -27559,21 +27565,7 @@ return res.json(out);
 
     try {
       const dps = (this.config && this.config.datapoints) || {};
-      const flowKeys = [
-        'gridBuyPower',
-        'gridSellPower',
-        'gridPointPower',
-        'pvPower',
-        'productionTotal',
-        'consumptionTotal',
-        'consumptionHeating',
-        'consumptionEvcs',
-        'storageChargePower',
-        'storageDischargePower',
-        'batteryPower',
-        'storageSoc'
-      ];
-      for (const key of flowKeys) add(dps[key], key);
+      for (const key of liveFlowInputKeys) add(dps[key], key);
     } catch (_e) {}
 
     try {
@@ -27645,6 +27637,7 @@ return res.json(out);
 
     if (!Array.isArray(plan) || !plan.length) return;
 
+    const flowInputs = this._nwFlowInputKeys;
     this._nwLiveCoreRefreshRunning = true;
     try {
       const now = Date.now();
@@ -27673,7 +27666,7 @@ return res.json(out);
         } catch (_e) {
           return;
         }
-        if (!st || st.val === undefined) return;
+        if (!st || st.val === undefined || this._nwFlowInputKeys !== flowInputs) return;
 
         const ts = Number.isFinite(st.ts) && st.ts > 0 ? st.ts : null;
 
@@ -27698,12 +27691,12 @@ return res.json(out);
         }
 
         for (const [index, key] of keys.entries()) {
-          if (!key || handledEvcsKeys.has(key) || this.stateCache[key] !== beforeFlow[index]) continue;
+          if (!key || handledEvcsKeys.has(key) || this._nwFlowInputKeys !== flowInputs || this.stateCache[key] !== beforeFlow[index]) continue;
           const scaled = this._nwScaleMappedValue(key, entry.id, st.val, st.ack);
           const prev = (this.stateCache && this.stateCache[key]) ? this.stateCache[key] : null;
           const sameScaled = !!(prev && prev.ts === ts && Object.is(prev.value, scaled) && prev.q === st.q && prev.ack === st.ack);
           if (sameScaled) continue;
-          this.updateValue(key, scaled, ts, { q: st.q, ack: st.ack });
+          this.updateValue(key, scaled, ts, { q: st.q, ack: st.ack, sourceId: entry.id });
         }
       };
 
@@ -27954,11 +27947,24 @@ return res.json(out);
     ];
 
     const flowInputs = new Map();
-    for (const { objectId, stateKey } of this.prepareFlowSlots(this.config?.flowSlots || {})) {
-      if (!flowInputs.has(objectId)) flowInputs.set(objectId, []);
-      flowInputs.get(objectId).push(stateKey);
+    for (const key of liveFlowInputKeys) {
+      const id = typeof dps[key] === 'string' ? dps[key].trim() : '';
+      if (!id) continue;
+      if (!flowInputs.has(id)) flowInputs.set(id, new Set());
+      flowInputs.get(id).add(key);
     }
+    for (const { objectId, stateKey } of this.prepareFlowSlots(this.config?.flowSlots || {})) {
+      if (!flowInputs.has(objectId)) flowInputs.set(objectId, new Set());
+      flowInputs.get(objectId).add(stateKey);
+    }
+    const previousInputs = this._nwFlowInputKeys;
     this._nwFlowInputKeys = flowInputs;
+    this._nwLiveCoreRefreshPlan = [];
+    for (const [id, previousKeys] of previousInputs || []) {
+      for (const key of previousKeys) {
+        if (!flowInputs.get(id)?.has(key)) this.updateValue(key, null, null, { q: 0x40 });
+      }
+    }
     for (const key of keys) {
       let id;
       if (key.startsWith('settings.')) id = settings[key.slice(9)];
@@ -27991,11 +27997,12 @@ return res.json(out);
       try {
         await this._nwPrimeForeignPowerScale(id);
         const state = await this.getForeignStateAsync(id);
+        if (this._nwFlowInputKeys !== flowInputs) return;
         if (farmDisplay && before === this._nwFarmDisplay?.[key] && (state || before)) {
           this._nwObserveFarmDisplay(key, state);
         }
         if (state && state.val !== undefined && (!flowInputs.has(id) || this.stateCache[key] === beforeFlowValue)) {
-          this.updateValue(key, this._nwScaleMappedValue(key, id, state.val, state.ack), state.ts, { q: state.q, ack: state.ack });
+          this.updateValue(key, this._nwScaleMappedValue(key, id, state.val, state.ack), state.ts, { q: state.q, ack: state.ack, sourceId: id });
         }
       } catch (e) {
         this.log.warn(`Cannot read initial state for ${key} (${id}): ${e.message}`);
@@ -28009,16 +28016,17 @@ return res.json(out);
     try {
       const subscribed = new Set(Object.values(dps).filter(id => typeof id === 'string').map(id => id.trim()));
       for (const [id, flowKeys] of flowInputs) {
-        const additional = flowKeys.filter(key => typeof dps[key] !== 'string' || dps[key].trim() !== id);
+        const additional = [...flowKeys].filter(key => typeof dps[key] !== 'string' || dps[key].trim() !== id);
         if (!additional.length) continue;
         const beforeRead = new Map(additional.map(key => [key, this.stateCache[key]]));
         if (!subscribed.has(id)) this.subscribeForeignStates(id);
         try {
           await this._nwPrimeForeignPowerScale(id);
           const st = await this.getForeignStateAsync(id);
+          if (this._nwFlowInputKeys !== flowInputs) return;
           if (st && st.val !== undefined) {
             for (const key of additional) {
-              if (this.stateCache[key] === beforeRead.get(key)) this.updateValue(key, this._nwScaleMappedValue(key, id, st.val, st.ack), st.ts, { q: st.q, ack: st.ack });
+              if (this.stateCache[key] === beforeRead.get(key)) this.updateValue(key, this._nwScaleMappedValue(key, id, st.val, st.ack), st.ts, { q: st.q, ack: st.ack, sourceId: id });
             }
           }
         } catch (e) {
@@ -28169,7 +28177,7 @@ return res.json(out);
       const evcsHandledKeys = this._nwApplyEvcsInputSourceState(id, state, 'state-change');
       const key = this.keyFromId(id);
       for (const flowKey of this._nwFlowInputKeys?.get(id) || []) {
-        if (flowKey !== key) this.updateValue(flowKey, this._nwScaleMappedValue(flowKey, id, state.val, state.ack), state.ts, { q: state.q, ack: state.ack });
+        if (flowKey !== key) this.updateValue(flowKey, this._nwScaleMappedValue(flowKey, id, state.val, state.ack), state.ts, { q: state.q, ack: state.ack, sourceId: id });
       }
       const evcsMappedAlreadyHandled = !!(key && evcsHandledKeys && evcsHandledKeys.has(key));
       const ownReadOnlyEvcsMirrorAck = !!(key
@@ -28179,7 +28187,7 @@ return res.json(out);
       let normalizedMappedValue = state.val;
       if (key && !evcsMappedAlreadyHandled && !ownReadOnlyEvcsMirrorAck) {
         normalizedMappedValue = this._nwScaleMappedValue(key, id, state.val, state.ack);
-        this.updateValue(key, normalizedMappedValue, state.ts, { q: state.q, ack: state.ack });
+        this.updateValue(key, normalizedMappedValue, state.ts, { q: state.q, ack: state.ack, sourceId: id });
 
         // Bedienzustände der Ladepunkte werden sofort im stateCache sichtbar und
         // lösen einen debouncten zentralen EMS-Tick aus. Das gilt auch für externe
@@ -31766,7 +31774,8 @@ return res.json(out);
         ? readHistory('storageSoc')
         : null);
     const historyEvMapped = !!String(historyDps.consumptionEvcs || '').trim();
-    const evW = (historyEvMapped ? readHistory('consumptionEvcs') : null) ?? readHistory('evcs.totalPowerW');
+    const overrideEvW = historyEvMapped ? readHistory('consumptionEvcs') : null;
+    const evW = overrideEvW ?? readHistory('evcs.totalPowerW');
     const historyEvAbsent = Number(this.evcsCount) === 0 && !historyEvMapped;
 
     const gridBuy = hasGrid === true && Number.isFinite(gridBuyW) ? Math.max(0, gridBuyW) : null;
@@ -31840,15 +31849,12 @@ return res.json(out);
       loadTotal = Math.max(0, pvTotal + gridBuy + dchg - gridSell - chg);
     }
 
-    // Energiefluss-Display (Rest) = Gesamtverbrauch - EV - optionale Verbraucher
-    let extrasConsumersSum = 0;
-    for (let i = 1; i <= 10; i++) {
-      const v = readHistory(`consumer${i}Power`);
-      if (!Number.isFinite(v)) continue;
-      extrasConsumersSum += Math.max(0, Math.abs(v));
-    }
-    const loadRest = loadTotal !== null && (evAbs !== null || historyEvAbsent)
-      ? Math.max(0, loadTotal - (evAbs ?? 0) - extrasConsumersSum) : null;
+    const sources = consumerFlowSources(historyDps, this.config?.eosDeviceEms?.bindings,
+      i => this._nwGetFlowSlotInfo?.('consumers', i), this._nwEvcsPowerMeterIds);
+    const extras = sumAdditionalConsumerPower(sources, overrideEvW === null ? 'aggregate' : 'override', readHistory);
+    const rest = loadTotal !== null && (evAbs !== null || historyEvAbsent) && extras.complete
+      ? loadTotal - (evAbs ?? 0) - extras.watts : null;
+    const loadRest = rest !== null && rest >= 0 ? rest : null;
     /**
      * Code-Teil: _rawCacheValue
      * Zweck: Kapselt einen lokalen Verarbeitungsschritt, damit Aufrufer nicht direkt in Detaildaten eingreifen.
@@ -33510,18 +33516,13 @@ return res.json(out);
     const restTimes = [];
     const evMapped = this._nwHasMappedDatapoint('consumptionEvcs');
     const evAbsent = Number(this.evcsCount) === 0 && !evMapped;
-    const evRaw = (evMapped ? readLive('consumptionEvcs', restTimes) : null) ?? readLive('evcs.totalPowerW', restTimes);
+    const overrideEvW = evMapped ? readLive('consumptionEvcs', restTimes) : null;
+    const evRaw = overrideEvW ?? readLive('evcs.totalPowerW', restTimes);
     const evW = evRaw !== null ? Math.abs(evRaw) : (evAbsent ? 0 : null);
-    let consumersW = 0;
-    let consumersObserved = true;
-    const evMeter = String(this.config?.datapoints?.consumptionEvcs || '').trim();
-    const sources = consumerFlowSources(this.config?.datapoints, this.config?.eosDeviceEms?.bindings, i => this._nwGetFlowSlotInfo?.('consumers', i));
-    for (const source of sources.values()) {
-      if (source.duplicate || source.objectId === evMeter) continue;
-      const c = readLive(source.stateKey, restTimes);
-      if (c !== null) consumersW += Math.abs(c);
-      else consumersObserved = false;
-    }
+    const sources = consumerFlowSources(this.config?.datapoints, this.config?.eosDeviceEms?.bindings,
+      i => this._nwGetFlowSlotInfo?.('consumers', i), this._nwEvcsPowerMeterIds);
+    const { watts: consumersW, complete: consumersObserved } = sumAdditionalConsumerPower(sources,
+      overrideEvW === null ? 'aggregate' : 'override', key => readLive(key, restTimes));
     const rawLoadRestW = loadTotalW !== null && evW !== null && consumersObserved ? loadTotalW - evW - consumersW : null;
     const loadRestW = rawLoadRestW !== null && rawLoadRestW >= 0 ? rawLoadRestW : null;
     const loadTotalRound = loadTotalW !== null ? Math.round(loadTotalW) : null;
@@ -34875,11 +34876,19 @@ return res.json(out);
     // ihre jeweiligen Module beendet; die Kundenanzeige braucht beim Shutdown kein Update.
     if (this._nwShuttingDown) return;
     const rawValue = value;
+    const flowSourceId = opts.sourceId && this._nwFlowInputKeys?.get(opts.sourceId)?.has(key) ? opts.sourceId : undefined;
+    if (flowSourceId) {
+      const previous = this._nwRawValueCache?.[key];
+      // The same meter can deliver a delayed observation after a newer event or poll.
+      // A replacement meter or a correction after a future-dated sample can recover immediately.
+      if (previous?.flowSourceId === flowSourceId && Number.isSafeInteger(ts) && ts > 0 &&
+          Number.isSafeInteger(previous.ts) && ts < previous.ts && previous.ts <= Date.now()) return;
+    }
     try {
       const keepRaw = !(opts && opts.raw === false);
       if (keepRaw) {
         if (!this._nwRawValueCache || typeof this._nwRawValueCache !== 'object') this._nwRawValueCache = {};
-        this._nwRawValueCache[key] = { value: rawValue, ts, ...(opts.q !== undefined ? { q: opts.q } : {}), ...(opts.ack !== undefined ? { ack: opts.ack } : {}) };
+        this._nwRawValueCache[key] = { value: rawValue, ts, ...(opts.q !== undefined ? { q: opts.q } : {}), ...(opts.ack !== undefined ? { ack: opts.ack } : {}), ...(flowSourceId ? { flowSourceId } : {}) };
       }
     } catch (_e0) {}
 

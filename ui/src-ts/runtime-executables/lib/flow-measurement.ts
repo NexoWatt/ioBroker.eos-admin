@@ -13,7 +13,13 @@
  */
 /** Live measurements retain their observation time. Missing or stale data is not zero. */
 export interface FlowMeasurement { value: number; ts: number }
-interface ConsumerFlowSource { objectId: string; stateKey: string; duplicate: boolean }
+type EvPowerSource = 'override' | 'aggregate';
+interface ConsumerFlowSource {
+    objectId: string;
+    stateKey: string;
+    duplicate: boolean;
+    evMeterOverlap?: Record<EvPowerSource, boolean>;
+}
 /** Devices and OCPP measurements can share the adapter prefix with the UI's own outputs. */
 export function isSharedDeviceInput(id: string, namespace: string): boolean {
     if (!/^eos-admin\.\d+$/.test(namespace) || !id.startsWith(namespace + '.')) return false;
@@ -38,10 +44,12 @@ function finite(value: unknown): number | null {
     return Number.isFinite(number) ? number : null;
 }
 /** Uses the same metering source for the live diagram and remaining household load. */
-export function consumerFlowSources(datapoints: unknown, bindings: unknown, resolveSlot: (index: number) => unknown): Map<number, ConsumerFlowSource> {
+export function consumerFlowSources(datapoints: unknown, bindings: unknown, resolveSlot: (index: number) => unknown, connectorMeterIds?: ReadonlySet<string>): Map<number, ConsumerFlowSource> {
     const sources = new Map<number, ConsumerFlowSource>();
     const readTargets = new Map<string, string>();
     const managedMeters = new Set<number>();
+    const configuredOverride = ownData(datapoints, 'consumptionEvcs');
+    const evOverride = typeof configuredOverride === 'string' ? configuredOverride.trim() : '';
     for (let index = 1; index <= 10; index++) {
         const key = `consumer${index}Power`;
         const info = resolveSlot(index);
@@ -63,7 +71,11 @@ export function consumerFlowSources(datapoints: unknown, bindings: unknown, reso
                 readTargets.set(owner + '.aliases.v1.r.power', physical.trim());
             }
         }
-        sources.set(index, { objectId, stateKey, duplicate: false });
+        const source: ConsumerFlowSource = { objectId, stateKey, duplicate: false };
+        const override = objectId === evOverride;
+        const aggregate = connectorMeterIds?.has(objectId) === true;
+        if (override || aggregate) source.evMeterOverlap = { override, aggregate };
+        sources.set(index, source);
     }
     const preferred = new Map<string, { source: ConsumerFlowSource; priority: number }>();
     for (const [index, source] of sources) {
@@ -76,6 +88,19 @@ export function consumerFlowSources(datapoints: unknown, bindings: unknown, reso
         } else source.duplicate = true;
     }
     return sources;
+}
+
+/** Submeters already included in the observed EV power must not be subtracted a second time. */
+export function sumAdditionalConsumerPower(sources: ReadonlyMap<number, ConsumerFlowSource>, evSource: EvPowerSource, read: (key: string) => number | null): { watts: number; complete: boolean } {
+    let watts = 0;
+    let complete = true;
+    for (const source of sources.values()) {
+        if (source.duplicate || source.evMeterOverlap?.[evSource]) continue;
+        const value = read(source.stateKey);
+        if (value === null) complete = false;
+        else watts += Math.abs(value);
+    }
+    return { watts, complete };
 }
 export function readFlowMeasurement(cache: unknown, key: string, now: number, maxAgeMs: number): FlowMeasurement | null {
     const record = ownData(cache, key);

@@ -18,6 +18,7 @@ async function fullDashboardCadence(browser) {
  let stamp = Date.now();
  const payload = watts => Object.fromEntries(Object.entries({
    'derived.core.pv.totalW': 0, consumptionTotal: watts, gridPointPower: watts, batteryPower: 0,
+   'derived.core.building.loadTotalW': watts, 'derived.core.building.loadSource': 'mapped:consumptionTotal',
    storageSoc: 60, 'evcs.totalPowerW': 0
  }).map(([key, value]) => [key, { value, ts: stamp, ack: true, q: 0 }]));
  const send = (socket, type, watts) => socket.write('data: ' + JSON.stringify({ type, payload: payload(watts) }) + '\n\n');
@@ -99,6 +100,7 @@ async function fullDashboardCadence(browser) {
   const frames=await page.evaluate(()=>window.__flowFrames.slice());
   for (const {cells} of frames) {
    assert.equal(cells[0],cells[1]); assert.equal(cells[0],cells[2]); assert.notEqual(cells[0],'2.2 kW');
+   assert.notEqual(cells[0], '--', 'a confirmed sample from the same house meter stays visible');
    if (cells[0]===initial.centerPower) assert.equal(cells[3],initial.sideTimestamp);
    else if (cells[0]===settled.centerPower) assert.equal(cells[3],settled.sideTimestamp);
    else assert.fail('unexpected display frame '+JSON.stringify(cells));

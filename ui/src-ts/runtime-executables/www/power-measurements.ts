@@ -24,10 +24,18 @@
         ? value as Data : {};
     const number = (value: unknown): number | null => typeof value === 'number' && Number.isFinite(value) ? value : null;
 
-    function resolveEvcsPower(input: { overrideConfigured: boolean; override: unknown; aggregate: unknown; legacy: unknown }): number | null {
+    type EvcsPowerInput = { overrideConfigured: boolean; override: unknown; aggregate: unknown; legacy: unknown };
+    type EvcsReading = { watts: number; source: 'override' | 'aggregate' | 'legacy' };
+    function selectEvcsPower(input: EvcsPowerInput): EvcsReading | null {
         const override = number(input.override);
-        if (input.overrideConfigured && override !== null) return override;
-        return number(input.aggregate) ?? override ?? number(input.legacy);
+        if (input.overrideConfigured && override !== null) return { watts: override, source: 'override' };
+        const aggregate = number(input.aggregate);
+        if (aggregate !== null) return { watts: aggregate, source: 'aggregate' };
+        const legacy = override ?? number(input.legacy);
+        return legacy === null ? null : { watts: legacy, source: 'legacy' };
+    }
+    function resolveEvcsPower(input: EvcsPowerInput): number | null {
+        return selectEvcsPower(input)?.watts ?? null;
     }
 
     function validatePowerReference(value: unknown): Issue | null {
@@ -98,5 +106,5 @@
         return { buildingW: residual, mismatchW: Math.abs(mismatch) > tolerance ? mismatch : null, status: '' };
     }
 
-    Reflect.set(window, 'NexoWattPowerMeasurements', Object.freeze({ resolveEvcsPower, validatePowerReference, resolveFlowBalance }));
+    Reflect.set(window, 'NexoWattPowerMeasurements', Object.freeze({ resolveEvcsPower, selectEvcsPower, validatePowerReference, resolveFlowBalance }));
 })();

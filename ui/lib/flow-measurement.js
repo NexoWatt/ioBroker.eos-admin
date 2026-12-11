@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/lib/flow-measurement.ts
- * Quell-Hash: sha256:83980c0de60daa2a39081a0d796da5c9cfa7163c89e586bdd3c65506af15c630
+ * Quell-Hash: sha256:fc6acf1523232c23ab526b074789e773aff756b43dd3a91133c3633fdcbde6d1
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -24,6 +24,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.isSharedDeviceInput = isSharedDeviceInput;
 exports.consumerFlowSources = consumerFlowSources;
+exports.sumAdditionalConsumerPower = sumAdditionalConsumerPower;
 exports.readFlowMeasurement = readFlowMeasurement;
 exports.sumFlowMeasurements = sumFlowMeasurements;
 /** Devices and OCPP measurements can share the adapter prefix with the UI's own outputs. */
@@ -54,10 +55,12 @@ function finite(value) {
     return Number.isFinite(number) ? number : null;
 }
 /** Uses the same metering source for the live diagram and remaining household load. */
-function consumerFlowSources(datapoints, bindings, resolveSlot) {
+function consumerFlowSources(datapoints, bindings, resolveSlot, connectorMeterIds) {
     const sources = new Map();
     const readTargets = new Map();
     const managedMeters = new Set();
+    const configuredOverride = ownData(datapoints, 'consumptionEvcs');
+    const evOverride = typeof configuredOverride === 'string' ? configuredOverride.trim() : '';
     for (let index = 1; index <= 10; index++) {
         const key = `consumer${index}Power`;
         const info = resolveSlot(index);
@@ -80,7 +83,12 @@ function consumerFlowSources(datapoints, bindings, resolveSlot) {
                 readTargets.set(owner + '.aliases.v1.r.power', physical.trim());
             }
         }
-        sources.set(index, { objectId, stateKey, duplicate: false });
+        const source = { objectId, stateKey, duplicate: false };
+        const override = objectId === evOverride;
+        const aggregate = connectorMeterIds?.has(objectId) === true;
+        if (override || aggregate)
+            source.evMeterOverlap = { override, aggregate };
+        sources.set(index, source);
     }
     const preferred = new Map();
     for (const [index, source] of sources) {
@@ -96,6 +104,21 @@ function consumerFlowSources(datapoints, bindings, resolveSlot) {
             source.duplicate = true;
     }
     return sources;
+}
+/** Submeters already included in the observed EV power must not be subtracted a second time. */
+function sumAdditionalConsumerPower(sources, evSource, read) {
+    let watts = 0;
+    let complete = true;
+    for (const source of sources.values()) {
+        if (source.duplicate || source.evMeterOverlap?.[evSource])
+            continue;
+        const value = read(source.stateKey);
+        if (value === null)
+            complete = false;
+        else
+            watts += Math.abs(value);
+    }
+    return { watts, complete };
 }
 function readFlowMeasurement(cache, key, now, maxAgeMs) {
     const record = ownData(cache, key);
