@@ -142,6 +142,7 @@ const LEGACY_AGGREGATE_TO_COMPACT = Object.freeze({
 const CANONICAL_BY_NORMALIZED = new Map(
   Object.keys(MEASUREMENT_DEFINITIONS).map((key) => [key.replace(/[^a-z0-9]+/gi, '').toLowerCase(), key]),
 );
+const ELECTRICAL_LOCATIONS = Object.freeze(['Outlet', 'Cable', 'EV', 'Body', 'Inlet']);
 
 function sanitizeFlatKey(value) {
   return String(value || 'reading')
@@ -213,6 +214,7 @@ function canonicalUnitForMeasurand(measurand) {
   return undefined;
 }
 
+/** @param {string} measurand @param {Iterable<number>} values @returns {number | undefined} */
 function aggregatePhaseValues(measurand, values) {
   const numeric = Array.from(values || []).map(Number).filter(Number.isFinite);
   if (!numeric.length) return undefined;
@@ -237,7 +239,7 @@ function compactKeyFromLegacyAggregate(key) {
 }
 
 function measurementCommon(key, unit, options = {}) {
-  const definition = Object.values(MEASUREMENT_DEFINITIONS).find((item) => item.key === key || item.kwhKey === key);
+  const definition = Object.values(MEASUREMENT_DEFINITIONS).find((item) => item.key === key || ('kwhKey' in item && item.kwhKey === key));
   let role = options.role || (definition && definition.role) || 'value';
   if (/power/i.test(key)) role = 'value.power';
   else if (/current/i.test(key)) role = 'value.current';
@@ -314,6 +316,7 @@ function chargingLimitChanged(previous, next, config = {}) {
 }
 
 module.exports = {
+  ELECTRICAL_LOCATIONS,
   MEASUREMENT_DEFINITIONS,
   LEGACY_AGGREGATE_TO_COMPACT,
   sanitizeFlatKey,

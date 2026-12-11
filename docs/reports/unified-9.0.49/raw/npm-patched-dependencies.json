@@ -1,0 +1,55 @@
+{
+  "checkedAt": "2026-12-11T09:17:42+00:00",
+  "patches": {
+    "cross-spawn": {
+      "old": "7.1.0",
+      "new": "7.1.1",
+      "url": "https://registry.npmjs.org/cross-spawn/7.1.1",
+      "tarball": "https://registry.npmjs.org/cross-spawn/-/cross-spawn-7.1.1.tgz",
+      "integrity": "sha512-5C1f5EJPk6MZcJQRmWrfv8T5Vo+9H/OIZTOJdrTAZlmQDeMdmZxMQD6IHJMkvmF253SajbDvJ8UHJy3xjj9tyA==",
+      "bytes": 8647,
+      "dependencies": {
+        "path-key": "^3.1.0",
+        "shebang-command": "^2.0.0",
+        "which": "^2.0.1"
+      },
+      "engines": {
+        "node": ">= 8"
+      },
+      "license": "MIT",
+      "files": [
+        "package-lock.json",
+        "src-admin/package-lock.json",
+        "ui/package-lock.json"
+      ]
+    },
+    "protobufjs": {
+      "old": "7.6.5",
+      "new": "7.6.6",
+      "url": "https://registry.npmjs.org/protobufjs/7.6.6",
+      "tarball": "https://registry.npmjs.org/protobufjs/-/protobufjs-7.6.6.tgz",
+      "integrity": "sha512-dYDWdjSl5RNb7SgPxGQcRU+GtvP7s2fpkrY0r432PcOIaZ0/rBcxEZnQN67iJhFuQiVw754JDoPruPCNdGsbjg==",
+      "bytes": 641865,
+      "dependencies": {
+        "@protobufjs/aspromise": "^1.1.2",
+        "@protobufjs/base64": "^1.1.2",
+        "@protobufjs/codegen": "^2.0.5",
+        "@protobufjs/eventemitter": "^1.1.1",
+        "@protobufjs/fetch": "^1.1.1",
+        "@protobufjs/float": "^1.0.2",
+        "@protobufjs/path": "^1.1.2",
+        "@protobufjs/pool": "^1.1.0",
+        "@protobufjs/utf8": "^1.1.1",
+        "@types/node": ">=13.7.0",
+        "long": "^5.3.2"
+      },
+      "engines": {
+        "node": ">=12.0.0"
+      },
+      "license": "BSD-3-Clause",
+      "files": [
+        "package-lock.json"
+      ]
+    }
+  }
+}

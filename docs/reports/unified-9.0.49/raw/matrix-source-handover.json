@@ -1,0 +1,68 @@
+{
+  "release": "9.0.49",
+  "compiledFileCount": 999,
+  "isolatedSourceFilesPerProfile": 10129,
+  "matrixStages": [
+    "build on build1",
+    "canonical artifacts from Node 24",
+    "reviewed delta applied to both profiles",
+    "all file and dependency hashes verified",
+    "typecheck, lint and all functional suites on the final sources"
+  ],
+  "packageJsonDifferences": [
+    "scripts.typecheck",
+    "scripts.lint:unified"
+  ],
+  "reviewedChanges": [
+    {
+      "path": "modules/ocpp/README.md",
+      "buildInputSha256": "584c584b0f780174814a5948a77634014b151c92c5429aea394382276ed177c1",
+      "finalTestedSha256": "f7d4cf3175191b9bcbe731331dd7321143f79b135f2bdf6e5fb98f898e086683"
+    },
+    {
+      "path": "modules/ocpp/ocpp/common.js",
+      "buildInputSha256": "02d664112426a5867c9c66c93585a9b86968fd99c5402364a5ac9448ced8e90c",
+      "finalTestedSha256": "b6d4f7806eb384264a63c1a73a438b5f4e9fabba8916302d182ca0f4785885c6"
+    },
+    {
+      "path": "modules/ocpp/ocpp/compact.js",
+      "buildInputSha256": "c6a45ad80ca94b3fba3a9d74b4af2e1fe391b6b4ffd1b286c5d885afe0177813",
+      "finalTestedSha256": "4beff5ca823a2502ef42e98ab8893a60b0d39cd860370c91a6f03e1f3276691a"
+    },
+    {
+      "path": "modules/ocpp/ocpp/eos-contract.js",
+      "buildInputSha256": "0efe8833457bd44974301f5db52c5388303c97b1c5a3ae31bdd0170b8089980e",
+      "finalTestedSha256": "82db819b784f76e957e5e2ce2e1615f761f9fba3d735f3bf5b2cb34247d1b2ad"
+    },
+    {
+      "path": "modules/ocpp/ocpp/freshness.d.ts",
+      "buildInputSha256": "ba1d19c474fc770c85e9e6ab5dd13627b82b8214bd1d4a9dae10d17606421bc1",
+      "finalTestedSha256": "19f5082e980f5277f45069704e3376571b38d0dc0b602f3069fb1ccb2e8f8bb5"
+    },
+    {
+      "path": "modules/ocpp/ocpp/meter-selection.js",
+      "buildInputSha256": null,
+      "finalTestedSha256": "b109fbde99357a6edca806409ec087f10a78a0c5d9a5ac71ea14f0180aa6e783"
+    },
+    {
+      "path": "modules/ocpp/ocpp/meter-types.d.ts",
+      "buildInputSha256": null,
+      "finalTestedSha256": "e282895ab256586baaaaaf4378049efcd5a5b4e45455dae16eb181c2a97386b7"
+    },
+    {
+      "path": "modules/ocpp/test/meterLocations.test.js",
+      "buildInputSha256": "92b95ba87e9bc5ff22e68a03e18ea231be4bdce0f677439ab084abdade234994",
+      "finalTestedSha256": "dcc032809838f628717d3194237f2e8b05171cfe4a829a92150a2de2564bac56"
+    },
+    {
+      "path": "modules/ocpp/tsconfig.meter.json",
+      "buildInputSha256": null,
+      "finalTestedSha256": "050390b24be92f4430798ac149806fa3d25da2d950f21ee4af808b41b7852b6f"
+    },
+    {
+      "path": "package.json",
+      "buildInputSha256": "da5ec9f8a7281dce4287498d7f1fdc073a509d7405cd34de1875f3f76951ba77",
+      "finalTestedSha256": "0a3ec13248a0921cbb62547a83c1f388d0c4d5ecfc5af3777cd5c9a689ae1d77"
+    }
+  ]
+}

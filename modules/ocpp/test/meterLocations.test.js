@@ -1,0 +1,179 @@
+'use strict';
+const assert = require('node:assert/strict');
+const test = require('node:test');
+const { registerHandlers: register16 } = require('../ocpp/v16');
+const { registerV2Handlers } = require('../ocpp/v2base');
+const { StationTelemetry } = require('../ocpp/eos-contract');
+const { extractEnergyImportRegisterWh } = require('../ocpp/common');
+
+function station(protocol, declared = []) {
+  const telemetry = new StationTelemetry(protocol, declared);
+  const handlers = new Map(), written = new Map();
+  const client = { identity: 'cp', handle(method, fn) { if (fn) handlers.set(method, fn); } };
+  let deferred;
+  const ctx = {
+    config: { telemetryMaxAgeSec: 90 }, setStateFreshAsync: async (id, value) => written.set(id, value),
+    states: {
+      ensureMeasurementState: async (_id, name) => 'cp.measurements.' + name,
+      ensureTextMeasurementState: async (_id, name) => 'cp.measurements.' + name,
+      upsertEvseState: async () => {},
+      pushTransactionEvent: async (_id, event) => telemetry.transaction(event),
+    },
+    runtime: {
+      publishScopedMeter: async (_id, ...args) => telemetry.meter(...args),
+      getMeterPhaseReport: (_id, evse, connector, tx) => telemetry.phaseReport(evse, connector, tx),
+      noteStatus: async (_id, evse, connector, value, timestamp) => telemetry.status(evse, connector, value, timestamp),
+    },
+    defer(_id, _method, fn) { deferred = fn(); return true; },
+  };
+  const v16 = protocol === 'ocpp1.6';
+  if (v16) register16(client, ctx); else registerV2Handlers(client, ctx, protocol);
+  const at = Date.now() - 15000;
+  const sample = (value, { measurand = 'Power.Active.Import', location = 'Outlet', phase, unit = 'W' } = {}) => ({
+    measurand, location, phase, ...(v16 ? { value: String(value), unit } : { value, unitOfMeasure: { unit } }),
+  });
+  const frame = (sampledValue, offset = 0) => ({ sampledValue, timestamp: new Date(at + offset).toISOString() });
+  const call = async (method, params) => { await handlers.get(method)({ params }); await deferred; };
+  const meter = (frames, scope = 1) => call('MeterValues', { ...(v16 ? { connectorId: scope } : { evseId: scope }), meterValue: frames });
+  const snapshot = () => telemetry.snapshot(Date.now(), 90000, 90000).result;
+  return { at, call, frame, meter, sample, snapshot, telemetry, written };
+}
+
+for (const protocol of ['ocpp1.6', 'ocpp2.0.1', 'ocpp2.1']) {
+  test(protocol + ' accepts a real Body meter with live voltage and keeps newer partial samples separate', async () => {
+    const s = station(protocol, ['1:1']);
+    const body = (value, options = {}) => s.sample(value, { location: 'Body', ...options });
+    const initial = s.frame([body(11, { unit: 'kW' }), body(1.2, { measurand: 'Energy.Active.Import.Register', unit: 'kWh' }),
+      body(235.45, { measurand: 'Voltage', phase: 'L1', unit: 'V' })]);
+    if (protocol === 'ocpp1.6') await s.meter([initial]);
+    else await s.call('TransactionEvent', { eventType: 'Started', evse: { id: 1, connectorId: 1 }, seqNo: 0,
+      timestamp: initial.timestamp, transactionInfo: { transactionId: 'live', chargingState: 'Charging' }, meterValue: [initial] });
+    assert.equal(s.snapshot().powerW.val, 11000);
+    assert.equal(s.snapshot().energyWh.val, 1200);
+    assert.equal(s.written.get('cp.measurements.voltageVL1'), 235.45);
+    await s.meter([initial, s.frame([body(3100, { phase: 'L1' })], 1000)]);
+    assert.equal(s.snapshot().powerW.sourceAt, s.at);
+    assert.equal(s.snapshot().powerWL1.val, 3100);
+    await s.meter([s.frame([body(0)], 2000)]);
+    assert.equal(s.snapshot().powerW.val, 0);
+    assert.equal(s.snapshot().powerW.sourceAt, s.at + 2000);
+  });
+
+  test(protocol + ' resolves same-time competing locations and split unequal phases in either packet order', async () => {
+    for (const reverse of [false, true]) {
+      const s = station(protocol);
+      const body = s.sample(9, { unit: 'kW', location: 'Body' });
+      const outlet = [3600, 3700, 3750].map((watts, i) => s.sample(watts, { phase: 'L' + (i + 1) }));
+      const packets = [[body], ...outlet.map(p => [p])];
+      for (const packet of reverse ? packets.reverse() : packets) await s.meter([s.frame(packet)]);
+      assert.equal(s.snapshot().powerW.val, 11050);
+      assert.equal(s.snapshot().powerW.sourceAt, s.at);
+      // An explicitly measured total at the preferred location takes precedence over its phases.
+      await s.meter([s.frame([s.sample(0)])]);
+      await s.meter([s.frame([...outlet, body])]);
+      assert.equal(s.snapshot().powerW.val, 0);
+      const together = station(protocol);
+      const values = reverse ? [...outlet, body] : [body, ...outlet];
+      await together.meter([together.frame(values)]);
+      assert.equal(together.snapshot().powerW.val, 11050);
+      // The first packet contains two different physical meters. Preserve its
+      // body L1 candidate if only the other body phases arrive in a later RPC.
+      const competing = station(protocol);
+      const first = [competing.sample(3400, { phase: 'L1', location: 'Body' }), competing.sample(100, { phase: 'L2' })];
+      const last = [competing.sample(3500, { phase: 'L2', location: 'Body' }), competing.sample(3600, { phase: 'L3', location: 'Body' })];
+      for (const packet of reverse ? [last, first] : [first, last]) await competing.meter([competing.frame(packet)]);
+      assert.equal(competing.snapshot().powerW.val, 10500);
+    }
+  });
+
+  test(protocol + ' never sums a shared meter twice or combines different locations or timestamps', async () => {
+    const ports = protocol === 'ocpp1.6' ? ['1:1', '1:2'] : ['1:1', '2:1'];
+    const s = station(protocol, ports);
+    const shared = s.frame([s.sample(11, { unit: 'kW', location: 'Body' })]);
+    await s.meter([shared], 1); await s.meter([shared], 2);
+    assert.equal(s.snapshot().powerW, undefined);
+    await s.meter([shared], 0);
+    assert.equal(s.snapshot().powerW.val, 11000);
+
+    const one = station(protocol);
+    const part = (phase, location) => one.sample(3600, { phase, location });
+    await one.meter([one.frame([part('L1', 'Body'), part('L2', 'Outlet')])]);
+    await one.meter([one.frame([part('L3', 'Outlet')])]);
+    assert.equal(one.snapshot().powerW, undefined);
+    await one.meter([one.frame([part('L1', 'Outlet')], 1)]);
+    assert.equal(one.snapshot().powerW, undefined);
+    const apparent = one.sample(11000, { unit: 'VA', measurand: 'Power.Apparent.Import' });
+    const offered = one.sample(11000, { measurand: 'Power.Offered' });
+    await one.meter([one.frame([apparent, offered], 2)]);
+    assert.equal(one.snapshot().powerW, undefined);
+  });
+}
+
+for (const protocol of ['ocpp1.6', 'ocpp2.0.1', 'ocpp2.1']) {
+  test(protocol + ' holds timestamped idle against older power and partial phases, accepts an equal-time real reading', async () => {
+    const s = station(protocol, ['1:1']);
+    const idle = new Date(s.at + 1000).toISOString();
+    await s.call('StatusNotification', protocol === 'ocpp1.6'
+      ? { connectorId: 1, timestamp: idle, errorCode: 'NoError', status: 'Available' }
+      : { connectorId: 1, evseId: 1, timestamp: idle, connectorStatus: 'Available' });
+    const beforeIdle = s.frame([s.sample(11000), s.sample(11000, { phase: 'L1' }),
+      s.sample(40, { measurand: 'Energy.Active.Import.Register', unit: 'Wh' })]);
+    await s.meter([beforeIdle]);
+    assert.equal(s.snapshot().powerW.val, 0);
+    assert.equal(s.snapshot().powerW.category, 'safeZero');
+    assert.equal(s.snapshot().energyWh.val, 40);
+    assert.equal(s.telemetry.phaseGroups.size, 0);
+    await s.meter([beforeIdle], 0);
+    assert.equal(s.snapshot().powerW.category, 'safeZero');
+    s.telemetry.status(1, 1, protocol === 'ocpp1.6' ? 'Charging' : 'Occupied', new Date(s.at + 1250).toISOString());
+    await s.meter([beforeIdle]);
+    assert.equal(s.snapshot().powerW, undefined);
+    await s.meter([s.frame([s.sample(8000)], 1000)]);
+    assert.equal(s.snapshot().powerW.val, 8000);
+    assert.equal(s.snapshot().powerW.sourceAt, s.at + 1000);
+    await s.meter([s.frame([s.sample(11000)], 1500)]);
+    assert.equal(s.snapshot().powerW.val, 11000);
+  });
+  test(protocol + ' applies idle evidence per scope and resets station-wide assumptions when another outlet is discovered', async () => {
+    const s = station(protocol), date = new Date(s.at + 1000).toISOString();
+    s.telemetry.status(1, 1, 'Available', date);
+    const earlier = s.frame([s.sample(4200)]);
+    await s.meter([earlier], 2);
+    assert.equal(s.snapshot().powerW.val, 4200);
+    await s.meter([s.frame([s.sample(4500)])], 0);
+    assert.equal(s.snapshot().powerW.val, 4500);
+    const second = protocol === 'ocpp1.6' ? [1, 2] : [2, 1];
+    s.telemetry.status(...second, 'Available', new Date(s.at + 2000).toISOString());
+    await s.meter([earlier], 0);
+    assert.equal(s.snapshot().powerW.category, 'safeZero');
+    const restarted = station(protocol);
+    await restarted.meter([earlier]);
+    assert.equal(restarted.snapshot().powerW.val, 4200);
+  });
+}
+
+test('confirmed end of one transaction fences earlier live power and preserves the ending energy counter', () => {
+  const s = station('ocpp2.0.1', ['1:1']);
+  const start = { type: 'Start', txId: 'old', evseId: 1, connectorId: 1, seqNo: 0,
+    ts: new Date(s.at).toISOString(), chargingState: 'Charging' };
+  s.telemetry.transaction(start);
+  s.telemetry.transaction({ ...start, type: 'Stop', seqNo: 1, ts: new Date(s.at + 1300).toISOString() });
+  s.telemetry.meter(1, 0, { powerW: { val: 11000 }, energyWh: { val: 32000 } }, Date.now(), s.at + 100);
+  assert.equal(s.snapshot().powerW.category, 'safeZero');
+  assert.equal(s.snapshot().energyWh.val, 32000);
+  s.telemetry.transaction({ ...start, txId: 'new', ts: new Date(s.at + 1400).toISOString() });
+  s.telemetry.meter(1, 0, { powerW: { val: 11000 } }, Date.now(), s.at + 200);
+  assert.equal(s.snapshot().powerW, undefined);
+  s.telemetry.meter(1, 0, { powerW: { val: 7000 } }, Date.now(), s.at + 1600);
+  assert.equal(s.snapshot().powerW.val, 7000);
+});
+
+test('a transaction meter register must be a raw, whole-meter electrical energy reading', () => {
+  const data = [{ sampledValue: [
+    { value: '800', format: 'SignedData', unit: 'Wh' },
+    { value: '350', phase: 'L1', unit: 'Wh' },
+    { value: '123', unit: 'W' },
+    { value: '2', unit: 'kWh' },
+  ] }];
+  assert.equal(extractEnergyImportRegisterWh(data, 'ocpp1.6'), 2000);
+});

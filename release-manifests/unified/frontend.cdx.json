@@ -2,10 +2,10 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.5.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
-  "serialNumber": "urn:uuid:ed4cbeea-e755-4fac-8d09-4f525ef59fd4",
+  "serialNumber": "urn:uuid:9090947c-215f-4767-843f-90e0094b29db",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-02T09:45:15.263Z",
+    "timestamp": "2026-12-11T09:27:59.990Z",
     "lifecycles": [
       {
         "phase": "pre-build"
@@ -19,12 +19,12 @@
       }
     ],
     "component": {
-      "bom-ref": "src-rx@9.0.48",
+      "bom-ref": "src-rx@9.0.49",
       "type": "library",
       "name": "src-rx",
-      "version": "9.0.48",
+      "version": "9.0.49",
       "scope": "required",
-      "purl": "pkg:npm/src-rx@9.0.48",
+      "purl": "pkg:npm/src-rx@9.0.49",
       "properties": [
         {
           "name": "cdx:npm:package:private",
@@ -5964,23 +5964,23 @@
       ]
     },
     {
-      "bom-ref": "cross-spawn@7.1.0",
+      "bom-ref": "cross-spawn@7.1.1",
       "type": "library",
       "name": "cross-spawn",
-      "version": "7.1.0",
+      "version": "7.1.1",
       "scope": "required",
-      "purl": "pkg:npm/cross-spawn@7.1.0",
+      "purl": "pkg:npm/cross-spawn@7.1.1",
       "properties": [],
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/cross-spawn/-/cross-spawn-7.1.0.tgz"
+          "url": "https://registry.npmjs.org/cross-spawn/-/cross-spawn-7.1.1.tgz"
         }
       ],
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "fcf1d4215d71fe164ba4937c2a6c95d9a6244fca65978463439f539a1c242fff41e0774eb65050da9a2cea207671f551ce91879371d79516bcb1d558acf8c863"
+          "content": "e42d5fe4424f93a319709411996adfbfc4f9568fbd1ff38865338976b4c06659900de31d999c4c403e881c9324be6176e7749a8db0ef27c507272df18e3f6dc8"
         }
       ],
       "licenses": [
@@ -17193,7 +17193,7 @@
   ],
   "dependencies": [
     {
-      "ref": "src-rx@9.0.48",
+      "ref": "src-rx@9.0.49",
       "dependsOn": [
         "@iobroker/ai-gui@0.0.4",
         "@iobroker/dm-gui-components@10.0.23",
@@ -18554,7 +18554,7 @@
       "dependsOn": []
     },
     {
-      "ref": "cross-spawn@7.1.0",
+      "ref": "cross-spawn@7.1.1",
       "dependsOn": [
         "path-key@3.1.1",
         "shebang-command@2.0.0",
@@ -18773,7 +18773,7 @@
     {
       "ref": "execa@5.0.1",
       "dependsOn": [
-        "cross-spawn@7.1.0",
+        "cross-spawn@7.1.1",
         "get-stream@6.0.1",
         "human-signals@2.1.0",
         "is-stream@2.0.1",

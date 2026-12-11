@@ -1,0 +1,70 @@
+{
+  "profileFiles": [
+    999,
+    999
+  ],
+  "identical": 998,
+  "profileDifferences": {
+    "ui/release-manifests/admin-bundle-components.json": {
+      "generatedAt": [
+        "2026-12-11T09:25:49.777Z",
+        "2026-12-11T09:25:40.821Z"
+      ]
+    }
+  },
+  "newOrChanged": [
+    "adminWww/.vite/manifest.json",
+    "adminWww/NEXOWATT_EOS_FRONTEND_MANIFEST.json",
+    "adminWww/assets/AdapterUpdateDialog-DyIo6E3F.js",
+    "adminWww/assets/Adapters-CD240XmF.js",
+    "adminWww/assets/ConfigManager-HYQI4XXz.js",
+    "adminWww/assets/Enums-6jfgx-r0.js",
+    "adminWww/assets/Fields-ClWgsYFi.js",
+    "adminWww/assets/Files-D8lR8s6i.js",
+    "adminWww/assets/Hosts-BaaKBoTi.js",
+    "adminWww/assets/Instances-Bv_u6IQT.js",
+    "adminWww/assets/Intro-CKvCLOFC.js",
+    "adminWww/assets/Logs-ZoGGTpWr.js",
+    "adminWww/assets/Objects-CxTntXeC.js",
+    "adminWww/assets/Overview-DqVKIcRB.js",
+    "adminWww/assets/State-BZW68I1r.js",
+    "adminWww/assets/UsedResources-lNfwO7er.js",
+    "adminWww/assets/Users-C63QamVb.js",
+    "adminWww/assets/bootstrap-By509fTg.js",
+    "adminWww/assets/hostInit-DNdrOBVY.js",
+    "adminWww/assets/icons-material-JI6iAb9w.js",
+    "adminWww/assets/index-D7AShZ-m.js",
+    "adminWww/assets/installSVGRenderer-Dz-05zrj.js",
+    "adminWww/assets/mf-entry-bootstrap-0-760c0616.js",
+    "adminWww/index.html",
+    "adminWww/mf-manifest.json",
+    "adminWww/mf-stats.json",
+    "adminWww/remoteEntry-eos-9.0.49.js",
+    "adminWww/remoteEntry.js",
+    "ui/release-manifests/admin-bundle-components.json"
+  ],
+  "obsolete": [
+    "adminWww/assets/AdapterUpdateDialog-C4kgEFt4.js",
+    "adminWww/assets/Adapters-DYKlPJOM.js",
+    "adminWww/assets/ConfigManager-rlFihTAo.js",
+    "adminWww/assets/Enums-9umfVblF.js",
+    "adminWww/assets/Fields-9OP4odGR.js",
+    "adminWww/assets/Files-DR-iixYP.js",
+    "adminWww/assets/Hosts-DtU63QQE.js",
+    "adminWww/assets/Instances-Cv2TCi7_.js",
+    "adminWww/assets/Intro-p005u6QH.js",
+    "adminWww/assets/Logs-Cy3V7VqG.js",
+    "adminWww/assets/Objects-B6kV-rqe.js",
+    "adminWww/assets/Overview-7CvAGANU.js",
+    "adminWww/assets/State-Bf09RVrr.js",
+    "adminWww/assets/UsedResources-C2Dv0xxk.js",
+    "adminWww/assets/Users-D3HnkyPn.js",
+    "adminWww/assets/bootstrap-BIMdOQSr.js",
+    "adminWww/assets/hostInit-DhUUAYhl.js",
+    "adminWww/assets/icons-material-eylTQxwc.js",
+    "adminWww/assets/index-BIkU_oGi.js",
+    "adminWww/assets/installSVGRenderer-DTlCMaTk.js",
+    "adminWww/assets/mf-entry-bootstrap-0-85b53a8a.js",
+    "adminWww/remoteEntry-eos-9.0.48.js"
+  ]
+}

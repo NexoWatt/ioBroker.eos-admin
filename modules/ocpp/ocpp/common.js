@@ -3,19 +3,27 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const {
+  ELECTRICAL_LOCATIONS,
   measurementDefinition,
   canonicalMeasurand,
   canonicalPhase,
   canonicalUnitForMeasurand,
   aggregatePhaseValues,
 } = require('./compact');
+const { selectElectricalReadings } = require('./meter-selection');
 const { isManaged } = require('./eos-contract');
 
 // Shared helpers for all OCPP versions.
 
-// Conversion of some commonly used units to a base unit.
-function baseUnit(value, unit) {
-  const map = {
+// SI prefixes are case sensitive (mW and MW differ by nine orders of magnitude).
+/** @type {Record<string, readonly [string, number]>} */
+const UNIT_CONVERSIONS = {
+    mW: ['W', 0.001],
+    MW: ['W', 1000000],
+    mA: ['A', 0.001],
+    mV: ['V', 0.001],
+    mWh: ['Wh', 0.001],
+    MWh: ['Wh', 1000000],
     kWh: ['Wh', 1000],
     kW: ['W', 1000],
     kVA: ['VA', 1000],
@@ -26,8 +34,11 @@ function baseUnit(value, unit) {
     Celcius: ['°C', 1],
     Celsius: ['°C', 1],
     Fahrenheit: ['°F', 1],
-  };
-  if (Object.hasOwn(map, unit)) return { val: value * map[unit][1], unit: map[unit][0] };
+};
+/** @param {number} value @param {string} unit */
+function baseUnit(value, unit) {
+  const conversion = Object.hasOwn(UNIT_CONVERSIONS, unit) ? UNIT_CONVERSIONS[unit] : undefined;
+  if (conversion) return { val: value * conversion[1], unit: conversion[0] };
   return { val: value, unit };
 }
 
@@ -323,13 +334,15 @@ function createAutoResponder(protocol, options = {}) {
 
 // ---- Meter / sampling utilities ----
 
-function _readMeasurand(sample, protocol) {
+/** @param {import('./meter-types').WireSample} sample @returns {string} */
+function _readMeasurand(sample) {
   if (sample && sample.measurand) return canonicalMeasurand(sample.measurand);
   // OCPP 1.6, 2.0.1 and 2.1 all define an omitted SampledValue measurand as
   // Energy.Active.Import.Register.
   return 'Energy.Active.Import.Register';
 }
 
+/** @param {import('./meter-types').WireSample} sample @param {string} protocol @param {string} measurand */
 function _readUnitAndMultiplier(sample, protocol, measurand) {
   if (!sample || typeof sample !== 'object') return { unit: '', multiplier: 0, explicitUnit: false };
   const uom = protocol === 'ocpp1.6' ? {} : (sample.unitOfMeasure || {});
@@ -350,7 +363,10 @@ function _readUnitAndMultiplier(sample, protocol, measurand) {
   };
 }
 
+/** @param {import('./meter-types').WireSample} sample @param {number} multiplier */
 function _readNumericValue(sample, multiplier) {
+  // In 1.6 a SignedData string is an encoded envelope, even when it contains only digits.
+  if (sample?.format && sample.format !== 'Raw') return undefined;
   const raw = sample?.value;
   if (typeof raw !== 'number' && !(typeof raw === 'string' && /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(raw.trim()))) return undefined;
   const num = Number(raw);
@@ -359,19 +375,20 @@ function _readNumericValue(sample, multiplier) {
   return Number.isFinite(val) ? val : undefined;
 }
 
+/** @param {unknown} meterValueArray @param {string} protocol */
 function extractEnergyImportRegisterWh(meterValueArray, protocol) {
   const arr = Array.isArray(meterValueArray) ? meterValueArray : [];
   for (const mv of arr) {
-    const samples = (mv && mv.sampledValue) || [];
+    const samples = Array.isArray(mv?.sampledValue) ? mv.sampledValue : [];
     for (const sv of samples) {
-      const meas = _readMeasurand(sv, protocol);
-      if (meas.toLowerCase().includes('energy.active.import.register')) {
+      const meas = _readMeasurand(sv);
+      if (meas === 'Energy.Active.Import.Register' && !sv?.phase) {
         const { unit: rawUnit, multiplier } = _readUnitAndMultiplier(sv, protocol, meas);
         const rawVal = _readNumericValue(sv, multiplier);
-        if (!Number.isFinite(rawVal)) continue;
+        if (rawVal === undefined) continue;
         const conv = baseUnit(rawVal, rawUnit);
         // We store energy in Wh.
-        return Number.isFinite(conv.val) ? conv.val : undefined;
+        if (conv.unit === 'Wh' && Number.isFinite(conv.val) && conv.val >= 0) return conv.val;
       }
     }
   }
@@ -394,41 +411,71 @@ function _metricCategory(measurand, unit) {
   return 'realtime';
 }
 
+// OCPP's omitted location is Outlet. A meter inside the body of the addressed
+// station/EVSE can report actual power too. Its values must not be added to an
+// outlet meter for the same scope. An upstream Inlet remains aggregate-only.
+const ELECTRICAL_MEASURAND = /^(?:Power\.Active\.(?:Import|Export|Net)|Current\.(?:Import|Export)|Energy\.Active\.(?:Import|Export)\.Register)$/;
+
 /** Select the newest usable reading per measurand within this connector/EVSE call.
  * Keep phase sets together at their actual sample time. Non-contract vendor metrics
- * keep their existing newest-frame behavior. One batch produces one station snapshot. */
-function meterRecords(supplied, protocol, scoped, allowInlet, receiveTime, maxAge) {
+ * keep their existing newest-frame behavior. One batch produces one station snapshot.
+ * @param {import('./meter-types').WireFrame[]} supplied
+ * @param {string} protocol @param {boolean} scoped @param {boolean} allowInlet
+ * @param {number} receiveTime @param {number} maxAge
+ * @param {import('./meter-types').PhaseReport | undefined} phaseReport
+ * @param {import('./meter-types').PhaseCandidates} phaseCandidates */
+function meterRecords(supplied, protocol, scoped, allowInlet, receiveTime, maxAge, phaseReport, phaseCandidates) {
   const records = [];
   const latest = new Map();
+  const electrical = new Map();
   let newestFrame = -Infinity;
   for (const frame of supplied) {
     const time = Date.parse(frame?.timestamp);
     if (scoped && (!Number.isFinite(time) || time > receiveTime + 30000 || receiveTime - time > maxAge)) continue;
     if (!Array.isArray(frame?.sampledValue)) continue;
+    /** @type {import('./meter-types').MeterReading[]} */
     const readings = [];
     for (const sample of frame.sampledValue) {
-      const measurand = _readMeasurand(sample, protocol);
+      const measurand = _readMeasurand(sample);
       const { unit, multiplier } = _readUnitAndMultiplier(sample, protocol, measurand);
       const raw = _readNumericValue(sample, multiplier);
-      if (!Number.isFinite(raw)) continue;
+      if (raw === undefined) continue;
       const conv = baseUnit(raw, unit);
       const expected = canonicalUnitForMeasurand(measurand);
       if (!Number.isFinite(conv.val) || (['W','A','Wh','V','%'].includes(expected) && conv.unit !== expected)) continue;
       if (measurand === 'SoC' && (conv.val < 0 || conv.val > 100)) continue;
-      const managed = scoped && isManaged(measurementDefinition(measurand, sample.phase).key);
+      const compactKey = scoped && measurementDefinition(measurand, sample.phase).key;
+      const key = scoped && isManaged(compactKey) ? compactKey : undefined;
       // The location filter also applies to optional detail fields outside the aggregate.
-      if (scoped && ['Power.Active.Import','Power.Active.Export','Current.Import','Current.Export','Energy.Active.Import.Register','Energy.Active.Export.Register'].includes(measurand)
-          && sample.location && !['Outlet','Cable','EV'].includes(sample.location)
-          && !(allowInlet && sample.location === 'Inlet')) continue;
-      if (managed && time > (latest.get(measurand) ?? -Infinity)) latest.set(measurand, time);
-      readings.push({ sample, measurand, conv, managed });
+      let group;
+      if (scoped && ELECTRICAL_MEASURAND.test(measurand)) {
+        const location = sample.location ?? 'Outlet';
+        const rank = ELECTRICAL_LOCATIONS.indexOf(location);
+        if (rank < 0 || (!allowInlet && sample.location === 'Inlet')) continue;
+        const scope = time + ':' + measurand;
+        if (!electrical.has(scope)) electrical.set(scope, new Map());
+        const locations = electrical.get(scope);
+        if (!locations.has(rank)) locations.set(rank, { time, measurand, rank, location, readings, phases: new Map(), hasTotal: false });
+        group = locations.get(rank);
+        const phase = canonicalPhase(sample.phase);
+        if (!phase) group.hasTotal = true;
+        else if (/^L[123]$/.test(phase)) group.phases.set(phase, conv.val);
+      }
+      readings.push({ sample, measurand, conv, key, group, derived: false });
     }
     records.push({ timestamp: frame.timestamp, time, readings });
     if (time > newestFrame) newestFrame = time;
   }
   if (!scoped) return records;
+  selectElectricalReadings(electrical, phaseReport, receiveTime, maxAge, phaseCandidates);
   for (const record of records) {
-    record.readings = record.readings.filter(reading => record.time === (reading.managed ? latest.get(reading.measurand) : newestFrame));
+    for (const { key, group } of record.readings) {
+      if (key && (!group || group.selected) && record.time > (latest.get(key) ?? -Infinity)) latest.set(key, record.time);
+    }
+  }
+  for (const record of records) {
+    record.readings = record.readings.filter(reading =>
+      (!reading.group || reading.group.selected) && record.time === (reading.key ? latest.get(reading.key) : newestFrame));
   }
   return records.filter(record => record.readings.length).sort((a, b) => a.time - b.time);
 }
@@ -444,16 +491,20 @@ async function applyMeterValues(ctx, identity, evseId, connectorId, meterValueAr
       Number.isFinite(phaseEvent.at) && phaseEvent.at > 0 && phaseEvent.at <= receiveTime &&
       (!phaseReport || phaseEvent.at >= phaseReport.at)) phaseReport = phaseEvent;
   const supplied = Array.isArray(meterValueArray) ? meterValueArray : [];
-  const arr = meterRecords(supplied, protocol, scoped, evseId === 0 || connectorId === 0, receiveTime, maxAge);
+  const phaseCandidates = new Map();
+  const arr = meterRecords(supplied, protocol, scoped, evseId === 0 || connectorId === 0, receiveTime, maxAge, phaseReport, phaseCandidates);
   if (scoped && !arr.length) return;
   const values = {};
   let sourceAt = receiveTime;
+  let sampleLocation;
+  let derivedValue;
+  let deviceTime;
   if (scoped) {
     const original = ctx;
     const prefix = `${id}.measurements.`;
     ctx = { ...original, setStateFreshAsync: async (stateId, val, ack, category) => {
       if (stateId.startsWith(prefix) && isManaged(stateId.slice(prefix.length))) {
-        values[stateId.slice(prefix.length)] = { val, category, sourceAt }; return;
+        values[stateId.slice(prefix.length)] = { val, category, sourceAt, deviceTime, location: sampleLocation, derived: derivedValue }; return;
       }
       if (original.setStateFreshAsync) {
         const measuredAt = ['realtime', 'counter', 'soc'].includes(category) ? sourceAt : undefined;
@@ -497,7 +548,10 @@ async function applyMeterValues(ctx, identity, evseId, connectorId, meterValueAr
 
   for (const mv of arr) {
     const ts = mv.timestamp || new Date().toISOString();
-    if (scoped) sourceAt = Math.min(receiveTime, mv.time);
+    if (scoped) {
+      deviceTime = mv.time;
+      sourceAt = Math.min(receiveTime, deviceTime);
+    }
     const parsedTs = Date.parse(ts);
     if (Number.isFinite(parsedTs) && parsedTs >= latestTsMs) {
       latestTsMs = parsedTs;
@@ -514,7 +568,9 @@ async function applyMeterValues(ctx, identity, evseId, connectorId, meterValueAr
       await _writeState(ctx, stationTsId, ts, 'status');
     }
 
-    for (const { sample: sv, measurand, conv } of mv.readings) {
+    for (const { sample: sv, measurand, conv, derived } of mv.readings) {
+      sampleLocation = sv.location ?? 'Outlet';
+      derivedValue = derived === true;
       validSampleCount++;
       const measurandName = String(measurand);
       if (/^(?:Power\.(?:Active|Reactive)\.(?:Import|Export)|Current\.(?:Import|Export))$/.test(measurandName)) {
@@ -554,7 +610,7 @@ async function applyMeterValues(ctx, identity, evseId, connectorId, meterValueAr
 
       // Connector-specific values are intentionally flat. They are optional,
       // because the EOS control loop normally consumes the station aggregate.
-      if (typeof ctx.states.ensureMetricState === 'function') {
+      if (!derived && typeof ctx.states.ensureMetricState === 'function') {
         const key = normalizeKey(measurand, phase, sv && sv.location, sv && sv.context);
         const connectorMetricId = await ctx.states.ensureMetricState(id, evseId, connectorId, key, unit, {
           measurand: measurandName,
@@ -566,11 +622,11 @@ async function applyMeterValues(ctx, identity, evseId, connectorId, meterValueAr
 
       const phaseKey = canonicalPhase(phase);
       const phaseAggregateMetric = (/^Power\./.test(measurandName) && measurandName !== 'Power.Factor') || /^Current\./.test(measurandName);
-      if (phaseAggregateMetric && (!scoped || !phaseKey || /^L[123]$/.test(phaseKey))) {
+      if (phaseAggregateMetric && (!scoped || (!ELECTRICAL_MEASURAND.test(measurandName) && (!phaseKey || /^L[123]$/.test(phaseKey))))) {
         if (!phaseKey) {
           totalSeen.add(measurandName);
         } else {
-          if (!phaseTotals.has(measurandName)) phaseTotals.set(measurandName, { unit, sourceAt, values: new Map() });
+          if (!phaseTotals.has(measurandName)) phaseTotals.set(measurandName, { unit, sourceAt, location: sampleLocation, values: new Map() });
           phaseTotals.get(measurandName).values.set(phaseKey, conv.val);
           if (ctx.runtime && typeof ctx.runtime.recordPhaseMetric === 'function') {
             ctx.runtime.recordPhaseMetric(id, evseId, connectorId, measurandName, phaseKey, conv.val, unit, receivedAt);
@@ -578,7 +634,7 @@ async function applyMeterValues(ctx, identity, evseId, connectorId, meterValueAr
         }
       }
 
-      if (connectorBase && measurandName.toLowerCase().includes('energy.active.import.register')) {
+      if (connectorBase && !phase && measurandName === 'Energy.Active.Import.Register') {
         const lastWhId = connectorBase.endsWith('.meter') ? `${connectorBase}.lastWh` : `${connectorBase}.energyWh`;
         const lastKWhId = connectorBase.endsWith('.meter') ? `${connectorBase}.lastKWh` : `${connectorBase}.energyKWh`;
         await _writeState(ctx, lastWhId, conv.val, 'counter');
@@ -609,7 +665,10 @@ async function applyMeterValues(ctx, identity, evseId, connectorId, meterValueAr
       };
     }
     if (Number.isFinite(derived.value)) {
-      if (scoped) sourceAt = data.sourceAt;
+      if (scoped) {
+        sourceAt = data.sourceAt;
+        sampleLocation = data.location;
+      }
       const { id: totalId } = await ensureMeasurement(measurand, '', derived.unit || data.unit || '');
       if (totalId) await _writeState(ctx, totalId, derived.value, 'realtime');
     }
@@ -624,7 +683,7 @@ async function applyMeterValues(ctx, identity, evseId, connectorId, meterValueAr
   }
 
   if (scoped && validSampleCount > 0) {
-    await ctx.runtime.publishScopedMeter(id, evseId, connectorId, values, receiveTime, Math.min(latestTsMs, receiveTime));
+    await ctx.runtime.publishScopedMeter(id, evseId, connectorId, values, receiveTime, Math.min(latestTsMs, receiveTime), phaseCandidates);
     return;
   }
   if (validSampleCount > 0 && ctx.runtime && typeof ctx.runtime.noteMeterValue === 'function') {

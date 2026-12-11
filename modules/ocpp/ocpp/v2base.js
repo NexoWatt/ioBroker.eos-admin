@@ -101,7 +101,7 @@ function registerV2Handlers(client, ctx, protocol) {
         timestamp: p.timestamp || new Date().toISOString(),
       });
       if (ctx.runtime && typeof ctx.runtime.noteStatus === 'function') {
-        await ctx.runtime.noteStatus(id, evseId, connectorId, p.connectorStatus);
+        await ctx.runtime.noteStatus(id, evseId, connectorId, p.connectorStatus, p.timestamp);
       }
     });
     return {};

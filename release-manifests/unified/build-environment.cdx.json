@@ -2,10 +2,10 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.5.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
-  "serialNumber": "urn:uuid:6e2e0dc8-4e6a-4cb7-ac69-f0bc627711bb",
+  "serialNumber": "urn:uuid:25be99da-e4ba-4944-9065-d2a66fa8e0ca",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-02T09:45:04.793Z",
+    "timestamp": "2026-12-11T09:27:56.956Z",
     "lifecycles": [
       {
         "phase": "pre-build"
@@ -19,14 +19,14 @@
       }
     ],
     "component": {
-      "bom-ref": "iobroker.eos-admin@9.0.48",
+      "bom-ref": "iobroker.eos-admin@9.0.49",
       "type": "library",
       "name": "iobroker.eos-admin",
-      "version": "9.0.48",
+      "version": "9.0.49",
       "scope": "required",
       "author": "NexoWatt",
       "description": "NexoWatt EOS: licensed local energy management, dashboard and ioBroker system administration in one adapter.",
-      "purl": "pkg:npm/iobroker.eos-admin@9.0.48",
+      "purl": "pkg:npm/iobroker.eos-admin@9.0.49",
       "properties": [],
       "externalReferences": []
     }
@@ -9962,23 +9962,23 @@
       ]
     },
     {
-      "bom-ref": "cross-spawn@7.1.0",
+      "bom-ref": "cross-spawn@7.1.1",
       "type": "library",
       "name": "cross-spawn",
-      "version": "7.1.0",
+      "version": "7.1.1",
       "scope": "required",
-      "purl": "pkg:npm/cross-spawn@7.1.0",
+      "purl": "pkg:npm/cross-spawn@7.1.1",
       "properties": [],
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/cross-spawn/-/cross-spawn-7.1.0.tgz"
+          "url": "https://registry.npmjs.org/cross-spawn/-/cross-spawn-7.1.1.tgz"
         }
       ],
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "fcf1d4215d71fe164ba4937c2a6c95d9a6244fca65978463439f539a1c242fff41e0774eb65050da9a2cea207671f551ce91879371d79516bcb1d558acf8c863"
+          "content": "e42d5fe4424f93a319709411996adfbfc4f9568fbd1ff38865338976b4c06659900de31d999c4c403e881c9324be6176e7749a8db0ef27c507272df18e3f6dc8"
         }
       ],
       "licenses": [
@@ -21315,23 +21315,23 @@
       ]
     },
     {
-      "bom-ref": "protobufjs@7.6.5",
+      "bom-ref": "protobufjs@7.6.6",
       "type": "library",
       "name": "protobufjs",
-      "version": "7.6.5",
+      "version": "7.6.6",
       "scope": "required",
-      "purl": "pkg:npm/protobufjs@7.6.5",
+      "purl": "pkg:npm/protobufjs@7.6.6",
       "properties": [],
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/protobufjs/-/protobufjs-7.6.5.tgz"
+          "url": "https://registry.npmjs.org/protobufjs/-/protobufjs-7.6.6.tgz"
         }
       ],
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "fc53c3d2751cf631faadf1638e2f4806a3b3e297121370ac4f59bb129e8c75bd0bc5250c8fc86097a1a898ebd9ce936902aa866970343f7552ad92c5cc8850af"
+          "content": "7580d67634a5e5135bed280fc4641c454f86b6f3fbb367e992b634af8df63dc388699d3fac17311199d037aee226116e422570ef9e090e83ebb8f08d746b1b8e"
         }
       ],
       "licenses": [
@@ -26355,7 +26355,7 @@
   ],
   "dependencies": [
     {
-      "ref": "iobroker.eos-admin@9.0.48",
+      "ref": "iobroker.eos-admin@9.0.49",
       "dependsOn": [
         "@iobroker/adapter-core@3.4.3",
         "@iobroker/plugin-docker@1.2.1",
@@ -26897,7 +26897,7 @@
       "dependsOn": [
         "lodash.camelcase@4.3.0",
         "long@5.3.2",
-        "protobufjs@7.6.5",
+        "protobufjs@7.6.6",
         "yargs@17.7.2"
       ]
     },
@@ -26906,7 +26906,7 @@
       "dependsOn": [
         "lodash.camelcase@4.3.0",
         "long@5.3.2",
-        "protobufjs@7.6.5",
+        "protobufjs@7.6.6",
         "yargs@17.7.2"
       ]
     },
@@ -27024,7 +27024,7 @@
     {
       "ref": "execa@5.0.1",
       "dependsOn": [
-        "cross-spawn@7.1.0",
+        "cross-spawn@7.1.1",
         "get-stream@6.0.1",
         "human-signals@2.1.0",
         "is-stream@2.0.1",
@@ -28409,7 +28409,7 @@
       ]
     },
     {
-      "ref": "cross-spawn@7.1.0",
+      "ref": "cross-spawn@7.1.1",
       "dependsOn": [
         "path-key@3.1.1",
         "shebang-command@2.0.0",
@@ -28529,7 +28529,7 @@
         "@grpc/grpc-js@1.14.5",
         "@grpc/proto-loader@0.7.15",
         "docker-modem@5.0.7",
-        "protobufjs@7.6.5",
+        "protobufjs@7.6.6",
         "tar-fs@2.1.5"
       ]
     },
@@ -28773,7 +28773,7 @@
         "@types/estree@1.0.8",
         "ajv@6.15.0",
         "chalk@4.1.2",
-        "cross-spawn@7.1.0",
+        "cross-spawn@7.1.1",
         "debug@4.4.3",
         "escape-string-regexp@4.0.0",
         "eslint-scope@8.4.0",
@@ -29033,7 +29033,7 @@
     {
       "ref": "execa@5.1.1",
       "dependsOn": [
-        "cross-spawn@7.1.0",
+        "cross-spawn@7.1.1",
         "get-stream@6.0.1",
         "human-signals@2.1.0",
         "is-stream@2.0.1",
@@ -30822,7 +30822,7 @@
       "dependsOn": []
     },
     {
-      "ref": "protobufjs@7.6.5",
+      "ref": "protobufjs@7.6.6",
       "dependsOn": [
         "@protobufjs/aspromise@1.1.2",
         "@protobufjs/base64@1.1.2",

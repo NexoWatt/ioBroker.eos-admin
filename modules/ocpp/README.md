@@ -10,7 +10,15 @@ Nach einer Wiederverbindung erkennt EOS eine Station auch dann als online, wenn 
 
 Für OCPP 2.0.1 und 2.1 berücksichtigt EOS die vom Ladepunkt im laufenden Vorgang gemeldete Phasenzahl (`TransactionEvent.numberOfPhasesUsed`). Bei bestätigter Dreiphasigkeit braucht der abgeleitete Gesamtwert alle drei Phasen vom selben Messzeitpunkt. Ein einzelner späterer Phasenwert aktualisiert seine eigene Messung. Der bisherige vollständige Gesamtwert behält seine Messzeit und läuft mit dem Telemetriezeitfenster ab. Eine explizite Gesamtmessung der Station und die Messung eines bestätigt einphasigen Ladevorgangs werden weiterhin verarbeitet.
 
-Für OCPP 1.6 und für OCPP-2.x-Stationen ohne Phasenrückmeldung kann EOS aus einem einzelnen L1-Wert allein nicht erkennen, ob weitere Phasen fehlen. Bei diesen Stationen kann der abgeleitete Gesamtwert die Ladeleistung unterschätzen. Für die Feldprüfung den von der Wallbox gemeldeten direkten Gesamtwert oder einen unabhängigen Ladezähler heranziehen.
+Bei OCPP 1.6 und bei OCPP 2.x ohne aktuelle Phasenrückmeldung bilden entweder der direkt gemeldete Gesamtwert oder die drei gemessenen Außenleiter zusammen die Gesamtleistung. Getrennte Nachrichten dürfen die Phasen vervollständigen, wenn Gerätezeit, Anschluss und Messort übereinstimmen. Fehlt bei unbekannter Phasenzahl ein Außenleiter, bleibt dessen Beitrag offen. Spannung, angebotene Leistung und Scheinleistung dienen jeweils als eigene Messgrößen. Für den Vergleich vor Ort die direkt gemeldete Wirkleistung oder einen separaten Ladezähler verwenden.
+
+## Messort der Wirkleistung
+
+EOS verarbeitet die tatsächlich gemeldete Importwirkleistung (`Power.Active.Import`) auch vom Zähler im Gehäuse der Wallbox (`Body`). Für denselben Zeitpunkt hat eine vollständige Messung am Ausgang (`Outlet`, bei fehlender Angabe der Standardwert) Vorrang, danach folgen Kabel, Fahrzeug, Gehäuse und Eingang. Bei mehreren Werten desselben Zählers hat seine direkte Gesamtmessung Vorrang vor der Phasensumme. Ein bestätigter Messwert von 0 W bleibt gültig.
+
+Bei OCPP 1.6 kennzeichnet Anschluss 0 die Stationsmessung, bei OCPP 2.x EVSE 0. Bei einem einzelnen Ladebereich kann EOS dessen Gehäusemessung zuordnen. Mehrere unabhängige Ladebereiche können denselben Gehäuse- oder Eingangszähler verwenden. Für ihre Stationssumme benötigt EOS daher einen ausdrücklich an die Gesamtstation adressierten Zähler oder vollständige Anschlussmessungen. Ein an einen einzelnen Stecker adressierter Eingangswert wird für die Ist-Leistung ausgelassen.
+
+Bestätigt ein Ladebereich den Leerlauf mit Gerätezeitstempel, verwirft EOS nachgelieferte ältere Strom- und Leistungsproben dieses Ladebereichs. Zählerstände können weiter eintreffen. Die zusätzliche Zeitgrenze für den Stationszähler entsteht erst, wenn alle bekannten Ladebereiche den Leerlauf bestätigt haben. Ein neu erkannter Ladebereich hebt diese Annahme für die Gesamtstation auf. Messungen mit identischem Zeitstempel bleiben für Geräte mit Sekundengenauigkeit zulässig. Der Zeitvergleich gilt für die aktuelle Verbindung.
 
 ## Fahrzeugwechsel und nachgelieferte Messungen
 

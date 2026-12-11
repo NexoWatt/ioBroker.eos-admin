@@ -1,0 +1,45 @@
+{
+  "checkedAt": "2026-12-11T09:28:56+00:00",
+  "version": "9.0.49",
+  "evidence": "npm-audit-scopes.json",
+  "evidenceSha256": "b05e47b13d0c81e76fbbf460d70bab9d820a19eb241774b980d73b7a3bd0c4ed",
+  "runtime": {
+    "advisory": "https://github.com/advisories/GHSA-2g4f-4pwh-qvx6",
+    "optionReference": "https://ajv.js.org/options.html#option-defaults",
+    "scope": "One Ajv advisory is reported through two package names (ajv, ocpp-rpc). Its $data prerequisite is disabled in the installed validator factory in both release profiles.",
+    "profiles": {
+      "22": {
+        "node": "v22.24.0",
+        "uid": 1000,
+        "lockSha256": "730c3c4ef9f5254f20cf776827511941607ea00caa39b668648e69a2a72df08a",
+        "application": {
+          "ocppRpc": "2.2.1",
+          "ajv": "8.14.0",
+          "factory": "ocpp-rpc/lib/validator.js#createValidator",
+          "validatorSha256": "70206398cc7cac726cbae1ec22f2a594a05f1fa05f7cea3f01767c9a9e20c293",
+          "strictSchema": false,
+          "dataOptionExplicitOrDefault": "omitted",
+          "dataEnabled": false
+        }
+      },
+      "24": {
+        "node": "v24.24.0",
+        "uid": 1000,
+        "lockSha256": "730c3c4ef9f5254f20cf776827511941607ea00caa39b668648e69a2a72df08a",
+        "application": {
+          "ocppRpc": "2.2.1",
+          "ajv": "8.14.0",
+          "factory": "ocpp-rpc/lib/validator.js#createValidator",
+          "validatorSha256": "70206398cc7cac726cbae1ec22f2a594a05f1fa05f7cea3f01767c9a9e20c293",
+          "strictSchema": false,
+          "dataOptionExplicitOrDefault": "omitted",
+          "dataEnabled": false
+        }
+      }
+    }
+  },
+  "browser": "Main frontend and installer audits returned zero findings. Installed package versions and dependency types are recorded in npm-audit-scopes.json.",
+  "uiRuntime": "The separate UI production dependency audit returned zero findings.",
+  "development": "The full development graphs and their advisories are reported separately for the root and UI build environments.",
+  "references": "official-advisories.json"
+}

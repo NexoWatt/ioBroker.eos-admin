@@ -444,6 +444,22 @@ class NexoWattOcppAdapter extends AdapterBase {
       await write('vehicle.socPercent', null, 'soc');
     }
     const last = entry.telemetryPublished || (entry.telemetryPublished = new Map());
+    // The database survives a reconnect or adapter update, the current meter
+    // session does not. Its first charging report must not expose old totals.
+    if (!entry.chargingTotalsInitialized && (snapshot.active || snapshot.status === 'Charging')) {
+      for (const key of ['powerW', 'powerExportW', 'currentA', 'currentExportA']) {
+        if (!snapshot.result[key] && !last.has(key)) await write(`measurements.${key}`, null, 'realtime');
+      }
+      entry.chargingTotalsInitialized = true;
+    }
+    // A confirmed idle zero is valid only while its outlet is idle. Remove it
+    // before exposing a charging station with missing or incomplete readings.
+    for (const [key, prior] of last) {
+      if (prior.category === 'safeZero' && !snapshot.result[key]) {
+        await write(`measurements.${key}`, null, 'realtime');
+        last.delete(key);
+      }
+    }
     // A real new sample with unchanged value still advances its source timestamp.
     // An unrelated heartbeat/counter may never republish a previous measurement as new.
     for (const [key, item] of Object.entries(snapshot.result)) {
@@ -476,11 +492,11 @@ class NexoWattOcppAdapter extends AdapterBase {
     await write('health.dataFresh', connection.online && (usable || !!entry.safeZeroAt));
   }
 
-  async _publishScopedMeter(identity, evseId, connectorId, values, at, sourceAt) {
+  async _publishScopedMeter(identity, evseId, connectorId, values, at, sourceAt, phaseCandidates) {
     const entry = this.runtimeIndex.get(identity);
     if (!entry || !entry.client || !entry.socketConnected) return;
     const telemetry = this._getStationTelemetry(identity, entry);
-    telemetry.meter(evseId, connectorId, values, at, sourceAt);
+    telemetry.meter(evseId, connectorId, values, at, sourceAt, phaseCandidates);
     if (evseId > 0 && connectorId > 0) entry.connectors.add(`${evseId}:${connectorId}`);
     entry.lastMeterAt = at;
     this._rememberDashboardStation(identity, entry);
@@ -501,14 +517,14 @@ class NexoWattOcppAdapter extends AdapterBase {
     await this._publishStationTelemetry(identity, entry);
   }
 
-  async _noteStatus(identity, evseId, connectorId, status) {
+  async _noteStatus(identity, evseId, connectorId, status, timestamp) {
     const entry = this.runtimeIndex.get(identity);
     if (!entry || !entry.client || !entry.socketConnected) return;
     entry.lastStatusAt = Date.now();
     this._rememberDashboardStation(identity, entry);
     if (evseId > 0 && connectorId > 0) entry.connectors.add(`${evseId}:${connectorId}`);
     entry.statuses.set(`${evseId}:${connectorId}`, String(status || ''));
-    this._getStationTelemetry(identity, entry).status(evseId, connectorId, status);
+    this._getStationTelemetry(identity, entry).status(evseId, connectorId, status, timestamp);
     await this._publishStationTelemetry(identity, entry);
   }
 

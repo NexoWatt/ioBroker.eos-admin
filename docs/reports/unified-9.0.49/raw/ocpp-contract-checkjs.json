@@ -1,0 +1,118 @@
+{
+  "source": "modules/ocpp/ocpp/eos-contract.js",
+  "base": "22022e6b3",
+  "sha256": "82db819b784f76e957e5e2ce2e1615f761f9fba3d735f3bf5b2cb34247d1b2ad",
+  "typescript": "6.0.3",
+  "compilerArgs": [
+    "--ignoreConfig",
+    "--allowJs",
+    "--checkJs",
+    "--noEmit",
+    "--strict",
+    "--noUncheckedIndexedAccess",
+    "--exactOptionalPropertyTypes",
+    "--target",
+    "es2022",
+    "--lib",
+    "es2022",
+    "--types",
+    "node",
+    "--module",
+    "node16",
+    "--moduleResolution",
+    "node16",
+    "--skipLibCheck",
+    "--pretty",
+    "false",
+    "modules/ocpp/ocpp/eos-contract.js"
+  ],
+  "changedLines": [
+    {
+      "first": 5,
+      "last": 8
+    },
+    {
+      "first": 10,
+      "last": 31
+    },
+    {
+      "first": 52,
+      "last": 59
+    },
+    {
+      "first": 65,
+      "last": 69
+    },
+    {
+      "first": 74,
+      "last": 74
+    },
+    {
+      "first": 79,
+      "last": 99
+    },
+    {
+      "first": 103,
+      "last": 107
+    },
+    {
+      "first": 109,
+      "last": 109
+    },
+    {
+      "first": 111,
+      "last": 128
+    },
+    {
+      "first": 178,
+      "last": 180
+    },
+    {
+      "first": 189,
+      "last": 231
+    },
+    {
+      "first": 234,
+      "last": 250
+    },
+    {
+      "first": 254,
+      "last": 260
+    },
+    {
+      "first": 262,
+      "last": 265
+    },
+    {
+      "first": 269,
+      "last": 274
+    },
+    {
+      "first": 277,
+      "last": 277
+    },
+    {
+      "first": 280,
+      "last": 282
+    },
+    {
+      "first": 288,
+      "last": 288
+    },
+    {
+      "first": 303,
+      "last": 304
+    },
+    {
+      "first": 306,
+      "last": 306
+    },
+    {
+      "first": 311,
+      "last": 311
+    }
+  ],
+  "diagnosticsOnChangedLines": [],
+  "diagnosticsOnUnchangedLines": 28,
+  "scope": "Strict TypeScript check against the changed contract lines. Diagnostics elsewhere are counted separately."
+}

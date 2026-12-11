@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "nexowatt-ui",
-    "version": "9.0.48",
+    "version": "9.0.49",
     "news": {
+      "9.0.49": {
+        "en": "OCPP charging power distinguishes a confirmed idle state from a charging session waiting for a valid measurement.",
+        "de": "Bei OCPP unterscheidet die Ladeleistungsmessung zwischen bestätigtem Stillstand und einem Ladevorgang, für den noch eine gültige Messung fehlt."
+      },
       "9.0.48": {
         "en": "Device profiles now select the supported Modbus login procedure. OVUM MIRA uses the saved code for the configured unit after an update or reconnect.",
         "de": "Das Geräteprofil wählt das unterstützte Modbus-Anmeldeverfahren. OVUM MIRA verwendet nach einem Update oder einer neuen Verbindung den gespeicherten Code der eingerichteten Unit."

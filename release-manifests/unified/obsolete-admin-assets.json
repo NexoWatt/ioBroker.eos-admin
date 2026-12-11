@@ -506,6 +506,17 @@
       "installerAssetFiles": 3,
       "matchedSealedInstallerAssetFiles": 3,
       "provenance": "Previously delivered npm tarball. Admin and Installer file hashes were verified against the sealed predecessor manifest."
+    },
+    {
+      "archive": "iobroker.eos-admin-9.0.48.tgz",
+      "version": "9.0.48",
+      "archiveSha256": "56bb5e96de0279c98e13305afe2c6ec83f7bacc740851656a20d55d2eea7890a",
+      "matchedSealSha256": "2c27744f3b2e3ea42702d1874641ca11c6b674f16600438fb0e301cda481300e",
+      "adminFiles": 362,
+      "matchedSealedFiles": 362,
+      "installerAssetFiles": 3,
+      "matchedSealedInstallerAssetFiles": 3,
+      "provenance": "Previously delivered npm tarball. Admin and Installer file hashes were verified against the sealed predecessor manifest."
     }
   ],
   "files": {
@@ -533,6 +544,7 @@
       "819699402b953e101ddc9a03fc5888fd16164777a8a1211e5a6e5dccc2e3fb0e",
       "84226b53331a34406ff23d8b680ea903b0b87554f891992f456ca4d1526b8bec",
       "86a80c95b1a6371690caa5685176b3947c6880859f67b40ba74082335483251d",
+      "8f72a63f9715525bd23caf81aae678c269c5da89a3721483a6b0eb6196ade4e2",
       "91cb40dbcfd1994dc5a6980987beec323df60375b91321cc6aef3a59e1666fb6",
       "9575d3287372757d4367e3bac30783bacb1474a5e1b8ff02d60c13bc3693b4a8",
       "97450206fb1cfdfd7e70c1e6d050b37baeaef292847960359a20131ec53e7ff5",
@@ -590,6 +602,7 @@
       "82b8eeedd046550a3a2417b31a565d0b85edb6bd44598315caa06ae2b3041dfa",
       "83644fb1fb404b09f4bbc4fcc5ed132bb6d43f837d1e58430edd86a8a3a40868",
       "8b94d889f85f2223b772d438fa8af310d05988be0b12b84b692edf575d8edca7",
+      "8ecfc2828103d45fd495854b25517b8815fb7092e29f9670fa02d928e72eaa0b",
       "9176f7bbf1396dfd014655854f05c93dbfe9b1dd872f6866d25ddd5c56d62413",
       "96df9ef433c7fd04105b39275d10f8540ee21e862287e931b78d35d0ff40ce88",
       "a09166caac29a13a416c3c64d48cb9fe55d097c47fd84d8587abc40ba0f3a40e",
@@ -657,6 +670,9 @@
     ],
     "adminWww/assets/AdapterUpdateDialog-ByJk9Cxj.js": [
       "8b179b4591b3c92859432223bc5e78292314235653d8549eb87316eb66dd5311"
+    ],
+    "adminWww/assets/AdapterUpdateDialog-C4kgEFt4.js": [
+      "424bff827b632d5a2b45702bf50ad0868e67f828973f8bb44afb61f6a6334b9a"
     ],
     "adminWww/assets/AdapterUpdateDialog-CLDpmxDx.js": [
       "60e90563ced97ba9a338f7b34d431e9d882b8a6ea23aa7450a84abd7465b7bbf"
@@ -822,6 +838,9 @@
     ],
     "adminWww/assets/Adapters-DXPkYB0j.js": [
       "4179889d199a050d39f904eb189ce3f4011f055fe3976c326d7dec957090854f"
+    ],
+    "adminWww/assets/Adapters-DYKlPJOM.js": [
+      "bca39b355062dfdcd2c5fddd7c95d497e3df192b3e2ac7c93b1bf501f1c9bfac"
     ],
     "adminWww/assets/Adapters-Db3kbmAj.js": [
       "e64f5c287d29937f6547625934758bdf6f99bfd3a6d67387059e46201d3aacf8"
@@ -1018,6 +1037,9 @@
     "adminWww/assets/ConfigManager-hRZCAWRy.js": [
       "d276f83a678101b41bb8f891de43d58e028c28d3b8432605a4c6ac5ee690bb79"
     ],
+    "adminWww/assets/ConfigManager-rlFihTAo.js": [
+      "7c79625d8bf0091966125cea4cba6c687b81c7b15e4a9644844f373e2addb930"
+    ],
     "adminWww/assets/CustomModal-DjI4oCb8.js": [
       "53f7ea86ed68a629b714d825dd8750bf1db2ad542317b8f2902ed49f960d6845"
     ],
@@ -1050,6 +1072,9 @@
     ],
     "adminWww/assets/Enums-3H97czGs.js": [
       "ca238253293cbb0916fca70f21587154d0b6a451524c2ed654b7fe9f64b6fd67"
+    ],
+    "adminWww/assets/Enums-9umfVblF.js": [
+      "f58a4f2391cc3d0b2bd72a82d0b4a98938321a2bfd37b47345466589a97f38ec"
     ],
     "adminWww/assets/Enums-B9ucB-qg.js": [
       "caf82dc92edf7c69fcd386cc23bf461425549863c24456c44bc3d91e935a3707"
@@ -1164,6 +1189,9 @@
     ],
     "adminWww/assets/Fields-0GsPCJeU.js": [
       "f371dd6a8427b417b28d14ec9dd807635a8412e3a1aca646b5e2ebd4cfd30352"
+    ],
+    "adminWww/assets/Fields-9OP4odGR.js": [
+      "b10abb79ef6237c76536488b36c0e70afffbe85e384f94f7dc1527bdba585340"
     ],
     "adminWww/assets/Fields-A8J3u1yq.js": [
       "2fa8170fbe8395249722e679b1ba6cc06c4e28657515d3822e9f4299cf4375ca"
@@ -1351,6 +1379,9 @@
     "adminWww/assets/Files-DOyVJP46.js": [
       "01004ffb96d77fbc61258effbc2f1211cc159b42439fd9c658eb3e5f0a02ccfa"
     ],
+    "adminWww/assets/Files-DR-iixYP.js": [
+      "10c1ff6b8309e6bf63b0dd6c4387eb08084878b6520af10d2e2c91c62629b926"
+    ],
     "adminWww/assets/Files-DYHVJsFI.js": [
       "8914bd00e191f2b5702decc5ae86d2df89fbf44bc210c437203db37420d1812f"
     ],
@@ -1483,6 +1514,9 @@
     "adminWww/assets/Hosts-DimiJ78g.js": [
       "6371bbc46a33a129f41ba091588a3c9509d38b8fcd5419d1b9297c666e654976"
     ],
+    "adminWww/assets/Hosts-DtU63QQE.js": [
+      "90c9af222a4cde86a41d8d2cfb60a3be48b4be89a63d9a406dc7eb5f9f077537"
+    ],
     "adminWww/assets/Hosts-DwdjdbMs.js": [
       "021d0eca10abff89c143c1b92f6cdf691f624334df260dc01316bb326fac578c"
     ],
@@ -1557,6 +1591,9 @@
     ],
     "adminWww/assets/Instances-Cmpcfcgd.js": [
       "22856c6f2bc8c474cc7a65b949da4a8b92db342a7b9f8d78089bb4002cf7c792"
+    ],
+    "adminWww/assets/Instances-Cv2TCi7_.js": [
+      "56bc7f6716f0b0764f904db49c44a8a8946144d46e703b4541e306765fb3b6e0"
     ],
     "adminWww/assets/Instances-D10dnQY4.js": [
       "869731ce1a63a5f463d49a39d0c0f1825eebd4b9ca1687fa8ca50082bf9b98b6"
@@ -1735,6 +1772,9 @@
     "adminWww/assets/Intro-idUfOnMo.js": [
       "4af308fe4b450a9237541a36c9154dab6ad80923c07c08c475dbf447f843ae91"
     ],
+    "adminWww/assets/Intro-p005u6QH.js": [
+      "c862780f0e71e3d61780d9cf92a4bceb618356ec8fcc9e456b62733db906bf3d"
+    ],
     "adminWww/assets/Intro-pYT2FzIK.js": [
       "310589ce266a305dba706db995e784f21a5f5ce0cc7ea0daecc65c030e74c0b4"
     ],
@@ -1813,6 +1853,9 @@
     "adminWww/assets/Logs-CjAPhWuK.js": [
       "db2a73f5511fc152c742dea1825659225935cc2b90718588eda41da6813b1a29"
     ],
+    "adminWww/assets/Logs-Cy3V7VqG.js": [
+      "a4d6fdd3087ea3902cf373dbbc6736dd98789046eb1a6d218afb8d2875c884df"
+    ],
     "adminWww/assets/Logs-D2ZbCY3Z.js": [
       "201d5ae7058a7af683d9106d93518ba1b16ce0e28e11ccd9e917c17a1fb90d7b"
     ],
@@ -1878,6 +1921,9 @@
     ],
     "adminWww/assets/Objects-B2IC3Bce.js": [
       "5dc3294c1953ed3312809e4a4157987d865f2b0572a823f7180cd88f5d926754"
+    ],
+    "adminWww/assets/Objects-B6kV-rqe.js": [
+      "36f66ecad46234cd7083afa8612e8ed9a8b59265730a6bead8735c994494771e"
     ],
     "adminWww/assets/Objects-BYmDeEj-.js": [
       "c18ebb3fe9d0aac8804f6a4958702dc8673d94e325bf629d87fd399bd42ab22a"
@@ -1989,6 +2035,9 @@
     ],
     "adminWww/assets/Objects-sZ5xPPN7.js": [
       "b70bbca2b73f3c27873d8e9103657774a62ea592f7bb91b3ac89083b76bddbc9"
+    ],
+    "adminWww/assets/Overview-7CvAGANU.js": [
+      "34a4f71d9a1ef4ef7222efbeba10e091eececa95bcf339b83f3f3149bae5f441"
     ],
     "adminWww/assets/Overview-B10DdkJ-.js": [
       "4c1df0f120690bbb3201cce71b3fa33719d0a79d13cfeb01a5986e7f822981dd"
@@ -2188,6 +2237,9 @@
     "adminWww/assets/State-BV14HSwZ.js": [
       "a22a3154ea25b94e62c830586bb0eaae716f7664cb75af809170e66666a8dba9"
     ],
+    "adminWww/assets/State-Bf09RVrr.js": [
+      "3d920b248b8c5a9ae5ca5560d7cfdd956edfd3167160fca6fcd701b0b25cd880"
+    ],
     "adminWww/assets/State-BwdhE6Nd.js": [
       "2dbea80a2dcbe0728e3d6572fa72546ac55cc6d684dd9d72c45a595e11210cb6"
     ],
@@ -2329,6 +2381,9 @@
     "adminWww/assets/UsedResources-C1LcM0Rb.js": [
       "237e6692e8f8a24a81e61a2f8c2447608ba9edb4b90eead9d99f0b3ca1ad9ea3"
     ],
+    "adminWww/assets/UsedResources-C2Dv0xxk.js": [
+      "e90a424c062c49abf1ade3240a31c08617cb916631b4028d3b6fb01f630bf6aa"
+    ],
     "adminWww/assets/UsedResources-C3zr7pM8.js": [
       "022f4079369223baabb97ac2f9c6ceca6b370bdc5e511e0dabcdad5376372739"
     ],
@@ -2464,6 +2519,9 @@
     "adminWww/assets/Users-D19YlRCD.js": [
       "faed8003e9482e1ed3f936c2b432e748edb45089e34d0ea77d16a3602f114c85"
     ],
+    "adminWww/assets/Users-D3HnkyPn.js": [
+      "beb12de94b87aae7a5013ac3e8278619e6be3df10b653502ad1c5e754fbcf0ff"
+    ],
     "adminWww/assets/Users-D9wyLyJ1.js": [
       "16ca6b5e44f536cc6bce1716670a2e027a74c37f9a4df430cc93cdf1080efd33"
     ],
@@ -2568,6 +2626,9 @@
     ],
     "adminWww/assets/bootstrap-BCFa62XG.js": [
       "0498c89477c1d69d1659a28586e70fa6b889fc97321f1d3f2d4f583821c79a7f"
+    ],
+    "adminWww/assets/bootstrap-BIMdOQSr.js": [
+      "74b9236a2c5e2f8b1a6e7282d9297d477efe3daee7e804a734883cc9d8a129e0"
     ],
     "adminWww/assets/bootstrap-BQ4OzwbT.js": [
       "8b61dbc677767d68b740d961cf1d69dcbc9dc19439e540e42e3d2b409cc26167"
@@ -2839,6 +2900,9 @@
     "adminWww/assets/hostInit-DgyOPUcA.js": [
       "350cfc98a337a38f9dd667f1f2d809dbb9eced260aaf33e21b2624f8d882aa8d"
     ],
+    "adminWww/assets/hostInit-DhUUAYhl.js": [
+      "15e6adc65176154f2e86e542c9c49138054c4eb6c52cecb36df73590ea7ff473"
+    ],
     "adminWww/assets/hostInit-DiEOFnRs.js": [
       "6f4c44ca48b24bd60fe43b87e75f5c4fe7ca6c92500efee18c96833dc8991835"
     ],
@@ -2989,6 +3053,9 @@
     "adminWww/assets/icons-material-SqwOQW6y.js": [
       "8659d726104e420e4dfdef6039a67e51ad548e489a86a48f58cbc52bbe48c181"
     ],
+    "adminWww/assets/icons-material-eylTQxwc.js": [
+      "241012fbfb7d561b6e0682e257b1b524fcd785acd39f440ebad8d371075237c1"
+    ],
     "adminWww/assets/icons-material-ngdwOXrt.js": [
       "5284e9a424ac503fdc59cdd22d93855f8829775189deadd2654c78afa5a4cf65"
     ],
@@ -3036,6 +3103,9 @@
     ],
     "adminWww/assets/index-BCZd5tR_.js": [
       "550d4229137953818ef6170179a3c0119d40f034587ff4d40cef992ef6528a32"
+    ],
+    "adminWww/assets/index-BIkU_oGi.js": [
+      "aefa6e773ddf5d89dde2c48186406d2b1e6ca69d2bfc6529e326282a2529f0c6"
     ],
     "adminWww/assets/index-BOujTMyH.js": [
       "32c99cf27d04e2aa3d7c69b2707ed444cc681780fdf0fc303cd4796ece441c56"
@@ -3226,6 +3296,9 @@
     "adminWww/assets/installSVGRenderer-DQJHg-nG.js": [
       "14644d9e3bd5ea923af15bef8bbbf8dc39e00a56ab7ce5d6ebe77aae28a8f0d8"
     ],
+    "adminWww/assets/installSVGRenderer-DTlCMaTk.js": [
+      "3ea79c856bc5e991f4bb6ca5f4a9aaa4475a3eadec6e1ccd0cebdeeaa06e97d7"
+    ],
     "adminWww/assets/installSVGRenderer-DVofOXHF.js": [
       "693257d20e920a439e7da5d0be565d98092f69e4d22b2e8bf6460e0d9f1cc39b"
     ],
@@ -3363,6 +3436,9 @@
     ],
     "adminWww/assets/mf-entry-bootstrap-0-81e10b6b.js": [
       "81e10b6b847f299f747842a44c60dd92aa8616a2974fbab5cf82fa29f942f5ee"
+    ],
+    "adminWww/assets/mf-entry-bootstrap-0-85b53a8a.js": [
+      "85b53a8a13b9be78853c8e07a183b1c31aa39cfa8ac54b44089dc705528e7613"
     ],
     "adminWww/assets/mf-entry-bootstrap-0-85ba27f3.js": [
       "85ba27f3d125e9a47a3918556fef06ce696f807bf61b1dab6c2a8b9a8099e893"
@@ -3636,6 +3712,7 @@
       "0384c7d6ac5226cc6232de95cc1e20af6442de7ad5a8977980e542371d270f05",
       "10ed996081ce5c121e4474b85fcc2988d5e60a51e88875646728a369a024a456",
       "13ae22c6e2ca38191ac02191afb3f98f407cd8acd75b000d1d4c1743fe2f360e",
+      "1995fdad2d23dbcc5487aca9092ddf075c6a154019b0c2e61b83350e9ef5f7f4",
       "29746183847fee941a7e2e52f94c7e0e0d263f145e330e745e7b3e156d0dbe1c",
       "2a233523ae8c713a8edfcc4dde4e4306456fb78cc262a0c3d31d26767d7193a6",
       "2effd3c27c0f24455ae08311e032e4ef1e0c4163ea7deb09b2dca1e176a77b68",
@@ -4303,6 +4380,7 @@
       "b8ae32ee248b0ae33bd8f3c3864e5a1f58560d4e0405909da58a8e8bc425fa43",
       "b8d35eb261859cecd2a5a270b26c0cd2f7fc417c2b06434ebf8ed1a42e40de68",
       "b9dcbac65dd7de47c4e71765ea2c8329365b5a58c5efbe345925809d4c4235e0",
+      "beff13ca31ffa8b4fcb55639cbe09e5ccd45964c53a0ac3ad6d54f9d9092bb21",
       "c554d5b494757bb18f6d924d710a5cff8990c42a613e993d2bc99dc8bb5234b3",
       "c906dad694acf3bc598c647817529ad6caa3bb74def3f58ac21a16312a4cdd6d",
       "cae2cd870bf00921e14956e34d129ba80891e5b27b2afec9f1c1f1ba67ce5b82",
@@ -4364,6 +4442,7 @@
       "d5e570f5df3a88f0ecf2dc0cdde6f32c6d99d26c95208cc0badd62f8ef55cbd1",
       "d85b85b925530c702be1863c7d8d9d597901b1e5a1e0173d41cef07ce28848ca",
       "df8f38ce851b218aa5e5770995bd1a2ba06b3cf3eb43f14930dcccd01a524faa",
+      "e30815ae4cda43fb159c7057aae60cae562c648cdf71297acb68a883bf788d6a",
       "e592131c5e19dec4a99abad68f85b9fea3179acf2e89c7cc252e67dfbfff5461",
       "e7fc4db448575e580924f2d37fc0833c82f2ad77214506bb0c0148a9b78b2fa6",
       "e8c8df600345daca771a76fd6c743abe185b9d702079944108ca5e137c79c568",
@@ -4501,6 +4580,9 @@
     "adminWww/remoteEntry-eos-9.0.47.js": [
       "22afbacef5232d087887a45c137db79fee0763f8bbf09dd543781f2f6c304885"
     ],
+    "adminWww/remoteEntry-eos-9.0.48.js": [
+      "e10102a6dac26b18efe790aec5dac33877460d1938c897d270dee714c6d74cf5"
+    ],
     "adminWww/remoteEntry-eos-9.0.5.js": [
       "6e585779c8df4e9eb0094530299b2e8d1e33c7512d23cd58e345b57b51a14a78"
     ],
@@ -4518,6 +4600,7 @@
     ],
     "adminWww/remoteEntry.js": [
       "017a70be93de314d3ef9c62b4c2986027281bc5691669bf5c0ee75553c4d7e2a",
+      "01dea680fcb197d8a96937955231a0acd513cbdc873549ed3c2219712abb420d",
       "08cc4f4318d81c7e73cf1b739639b38b2cd3eb520bd796202631d6beb1445f4c",
       "0966786bdb462a8b7a02716ca5223cf36f8a2ca9706c76a8ad01e4b076e15b2c",
       "096cd56fa3c40b029f1d8b1a60a22ca0000e7cd03265c47766db37465d3a1299",

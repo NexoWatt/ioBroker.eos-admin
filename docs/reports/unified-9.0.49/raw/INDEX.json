@@ -1,0 +1,236 @@
+{
+  "version": "9.0.49",
+  "results": {
+    "node22-tests-final": {
+      "tests": 3298,
+      "pass": 3298,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0
+    },
+    "node24-tests-final": {
+      "tests": 3298,
+      "pass": 3298,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0
+    }
+  },
+  "files": [
+    {
+      "file": "before-npm-audit-scopes.json",
+      "deliveredSha256": "2d5710b6184ea071685b1cc31a41c150e949fef456e3d9b4383b80595c75ec2d",
+      "bytes": 6840
+    },
+    {
+      "file": "before-npm-build-audit.json",
+      "deliveredSha256": "90afc5107372a72b3a377eae12dbfcdc1d7656c20065e5aa304b2a47849f4255",
+      "bytes": 13792
+    },
+    {
+      "file": "before-npm-frontend-audit.json",
+      "deliveredSha256": "71aaaccff0129f0e05534623dbe4a132f71230b0adbc2a42648f512defc00ffd",
+      "bytes": 1201
+    },
+    {
+      "file": "before-npm-installer-audit.json",
+      "deliveredSha256": "b80ad31f867286cc37d26ba1b0cd4cc06567c87a508473739f06dc5f7346f8a0",
+      "bytes": 364
+    },
+    {
+      "file": "before-npm-runtime-audit.json",
+      "deliveredSha256": "35708de639a1c73c1839a4195c3764490983b3b0e16a20fdfe67d65df71e3a4e",
+      "bytes": 3747
+    },
+    {
+      "file": "before-npm-ui-audit.json",
+      "deliveredSha256": "066b027c74072ab778076b93e4559eef0001e752347f00cc425f400166fb246e",
+      "bytes": 9003
+    },
+    {
+      "file": "before-npm-ui-runtime-audit.json",
+      "deliveredSha256": "35785e539c5ed11c79d6cd9eba93d1cb0e50ad9f0ad1fb7724060a93293c8e10",
+      "bytes": 364
+    },
+    {
+      "file": "build-comparison.json",
+      "deliveredSha256": "52565a2b0bb93136b92e0e8c23996fd7de87c8b1136d5fc320d5b3aeada67377",
+      "bytes": 2551
+    },
+    {
+      "file": "linux-matrix-summary.json",
+      "deliveredSha256": "c932737dcb58fbdb0375c9fcc8ef376e2ac638cfa7df9b7dbd4536db5d76f252",
+      "bytes": 3937
+    },
+    {
+      "file": "linux-node-provenance.json",
+      "deliveredSha256": "f045c3c082da6b0772190e6d5ed4c25807260b5ca19aea669c71eb5b641d5c0f",
+      "bytes": 884
+    },
+    {
+      "file": "matrix-source-handover.json",
+      "deliveredSha256": "638fd490169aba6460ba846e0d43d278d946030e6814327fa1c91edea34d05e4",
+      "bytes": 2829
+    },
+    {
+      "file": "node22-build.log",
+      "deliveredSha256": "f7ebfc88cc3f8f2e044af451218136b3b697315934f9f9469bbc193787f87d99",
+      "bytes": 21195
+    },
+    {
+      "file": "node22-docs.log",
+      "deliveredSha256": "161f4522211cfe76ed5715caa2dca160c3755c6622da0c11fa028cc7430664a4",
+      "bytes": 204
+    },
+    {
+      "file": "node22-emsrelease.log",
+      "deliveredSha256": "8a97965521d071ce3cca369cd375eef3ada0fa808819faf0e12cdb47f07001de",
+      "bytes": 99842
+    },
+    {
+      "file": "node22-lint.log",
+      "deliveredSha256": "9e683725a11d50ddec1dee1f00e527747fc19e693919e8e93ad0723bd3e3483b",
+      "bytes": 9689
+    },
+    {
+      "file": "node22-tests-final.log",
+      "deliveredSha256": "ffa5b51820e0a140092296aceaa281a6f362973c516c125c9d12700b64c063cf",
+      "bytes": 825143
+    },
+    {
+      "file": "node22-typecheck.log",
+      "deliveredSha256": "dfa93073eb3607357c0e012b0291b6fc4509093033b9bf548b11d3324a6c0c27",
+      "bytes": 2976
+    },
+    {
+      "file": "node22-version.log",
+      "deliveredSha256": "b36f7c4d8fb16d88a0a85cf2795a20c609a2f0db7a037dbe37caf5e02fff801e",
+      "bytes": 9
+    },
+    {
+      "file": "node24-build.log",
+      "deliveredSha256": "a359f440f528f4aaad986c5be989af674366caf6c05f451b9d2e36f7a74f8014",
+      "bytes": 21211
+    },
+    {
+      "file": "node24-docs.log",
+      "deliveredSha256": "f4e07be388683b64dc15ed484729d4cc48640bccf8322f0d03636988048655e3",
+      "bytes": 204
+    },
+    {
+      "file": "node24-emsrelease.log",
+      "deliveredSha256": "63a2f9d080afc788553356c2ec33d05fb690409d9b0d370822493df154b4cde3",
+      "bytes": 42336
+    },
+    {
+      "file": "node24-lint.log",
+      "deliveredSha256": "e4ef7584b5d64bf791549329055e577ca3b7ada974ac21edaeb4a17e54167ca6",
+      "bytes": 9689
+    },
+    {
+      "file": "node24-tests-final.log",
+      "deliveredSha256": "8e39d9d63d713a3385ea57bf35f6255aa887814261d6f351762846ac4b7b6ccd",
+      "bytes": 354865
+    },
+    {
+      "file": "node24-typecheck.log",
+      "deliveredSha256": "f3354bc39bea4427a18408e25c3235a21e9554ed947715f5de145c7e1539d309",
+      "bytes": 2976
+    },
+    {
+      "file": "node24-version.log",
+      "deliveredSha256": "b97641592daa193e7ff61a44969dabe6aeff702ee4a0e12ca0c53760af079466",
+      "bytes": 9
+    },
+    {
+      "file": "npm-audit-assessment.json",
+      "deliveredSha256": "b9ae88c19d911868fda6a8e06c85967042b76c3b23acc995961916be3b3ec580",
+      "bytes": 2058
+    },
+    {
+      "file": "npm-audit-scopes.json",
+      "deliveredSha256": "b05e47b13d0c81e76fbbf460d70bab9d820a19eb241774b980d73b7a3bd0c4ed",
+      "bytes": 6346
+    },
+    {
+      "file": "npm-build-audit.json",
+      "deliveredSha256": "c1f29220a8d7a018709c9fbdea2f60bcee1985f63eb8e62f779310ff3cc26ee7",
+      "bytes": 11665
+    },
+    {
+      "file": "npm-frontend-audit.json",
+      "deliveredSha256": "c2d9c7f65ba194a3b36b6090ac61c8e45374f2d638747f471da8501c315f638a",
+      "bytes": 365
+    },
+    {
+      "file": "npm-installer-audit.json",
+      "deliveredSha256": "b80ad31f867286cc37d26ba1b0cd4cc06567c87a508473739f06dc5f7346f8a0",
+      "bytes": 364
+    },
+    {
+      "file": "npm-patched-dependencies.json",
+      "deliveredSha256": "19b7647047d9fa1c8642ef4c882a88db38989b84c6b9cd663a1a5d4301756ea9",
+      "bytes": 1695
+    },
+    {
+      "file": "npm-runtime-audit.json",
+      "deliveredSha256": "9a38535e223aa382d0eca300ff5e8f53897b15bf06adc1c92ea32fddcfa551b6",
+      "bytes": 1620
+    },
+    {
+      "file": "npm-ui-audit.json",
+      "deliveredSha256": "c1469aa54aeb02e13bed2494e7ec9b5e7775b3b9b6ffe1b4f3571aed6851bc33",
+      "bytes": 8169
+    },
+    {
+      "file": "npm-ui-runtime-audit.json",
+      "deliveredSha256": "35785e539c5ed11c79d6cd9eba93d1cb0e50ad9f0ad1fb7724060a93293c8e10",
+      "bytes": 364
+    },
+    {
+      "file": "ocpp-consumer-tests.json",
+      "deliveredSha256": "f96206b922f9aff1b9ed79ed33ee1d8c01108f49f718d7d5b5611d7cba8204a4",
+      "bytes": 429
+    },
+    {
+      "file": "ocpp-contract-checkjs.json",
+      "deliveredSha256": "2c6d8476734ef96bcd1e75624f86c9474d3b3677f29c2bad7b18e5add5d80d2c",
+      "bytes": 1881
+    },
+    {
+      "file": "ocpp-meter-regression.json",
+      "deliveredSha256": "e5298aff4c7aed12e8af561a8deed19b35aeb21ca6bb853ae115b19c2cc87ccf",
+      "bytes": 4237
+    },
+    {
+      "file": "official-advisories.json",
+      "deliveredSha256": "2c2dd8dff87a632ce955c3436ad33590514669594d655b0fdcf7d0e2fd441cb5",
+      "bytes": 7871
+    },
+    {
+      "file": "profile-dependencies.json",
+      "deliveredSha256": "0a1a2b76e652de256fc8cc59a8ba02b8cb64ec011fb80e5591fd50e0a39541fa",
+      "bytes": 4813
+    },
+    {
+      "file": "registry-check.json",
+      "deliveredSha256": "ab2945618f6dabafad7446072cc915e9593538ac0960298158b5b5e1fe829d78",
+      "bytes": 602
+    },
+    {
+      "file": "sbom-check.json",
+      "deliveredSha256": "fd6abd5a6f828b0724e7a91d6cc5ed5e0622e581d59726848490259b2776dae7",
+      "bytes": 2674
+    },
+    {
+      "file": "test-inputs-verified.json",
+      "deliveredSha256": "46410d27fe0eff64bb33452e8c7d6be438b86d4232b5e883b3c8da825d84ab48",
+      "bytes": 159
+    },
+    {
+      "file": "vendored-webserver-check.json",
+      "deliveredSha256": "4fb8822fcef7898b2609734fbc372959a439f90c27c8796c31195be15e7090fb",
+      "bytes": 10027
+    }
+  ]
+}

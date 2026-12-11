@@ -157,6 +157,89 @@ test('hosted OCPP 1.6 ignores transaction-bound readings from a different vehicl
   assert.equal(read('measurements.powerW'), 0);
 });
 
+for (const protocol of ['ocpp1.6', 'ocpp2.0.1', 'ocpp2.1']) {
+  test(`hosted ${protocol} withdraws idle zero while charging until actual power is measured`, async t => {
+    const f = await startStation(t, protocol);
+    const read = key => f.states.get('cp.' + key)?.val;
+    const waitFor = (key, value) => until(() => read(key), current => current === value);
+    const v16 = protocol === 'ocpp1.6';
+    const timestamp = () => new Date().toISOString();
+    await f.client.call('StatusNotification', v16
+      ? { connectorId: 1, status: 'Available', errorCode: 'NoError' }
+      : { evseId: 1, connectorId: 1, connectorStatus: 'Available', timestamp: timestamp() });
+    await waitFor('health.safeZeroApplied', true);
+    assert.equal(read('measurements.powerW'), 0);
+
+    if (v16) {
+      await f.client.call('StatusNotification', { connectorId: 1, status: 'Charging', errorCode: 'NoError' });
+    } else {
+      await f.client.call('TransactionEvent', { eventType: 'Started', seqNo: 0, timestamp: timestamp(),
+        triggerReason: 'ChargingStateChanged', transactionInfo: { transactionId: 'meter-test', chargingState: 'Charging' },
+        evse: { id: 1, connectorId: 1 } });
+    }
+    const send = (measurand, value, unit, phase, location) => f.client.call('MeterValues', {
+      ...(v16 ? { connectorId: 1 } : { evseId: 1 }),
+      meterValue: [{ timestamp: timestamp(), sampledValue: [{
+        measurand, ...(phase ? { phase } : {}), ...(location ? { location } : {}),
+        ...(v16 ? { value: String(value), unit } : { value, unitOfMeasure: { unit } }),
+      }] }],
+    });
+    await send('Voltage', 235.45, 'V', 'L1');
+    await waitFor('measurements.voltageVL1', 235.45);
+    await waitFor('health.safeZeroApplied', false);
+    assert.equal(read('measurements.powerW'), null);
+    assert.equal(read('measurements.powerExportW'), null);
+    assert.equal(read('health.powerFresh'), false);
+    await send('Power.Active.Import', 11, 'kW', undefined, 'Body');
+    await waitFor('health.powerFresh', true);
+    assert.equal(read('measurements.powerW'), 11000);
+    await send('Power.Active.Import', 0, 'W');
+    await waitFor('measurements.powerW', 0);
+    assert.equal(read('health.powerFresh'), true);
+    assert.equal(read('health.safeZeroApplied'), false);
+    assert.deepEqual(f.limits, []);
+  });
+}
+
+test('a resumed charging session with a persistent idle zero needs its own power sample', async t => {
+  const f = await startStation(t, 'ocpp2.0.1');
+  f.states.set('cp.measurements.powerW', { val: 0, ack: true, ts: Date.now() - 300000 });
+  const timestamp = new Date().toISOString();
+  await f.client.call('TransactionEvent', { eventType: 'Updated', seqNo: 4, timestamp,
+    triggerReason: 'MeterValuePeriodic', transactionInfo: { transactionId: 'resumed', chargingState: 'Charging' },
+    evse: { id: 1, connectorId: 1 }, meterValue: [{ timestamp, sampledValue: [
+      { measurand: 'Temperature', value: 20, unitOfMeasure: { unit: 'Celsius' } },
+    ] }] });
+  await until(() => f.states.get('cp.measurements.temperatureC'), s => s?.val === 20);
+  assert.equal(f.states.get('cp.measurements.powerW')?.val, null);
+  assert.equal(f.states.get('cp.health.powerFresh')?.val, false);
+});
+
+for (const protocol of ['ocpp1.6', 'ocpp2.0.1', 'ocpp2.1']) {
+  test(`hosted ${protocol} keeps a newer power reading when an earlier Available status arrives late`, async t => {
+    const f = await startStation(t, protocol);
+    const v16 = protocol === 'ocpp1.6';
+    const baseTime = Date.now() - 15000;
+    const stamp = seconds => new Date(baseTime + seconds * 1000).toISOString();
+    const status = (value, at) => f.client.call('StatusNotification', { connectorId: 1, timestamp: stamp(at),
+      ...(v16 ? { status: value, errorCode: 'NoError' } : { evseId: 1, connectorStatus: value }) });
+    await status(v16 ? 'Charging' : 'Occupied', 2);
+    await f.client.call('MeterValues', { ...(v16 ? { connectorId: 1 } : { evseId: 1 }),
+      meterValue: [{ timestamp: stamp(6), sampledValue: [{ measurand: 'Power.Active.Import',
+        ...(v16 ? { value: '11', unit: 'kW' } : { value: 11, unitOfMeasure: { unit: 'kW' } }) }] }] });
+    await until(() => f.states.get('cp.health.powerFresh')?.val, Boolean);
+    await status('Available', 4);
+    await f.client.call('FirmwareStatusNotification', { status: 'Downloaded' });
+    await until(() => f.states.get('cp.info.firmwareStatus')?.val, s => s === 'Downloaded');
+    assert.equal(f.states.get('cp.measurements.powerW').val, 11000);
+    assert.equal(f.states.get('cp.health.safeZeroApplied').val, false);
+    assert.equal(f.states.get('cp.info.status').val, v16 ? 'Charging' : 'Occupied');
+    await status('Available', 7);
+    await until(() => f.states.get('cp.health.safeZeroApplied')?.val, Boolean);
+    assert.equal(f.states.get('cp.measurements.powerW').val, 0);
+  });
+}
+
 test('hosted config preserves native defaults and rejects unsafe or unsupported migration settings', async () => {
   assert.equal(validateConfig({}).enabled, false);
   assert.equal(validateConfig({}).maximumPhaseVoltageV, 253);
