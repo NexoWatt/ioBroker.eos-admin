@@ -212,12 +212,12 @@ module.exports=require(${JSON.stringify(uiFile)});\n`);
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const origin = `http://127.0.0.1:${server.address().port}`;
   const startup = Promise.all([owner.eosModuleHost.start(), owner.eosHostedRuntime.startOperational()]);
-  const request = async (url, method = 'GET', body) => {
+  const request = async (url, method = 'GET', body, signal) => {
     if (method === 'PUT' && /^\/api\/eos\/modules\/[^/]+$/.test(url) && body && !Object.hasOwn(body, 'expectedConfigurationRevision')) {
       const loaded = await request(url);
       body = { ...body, expectedConfigurationRevision: loaded.data.configurationRevision };
     }
-    const response = await fetch(origin + url, { method, headers: { Cookie: `fixture=${token}`, Origin: origin,
+    const response = await fetch(origin + url, { method, signal, headers: { Cookie: `fixture=${token}`, Origin: origin,
       'X-NW-CSRF': token, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
     const text = await response.text(); let data;
@@ -229,14 +229,21 @@ module.exports=require(${JSON.stringify(uiFile)});\n`);
     revealAliases: () => { aliasesVisible = true; } };
 }
 
-async function waitForView(x, predicate, attempts = 160) {
+async function waitForView(x, predicate) {
+  // Both child processes may still be reconciling aliases after a saved configuration.
+  const deadline = AbortSignal.timeout(20_000);
   let view;
-  for (let i = 0; i < attempts; i++) {
-    view = await x.request('/api/eos/modules/devices');
+  while (!deadline.aborted) {
+    try {
+      view = await x.request('/api/eos/modules/devices', 'GET', undefined, deadline);
+    } catch (error) {
+      if (deadline.aborted && error === deadline.reason) break;
+      throw error;
+    }
     if (predicate(view.data)) return view.data;
-    await sleep(50);
+    await sleep(100);
   }
-  assert.fail(JSON.stringify({ view: view.data, runtime: x.owner.eosHostedRuntime.status(), logs: x.logs.slice(-20) }));
+  assert.fail(JSON.stringify({ view: view?.data, runtime: x.owner.eosHostedRuntime.status(), logs: x.logs.slice(-20) }));
 }
 const wallboxConfig = () => ({ enabled: true, devices: [{ id: 'wallbox', name: 'Wallbox', enabled: true,
   templateId: 'evcs.abl.emh1.evcc2_3.modbusAscii', protocol: 'modbusAscii', connection: {}, ems: { mode: 'auto' } }] });

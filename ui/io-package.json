@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "nexowatt-ui",
-    "version": "9.0.52",
+    "version": "9.0.53",
     "news": {
+      "9.0.53": {
+        "de": "EOS hält gültige Messungen von Hauszähler und Wallbox im Energiefluss sichtbar und zählt eine doppelt zugeordnete Wallboxleistung einmal. Bei OCPP 1.6 fordert EOS den Fünf-Sekunden-Messtakt an und prüft die Antwort der Station. Der iPhone-Installationslink speichert das Dashboard der eigenen Anlage mit dem EOS-Logo.",
+        "en": "The energy flow retains current household and charge point readings and counts a duplicated charge point meter once. For OCPP 1.6, EOS requests five-second metering and checks the station response. The iPhone installation link adds the site dashboard with its EOS icon to the Home Screen."
+      },
       "9.0.52": {
         "de": "Beim Speichern der Ladepunktzuordnung im App-Center bleibt die Zuordnung der laufenden Speicherfarm erhalten. OCPP 1.6 ordnet verspätete Meldungen ihrem Ladevorgang zu. Das EMS verwendet den gewählten Leistungszähler und seine Einheit.",
         "en": "The App Center preserves device ownership when saving a charge point alongside an active storage farm. OCPP 1.6 keeps delayed transaction messages with their original session. The EMS respects the selected power meter and its unit."

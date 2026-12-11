@@ -1,0 +1,108 @@
+{
+  "scope": "Shipped dashboard scheduling code with real Chromium timers and render observer; simulated SSE bursts/visibility/BFcache events; no backend or physical device",
+  "browser": "Chrome/158.0.8127.88",
+  "node": "v24.22.1",
+  "runAt": "2026-12-11T20:02:15.589Z",
+  "result": "passed",
+  "timing": {
+    "elapsedMs": 20617.10000000894,
+    "sampleTs": 1797019300094,
+    "renders": [
+      {
+        "at": 252,
+        "value": 0,
+        "ts": 1797019300094
+      },
+      {
+        "at": 10290.90000000596,
+        "value": 396,
+        "ts": 1797019300094
+      },
+      {
+        "at": 20277.5,
+        "value": 796,
+        "ts": 1797019300094
+      }
+    ],
+    "bursts": 820,
+    "clockOffsetMs": -3600000,
+    "gaps": [
+      10038.90000000596,
+      9986.59999999404
+    ]
+  },
+  "lifecycle": {
+    "before": 3,
+    "whileHidden": 3,
+    "hiddenTimers": {
+      "telemetry": null,
+      "render": null,
+      "age": null
+    },
+    "afterVisible": [
+      {
+        "at": 21056.70000000298,
+        "value": 999,
+        "ts": 1797019300094
+      }
+    ],
+    "pagehideTimers": {
+      "telemetry": null,
+      "render": null,
+      "age": null
+    },
+    "afterPageshow": {
+      "at": 21248.90000000596,
+      "value": 1000,
+      "ts": 1797019300094
+    },
+    "total": 5
+  },
+  "dashboard": {
+    "initialHttp": 503,
+    "snapshotRequests": 1,
+    "eventConnections": 2,
+    "observerStart": 855.2999999970198,
+    "initial": {
+      "centerPower": "1.0 kW",
+      "sideBuildingPower": "1.0 kW",
+      "sideConsumptionTotal": "1.0 kW",
+      "sideTimestamp": "11.12.2026 21:02:01"
+    },
+    "settled": {
+      "centerPower": "3.3 kW",
+      "sideBuildingPower": "3.3 kW",
+      "sideConsumptionTotal": "3.3 kW",
+      "sideTimestamp": "11.12.2026 21:02:04"
+    },
+    "frames": [
+      {
+        "elapsed": 1123.3999999910593,
+        "cells": [
+          "1.0 kW",
+          "1.0 kW",
+          "1.0 kW",
+          "11.12.2026 21:02:01"
+        ]
+      },
+      {
+        "elapsed": 9988.20000000298,
+        "cells": [
+          "3.3 kW",
+          "3.3 kW",
+          "3.3 kW",
+          "11.12.2026 21:02:04"
+        ]
+      }
+    ],
+    "reconnected": {
+      "centerPower": "4.4 kW",
+      "sideBuildingPower": "4.4 kW",
+      "sideConsumptionTotal": "4.4 kW",
+      "sideTimestamp": "11.12.2026 21:02:12"
+    },
+    "dashboardErrors": []
+  },
+  "pageErrors": [],
+  "sourceSha256": "a4a0566e0bd24481b907699010377c36fd8b540ffab63bf50f956f930f920bf0"
+}

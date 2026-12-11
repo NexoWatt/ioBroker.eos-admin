@@ -2,6 +2,7 @@
 
 | Thema | Einstieg |
 | --- | --- |
+| Hausverbrauch und Wallboxmessung im selben Messintervall vergleichen | [Anleitung für 9.0.53](start/START_HIER_9.0.53.md) · [Prüfbericht](reports/unified-9.0.53/PRUEFBERICHT.md) |
 | Ladepunktzuordnung und Ladeleistung bei laufender Speicherfarm prüfen | [Anleitung für 9.0.52](start/START_HIER_9.0.52.md) · [Prüfbericht](reports/unified-9.0.52/PRUEFBERICHT.md) |
 | Integrierte Geräte nach dem Update mit Zähler, EMS und Energiefluss vergleichen | [Anleitung für 9.0.51](start/START_HIER_9.0.51.md) · [Prüfbericht](reports/unified-9.0.51/PRUEFBERICHT.md) |
 | Betriebsstrategie einrichten und Ladehistorie, Speicherregelung und Heizstufen auf der Hausanlage prüfen | [Anleitung für 9.0.45](start/START_HIER_9.0.45.md) · [Prüfbericht](reports/unified-9.0.45/PRUEFBERICHT.md) |

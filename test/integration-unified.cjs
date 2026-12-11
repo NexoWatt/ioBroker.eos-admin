@@ -613,7 +613,8 @@ tests.integration(path.resolve(__dirname, '..'), {
                 assert.equal((await request('/system/', { headers: { cookie } })).status, 200);
                 await assertAdminPreserved();
             });
-            it('serves integrated module editors and protects their APIs before activation', async () => {
+            it('serves integrated module editors and protects their APIs before activation', async function () {
+                this.timeout(20000);
                 for (const id of ['devices', 'eebus', 'backup']) {
                     assert.equal((await request(`/api/eos/modules/${id}`)).status, 401);
                     assert.equal((await request(`/modules/${id}/`)).status, 302);

@@ -1,0 +1,28 @@
+{
+  "checkedAt": "2026-12-11T19:51:19+00:00",
+  "securityNotice": "https://nodejs.org/en/blog/vulnerability/december-2026-security-releases",
+  "releaseIndex": "https://nodejs.org/dist/index.json",
+  "schedule": "https://raw.githubusercontent.com/nodejs/Release/main/schedule.json",
+  "adapterVersion": "9.0.53",
+  "packageEngines": ">=22.23.4 <23 || >=24.22.1 <25",
+  "profiles": {
+    "22": {
+      "version": "v22.24.0",
+      "releaseDate": "2026-12-07",
+      "latestAvailable": "v22.24.0",
+      "securityRelease": true,
+      "lts": "Jod",
+      "endOfLife": "2027-04-30",
+      "releaseUrl": "https://nodejs.org/en/blog/release/v22.24.0"
+    },
+    "24": {
+      "version": "v24.24.0",
+      "releaseDate": "2026-12-07",
+      "latestAvailable": "v24.24.0",
+      "securityRelease": true,
+      "lts": "Krypton",
+      "endOfLife": "2028-04-30",
+      "releaseUrl": "https://nodejs.org/en/blog/release/v24.24.0"
+    }
+  }
+}
