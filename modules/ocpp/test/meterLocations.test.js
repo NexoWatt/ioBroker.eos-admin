@@ -203,3 +203,56 @@ test('a transaction meter register must be a raw, whole-meter electrical energy 
   ] }];
   assert.equal(extractEnergyImportRegisterWh(data, 'ocpp1.6'), 2000);
 });
+
+for (const protocol of ['ocpp1.6', 'ocpp2.0.1', 'ocpp2.1']) {
+  test(protocol + ' keeps the compact temperature in Celsius across unit changes', async () => {
+    const s = station(protocol);
+    const key = 'cp.measurements.temperatureC';
+    const readings = [[68, 'Fahrenheit', 20], [273.15, 'K', 0], [-4, 'Celsius', -4], [11, 'Celcius', 11]];
+    for (const [value, unit, expected] of readings) {
+      await s.meter([s.frame([s.sample(value, { measurand: 'Temperature', unit })])]);
+      assert.equal(s.written.get(key), expected);
+    }
+    await s.meter([s.frame([s.sample(125, { measurand: 'Temperature', unit: 'W' })])]);
+    assert.equal(s.written.get(key), 11);
+  });
+
+  test(protocol + ' preserves the physical unit of each named meter and accepts vendor measurements', async () => {
+    const s = station(protocol);
+    const cases = [
+      ['Frequency', 'Hz', 50, 'frequencyHz', 50],
+      ['RPM', 'rpm', 1500, 'fanRpm', 1500],
+      ['Power.Reactive.Import', 'kvar', 2, 'reactivePowerVar', 2000],
+      ['Energy.Reactive.Import.Register', 'kvarh', 3, 'reactiveEnergyVarh', 3000],
+      ['Power.Apparent.Import', 'kVA', 4, 'apparentPowerVA', 4000],
+      ['Energy.Apparent.Import', 'kVAh', 5, 'apparentEnergyVAh', 5000],
+      ['Display.RemainingTimeToTargetSOC', 's', 60, 'remainingTimeToTargetSocSec', 60],
+    ];
+    await s.meter([s.frame(cases.map(([measurand, unit, value]) => s.sample(value, { measurand, unit })))]);
+    await s.meter([s.frame(cases.map(([measurand]) => s.sample(999, { measurand, unit: 'W' })), 500)]);
+    for (const [measurand, , , key, expected] of cases) {
+      assert.equal(s.written.get('cp.measurements.' + key), expected, measurand);
+    }
+
+    await s.meter([s.frame([
+      s.sample(77, { measurand: 'Vendor.Sound', unit: 'dB' }),
+      s.sample(10.54758, { unit: 'kW' }),
+    ])]);
+    await s.meter([s.frame([s.sample(11, { unit: 'A' })], 500)]);
+    assert.equal(s.written.get('cp.measurements.extra_Vendor_Sound'), 77);
+    assert.equal(s.snapshot().powerW.val, 10547.58);
+    assert.equal(s.snapshot().powerW.sourceAt, s.at);
+  });
+
+  test(protocol + ' keeps power factor dimensionless', async () => {
+    const s = station(protocol);
+    const key = 'cp.measurements.powerFactor';
+    const omitted = protocol === 'ocpp1.6' ? { value: '0.95' } : { value: 0.95 };
+    await s.meter([s.frame([{ measurand: 'Power.Factor', ...omitted }])]);
+    assert.equal(s.written.get(key), 0.95);
+    await s.meter([s.frame([s.sample(90, { measurand: 'Power.Factor', unit: 'Percent' })], 500)]);
+    assert.equal(s.written.get(key), 0.9);
+    await s.meter([s.frame([s.sample(42, { measurand: 'Power.Factor', unit: 'W' })], 1000)]);
+    assert.equal(s.written.get(key), 0.9);
+  });
+}

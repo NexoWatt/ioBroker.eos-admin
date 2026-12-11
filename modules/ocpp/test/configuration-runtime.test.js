@@ -80,6 +80,62 @@ const { createOcppRuntime } = require('../runtime');
 const Runtime = createOcppRuntime(StubAdapter);
 const createAdapter = options => new Runtime(options);
 
+test('upgraded meter objects keep their old label until a confirmed reading is stored', async () => {
+  const { applyMeterValues } = require('../ocpp/common');
+  const { measurementDefinition } = require('../ocpp/compact');
+  const adapter = createAdapter({});
+  adapter.config.connectorDetails = true;
+  const station = 'station16';
+  const temperature = measurementDefinition('Temperature');
+  const factor = measurementDefinition('Power.Factor');
+  const stationId = station + '.measurements.powerFactor';
+  const connectorId = station + '.connectors.1_1.temperatureC';
+  const aliasId = station + '.measurements.frequencyHz';
+  const history = { 'history.0': { enabled: true } };
+  for (const [id, unit] of [[stationId, 'Wh'], [connectorId, '°F'], [aliasId, 'W']]) {
+    adapter.objects.set(id, { type: 'state', common: { type: 'number', read: true, write: false, name: 'Kunde', unit, custom: history }, native: {} });
+    adapter.states.set(id, { val: 68, ts: 11000, ack: true });
+  }
+  adapter.objects.get(aliasId).common.alias = { id: 'foreign.0.frequency' };
+  await adapter.ensureStructure(station);
+  await adapter.ensureMeasurement(station, factor.key, factor.unit, factor);
+  await adapter.ensureMetric(station, 1, 1, temperature.key, temperature.unit, { measurand: 'Temperature', definition: temperature });
+  assert.equal(adapter.objects.get(stationId).common.unit, 'Wh');
+  assert.equal(adapter.objects.get(connectorId).common.unit, '°F');
+  assert.deepEqual(adapter.states.get(connectorId), { val: 68, ts: 11000, ack: true });
+
+  const at = Date.now();
+  const ctx = {
+    states: {
+      ensureMeasurementState: adapter.ensureMeasurement.bind(adapter),
+      ensureTextMeasurementState: adapter.ensureTextMeasurement.bind(adapter),
+      ensureMetricState: adapter.ensureMetric.bind(adapter),
+    },
+    setStateFreshAsync: adapter._setStateFreshAsync.bind(adapter),
+    runtime: { publishScopedMeter: async () => {} },
+  };
+  const meter = timestamp => applyMeterValues(ctx, station, 1, 1, [{
+    timestamp: new Date(timestamp).toISOString(),
+    sampledValue: [
+      { measurand: 'Power.Factor', value: '90', unit: 'Percent' },
+      { measurand: 'Temperature', value: '68', unit: 'Fahrenheit' },
+      { measurand: 'Frequency', value: '50' },
+    ],
+  }], 'ocpp1.6');
+  await meter(at - 120000);
+  assert.equal(adapter.objects.get(connectorId).common.unit, '°F');
+  assert.equal(adapter.states.get(connectorId).ts, 11000);
+  await meter(at);
+  assert.equal(adapter.objects.get(stationId).common.unit, '');
+  assert.equal(adapter.states.get(stationId).val, 0.9);
+  assert.equal(adapter.objects.get(connectorId).common.unit, '°C');
+  assert.equal(adapter.states.get(connectorId).val, 20);
+  assert.equal(adapter.states.get(connectorId).ts, at);
+  assert.equal(adapter.objects.get(aliasId).common.unit, 'W');
+  assert.equal(adapter.objects.get(connectorId).common.name, 'Kunde');
+  assert.deepEqual(adapter.objects.get(connectorId).common.custom, history);
+});
+
 function prepareAdapter(identity, protocol, responder) {
   const adapter = createAdapter({});
   adapter._identityStructureReady.add(identity);

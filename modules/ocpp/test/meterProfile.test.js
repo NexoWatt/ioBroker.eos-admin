@@ -79,3 +79,14 @@ test('1.6 profile flags limited inspection and mismatched transaction without ID
   assert.equal(profile.measurements.length, 1);
   assert.doesNotMatch(JSON.stringify(profile), /123456/);
 });
+
+test('1.6 profile identifies standard non-power measurements with their reported units', async () => {
+  const h = harness(Date.now);
+  const descriptors = [['Frequency', undefined], ['SoC', 'Percent'], ['Temperature', 'Fahrenheit'], ['RPM', undefined]];
+  await h.send(descriptors.map(([measurand, unit]) => sample(measurand, unit, 'Body')));
+  const profile = h.writes[0];
+  assert.equal(profile.otherMeasurands, false);
+  for (const [measurand, unit] of descriptors) {
+    assert.ok(profile.measurements.some(m => m.measurand === measurand && m.unit === (unit ?? null)));
+  }
+});

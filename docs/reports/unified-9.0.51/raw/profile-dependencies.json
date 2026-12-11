@@ -1,0 +1,112 @@
+{
+  "22": {
+    "package-lock.json": {
+      "packageSha256": "48428b48dbf777dc925f2e0bcebb062cd82f03276506fb41938b4427ff21916f",
+      "lockSha256": "83284daaf85a2193dbdb21b0b5d3fd502e4d944edeee57616b0d83bb53dc4b52",
+      "lockedEntries": 929,
+      "installedEntries": 895,
+      "installedLockSha256": "e803c635f5d2e39c7dfec475e76ff53b0d297af5455336a9af635c1e0fab7fb8",
+      "installedPatchPackages": {
+        "node_modules/cross-spawn": "7.1.1",
+        "node_modules/node-forge": "1.4.4",
+        "node_modules/protobufjs": "7.6.6",
+        "node_modules/ws": "8.23.1"
+      },
+      "profileSpecificOptionalPackages": {}
+    },
+    "src-admin/package-lock.json": {
+      "packageSha256": "825004b5c00eea6ea70ddc690228bc4da149391ddb217f479d05738fbf644898",
+      "lockSha256": "46fedc6ed689db76b20baf2894abd6cbea229f801ba34f498467853148d71ec3",
+      "lockedEntries": 583,
+      "installedEntries": 554,
+      "installedLockSha256": "00ec3bce8543258f10593dfbf3a750ec0dab7dcd23ee54ba74b3e138deef0c74",
+      "installedPatchPackages": {
+        "node_modules/cross-spawn": "7.1.1",
+        "node_modules/node-forge": "1.4.4",
+        "node_modules/ws": "8.23.1"
+      },
+      "profileSpecificOptionalPackages": {
+        "node_modules/nan": "2.28.0"
+      }
+    },
+    "ui/package-lock.json": {
+      "packageSha256": "e266d59df0c5f74b943933e1f9d10184b820e31e6397070e2739cf36f80a5445",
+      "lockSha256": "b001b6907010075cb62d346c3449232545db3fa5a60e15f814dcb2307abe9a2b",
+      "lockedEntries": 372,
+      "installedEntries": 346,
+      "installedLockSha256": "4a85cddd7455f6788b00220f429ae3569422d86a5856db75ae9071df15aec93b",
+      "installedPatchPackages": {
+        "node_modules/cross-spawn": "7.1.1",
+        "node_modules/protobufjs": "7.6.6",
+        "node_modules/ws": "8.23.1"
+      },
+      "profileSpecificOptionalPackages": {}
+    },
+    "ui/src-admin-tab/package-lock.json": {
+      "packageSha256": "7c934bb9b8a3ceea4a335d02a4261ebd78291278ef0aef6108cc0c5e1d695ad6",
+      "lockSha256": "08dba9a3312d7cd6f8ee08312dd9456bde0954189b5534a7bc1aca9f63bb9b19",
+      "lockedEntries": 128,
+      "installedEntries": 78,
+      "installedLockSha256": "e3a68484b5a3b8a56196b458f617c8451625ec9a7a5132dd06b07f0b6a0a841b",
+      "installedPatchPackages": {
+        "node_modules/react-router": "7.18.5",
+        "node_modules/react-router-dom": "7.18.5"
+      },
+      "profileSpecificOptionalPackages": {}
+    }
+  },
+  "24": {
+    "package-lock.json": {
+      "packageSha256": "48428b48dbf777dc925f2e0bcebb062cd82f03276506fb41938b4427ff21916f",
+      "lockSha256": "83284daaf85a2193dbdb21b0b5d3fd502e4d944edeee57616b0d83bb53dc4b52",
+      "lockedEntries": 929,
+      "installedEntries": 895,
+      "installedLockSha256": "e803c635f5d2e39c7dfec475e76ff53b0d297af5455336a9af635c1e0fab7fb8",
+      "installedPatchPackages": {
+        "node_modules/cross-spawn": "7.1.1",
+        "node_modules/node-forge": "1.4.4",
+        "node_modules/protobufjs": "7.6.6",
+        "node_modules/ws": "8.23.1"
+      },
+      "profileSpecificOptionalPackages": {}
+    },
+    "src-admin/package-lock.json": {
+      "packageSha256": "825004b5c00eea6ea70ddc690228bc4da149391ddb217f479d05738fbf644898",
+      "lockSha256": "46fedc6ed689db76b20baf2894abd6cbea229f801ba34f498467853148d71ec3",
+      "lockedEntries": 583,
+      "installedEntries": 553,
+      "installedLockSha256": "7121592442f03187d6a97662bc555dab84c47eda8f74cbb659515235da7561d5",
+      "installedPatchPackages": {
+        "node_modules/cross-spawn": "7.1.1",
+        "node_modules/node-forge": "1.4.4",
+        "node_modules/ws": "8.23.1"
+      },
+      "profileSpecificOptionalPackages": {}
+    },
+    "ui/package-lock.json": {
+      "packageSha256": "e266d59df0c5f74b943933e1f9d10184b820e31e6397070e2739cf36f80a5445",
+      "lockSha256": "b001b6907010075cb62d346c3449232545db3fa5a60e15f814dcb2307abe9a2b",
+      "lockedEntries": 372,
+      "installedEntries": 346,
+      "installedLockSha256": "4a85cddd7455f6788b00220f429ae3569422d86a5856db75ae9071df15aec93b",
+      "installedPatchPackages": {
+        "node_modules/cross-spawn": "7.1.1",
+        "node_modules/protobufjs": "7.6.6",
+        "node_modules/ws": "8.23.1"
+      },
+      "profileSpecificOptionalPackages": {}
+    },
+    "ui/src-admin-tab/package-lock.json": {
+      "packageSha256": "7c934bb9b8a3ceea4a335d02a4261ebd78291278ef0aef6108cc0c5e1d695ad6",
+      "lockSha256": "08dba9a3312d7cd6f8ee08312dd9456bde0954189b5534a7bc1aca9f63bb9b19",
+      "lockedEntries": 128,
+      "installedEntries": 78,
+      "installedLockSha256": "e3a68484b5a3b8a56196b458f617c8451625ec9a7a5132dd06b07f0b6a0a841b",
+      "installedPatchPackages": {
+        "node_modules/react-router": "7.18.5",
+        "node_modules/react-router-dom": "7.18.5"
+      },
+      "profileSpecificOptionalPackages": {}
+    }
+  }
+}

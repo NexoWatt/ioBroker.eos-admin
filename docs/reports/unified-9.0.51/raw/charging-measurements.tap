@@ -1,0 +1,772 @@
+TAP version 13
+# Subtest: upgraded meter objects keep their old label until a confirmed reading is stored
+ok 1 - upgraded meter objects keep their old label until a confirmed reading is stored
+  ---
+  duration_ms: 29.8528
+  type: 'test'
+  ...
+# Subtest: OCPP 1.6 configuration inventory stays flat and writable values use ChangeConfiguration
+ok 2 - OCPP 1.6 configuration inventory stays flat and writable values use ChangeConfiguration
+  ---
+  duration_ms: 38.5001
+  type: 'test'
+  ...
+# Subtest: OCPP 2.x configuration inventory completes through NotifyReport and writes with SetVariables
+ok 3 - OCPP 2.x configuration inventory completes through NotifyReport and writes with SetVariables
+  ---
+  duration_ms: 6.7392
+  type: 'test'
+  ...
+# Subtest: rejected configuration writes restore the last station-confirmed value
+ok 4 - rejected configuration writes restore the last station-confirmed value
+  ---
+  duration_ms: 6.7294
+  type: 'test'
+  ...
+# Subtest: values missing from a later complete inventory remain visible but become stale and read-only
+ok 5 - values missing from a later complete inventory remain visible but become stale and read-only
+  ---
+  duration_ms: 2.9371
+  type: 'test'
+  ...
+# Subtest: sensitive configuration values are write-only locally and never persisted in clear text
+ok 6 - sensitive configuration values are write-only locally and never persisted in clear text
+  ---
+  duration_ms: 2.2504
+  type: 'test'
+  ...
+# Subtest: RebootRequired stays latched until a later BootNotification and never sends Reset
+ok 7 - RebootRequired stays latched until a later BootNotification and never sends Reset
+  ---
+  duration_ms: 2.9966
+  type: 'test'
+  ...
+# Subtest: configuration refresh uses the shared outbound command slot
+ok 8 - configuration refresh uses the shared outbound command slot
+  ---
+  duration_ms: 45.7521
+  type: 'test'
+  ...
+# Subtest: configuration writes fail safely while a multipart inventory is still in progress
+ok 9 - configuration writes fail safely while a multipart inventory is still in progress
+  ---
+  duration_ms: 2.9294
+  type: 'test'
+  ...
+# Subtest: partial OCPP 2.x inventories stay read-only after timeout until a complete refresh succeeds
+ok 10 - partial OCPP 2.x inventories stay read-only after timeout until a complete refresh succeeds
+  ---
+  duration_ms: 10.0243
+  type: 'test'
+  ...
+# Subtest: configuration objects retained across an adapter restart are retired by the next complete inventory
+ok 11 - configuration objects retained across an adapter restart are retired by the next complete inventory
+  ---
+  duration_ms: 3.9462
+  type: 'test'
+  ...
+# Subtest: configuration operations are blocked during charging unless explicitly enabled
+ok 12 - configuration operations are blocked during charging unless explicitly enabled
+  ---
+  duration_ms: 0.9973
+  type: 'test'
+  ...
+# Subtest: EOS two-port runtime publishes sum, does not erase another charging connector
+ok 13 - EOS two-port runtime publishes sum, does not erase another charging connector
+  ---
+  duration_ms: 10.8223
+  type: 'test'
+  ...
+# Subtest: EOS wire command keeps stable profile ID and sends zero after positive limit
+ok 14 - EOS wire command keeps stable profile ID and sends zero after positive limit
+  ---
+  duration_ms: 10.3776
+  type: 'test'
+  ...
+# Subtest: EOS rejected charging profile cannot become confirmed
+ok 15 - EOS rejected charging profile cannot become confirmed
+  ---
+  duration_ms: 5.1365
+  type: 'test'
+  ...
+# Subtest: atomic profile status correlates requested/applied watts with current session and acceptance time
+ok 16 - atomic profile status correlates requested/applied watts with current session and acceptance time
+  ---
+  duration_ms: 2.7646
+  type: 'test'
+  ...
+# Subtest: pending command invalidates confirmation before its response and a reduction to zero remains zero
+ok 17 - pending command invalidates confirmation before its response and a reduction to zero remains zero
+  ---
+  duration_ms: 20.8709
+  type: 'test'
+  ...
+# Subtest: rejected and timed out profiles cannot be confirmed even when input writes are acknowledged
+ok 18 - rejected and timed out profiles cannot be confirmed even when input writes are acknowledged
+  ---
+  duration_ms: 8.7296
+  type: 'test'
+  ...
+# Subtest: reconnect during accepted profile persistence cannot resurrect confirmation from previous socket
+ok 19 - reconnect during accepted profile persistence cannot resurrect confirmation from previous socket
+  ---
+  duration_ms: 16.2344
+  type: 'test'
+  ...
+# Subtest: disconnect and adapter restart invalidate persisted profile status
+ok 20 - disconnect and adapter restart invalidate persisted profile status
+  ---
+  duration_ms: 5.1837
+  type: 'test'
+  ...
+# Subtest: session identifier timestamp is not renewed by telemetry or unchanged profiles
+ok 21 - session identifier timestamp is not renewed by telemetry or unchanged profiles
+  ---
+  duration_ms: 1.7153
+  type: 'test'
+  ...
+# Subtest: native device metadata preserves user attributes and identifies one station control scope
+ok 22 - native device metadata preserves user attributes and identifies one station control scope
+  ---
+  duration_ms: 9.8898
+  type: 'test'
+  ...
+# Subtest: actual command timeout remains invalid when the late station response arrives
+ok 23 - actual command timeout remains invalid when the late station response arrives
+  ---
+  duration_ms: 6.1584
+  type: 'test'
+  ...
+# Subtest: newest zero command supersedes an in-flight positive command without old confirmation
+ok 24 - newest zero command supersedes an in-flight positive command without old confirmation
+  ---
+  duration_ms: 4.9098
+  type: 'test'
+  ...
+# Subtest: an old disconnect task cannot clear the replacement session health or profile
+ok 25 - an old disconnect task cannot clear the replacement session health or profile
+  ---
+  duration_ms: 3.2741
+  type: 'test'
+  ...
+# Subtest: EOS lease is opt-in, persists armed state and stops positive power on expiry
+ok 26 - EOS lease is opt-in, persists armed state and stops positive power on expiry
+  ---
+  duration_ms: 14.3549
+  type: 'test'
+  ...
+# Subtest: persisted armed lease restarts expired even when stored deadline is still in the future
+ok 27 - persisted armed lease restarts expired even when stored deadline is still in the future
+  ---
+  duration_ms: 2.3394
+  type: 'test'
+  ...
+# Subtest: lease rejects far-future and stale events, without disarming a persisted lease
+ok 28 - lease rejects far-future and stale events, without disarming a persisted lease
+  ---
+  duration_ms: 0.8659
+  type: 'test'
+  ...
+# Subtest: lease expiry fences in-flight positive acceptance and serializes zero immediately afterwards
+ok 29 - lease expiry fences in-flight positive acceptance and serializes zero immediately afterwards
+  ---
+  duration_ms: 2.5174
+  type: 'test'
+  ...
+# Subtest: offline or rejected expiry zero stays unconfirmed and blocks positive even after renewal
+ok 30 - offline or rejected expiry zero stays unconfirmed and blocks positive even after renewal
+  ---
+  duration_ms: 11.5677
+  type: 'test'
+  ...
+# Subtest: monotonic lease deadline still stops power after a backwards wall-clock jump
+ok 31 - monotonic lease deadline still stops power after a backwards wall-clock jump
+  ---
+  duration_ms: 4.1582
+  type: 'test'
+  ...
+# Subtest: one failed lease restoration can retry and does not authorize positive power
+ok 32 - one failed lease restoration can retry and does not authorize positive power
+  ---
+  duration_ms: 1.505
+  type: 'test'
+  ...
+# Subtest: queued configuration work cannot delay an expired lease zero with additional RPC timeouts
+ok 33 - queued configuration work cannot delay an expired lease zero with additional RPC timeouts
+  ---
+  duration_ms: 2.2177
+  type: 'test'
+  ...
+# Subtest: a station diagnostic write failure does not prevent another expired lease from stopping
+ok 34 - a station diagnostic write failure does not prevent another expired lease from stopping
+  ---
+  duration_ms: 19.0326
+  type: 'test'
+  ...
+# Subtest: expired lease sends physical zero even when status publication stalls
+ok 35 - expired lease sends physical zero even when status publication stalls
+  ---
+  duration_ms: 4.3095
+  type: 'test'
+  ...
+# Subtest: ocpp1.6 keeps the latest usable outlet reading when a multi-port batch ends in a shared meter
+ok 36 - ocpp1.6 keeps the latest usable outlet reading when a multi-port batch ends in a shared meter
+  ---
+  duration_ms: 35.6424
+  type: 'test'
+  ...
+# Subtest: ocpp1.6 accepts a real Body meter with live voltage and keeps newer partial samples separate
+ok 37 - ocpp1.6 accepts a real Body meter with live voltage and keeps newer partial samples separate
+  ---
+  duration_ms: 5.8676
+  type: 'test'
+  ...
+# Subtest: ocpp1.6 resolves same-time competing locations and split unequal phases in either packet order
+ok 38 - ocpp1.6 resolves same-time competing locations and split unequal phases in either packet order
+  ---
+  duration_ms: 14.6488
+  type: 'test'
+  ...
+# Subtest: ocpp1.6 never sums a shared meter twice or combines different locations or timestamps
+ok 39 - ocpp1.6 never sums a shared meter twice or combines different locations or timestamps
+  ---
+  duration_ms: 4.0092
+  type: 'test'
+  ...
+# Subtest: ocpp2.0.1 keeps the latest usable outlet reading when a multi-port batch ends in a shared meter
+ok 40 - ocpp2.0.1 keeps the latest usable outlet reading when a multi-port batch ends in a shared meter
+  ---
+  duration_ms: 18.3405
+  type: 'test'
+  ...
+# Subtest: ocpp2.0.1 accepts a real Body meter with live voltage and keeps newer partial samples separate
+ok 41 - ocpp2.0.1 accepts a real Body meter with live voltage and keeps newer partial samples separate
+  ---
+  duration_ms: 2.6632
+  type: 'test'
+  ...
+# Subtest: ocpp2.0.1 resolves same-time competing locations and split unequal phases in either packet order
+ok 42 - ocpp2.0.1 resolves same-time competing locations and split unequal phases in either packet order
+  ---
+  duration_ms: 6.7132
+  type: 'test'
+  ...
+# Subtest: ocpp2.0.1 never sums a shared meter twice or combines different locations or timestamps
+ok 43 - ocpp2.0.1 never sums a shared meter twice or combines different locations or timestamps
+  ---
+  duration_ms: 1.4199
+  type: 'test'
+  ...
+# Subtest: ocpp2.1 keeps the latest usable outlet reading when a multi-port batch ends in a shared meter
+ok 44 - ocpp2.1 keeps the latest usable outlet reading when a multi-port batch ends in a shared meter
+  ---
+  duration_ms: 17.3264
+  type: 'test'
+  ...
+# Subtest: ocpp2.1 accepts a real Body meter with live voltage and keeps newer partial samples separate
+ok 45 - ocpp2.1 accepts a real Body meter with live voltage and keeps newer partial samples separate
+  ---
+  duration_ms: 1.7867
+  type: 'test'
+  ...
+# Subtest: ocpp2.1 resolves same-time competing locations and split unequal phases in either packet order
+ok 46 - ocpp2.1 resolves same-time competing locations and split unequal phases in either packet order
+  ---
+  duration_ms: 7.3972
+  type: 'test'
+  ...
+# Subtest: ocpp2.1 never sums a shared meter twice or combines different locations or timestamps
+ok 47 - ocpp2.1 never sums a shared meter twice or combines different locations or timestamps
+  ---
+  duration_ms: 1.82
+  type: 'test'
+  ...
+# Subtest: ocpp1.6 holds timestamped idle against older power and partial phases, accepts an equal-time real reading
+ok 48 - ocpp1.6 holds timestamped idle against older power and partial phases, accepts an equal-time real reading
+  ---
+  duration_ms: 3.4742
+  type: 'test'
+  ...
+# Subtest: ocpp1.6 applies idle evidence per scope and resets station-wide assumptions when another outlet is discovered
+ok 49 - ocpp1.6 applies idle evidence per scope and resets station-wide assumptions when another outlet is discovered
+  ---
+  duration_ms: 3.0923
+  type: 'test'
+  ...
+# Subtest: ocpp2.0.1 holds timestamped idle against older power and partial phases, accepts an equal-time real reading
+ok 50 - ocpp2.0.1 holds timestamped idle against older power and partial phases, accepts an equal-time real reading
+  ---
+  duration_ms: 1.8591
+  type: 'test'
+  ...
+# Subtest: ocpp2.0.1 applies idle evidence per scope and resets station-wide assumptions when another outlet is discovered
+ok 51 - ocpp2.0.1 applies idle evidence per scope and resets station-wide assumptions when another outlet is discovered
+  ---
+  duration_ms: 1.3053
+  type: 'test'
+  ...
+# Subtest: ocpp2.1 holds timestamped idle against older power and partial phases, accepts an equal-time real reading
+ok 52 - ocpp2.1 holds timestamped idle against older power and partial phases, accepts an equal-time real reading
+  ---
+  duration_ms: 1.7455
+  type: 'test'
+  ...
+# Subtest: ocpp2.1 applies idle evidence per scope and resets station-wide assumptions when another outlet is discovered
+ok 53 - ocpp2.1 applies idle evidence per scope and resets station-wide assumptions when another outlet is discovered
+  ---
+  duration_ms: 1.3111
+  type: 'test'
+  ...
+# Subtest: confirmed end of one transaction fences earlier live power and preserves the ending energy counter
+ok 54 - confirmed end of one transaction fences earlier live power and preserves the ending energy counter
+  ---
+  duration_ms: 0.8351
+  type: 'test'
+  ...
+# Subtest: a transaction meter register must be a raw, whole-meter electrical energy reading
+ok 55 - a transaction meter register must be a raw, whole-meter electrical energy reading
+  ---
+  duration_ms: 0.2733
+  type: 'test'
+  ...
+# Subtest: ocpp1.6 keeps the compact temperature in Celsius across unit changes
+ok 56 - ocpp1.6 keeps the compact temperature in Celsius across unit changes
+  ---
+  duration_ms: 2.2342
+  type: 'test'
+  ...
+# Subtest: ocpp1.6 preserves the physical unit of each named meter and accepts vendor measurements
+ok 57 - ocpp1.6 preserves the physical unit of each named meter and accepts vendor measurements
+  ---
+  duration_ms: 4.3421
+  type: 'test'
+  ...
+# Subtest: ocpp1.6 keeps power factor dimensionless
+ok 58 - ocpp1.6 keeps power factor dimensionless
+  ---
+  duration_ms: 1.5603
+  type: 'test'
+  ...
+# Subtest: ocpp2.0.1 keeps the compact temperature in Celsius across unit changes
+ok 59 - ocpp2.0.1 keeps the compact temperature in Celsius across unit changes
+  ---
+  duration_ms: 0.8582
+  type: 'test'
+  ...
+# Subtest: ocpp2.0.1 preserves the physical unit of each named meter and accepts vendor measurements
+ok 60 - ocpp2.0.1 preserves the physical unit of each named meter and accepts vendor measurements
+  ---
+  duration_ms: 1.2978
+  type: 'test'
+  ...
+# Subtest: ocpp2.0.1 keeps power factor dimensionless
+ok 61 - ocpp2.0.1 keeps power factor dimensionless
+  ---
+  duration_ms: 0.6746
+  type: 'test'
+  ...
+# Subtest: ocpp2.1 keeps the compact temperature in Celsius across unit changes
+ok 62 - ocpp2.1 keeps the compact temperature in Celsius across unit changes
+  ---
+  duration_ms: 0.8462
+  type: 'test'
+  ...
+# Subtest: ocpp2.1 preserves the physical unit of each named meter and accepts vendor measurements
+ok 63 - ocpp2.1 preserves the physical unit of each named meter and accepts vendor measurements
+  ---
+  duration_ms: 1.0972
+  type: 'test'
+  ...
+# Subtest: ocpp2.1 keeps power factor dimensionless
+ok 64 - ocpp2.1 keeps power factor dimensionless
+  ---
+  duration_ms: 0.5944
+  type: 'test'
+  ...
+# Subtest: 1.6 profile reports only bounded metering descriptors without customer values and distinguishes physical scopes
+ok 65 - 1.6 profile reports only bounded metering descriptors without customer values and distinguishes physical scopes
+  ---
+  duration_ms: 23.3479
+  type: 'test'
+  ...
+# Subtest: 1.6 profile ignores older deliveries, suppresses repeats and recovers after a diagnostic write failure
+ok 66 - 1.6 profile ignores older deliveries, suppresses repeats and recovers after a diagnostic write failure
+  ---
+  duration_ms: 14.7215
+  type: 'test'
+  ...
+# Subtest: 1.6 profile flags limited inspection and mismatched transaction without IDs or raw data
+ok 67 - 1.6 profile flags limited inspection and mismatched transaction without IDs or raw data
+  ---
+  duration_ms: 2.708
+  type: 'test'
+  ...
+# Subtest: 1.6 profile identifies standard non-power measurements with their reported units
+ok 68 - 1.6 profile identifies standard non-power measurements with their reported units
+  ---
+  duration_ms: 2.3104
+  type: 'test'
+  ...
+# Subtest: multi-point storage approval rechecks current configuration in linear time and honors the first matching assignment
+ok 69 - multi-point storage approval rechecks current configuration in linear time and honors the first matching assignment
+  ---
+  duration_ms: 5.8728
+  type: 'test'
+  ...
+# Subtest: unchanged audit text is parsed once while direct safety changes, new readings and locale stay live
+ok 70 - unchanged audit text is parsed once while direct safety changes, new readings and locale stay live
+  ---
+  duration_ms: 79.7925
+  type: 'test'
+  ...
+# Subtest: dashboard resolves competing EMS reports by station, sample time and quality
+ok 71 - dashboard resolves competing EMS reports by station, sample time and quality
+  ---
+  duration_ms: 13.1017
+  type: 'test'
+  ...
+# Subtest: a setpoint without power feedback or station status is never reported as a confirmed wait
+ok 72 - a setpoint without power feedback or station status is never reported as a confirmed wait
+  ---
+  duration_ms: 8.0288
+  type: 'test'
+  ...
+# Subtest: derived balance preserves observation age and valid zero during activity
+ok 73 - derived balance preserves observation age and valid zero during activity
+  ---
+  duration_ms: 9.2022
+  type: 'test'
+  ...
+# Subtest: a new meter sample received during PV discovery is eligible in the same balance
+ok 74 - a new meter sample received during PV discovery is eligible in the same balance
+  ---
+  duration_ms: 1.8383
+  type: 'test'
+  ...
+# Subtest: new balance requests coalesce while a previous frame is being published
+ok 75 - new balance requests coalesce while a previous frame is being published
+  ---
+  duration_ms: 12.8755
+  type: 'test'
+  ...
+# Subtest: a direct meter update triggers a new frame and a derived mirror does not
+ok 76 - a direct meter update triggers a new frame and a derived mirror does not
+  ---
+  duration_ms: 0.9727
+  type: 'test'
+  ...
+# Subtest: building and dashboard NVP use the same normalized sign and physical observation time
+ok 77 - building and dashboard NVP use the same normalized sign and physical observation time
+  ---
+  duration_ms: 3.0208
+  type: 'test'
+  ...
+# Subtest: a signed grid mirror cannot replace a stale or bad-quality physical observation
+ok 78 - a signed grid mirror cannot replace a stale or bad-quality physical observation
+  ---
+  duration_ms: 2.0364
+  type: 'test'
+  ...
+# Subtest: split grid power uses the selected direction timestamp and requires both configured meters
+ok 79 - split grid power uses the selected direction timestamp and requires both configured meters
+  ---
+  duration_ms: 1.3226
+  type: 'test'
+  ...
+# Subtest: farm balance validates battery-side power independently from converter power
+ok 80 - farm balance validates battery-side power independently from converter power
+  ---
+  duration_ms: 2.7739
+  type: 'test'
+  ...
+# Subtest: impossible negative balance is unknown, never fabricated 100W or retained load
+ok 81 - impossible negative balance is unknown, never fabricated 100W or retained load
+  ---
+  duration_ms: 0.8268
+  type: 'test'
+  ...
+# Subtest: fresh direct consumption is authoritative, including a measured zero
+ok 82 - fresh direct consumption is authoritative, including a measured zero
+  ---
+  duration_ms: 0.8478
+  type: 'test'
+  ...
+# Subtest: missing, stale, future, invalid and bad quality sources cannot produce fresh building demand
+ok 83 - missing, stale, future, invalid and bad quality sources cannot produce fresh building demand
+  ---
+  duration_ms: 8.4496
+  type: 'test'
+  ...
+# Subtest: negative remaining demand and missing consumers remain distinct from zero
+ok 84 - negative remaining demand and missing consumers remain distinct from zero
+  ---
+  duration_ms: 1.5184
+  type: 'test'
+  ...
+# Subtest: EV meter fallback keeps the measured building residual when the explicit meter expires
+ok 85 - EV meter fallback keeps the measured building residual when the explicit meter expires
+  ---
+  duration_ms: 1.4426
+  type: 'test'
+  ...
+# Subtest: configured missing extra producers/consumers do not silently disappear
+ok 86 - configured missing extra producers/consumers do not silently disappear
+  ---
+  duration_ms: 1.2946
+  type: 'test'
+  ...
+# Subtest: duplicate physical PV aliases are counted once in the backend balance
+ok 87 - duplicate physical PV aliases are counted once in the backend balance
+  ---
+  duration_ms: 1.0682
+  type: 'test'
+  ...
+# Subtest: EV aggregate becomes unknown if a configured member is unavailable, and retains oldest source time
+ok 88 - EV aggregate becomes unknown if a configured member is unavailable, and retains oldest source time
+  ---
+  duration_ms: 1.4468
+  type: 'test'
+  ...
+# Subtest: a migrated connector feeds the flow from its saved actualPowerWId and honors a later explicit power mapping
+ok 89 - a migrated connector feeds the flow from its saved actualPowerWId and honors a later explicit power mapping
+  ---
+  duration_ms: 684.0114
+  type: 'test'
+  ...
+# Subtest: one OCPP meter updates both the dedicated EV flow and connector mirror: eos-admin.0.ocpp.Garage.measurements.powerW / eos-admin.0
+ok 90 - one OCPP meter updates both the dedicated EV flow and connector mirror: eos-admin.0.ocpp.Garage.measurements.powerW / eos-admin.0
+  ---
+  duration_ms: 19.5604
+  type: 'test'
+  ...
+# Subtest: one OCPP meter updates both the dedicated EV flow and connector mirror: eos-admin.0.ocpp.Garage.measurements.reportedInletPowerW_c1 / eos-admin.0
+ok 91 - one OCPP meter updates both the dedicated EV flow and connector mirror: eos-admin.0.ocpp.Garage.measurements.reportedInletPowerW_c1 / eos-admin.0
+  ---
+  duration_ms: 10.1802
+  type: 'test'
+  ...
+# Subtest: one OCPP meter updates both the dedicated EV flow and connector mirror: eos-admin.0.ocpp.Garage.connectors.1_2.powerW / eos-admin.0
+ok 92 - one OCPP meter updates both the dedicated EV flow and connector mirror: eos-admin.0.ocpp.Garage.connectors.1_2.powerW / eos-admin.0
+  ---
+  duration_ms: 11.8392
+  type: 'test'
+  ...
+# Subtest: one OCPP meter updates both the dedicated EV flow and connector mirror: ocpp21.1.Garage.measurements.powerW / eos-admin.0
+ok 93 - one OCPP meter updates both the dedicated EV flow and connector mirror: ocpp21.1.Garage.measurements.powerW / eos-admin.0
+  ---
+  duration_ms: 10.5254
+  type: 'test'
+  ...
+# Subtest: one OCPP meter updates both the dedicated EV flow and connector mirror: eos-admin.0.ocpp.Garage.measurements.powerW / nexowatt-ui.2
+ok 94 - one OCPP meter updates both the dedicated EV flow and connector mirror: eos-admin.0.ocpp.Garage.measurements.powerW / nexowatt-ui.2
+  ---
+  duration_ms: 11.2994
+  type: 'test'
+  ...
+# Subtest: one OCPP meter updates both the dedicated EV flow and connector mirror: ocpp21.1.Garage.measurements.powerW / nexowatt-ui.2
+ok 95 - one OCPP meter updates both the dedicated EV flow and connector mirror: ocpp21.1.Garage.measurements.powerW / nexowatt-ui.2
+  ---
+  duration_ms: 15.0979
+  type: 'test'
+  ...
+# Subtest: two connectors mapped to one station meter contribute its observation only once
+ok 96 - two connectors mapped to one station meter contribute its observation only once
+  ---
+  duration_ms: 17.1755
+  type: 'test'
+  ...
+# Subtest: measurement reader does not evaluate accessors or inherited cache records
+ok 97 - measurement reader does not evaluate accessors or inherited cache records
+  ---
+  duration_ms: 0.2679
+  type: 'test'
+  ...
+# Subtest: Auto PV rejects bad quality and missing timestamps; persistent PV agrees with API snapshot
+ok 98 - Auto PV rejects bad quality and missing timestamps; persistent PV agrees with API snapshot
+  ---
+  duration_ms: 1.773
+  type: 'test'
+  ...
+# Subtest: TS candidate cannot resurrect an invalid balance or overwrite a fresh direct observation
+ok 99 - TS candidate cannot resurrect an invalid balance or overwrite a fresh direct observation
+  ---
+  duration_ms: 0.5205
+  type: 'test'
+  ...
+# Subtest: extra production adds distinct configured BHKW and generator sources once with shared snapshot contract
+ok 100 - extra production adds distinct configured BHKW and generator sources once with shared snapshot contract
+  ---
+  duration_ms: 0.7371
+  type: 'test'
+  ...
+# Subtest: source timestamps include only selected contributors and numeric text has bounded decimal syntax
+ok 101 - source timestamps include only selected contributors and numeric text has bounded decimal syntax
+  ---
+  duration_ms: 0.6701
+  type: 'test'
+  ...
+# Subtest: legacy flow-slot aliases remain part of the balance and duplicate consumer mappings subtract once
+ok 102 - legacy flow-slot aliases remain part of the balance and duplicate consumer mappings subtract once
+  ---
+  duration_ms: 0.6758
+  type: 'test'
+  ...
+# Subtest: a legacy heat meter is accounted once; separate pumps and stale or missing measurements stay distinct
+ok 103 - a legacy heat meter is accounted once; separate pumps and stale or missing measurements stay distinct
+  ---
+  duration_ms: 1.1467
+  type: 'test'
+  ...
+# Subtest: EV mirror carries source quality and timestamp through actual updateValue aggregation
+ok 104 - EV mirror carries source quality and timestamp through actual updateValue aggregation
+  ---
+  duration_ms: 0.8641
+  type: 'test'
+  ...
+# Subtest: a failed building state write is retried for the same physical observation
+ok 105 - a failed building state write is retried for the same physical observation
+  ---
+  duration_ms: 1.8355
+  type: 'test'
+  ...
+# Subtest: independent AC and DC PV add at equal power, and a missing configured DC meter invalidates the balance
+ok 106 - independent AC and DC PV add at equal power, and a missing configured DC meter invalidates the balance
+  ---
+  duration_ms: 2.8126
+  type: 'test'
+  ...
+# Subtest: measured zero from DC-only and farm-only PV remains an observation, and farm missing is a gap
+ok 107 - measured zero from DC-only and farm-only PV remains an observation, and farm missing is a gap
+  ---
+  duration_ms: 1.8676
+  type: 'test'
+  ...
+# Subtest: persisted meter timeout applies to a direct building meter without refreshing the timestamp
+ok 108 - persisted meter timeout applies to a direct building meter without refreshing the timestamp
+  ---
+  duration_ms: 0.4819
+  type: 'test'
+  ...
+# Subtest: scheduled publication retries once after a transient error even without another meter event
+ok 109 - scheduled publication retries once after a transient error even without another meter event
+  ---
+  duration_ms: 0.5143
+  type: 'test'
+  ...
+# Subtest: headless measurement updates do not allocate SSE batches and connected clients share one patch
+ok 110 - headless measurement updates do not allocate SSE batches and connected clients share one patch
+  ---
+  duration_ms: 0.6213
+  type: 'test'
+  ...
+# Subtest: equal zero readings remain reliable through refresh, expire once at the actual timeout and recover with new physical timestamp
+ok 111 - equal zero readings remain reliable through refresh, expire once at the actual timeout and recover with new physical timestamp
+  ---
+  duration_ms: 2.0317
+  type: 'test'
+  ...
+# Subtest: DC mapping keeps real zero and source time, skips identical polls and clears invalid measurements
+ok 112 - DC mapping keeps real zero and source time, skips identical polls and clears invalid measurements
+  ---
+  duration_ms: 3.1132
+  type: 'test'
+  ...
+# Subtest: a complete farm may replace a confirmed absent template meter; an actual invalid meter is still required
+ok 113 - a complete farm may replace a confirmed absent template meter; an actual invalid meter is still required
+  ---
+  duration_ms: 1.6096
+  type: 'test'
+  ...
+# Subtest: unrelated automatic inverter cannot replace a failed configured AC meter
+ok 114 - unrelated automatic inverter cannot replace a failed configured AC meter
+  ---
+  duration_ms: 0.5372
+  type: 'test'
+  ...
+# Subtest: field readings of 1.2 kW PV, 0.5 kW export and a negative 1.8 kW battery distinguish raw direction, measured demand and incomplete telemetry
+ok 115 - field readings of 1.2 kW PV, 0.5 kW export and a negative 1.8 kW battery distinguish raw direction, measured demand and incomplete telemetry
+  ---
+  duration_ms: 1.8707
+  type: 'test'
+  ...
+# Subtest: EV card, sidebar, modal and flow use one source model; valid manual override wins, booleans never become watts
+ok 116 - EV card, sidebar, modal and flow use one source model; valid manual override wins, booleans never become watts
+  ---
+  duration_ms: 870.7964
+  type: 'test'
+  ...
+# Subtest: actual App-Center validator rejects boolean/energy/invalid power states and accepts numeric W/kW
+ok 117 - actual App-Center validator rejects boolean/energy/invalid power states and accepts numeric W/kW
+  ---
+  duration_ms: 277.7125
+  type: 'test'
+  ...
+# Subtest: every shipped entry point loads the measurement helper before its consuming script
+ok 118 - every shipped entry point loads the measurement helper before its consuming script
+  ---
+  duration_ms: 2.223
+  type: 'test'
+  ...
+# Subtest: App-Center recovery and save roundtrip preserve separate battery-flow feedback without replacing controller feedback
+ok 119 - App-Center recovery and save roundtrip preserve separate battery-flow feedback without replacing controller feedback
+  ---
+  duration_ms: 752.3101
+  type: 'test'
+  ...
+# Subtest: energy balance reports screenshot mismatch, preserves real zero and existing consumer magnitude semantics, and never invents negative residual
+ok 120 - energy balance reports screenshot mismatch, preserves real zero and existing consumer magnitude semantics, and never invents negative residual
+  ---
+  duration_ms: 11.8131
+  type: 'test'
+  ...
+# Subtest: a valid 10.6 kW total identifies the missing branch and resolves the residual on actual wallbox feedback
+ok 121 - a valid 10.6 kW total identifies the missing branch and resolves the residual on actual wallbox feedback
+  ---
+  duration_ms: 12.8662
+  type: 'test'
+  ...
+# Subtest: Charging without a meter stays charging and shows an unknown actual beside the 11 kW target
+ok 122 - Charging without a meter stays charging and shows an unknown actual beside the 11 kW target
+  ---
+  duration_ms: 10.6732
+  type: 'test'
+  ...
+# Subtest: physical watts, measured zero, missing native power freshness and independently confirmed idle
+ok 123 - physical watts, measured zero, missing native power freshness and independently confirmed idle
+  ---
+  duration_ms: 9.5628
+  type: 'test'
+  ...
+# Subtest: no full total from a subset, shared or contradictory meters, old audit or stale evidence
+ok 124 - no full total from a subset, shared or contradictory meters, old audit or stale evidence
+  ---
+  duration_ms: 4.2236
+  type: 'test'
+  ...
+# Subtest: a pending or failed read-only native power flag cannot stall a charging tick or certify zero
+ok 125 - a pending or failed read-only native power flag cannot stall a charging tick or certify zero
+  ---
+  duration_ms: 135.6999
+  type: 'test'
+  ...
+# Subtest: a separately mapped OCPP charging meter keeps its own freshness throughout the EMS tick
+ok 126 - a separately mapped OCPP charging meter keeps its own freshness throughout the EMS tick
+  ---
+  duration_ms: 994.202
+  type: 'test'
+  ...
+# Subtest: native OCPP mappings keep the selected connector and its energy unit
+ok 127 - native OCPP mappings keep the selected connector and its energy unit
+  ---
+  duration_ms: 0.65
+  type: 'test'
+  ...
+1..127
+# tests 127
+# suites 0
+# pass 127
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2510.8486

@@ -54,6 +54,8 @@ const {
   interpretConfigurationRefreshResponse,
   interpretConfigurationWriteResponse,
 } = require('./ocpp/configuration');
+// Early compact meter objects could acquire the wire unit for these quantities.
+const legacyMeterUnits = new Set(['°C', 'Hz', 'rpm', 'VA', 'VAh', 'var', 'varh', 's', '']);
 
 class NexoWattOcppAdapter extends AdapterBase {
   constructor(options) {
@@ -69,6 +71,7 @@ class NexoWattOcppAdapter extends AdapterBase {
 
     // Runtime caches to avoid excessive object creation overhead
     this._dpObjCache = new Set();
+    this._pendingMeterUnitChecks = new Map();
     this._dpCounts = new Map();
     this._aliasDone = new Set();
     this._configurationIndex = new Map(); // relative/full state ID -> OCPP write metadata
@@ -140,7 +143,28 @@ class NexoWattOcppAdapter extends AdapterBase {
     const state = { val, ack: !!ack };
     if (Number.isSafeInteger(sourceAt) && sourceAt > 0) state.ts = sourceAt;
     await this.setStateAsync(rel, state);
+    const unitCheck = this._pendingMeterUnitChecks.get(rel);
+    if (unitCheck && state.ts && ack && Number.isFinite(val) && ['realtime', 'counter'].includes(category)) {
+      await this._checkReportedMeterUnit(rel, unitCheck);
+    }
     this._cacheFreshState(rel, val, ack, category);
+  }
+
+  async _checkReportedMeterUnit(id, check) {
+    if (Date.now() < check.retryAt) return;
+    check.retryAt = Date.now() + 60000;
+    try {
+      const object = await this.getObjectAsync(id);
+      if (object?.type === 'state' && object.common?.type === 'number' && object.common.read === true &&
+          object.common.write === false && !object.common.alias &&
+          (!object.native?.measurand || object.native.measurand === check.measurand) &&
+          (object.common.unit ?? '') !== check.unit) {
+        await this.extendObjectAsync(id, { common: { unit: check.unit } });
+      }
+      this._pendingMeterUnitChecks.delete(id);
+    } catch (error) {
+      this.log.debug(`Unit check for ${id} will be retried on a later reading: ${error.message || error}`);
+    }
   }
 
   _metricCategoryFromId(id) {
@@ -2167,10 +2191,14 @@ class NexoWattOcppAdapter extends AdapterBase {
     return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(s);
   }
 
-  async _setObjectNotExistsCached(id, obj) {
+  async _setObjectNotExistsCached(id, obj, measurement) {
     if (this._dpObjCache.has(id)) return;
     await this.setObjectNotExistsAsync(id, obj);
     this._dpObjCache.add(id);
+    if (measurement?.measurand && legacyMeterUnits.has(measurement.unit) &&
+        typeof this.getObjectAsync === 'function' && typeof this.extendObjectAsync === 'function') {
+      this._pendingMeterUnitChecks.set(id, { measurand: measurement.measurand, unit: measurement.unit, retryAt: 0 });
+    }
   }
 
   _flattenJson(value, out, path, depth, maxDepth, maxArray) {
@@ -2491,7 +2519,7 @@ class NexoWattOcppAdapter extends AdapterBase {
       type: 'state',
       common: measurementCommon(cleanKey, unit, options),
       native: {},
-    });
+    }, options);
     return id;
   }
 
@@ -3011,7 +3039,7 @@ class NexoWattOcppAdapter extends AdapterBase {
         measurand: meta && meta.measurand,
         phase: meta && meta.phase,
       },
-    });
+    }, definition);
     return id;
   }
 

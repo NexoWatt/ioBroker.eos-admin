@@ -1,0 +1,71 @@
+{
+  "release": "9.0.51",
+  "baseCommit": "473a3a114",
+  "environment": "isolated Linux tests, local data and protocol fixtures, no customer connection or hardware",
+  "finding": "openWB LP1/LP2 via MQTT: a later voltage message republished the cached EV charging power with a new timestamp. A replayed broker message has no source timestamp in these two scalar profiles.",
+  "redReproduction": {
+    "profiles": [
+      "evcs.openwb.lp1.mqtt.v1",
+      "evcs.openwb.lp2.mqtt.v1"
+    ],
+    "powerW": 10547,
+    "originalMs": 400000,
+    "unrelatedPacketMs": 430100,
+    "incorrectPublishedPowerTimeMs": 430100,
+    "assertedPowerTimeMs": 400000
+  },
+  "validated": [
+    "unrelated measured voltage cannot refresh charging power",
+    "a sample suppressed by the refresh interval cannot later borrow another packet timestamp",
+    "replayed power after reconnect cannot raise heartbeat or overwrite the last measured power",
+    "new identical charging power renews its own sample time",
+    "real zero, including two different values within the same millisecond",
+    "status freshness is independent from measured charging power"
+  ],
+  "checks": [
+    {
+      "node": "22.24.0",
+      "command": "node --test --test-timeout=90000 --test-concurrency=1 modules/devices/test/deviceAliasFreshness.test.js modules/devices/test/*qtt*.test.js modules/devices/test/kebaUdpTransport.test.js modules/devices/test/modbusReadIntegrity.test.js",
+      "tests": 69,
+      "pass": 69,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "logSha256": "ac47d1bd812602f5f7e4cf73f3961179d7ce560463b427a268b1298fd9f36c9e"
+    },
+    {
+      "node": "24.24.0",
+      "command": "node --test --test-timeout=90000 --test-concurrency=1 modules/devices/test/deviceAliasFreshness.test.js modules/devices/test/*qtt*.test.js modules/devices/test/kebaUdpTransport.test.js modules/devices/test/modbusReadIntegrity.test.js",
+      "tests": 69,
+      "pass": 69,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "logSha256": "0d93f6a3cc966c7a6d1670005e7b7c6ab93681fdd0e057a6fbf99347bd64bf2f"
+    }
+  ],
+  "productionAndRegressionFileSha256": {
+    "modules/devices/lib/deviceRuntime.js": "f068706d84160937514b56c1f3bd14034243a114c77faa0a2318db4a34f1baa0",
+    "modules/devices/lib/deviceAliasFreshness.js": "e6efb6c9b592025e1adeb5983da931a4481ff594365ce013d83538a7e3af040c",
+    "modules/devices/lib/drivers/mqtt.js": "551474b93032ec3cc7bd61b77e478bc62500ac1ffe27027daf66a11652fb89b4",
+    "modules/devices/test/deviceAliasFreshness.test.js": "c8e0faf261a2192f77eaf2a34217c81c35a4c18cae8e0134ef74c86bbc2aa458",
+    "modules/devices/README.md": "c901217ff08ad2d676f2ddcf75a9f96b1b9d5a8334a2c683df393af569c9a31f"
+  },
+  "acceptanceHarnessSha256": {
+    "run.sh": "080a13fff4fd5a3b9c11fcd4473b51d8f0cc2ab6d987445d9ddbf59f9a564620",
+    "consumer.py": "7f7e6dbb275b0d68cb8d01c1daf8fd83040c7439b7d7491740bb551b8b450899",
+    "acceptance-iobroker-states.cjs": "f8585d8123c1c075a4f20bb720b82d1735f57b9548e8a5988d9da2cb302243c0",
+    "held-wpm-login.cjs": "6397933397e6505ac00dc0400e307fab25904fbc4eac6de6ff8bdc3c32bf02ca",
+    "compare-mira.cjs": "7c3a4797b3b904f352f95027b08f008c44cd7823fd872028b7b377b850399967"
+  },
+  "earlierLinuxSnapshot": {
+    "git": "473a3a114",
+    "cataloguedPaths": 80,
+    "sameGitBlobsWithEolNormalization": 77,
+    "changedSince732Tests": [
+      "docs/reports/komponentenanbindung-2026-12-11.md",
+      "modules/devices/test/modbusReadIntegrity.test.js",
+      "ui/scripts/verify-mesh-coordinator-access.cjs"
+    ]
+  }
+}

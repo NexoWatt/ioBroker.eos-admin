@@ -1,7 +1,7 @@
 {
   "common": {
     "name": "eos-admin",
-    "version": "9.0.50",
+    "version": "9.0.51",
     "titleLang": {
       "en": "NexoWatt EOS",
       "de": "NexoWatt EOS",
@@ -18,6 +18,10 @@
     "connectionType": "local",
     "dataSource": "push",
     "news": {
+      "9.0.51": {
+        "de": "EOS übernimmt Strom, Leistung und Gerätestatus für Ladepunkte und weitere EMS-Komponenten zuverlässiger. Die integrierten Treiber prüfen Messrahmen, Einheiten und Rückmeldungen nach einer neuen Verbindung.",
+        "en": "EOS improves current, power and status reporting for charge points and other EMS components. Integrated drivers validate meter frames, units and readings after reconnecting."
+      },
       "9.0.50": {
         "en": "Charging diagnostics show measured power and setpoints separately. OCPP 1.6 stations provide an incoming meter profile and report inlet power separately where available.",
         "de": "Die Ladeanzeige unterscheidet Ist- und Sollleistung. Für OCPP 1.6 zeigt die Diagnose die empfangenen Messgrößen und eine verfügbare Eingangsleistung getrennt an."
@@ -93,10 +97,6 @@
       "9.0.32": {
         "de": "Gebäudeverbrauch im LIVE-Energiefluss wird aus gültigen Messwerten ermittelt. Die Anzeige unterscheidet unvollständige Messdaten und unplausible Bilanzen.",
         "en": "Calculate live building consumption from valid power measurements. Distinguish incomplete measurements from inconsistent power balances."
-      },
-      "9.0.31": {
-        "de": "Safari erhält das NexoWatt-Symbol für die iPhone-Web-App über einen eigenen PNG-Pfad. Die üblichen Apple-Icon-Adressen liefern dieselbe 180×180-Datei.",
-        "en": "Safari receives the NexoWatt Home Screen icon from a dedicated PNG path. Standard Apple icon URLs serve the same 180×180 file."
       }
     },
     "desc": {
@@ -134,7 +134,7 @@
     "icon": "admin.svg",
     "messagebox": true,
     "enabled": true,
-    "extIcon": "https://unpkg.com/iobroker.eos-admin@9.0.50/admin/admin.svg",
+    "extIcon": "https://unpkg.com/iobroker.eos-admin@9.0.51/admin/admin.svg",
     "keywords": [
       "NexoWatt",
       "EOS",
@@ -145,7 +145,7 @@
       "licensed"
     ],
     "compact": false,
-    "readme": "https://unpkg.com/iobroker.eos-admin@9.0.50/README.md",
+    "readme": "https://unpkg.com/iobroker.eos-admin@9.0.51/README.md",
     "authors": [
       "NexoWatt"
     ],
@@ -157,7 +157,7 @@
     "type": "general",
     "licenseInformation": {
       "type": "paid",
-      "link": "https://unpkg.com/iobroker.eos-admin@9.0.50/LICENSE"
+      "link": "https://unpkg.com/iobroker.eos-admin@9.0.51/LICENSE"
     },
     "logTransporter": true,
     "stopBeforeUpdate": true,

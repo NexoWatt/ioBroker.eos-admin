@@ -2,6 +2,7 @@
 
 | Thema | Einstieg |
 | --- | --- |
+| Integrierte Geräte nach dem Update mit Zähler, EMS und Energiefluss vergleichen | [Anleitung für 9.0.51](start/START_HIER_9.0.51.md) · [Prüfbericht](reports/unified-9.0.51/PRUEFBERICHT.md) |
 | Betriebsstrategie einrichten und Ladehistorie, Speicherregelung und Heizstufen auf der Hausanlage prüfen | [Anleitung für 9.0.45](start/START_HIER_9.0.45.md) · [Prüfbericht](reports/unified-9.0.45/PRUEFBERICHT.md) |
 | Einstellungen, Rückmeldungen und Energiebilanz nach dem Update prüfen | [Anleitung für 9.0.44](start/START_HIER_9.0.44.md) · [Prüfbericht](reports/unified-9.0.44/PRUEFBERICHT.md) |
 | Nulleinspeisung mit Heizstufen, 1p/3p-Ladepunkt und begrenztem Netzanteil einrichten | [Anleitung für 9.0.43](start/START_HIER_9.0.43.md) · [Prüfbericht](reports/unified-9.0.43/PRUEFBERICHT.md) |

@@ -18,6 +18,7 @@ const { isManaged } = require('./eos-contract');
 // SI prefixes are case sensitive (mW and MW differ by nine orders of magnitude).
 /** @type {Record<string, readonly [string, number]>} */
 const UNIT_CONVERSIONS = {
+    '1': ['', 1],
     mW: ['W', 0.001],
     MW: ['W', 1000000],
     mA: ['A', 0.001],
@@ -33,10 +34,12 @@ const UNIT_CONVERSIONS = {
     Percent: ['%', 1],
     Celcius: ['°C', 1],
     Celsius: ['°C', 1],
-    Fahrenheit: ['°F', 1],
 };
-/** @param {number} value @param {string} unit */
-function baseUnit(value, unit) {
+/** @param {number} value @param {string} unit @param {string} [measurand] */
+function baseUnit(value, unit, measurand) {
+  if (measurand === 'Power.Factor' && (unit === 'Percent' || unit === '%')) return { val: value / 100, unit: '' };
+  if (unit === 'Fahrenheit' || unit === '°F') return { val: (value - 32) * 5 / 9, unit: '°C' };
+  if (unit === 'K') return { val: value - 273.15, unit: '°C' };
   const conversion = Object.hasOwn(UNIT_CONVERSIONS, unit) ? UNIT_CONVERSIONS[unit] : undefined;
   if (conversion) return { val: value * conversion[1], unit: conversion[0] };
   return { val: value, unit };
@@ -346,13 +349,13 @@ function _readMeasurand(sample) {
 function _readUnitAndMultiplier(sample, protocol, measurand) {
   if (!sample || typeof sample !== 'object') return { unit: '', multiplier: 0, explicitUnit: false };
   const uom = protocol === 'ocpp1.6' ? {} : (sample.unitOfMeasure || {});
-  const explicitUnit = uom.unit || sample.unit;
+  const explicitUnit = uom.unit ?? sample.unit;
   const canonicalUnit = canonicalUnitForMeasurand(measurand);
   // A few real stations omit the unit even though they explicitly provide a
   // power/current measurand. Treating such a value as Wh creates a wrong DP and
   // can destabilize load management. Only a fully omitted SampledValue keeps
   // the protocol default Energy.Active.Import.Register in Wh.
-  const unit = explicitUnit || canonicalUnit || 'Wh';
+  const unit = explicitUnit ?? canonicalUnit ?? 'Wh';
   const rawMultiplier = (protocol === 'ocpp1.6' ? sample.multiplier : uom.multiplier ?? sample.multiplier) ?? 0;
   const multiplier = typeof rawMultiplier === 'number' || (typeof rawMultiplier === 'string' && /^[+-]?\d+$/.test(rawMultiplier.trim()))
     ? Number(rawMultiplier) : NaN;
@@ -442,11 +445,11 @@ function meterRecords(supplied, protocol, scoped, allowInlet, allowShared, recei
       const { unit, multiplier } = _readUnitAndMultiplier(sample, protocol, measurand);
       const raw = _readNumericValue(sample, multiplier);
       if (raw === undefined) continue;
-      const conv = baseUnit(raw, unit);
-      const expected = canonicalUnitForMeasurand(measurand);
-      if (!Number.isFinite(conv.val) || (['W','A','Wh','V','%'].includes(expected) && conv.unit !== expected)) continue;
+      const conv = baseUnit(raw, unit, measurand);
+      const definition = measurementDefinition(measurand, sample.phase);
+      if (!Number.isFinite(conv.val) || (definition.unit !== undefined && conv.unit !== definition.unit)) continue;
       if (measurand === 'SoC' && (conv.val < 0 || conv.val > 100)) continue;
-      const compactKey = scoped && measurementDefinition(measurand, sample.phase).key;
+      const compactKey = scoped && definition.key;
       const key = scoped && isManaged(compactKey) ? compactKey : undefined;
       // The location filter also applies to optional detail fields outside the aggregate.
       let group;

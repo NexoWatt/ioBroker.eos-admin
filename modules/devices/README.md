@@ -2,6 +2,10 @@
 
 Das Gerätemodul enthält die bestehenden Geräteprofile und Protokolltreiber aus NexoWatt Devices **0.5.176**. Es startet im EOS-Prozess unter der gemeinsamen EOS-Systemlizenz. Es gibt keine zweite Adapterinstanz und keine zusätzliche Lizenzaktivierung. Die vollständige Geräteverwaltung ist unter `/modules/devices/` über die angemeldete EOS-Administration erreichbar.
 
+## Messwertfrische bei openWB über MQTT
+
+Bei den Profilen für Ladepunkt 1 und 2 aktualisiert EOS die Zeit der gemessenen Ladeleistung erst bei einer neuen Leistungsnachricht. Meldungen zu Spannung oder Fehlerstatus lassen den letzten Leistungswert mit seiner ursprünglichen Zeit stehen. Das gilt auch beim erneuten Verbinden. Eine bei der Anmeldung vom Broker wiederholte openWB-Nachricht enthält keinen Messzeitpunkt. Für die Regelung wartet EOS auf die nächste Live-Meldung des Ladepunkts. Ein frisch gemeldeter Wert von 0 W ist gültig. [Regressionstest für beide Ladepunkte](test/deviceAliasFreshness.test.js)
+
 ## Modbus-Anmeldung im Geräteprofil
 
 Ein mitgeliefertes Profil kann unter `driverHints.modbus.authentication` ein vom Treiber unterstütztes Anmeldeverfahren auswählen. Für OVUM MIRA heißt es `ovumMiraLoginV1`. Das WPM- und das HSM-Profil beschreiben die jeweilige Modulrolle und die unterstützten Transporte. Der zur Installation gehörende Login-Code liegt unter `device.connection.writePassword`. Der Editor kann ein gespeichertes Geheimnis beim Bearbeiten mit dem vorhandenen Platzhalter erhalten.

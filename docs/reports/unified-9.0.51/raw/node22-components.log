@@ -1,0 +1,921 @@
+
+[component verify-rc50-netoperator-interface-foundation.js]
+[rc50-netoperator-interface] OK: kanonisches Modell, acht Hersteller-Platzhalter, read-only Treiberlaufzeit, UI/API, T01–T12 und Asset-Trennung geprüft.
+[component verify-rc50-netoperator-interface-foundation.js status=0]
+
+[component verify-rc93-certified-export-authority.cjs]
+[rc93-certified-export-authority] OK: EZA-/Parkregler-Priorität, alleiniger Export-Guard-Writer, lokale Obergrenze, TTL/Fail-Safe, Senkenfolge und Hash-Audit geprüft.
+[component verify-rc93-certified-export-authority.cjs status=0]
+
+[component verify-mesh-coordinator.cjs]
+OK 99 Slaves; 100., doppelte ID und unsichere Rückfallsumme abgewiesen
+OK HTTP nur im Tailnet/Loopback; HMAC erkennt Manipulation
+OK Wiederanlauf erst nach bestätigtem Rückfall; 99 Teilnehmer innerhalb Budget
+OK Ein fehlender Slave: übrige Teilnehmer erhalten Rückfall, Altbudget bleibt reserviert
+OK Wiederverbindung mit begrenztem Wiederanlauf
+OK Hauptzähler-Ausfall setzt Wiederanlauf zurück; keine sofortige Freigabe
+OK Replay, fremder Boot, alte Revision und verspätete Antwort verlängern keine Lease
+OK Master-Neustart reserviert Maxima und verlangt neue Synchronisation
+OK Strangreserve und Phasen begrenzen zusätzlich; Null bleibt Null
+OK Finale Sicherheitsprüfung begrenzt Boost und addierte Ladepunkte; Ablauf erzwingt Null
+OK Finaler PV-/Speicher-Writer prüft aktuelle Nullgrenzen und Exportbudget
+OK Speicher-Freigabe nutzt kanonisches storage.controlMode und sperrt Farm/Sondermodi
+OK Schnelle Publish-Syntaxprüfung führt Code nicht aus und erkennt Fehler
+OK Microgrid-Meldung: Diagnose still, Anlauf normal, Betriebsausfall kritisch, ein Ereignis
+OK echte parallele HTTP-Kommunikation: 99 Slaves, Handshake + Freigabe in 264 ms (Loopback, kein Feldnachweis)
+OK 99 warme HTTP-Kanäle im 250-ms-Takt mit Archiv-fsync: 792 Antworten, P95 135 ms, Maximum 140 ms (Loopback)
+OK unerreichbarer Slave-Kanal blockiert andere 98 Kanäle nicht
+OK verschlüsselte Konfiguration und Neustart
+OK fehlende aktive Konfiguration bleibt durch Marker verriegelt
+OK beschädigte persistierte Konfiguration verriegelt
+Mesh coordinator: 20 Prüfgruppen bestanden.
+[component verify-mesh-coordinator.cjs status=0]
+
+[component verify-mesh-coordinator-access.cjs]
+OK Express: Mesh-Rechte, alte Kunden-Wildcards, individuelle Paarung, Schlüssel-Redaktion, HMAC, 64-KiB-Limit; Auth=true
+OK Express: Mesh-Rechte, alte Kunden-Wildcards, individuelle Paarung, Schlüssel-Redaktion, HMAC, 64-KiB-Limit; Auth=false
+[component verify-mesh-coordinator-access.cjs status=0]
+
+[component verify-mesh-transformer-accounting.cjs]
+OK 250-ms-Profil strikt validiert; Freigabe und Messwertalter passen zusammen
+OK Schnelle EMS-Ticks verschieben nicht die Messwertbestätigung desselben Befehls
+OK Bedarfsverteilung: freie Häuser lokal, belastete Häuser nutzen freie Anteile
+OK Wartende AC/DC-Lader melden Bedarf vor Verbrauch; knappe Leistung wird nicht unter Mindestwerte zerteilt
+OK Trafo-Hysterese, Export, Phase und Strang begrenzen unabhängig
+OK 99 Slaves: kurze Takte, 750-ms-Anwendung, keine Befehlsjagd; Ausfall bleibt reserviert
+OK Offline-Zähleroriginal persistiert; getrennte kumulative Register und Quellenzeiten
+OK Nachlieferung: ACK nach dauerhafter Speicherung; Kopie bleibt lokal; Neustartabgleich
+OK Dubletten idempotent; geänderte Dublette, Lücke, falsches Haus und fremdes ACK abgewiesen
+OK Zählerrücksprung über Lücke und Neustart gesperrt; neue Epoche startet getrennt
+OK Archivfehler stoppt ACK, nicht die unabhängige Regelfunktion
+OK Abrechnung: genaue Randstände, Centrechnung, Teilzeitraum, keine überbrückten Zählerwechsel
+OK Gerissene Datei wird erkannt und nicht automatisch repariert oder bestätigt
+OK Betriebsvorgaben persistieren ohne Protokollneustart; technisch unzulässige Werte gesperrt
+Mesh transformer/accounting: 14 Prüfgruppen bestanden.
+[component verify-mesh-transformer-accounting.cjs status=0]
+
+[component verify-mesh-app-lifecycle.cjs]
+OK Nicht installiert: keine Timer, Kommunikation, Aufzeichnung oder Konfiguration
+OK Installiert/inaktiv: Einrichtung möglich; Aktivieren/Aus/Reaktivieren folgen dem AppCenter
+OK Versionsumstieg: bestehende aktive Anlage sichtbar, Paarung/Grenzen/Protokoll erhalten, einmalige Migration
+OK Manipuliertes Aus-Flag: Rückfall bleibt wirksam; keine weitere Netz-/Archivkommunikation
+[component verify-mesh-app-lifecycle.cjs status=0]
+
+[component verify-mesh-peer-http.cjs]
+[mesh-peer-http] OK: 28 native Transport-/HTTP-Prüfgruppen; Redirect, Größen-/Strukturlimits, DNS-/Body-/Gesamtbudget, TLS-Prüfung, Rollen, neutrale Probe, Mehrpeer und Wiederaufnahme.
+[component verify-mesh-peer-http.cjs status=0]
+
+[component verify-mesh-active-control.js]
+OK: Mesh/Microgrid Aktivmodus gibt nur neutrale Local-First-/Grid-Last-Command-Intents aus und bleibt herstellerneutral.
+[component verify-mesh-active-control.js status=0]
+
+[component verify-mesh-ack-gate.js]
+OK: Mesh/Microgrid ACK-Gate blockiert Folge-Commands zielweise und bleibt herstellerneutral ohne direkte Hardwarewrites.
+[component verify-mesh-ack-gate.js status=0]
+
+[component verify-mesh-local-bridge.js]
+OK: Mesh/Microgrid Local Bridge Mapping ist TypeScript-first, app-center-konform und herstellerneutral abgesichert.
+[component verify-mesh-local-bridge.js status=0]
+
+[component verify-mesh-peer-fail-closed.js]
+[mesh-peer-fail-closed] OK: receiver requires header token and operator endpoints require installer access.
+[component verify-mesh-peer-fail-closed.js status=0]
+
+[component verify-mesh-target-fairness.js]
+OK: Mesh/Microgrid Zielgruppen-Fairness ist neutral und app-center-konform abgesichert.
+[component verify-mesh-target-fairness.js status=0]
+
+[component test-partner-integrations.cjs]
+TAP version 13
+# Subtest: Standardprofil bleibt ausgeschaltet; Handelsprofil benötigt keine PV/NVP-Konfiguration
+ok 1 - Standardprofil bleibt ausgeschaltet; Handelsprofil benötigt keine PV/NVP-Konfiguration
+  ---
+  duration_ms: 2.804299
+  type: 'test'
+  ...
+# Subtest: Unbekannte Felder, Geheimnisse, freie State-IDs und unverschlüsselte Endpunkte werden verworfen
+ok 2 - Unbekannte Felder, Geheimnisse, freie State-IDs und unverschlüsselte Endpunkte werden verworfen
+  ---
+  duration_ms: 0.8066
+  type: 'test'
+  ...
+# Subtest: Bilanz kann kein Schreibrecht erhalten; Rechte sind nach App und Ressource getrennt
+ok 3 - Bilanz kann kein Schreibrecht erhalten; Rechte sind nach App und Ressource getrennt
+  ---
+  duration_ms: 1.312299
+  type: 'test'
+  ...
+# Subtest: Grenzen schließen unbekannte Ressourcen, >60s, NaN und ungültigen SoC aus
+ok 4 - Grenzen schließen unbekannte Ressourcen, >60s, NaN und ungültigen SoC aus
+  ---
+  duration_ms: 0.4497
+  type: 'test'
+  ...
+# Subtest: Partnerbindung, lokale Appfreigabe, Inbetriebnahme und zentraler Writer sind unabhängige Pflichten
+ok 5 - Partnerbindung, lokale Appfreigabe, Inbetriebnahme und zentraler Writer sind unabhängige Pflichten
+  ---
+  duration_ms: 1.5823
+  type: 'test'
+  ...
+# Subtest: Journal wird vor Annahme gespeichert; Quittung behauptet keine Gerätebestätigung
+ok 6 - Journal wird vor Annahme gespeichert; Quittung behauptet keine Gerätebestätigung
+  ---
+  duration_ms: 17.128095
+  type: 'test'
+  ...
+# Subtest: Identische Wiederholung wirkt nicht erneut; widersprechende Wiederverwendung wird abgewiesen
+ok 7 - Identische Wiederholung wirkt nicht erneut; widersprechende Wiederverwendung wird abgewiesen
+  ---
+  duration_ms: 0.7617
+  type: 'test'
+  ...
+# Subtest: Ältere neue Kennung darf neueren Wunsch nicht ersetzen, auch nach Neustart
+ok 8 - Ältere neue Kennung darf neueren Wunsch nicht ersetzen, auch nach Neustart
+  ---
+  duration_ms: 1.243099
+  type: 'test'
+  ...
+# Subtest: Journalfehler sperren Verbindung und alle Wünsche ohne Geräteschreiben
+ok 9 - Journalfehler sperren Verbindung und alle Wünsche ohne Geräteschreiben
+  ---
+  duration_ms: 1.027
+  type: 'test'
+  ...
+# Subtest: Widerruf während Journal-Commit kann keinen Wunsch nachträglich aktivieren
+ok 10 - Widerruf während Journal-Commit kann keinen Wunsch nachträglich aktivieren
+  ---
+  duration_ms: 8.957598
+  type: 'test'
+  ...
+# Subtest: Lease endet bei Ablauf und auch nach rückwärts springender Wanduhr monoton
+ok 11 - Lease endet bei Ablauf und auch nach rückwärts springender Wanduhr monoton
+  ---
+  duration_ms: 0.645599
+  type: 'test'
+  ...
+# Subtest: Abgelaufene, zu lange, zukünftige, übergroße und rohe Schreibaufträge wirken nicht
+ok 12 - Abgelaufene, zu lange, zukünftige, übergroße und rohe Schreibaufträge wirken nicht
+  ---
+  duration_ms: 0.3816
+  type: 'test'
+  ...
+# Subtest: Verbindungsverlust, lokale Appabschaltung und Konfigurationswechsel löschen aktuelle Wünsche
+ok 13 - Verbindungsverlust, lokale Appabschaltung und Konfigurationswechsel löschen aktuelle Wünsche
+  ---
+  duration_ms: 0.609
+  type: 'test'
+  ...
+# Subtest: Cancel ist ressourcenbezogen und Wiederholung reaktiviert den Auftrag nicht
+ok 14 - Cancel ist ressourcenbezogen und Wiederholung reaktiviert den Auftrag nicht
+  ---
+  duration_ms: 0.4607
+  type: 'test'
+  ...
+# Subtest: Bilanz- und Telemetrieprojektionen enthalten niemals Konfiguration, Inventar oder Rohwerte
+ok 15 - Bilanz- und Telemetrieprojektionen enthalten niemals Konfiguration, Inventar oder Rohwerte
+  ---
+  duration_ms: 0.3216
+  type: 'test'
+  ...
+# Subtest: Datenfreigabe wird nach asynchroner Abfrage erneut geprüft
+ok 16 - Datenfreigabe wird nach asynchroner Abfrage erneut geprüft
+  ---
+  duration_ms: 17.598495
+  type: 'test'
+  ...
+# Subtest: Leserecht ist an die freigegebene App und Ressource gebunden
+ok 17 - Leserecht ist an die freigegebene App und Ressource gebunden
+  ---
+  duration_ms: 0.6409
+  type: 'test'
+  ...
+# Subtest: Hängende Datenabfrage endet nach fünf Sekunden und abortiert den Provider
+ok 18 - Hängende Datenabfrage endet nach fünf Sekunden und abortiert den Provider
+  ---
+  duration_ms: 5003.300592
+  type: 'test'
+  ...
+# Subtest: Größen- und Nachrichtenquoten begrenzen untrusted Eingaben
+ok 19 - Größen- und Nachrichtenquoten begrenzen untrusted Eingaben
+  ---
+  duration_ms: 4.163793
+  type: 'test'
+  ...
+# Subtest: Echte Installer-/Adminrolle erforderlich trotz alter Customer-Wildcard
+ok 20 - Echte Installer-/Adminrolle erforderlich trotz alter Customer-Wildcard
+  ---
+  duration_ms: 4.410993
+  type: 'test'
+  ...
+# Subtest: Config CAS erhöht genau einmal und alte Browserrevision erhält Konflikt
+ok 21 - Config CAS erhöht genau einmal und alte Browserrevision erhält Konflikt
+  ---
+  duration_ms: 2.731795
+  type: 'test'
+  ...
+# Subtest: Vorschau persistiert nichts; globale Sperre widerruft alle Freigaben
+ok 22 - Vorschau persistiert nichts; globale Sperre widerruft alle Freigaben
+  ---
+  duration_ms: 1.575597
+  type: 'test'
+  ...
+# Subtest: Generische Persistenzgrenze erkennt Manipulation ohne korrekte Folgeversion
+ok 23 - Generische Persistenzgrenze erkennt Manipulation ohne korrekte Folgeversion
+  ---
+  duration_ms: 3.385395
+  type: 'test'
+  ...
+# Subtest: Vor Verbindungswechsel eingereihter Auftrag bleibt nach Reconnect widerrufen
+ok 24 - Vor Verbindungswechsel eingereihter Auftrag bleibt nach Reconnect widerrufen
+  ---
+  duration_ms: 26.241557
+  type: 'test'
+  ...
+# Subtest: CAS-Commit wartet auf dauerhafte Widerrufsgrenze und bleibt bei deren Fehler aus
+ok 25 - CAS-Commit wartet auf dauerhafte Widerrufsgrenze und bleibt bei deren Fehler aus
+  ---
+  duration_ms: 4.217793
+  type: 'test'
+  ...
+# Subtest: Nur registrierte interne Fehler behalten ihren öffentlichen HTTP-Status
+ok 26 - Nur registrierte interne Fehler behalten ihren öffentlichen HTTP-Status
+  ---
+  duration_ms: 1.086398
+  type: 'test'
+  ...
+1..26
+# tests 26
+# suites 0
+# pass 26
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5121.075485
+[component test-partner-integrations.cjs status=0]
+
+[component verify-partner-websocket.cjs]
+PASS TypeScript strict without any/nocheck
+PASS Public addresses only; exact VPN exception never opens loopback/metadata
+PASS Exact endpoint profile; no URL credentials/query/fragment or alternate ports
+PASS Pinned target, TLS/quotas, configured identity and immediate send revocation
+PASS Revocation aborts session context; queued messages discarded, delayed reply blocked
+PASS Synchronous stop from status callback prevents later onOpen/timer activation
+PASS Broken lifecycle receiver fails closed
+PASS Handler exception is isolated and redacted
+PASS Binary/oversized messages, control flood and outbound backpressure terminate
+PASS Mixed public/private DNS answers fail closed before connecting
+PASS Monotonic credential expiry survives frozen/backward wall clock
+PASS Five-second total attempt cancels hanging DNS and exposes only fixed error code
+PASS Real TLS+WebSocket handshake: changed actual remote address rejected
+PASS Real TLS rejects untrusted certificate with no insecure fallback
+PASS Real TLS rejects trusted certificate with wrong hostname
+{"ok":true,"checks":15,"scope":"strict build, controlled transport tests, real TLS negative tests; no partner or hardware approval"}
+[component verify-partner-websocket.cjs status=0]
+
+[component verify-partner-runtime.cjs]
+PASS partner runtime: first journal initializes 0700/0600 and durable marker
+PASS partner runtime: missing journal after initialization blocks
+PASS partner runtime: missing entire journal directory with marker blocks
+PASS partner runtime: missing and corrupt marker block
+PASS partner runtime: missing revoke fence blocks restart
+PASS partner runtime: symlink journal and overly broad file permissions block
+PASS partner runtime: symlink parent and group-writable parent block
+PASS partner runtime: persist/load ordering survives hot-refresh overlap
+PASS partner runtime: credential references reject missing, malformed, overlarge and mismatched identity
+PASS partner runtime: numeric telemetry projects only exact fresh resource values
+PASS partner runtime: balance is complete, recent, numeric and strips private metadata
+PASS partner runtime: direct marketing absent measurements stay unavailable; no curtailment claim
+PASS partner runtime: standalone trading-only command accepted and survives only as replay journal
+PASS partner runtime: connection loss clears current request and duplicate never reapplies
+PASS partner runtime: revocation survives failed config commit, refresh and restart
+PASS partner runtime: app loss invalidates commands; toggling without explicit refresh cannot revive
+PASS partner runtime: config change is checked at getter before any refresh
+PASS partner runtime: credential expiry immediately blocks current request
+PASS partner runtime: pending persistence completes before hot refresh reads; old generation cannot acknowledge
+PASS partner runtime: stale socket context cannot send or accept
+PASS partner runtime total: 20; strict TypeScript; temporary filesystem cleaned.
+[component verify-partner-runtime.cjs status=0]
+
+[component verify-partner-ui.cjs]
+PASS Realer gesperrter Backend-Standard bleibt ohne zusätzliche App editierbar
+PASS Alle Netz-/Speichergrenzen und getrennte Bilanzrechte bleiben unverändert
+PASS Falsche Datentypen, leere Leistungen, unendliche Zahlen und TTL>60 scheitern
+PASS Ungeprüfte Bereitschaft und beschädigte API-Antworten können nicht freischalten
+PASS Ungültige Vorschau zeigt Prüfhinweise ohne erfundene Konfiguration
+PASS Partner- und Authaufrufe bleiben am tatsächlichen HTTPS-Runtime-Port
+PASS CAS409 und HTTP403 werden genau einmal angefragt, nie erneut geschrieben
+PASS Transportfehler nach Mutation erzeugt keine automatische Wiederholung
+PASS Ohne bestätigte Sitzung und CSRF erreicht kein Auftrag die Partner-API
+PASS Das Gesamtbudget bricht auch einen hängenden Antwortkörper ab
+{"result":"PASS","checks":10,"node":"v22.24.0","limitation":"Echter TypeScript-Code mit lokalen Vertrags-/Transporttests. Keine Hardware-, Händler- oder Browserabnahme."}
+[component verify-partner-ui.cjs status=0]
+
+[component verify-partner-main-integration.cjs]
+{"result":"PASS","checks":17,"scope":"Hosted EOS partner runtime with isolated ioBroker state I/O; no hardware or network"}
+[component verify-partner-main-integration.cjs status=0]
+
+[component verify-tariff-provider-runtime.js]
+[tariff-provider-runtime] OK: provider normalization, EUR/kWh model, today/tomorrow curves, stale fail-safe, settings coupling, caching, jitter and exponential backoff verified.
+[component verify-tariff-provider-runtime.js status=0]
+
+[component verify-entsoe-linear-parser.cjs]
+ENTSO-E malformed-input bound: {"tag":"Period","bytes":560040,"ms":4.042099}
+ENTSO-E malformed-input bound: {"tag":"Point","bytes":490040,"ms":4.073398999999998}
+ENTSO-E malformed-input bound: {"tag":"start","bytes":490040,"ms":4.0611989999999984}
+TAP version 13
+# Subtest: legacy copy-mode source remains directly executable JavaScript
+ok 1 - legacy copy-mode source remains directly executable JavaScript
+  ---
+  duration_ms: 35.307993
+  type: 'test'
+  ...
+# Subtest: quarter-hour, negative prices and MWh conversion stay correct
+ok 2 - quarter-hour, negative prices and MWh conversion stay correct
+  ---
+  duration_ms: 2.1647
+  type: 'test'
+  ...
+# Subtest: multiple periods preserve chronological boundaries
+ok 3 - multiple periods preserve chronological boundaries
+  ---
+  duration_ms: 1.481599
+  type: 'test'
+  ...
+# Subtest: namespace prefixes, XML declaration and quoted attribute delimiters
+ok 4 - namespace prefixes, XML declaration and quoted attribute delimiters
+  ---
+  duration_ms: 0.7325
+  type: 'test'
+  ...
+# Subtest: comments cannot contribute false price or period elements
+ok 5 - comments cannot contribute false price or period elements
+  ---
+  duration_ms: 0.5949
+  type: 'test'
+  ...
+# Subtest: missing resolution is rejected
+ok 6 - missing resolution is rejected
+  ---
+  duration_ms: 0.6077
+  type: 'test'
+  ...
+# Subtest: self-closing resolution is rejected
+ok 7 - self-closing resolution is rejected
+  ---
+  duration_ms: 0.397
+  type: 'test'
+  ...
+# Subtest: missing numeric price is rejected
+ok 8 - missing numeric price is rejected
+  ---
+  duration_ms: 0.342
+  type: 'test'
+  ...
+# Subtest: nonsequential point is rejected
+ok 9 - nonsequential point is rejected
+  ---
+  duration_ms: 0.6013
+  type: 'test'
+  ...
+# Subtest: mismatched close is rejected
+ok 10 - mismatched close is rejected
+  ---
+  duration_ms: 0.5149
+  type: 'test'
+  ...
+# Subtest: unclosed last period is rejected
+ok 11 - unclosed last period is rejected
+  ---
+  duration_ms: 0.214299
+  type: 'test'
+  ...
+# Subtest: nested same period is rejected
+ok 12 - nested same period is rejected
+  ---
+  duration_ms: 0.1923
+  type: 'test'
+  ...
+# Subtest: external declaration is rejected
+ok 13 - external declaration is rejected
+  ---
+  duration_ms: 0.0761
+  type: 'test'
+  ...
+# Subtest: oversized source is rejected
+ok 14 - oversized source is rejected
+  ---
+  duration_ms: 1.1702
+  type: 'test'
+  ...
+# Subtest: oversized tag is rejected
+ok 15 - oversized tag is rejected
+  ---
+  duration_ms: 1.0372
+  type: 'test'
+  ...
+# Subtest: unclosed quoted attribute is rejected
+ok 16 - unclosed quoted attribute is rejected
+  ---
+  duration_ms: 0.0828
+  type: 'test'
+  ...
+# Subtest: bounded CPU for 512KiB unclosed Period tags
+ok 17 - bounded CPU for 512KiB unclosed Period tags
+  ---
+  duration_ms: 38.736493
+  type: 'test'
+  ...
+# Subtest: bounded CPU for 512KiB unclosed Point tags
+ok 18 - bounded CPU for 512KiB unclosed Point tags
+  ---
+  duration_ms: 36.676893
+  type: 'test'
+  ...
+# Subtest: bounded CPU for 512KiB unclosed start tags
+ok 19 - bounded CPU for 512KiB unclosed start tags
+  ---
+  duration_ms: 39.398692
+  type: 'test'
+  ...
+1..19
+# tests 19
+# suites 0
+# pass 19
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 205.180362
+[component verify-entsoe-linear-parser.cjs status=0]
+
+[component verify-rc72-weather-pv-forecast-auto.cjs]
+[rc72-weather-pv-forecast-auto] OK: Einstellungen, Open-Meteo, AppCenter-Fallback und Multi-LP-Planer geprüft. Browserprüfung: übersprungen (Chromium nicht verfügbar).
+[component verify-rc72-weather-pv-forecast-auto.cjs status=0]
+
+[component verify-rc77-pv-forecast-state-cache-bridge.cjs]
+[rc77-pv-forecast-state-cache-bridge] OK: Provider-/EMS-Statecache, dynamische Subscription, Fehlerdiagnose, Restart-Fallback, Ablaufgrenzen, Kompatibilitätswerte und Browser-Cache geprüft.
+[component verify-rc77-pv-forecast-state-cache-bridge.cjs status=0]
+
+[component arbitrage-suite]
+TAP version 13
+# Subtest: strict TS und verbotene Typausnahmen im gesamten neuen Steuermodul
+ok 1 - strict TS und verbotene Typausnahmen im gesamten neuen Steuermodul
+  ---
+  duration_ms: 2265.993755
+  type: 'test'
+  ...
+# Subtest: Standalone Haushalt ohne PV, Bilanz oder dynamische App lädt und entlädt
+ok 2 - Standalone Haushalt ohne PV, Bilanz oder dynamische App lädt und entlädt
+  ---
+  duration_ms: 1.619299
+  type: 'test'
+  ...
+# Subtest: reiner Speicherhandel ohne Hauslast funktioniert mit eigenen statischen Grenzen
+ok 3 - reiner Speicherhandel ohne Hauslast funktioniert mit eigenen statischen Grenzen
+  ---
+  duration_ms: 0.4541
+  type: 'test'
+  ...
+# Subtest: Partnerdienstvertrag wird ohne freie Datenpunkte auf denselben Intent abgebildet
+ok 4 - Partnerdienstvertrag wird ohne freie Datenpunkte auf denselben Intent abgebildet
+  ---
+  duration_ms: 0.4404
+  type: 'test'
+  ...
+# Subtest: Freigabe, Geräteabnahme und alleiniger Writer sind zwingend
+ok 5 - Freigabe, Geräteabnahme und alleiniger Writer sind zwingend
+  ---
+  duration_ms: 0.5021
+  type: 'test'
+  ...
+# Subtest: physische Werte sind echte endliche Zahlen, kein null/Boolean/String-Ersatz
+ok 6 - physische Werte sind echte endliche Zahlen, kein null/Boolean/String-Ersatz
+  ---
+  duration_ms: 0.8803
+  type: 'test'
+  ...
+# Subtest: SoC-Grenzen und gültige Nullleistungsgrenzen sperren jeweilige Richtung
+ok 7 - SoC-Grenzen und gültige Nullleistungsgrenzen sperren jeweilige Richtung
+  ---
+  duration_ms: 0.6012
+  type: 'test'
+  ...
+# Subtest: veraltete, zukünftig datierte oder ungültige Messungen ergeben keinen Sollwert
+ok 8 - veraltete, zukünftig datierte oder ungültige Messungen ergeben keinen Sollwert
+  ---
+  duration_ms: 0.3604
+  type: 'test'
+  ...
+# Subtest: zeitlich inkohärente, für sich frische Messungen bleiben gesperrt
+ok 9 - zeitlich inkohärente, für sich frische Messungen bleiben gesperrt
+  ---
+  duration_ms: 0.5088
+  type: 'test'
+  ...
+# Subtest: abgelaufene, zukünftige und zu lange Befehle werden abgewiesen
+ok 10 - abgelaufene, zukünftige und zu lange Befehle werden abgewiesen
+  ---
+  duration_ms: 0.9339
+  type: 'test'
+  ...
+# Subtest: zentraler Grant begrenzt Leistung und Lebensdauer und fehlt niemals still
+ok 11 - zentraler Grant begrenzt Leistung und Lebensdauer und fehlt niemals still
+  ---
+  duration_ms: 0.3823
+  type: 'test'
+  ...
+# Subtest: abgelaufene oder ungültige Grants können keine alte Freigabe fortsetzen
+ok 12 - abgelaufene oder ungültige Grants können keine alte Freigabe fortsetzen
+  ---
+  duration_ms: 0.2893
+  type: 'test'
+  ...
+# Subtest: dynamische Zusatzlimits können nur enger werden und niemals Grundlimits ersetzen
+ok 13 - dynamische Zusatzlimits können nur enger werden und niemals Grundlimits ersetzen
+  ---
+  duration_ms: 0.3304
+  type: 'test'
+  ...
+# Subtest: Anschlussberechnung entfernt laufenden Speicher-Istwert genau einmal
+ok 14 - Anschlussberechnung entfernt laufenden Speicher-Istwert genau einmal
+  ---
+  duration_ms: 0.2624
+  type: 'test'
+  ...
+# Subtest: Netzladen und Netzeinspeisung benötigen ihre jeweiligen lokalen Freigaben
+ok 15 - Netzladen und Netzeinspeisung benötigen ihre jeweiligen lokalen Freigaben
+  ---
+  duration_ms: 0.2452
+  type: 'test'
+  ...
+# Subtest: Grenzen bleiben bei überlastetem Anschluss und strikten Nullwerten wirksam
+ok 16 - Grenzen bleiben bei überlastetem Anschluss und strikten Nullwerten wirksam
+  ---
+  duration_ms: 0.2292
+  type: 'test'
+  ...
+# Subtest: Messwertablauf begrenzt Entscheidung, Bruchteile werden sicher abgerundet
+ok 17 - Messwertablauf begrenzt Entscheidung, Bruchteile werden sicher abgerundet
+  ---
+  duration_ms: 0.1814
+  type: 'test'
+  ...
+# Subtest: Nullwunsch ist ein begrenzter Intent und keine Bestätigung einer Gerätewirkung
+ok 18 - Nullwunsch ist ein begrenzter Intent und keine Bestätigung einer Gerätewirkung
+  ---
+  duration_ms: 0.1568
+  type: 'test'
+  ...
+# Subtest: Getter, Prototypschlüssel und Proxyfehler werden ohne fremde Fehlerdetails isoliert
+ok 19 - Getter, Prototypschlüssel und Proxyfehler werden ohne fremde Fehlerdetails isoliert
+  ---
+  duration_ms: 0.4055
+  type: 'test'
+  ...
+# Subtest: Eingaben werden nicht mutiert und beliebige Datenpunkt-/Codefelder sind abgewiesen
+ok 20 - Eingaben werden nicht mutiert und beliebige Datenpunkt-/Codefelder sind abgewiesen
+  ---
+  duration_ms: 0.2535
+  type: 'test'
+  ...
+# Subtest: standalone Partnerladung erreicht genau bestehenden Speicher-Writer ohne DynamicGrid/PV/Bilanz
+ok 21 - standalone Partnerladung erreicht genau bestehenden Speicher-Writer ohne DynamicGrid/PV/Bilanz
+  ---
+  duration_ms: 50.13119
+  type: 'test'
+  ...
+# Subtest: abgelaufener Auftrag fällt im nächsten produktiven Tick auf Haushaltsregelung zurück
+ok 22 - abgelaufener Auftrag fällt im nächsten produktiven Tick auf Haushaltsregelung zurück
+  ---
+  duration_ms: 24.501395
+  type: 'test'
+  ...
+# Subtest: Handelsprofil fällt nach Disconnect auf lokalen Nullwunsch zurück
+ok 23 - Handelsprofil fällt nach Disconnect auf lokalen Nullwunsch zurück
+  ---
+  duration_ms: 18.718796
+  type: 'test'
+  ...
+# Subtest: Widerruf während produktivem Write-await verhindert den alten Partnerbefehl
+ok 24 - Widerruf während produktivem Write-await verhindert den alten Partnerbefehl
+  ---
+  duration_ms: 7.514999
+  type: 'test'
+  ...
+# Subtest: zwischen Planung und Write verschärfte lokale Leistungssperre bleibt wirksam
+ok 25 - zwischen Planung und Write verschärfte lokale Leistungssperre bleibt wirksam
+  ---
+  duration_ms: 7.187898
+  type: 'test'
+  ...
+# Subtest: aktive Konfiguration beansprucht Ausgänge vor Runtime und vor erster Lease
+ok 26 - aktive Konfiguration beansprucht Ausgänge vor Runtime und vor erster Lease
+  ---
+  duration_ms: 1.9865
+  type: 'test'
+  ...
+# Subtest: Shadow, gleiche Werte, Keepalive und manuelle API umgehen konfigurierte Hoheit nicht
+ok 27 - Shadow, gleiche Werte, Keepalive und manuelle API umgehen konfigurierte Hoheit nicht
+  ---
+  duration_ms: 8.208598
+  type: 'test'
+  ...
+# Subtest: freier Alias auf physisches Ziel wird vor Schreibausführung aufgelöst und gesperrt
+ok 28 - freier Alias auf physisches Ziel wird vor Schreibausführung aufgelöst und gesperrt
+  ---
+  duration_ms: 2.1615
+  type: 'test'
+  ...
+# Subtest: unaufgelöster Alias wird blockiert, fremder bekannter Aktor bleibt nutzbar
+ok 29 - unaufgelöster Alias wird blockiert, fremder bekannter Aktor bleibt nutzbar
+  ---
+  duration_ms: 2.568999
+  type: 'test'
+  ...
+# Subtest: Deaktivierung behält alte Ziele bis Runtime die bestätigte Übergabe freigibt
+ok 30 - Deaktivierung behält alte Ziele bis Runtime die bestätigte Übergabe freigibt
+  ---
+  duration_ms: 0.7065
+  type: 'test'
+  ...
+# Subtest: inaktive App ändert alte Writes nicht und fragt keine Objekte ab
+ok 31 - inaktive App ändert alte Writes nicht und fragt keine Objekte ab
+  ---
+  duration_ms: 0.9964
+  type: 'test'
+  ...
+# Subtest: expliziter Hardware-Notstopp bleibt möglich, allgemeine Safetybezeichnung reicht nicht
+ok 32 - expliziter Hardware-Notstopp bleibt möglich, allgemeine Safetybezeichnung reicht nicht
+  ---
+  duration_ms: 0.8208
+  type: 'test'
+  ...
+# Subtest: Bestands-Speicherregler übergibt Tick, direkten Write und Deaktivierung ohne Nullbefehl
+ok 33 - Bestands-Speicherregler übergibt Tick, direkten Write und Deaktivierung ohne Nullbefehl
+  ---
+  duration_ms: 342.781335
+  type: 'test'
+  ...
+# Subtest: verzögerter App-Write prüft seine Generation direkt vor Geräteausgabe erneut
+ok 34 - verzögerter App-Write prüft seine Generation direkt vor Geräteausgabe erneut
+  ---
+  duration_ms: 1.5899
+  type: 'test'
+  ...
+# Subtest: Appwriter ohne eigenen gültigen Vertrag darf keine fremden Aktoren beschreiben
+ok 35 - Appwriter ohne eigenen gültigen Vertrag darf keine fremden Aktoren beschreiben
+  ---
+  duration_ms: 1.520199
+  type: 'test'
+  ...
+# Subtest: unbekannte eigene Alias-Schreibseite sperrt Fremdschreiber schon vor Startupvalidierung
+ok 36 - unbekannte eigene Alias-Schreibseite sperrt Fremdschreiber schon vor Startupvalidierung
+  ---
+  duration_ms: 0.7569
+  type: 'test'
+  ...
+# Subtest: Partnerwiderruf blockiert reale Writes, Changed-Writes und Keepalive auch ohne Autoritätslease
+ok 37 - Partnerwiderruf blockiert reale Writes, Changed-Writes und Keepalive auch ohne Autoritätslease
+  ---
+  duration_ms: 0.9018
+  type: 'test'
+  ...
+# Subtest: Partnerwiderruf während Alias-await verhindert Geräteausgabe
+ok 38 - Partnerwiderruf während Alias-await verhindert Geräteausgabe
+  ---
+  duration_ms: 0.9065
+  type: 'test'
+  ...
+# Subtest: Partnerfortsetzung nach Stop bleibt gesperrt
+ok 39 - Partnerfortsetzung nach Stop bleibt gesperrt
+  ---
+  duration_ms: 0.5875
+  type: 'test'
+  ...
+# Subtest: Partnerfortsetzung nach Stop und Reinstall bleibt gesperrt
+ok 40 - Partnerfortsetzung nach Stop und Reinstall bleibt gesperrt
+  ---
+  duration_ms: 0.332
+  type: 'test'
+  ...
+# Subtest: fehlender oder abgemeldeter Arbiter führt Partner-Callback niemals aus
+ok 41 - fehlender oder abgemeldeter Arbiter führt Partner-Callback niemals aus
+  ---
+  duration_ms: 0.612899
+  type: 'test'
+  ...
+# Subtest: gültiger Partnerauftrag verwendet genau bestehenden Writer, lokaler Rückfall bleibt nach Stop möglich
+ok 42 - gültiger Partnerauftrag verwendet genau bestehenden Writer, lokaler Rückfall bleibt nach Stop möglich
+  ---
+  duration_ms: 0.6117
+  type: 'test'
+  ...
+# Subtest: app activation has exactly installed && enabled authority
+ok 43 - app activation has exactly installed && enabled authority
+  ---
+  duration_ms: 1.9284
+  type: 'test'
+  ...
+# Subtest: generic signed DP converts W/raw and sign exactly once; ACK is not applied power
+ok 44 - generic signed DP converts W/raw and sign exactly once; ACK is not applied power
+  ---
+  duration_ms: 6.833298
+  type: 'test'
+  ...
+# Subtest: unconfirmed split-neutralization stops before opposite direction and flags
+ok 45 - unconfirmed split-neutralization stops before opposite direction and flags
+  ---
+  duration_ms: 1.0288
+  type: 'test'
+  ...
+# Subtest: confirmed split writes inactive zero, target, then enable/run
+ok 46 - confirmed split writes inactive zero, target, then enable/run
+  ---
+  duration_ms: 2.2279
+  type: 'test'
+  ...
+# Subtest: mapping generation change during first accepted write stops all subsequent writes
+ok 47 - mapping generation change during first accepted write stops all subsequent writes
+  ---
+  duration_ms: 0.975999
+  type: 'test'
+  ...
+# Subtest: readonly output never receives a command
+ok 48 - readonly output never receives a command
+  ---
+  duration_ms: 0.471
+  type: 'test'
+  ...
+# Subtest: PV final generation limit uses percent without reinterpreting it as export
+ok 49 - PV final generation limit uses percent without reinterpreting it as export
+  ---
+  duration_ms: 1.0044
+  type: 'test'
+  ...
+# Subtest: external corridor writes contraction before expansion and watchdog last
+ok 50 - external corridor writes contraction before expansion and watchdog last
+  ---
+  duration_ms: 2.4664
+  type: 'test'
+  ...
+# Subtest: pending commands remain in M0/M1 budgets and M1 is not added onto M0
+ok 51 - pending commands remain in M0/M1 budgets and M1 is not added onto M0
+  ---
+  duration_ms: 2.345799
+  type: 'test'
+  ...
+# Subtest: local failure holds M1 while valid outer actuator retains own M0 context
+ok 52 - local failure holds M1 while valid outer actuator retains own M0 context
+  ---
+  duration_ms: 1.021
+  type: 'test'
+  ...
+# Subtest: PV disappearance is reserved before storage charging; stale SoC cannot allocate
+ok 53 - PV disappearance is reserved before storage charging; stale SoC cannot allocate
+  ---
+  duration_ms: 0.9298
+  type: 'test'
+  ...
+# Subtest: external startup reserves full capability without applied limit feedback
+ok 54 - external startup reserves full capability without applied limit feedback
+  ---
+  duration_ms: 0.4938
+  type: 'test'
+  ...
+# Subtest: EOS command confirmation alone never clears the previous pending interval
+ok 55 - EOS command confirmation alone never clears the previous pending interval
+  ---
+  duration_ms: 0.624299
+  type: 'test'
+  ...
+# Subtest: coherent solver permits active mandatory support but labels recovery until measured
+ok 56 - coherent solver permits active mandatory support but labels recovery until measured
+  ---
+  duration_ms: 2.3361
+  type: 'test'
+  ...
+# Subtest: delayed ACK is confirmed on the next cycle without resetting the issued timestamp
+ok 57 - delayed ACK is confirmed on the next cycle without resetting the issued timestamp
+  ---
+  duration_ms: 1.1073
+  type: 'test'
+  ...
+# Subtest: startup also reserves latent EOS commands, including unavailable excluded devices
+ok 58 - startup also reserves latent EOS commands, including unavailable excluded devices
+  ---
+  duration_ms: 0.4134
+  type: 'test'
+  ...
+# Subtest: previously issued PV cap reserves possible generation growth in storage export budget
+ok 59 - previously issued PV cap reserves possible generation growth in storage export budget
+  ---
+  duration_ms: 0.3651
+  type: 'test'
+  ...
+# Subtest: active runtime issues a real bounded generic command and retains uncertainty
+ok 60 - active runtime issues a real bounded generic command and retains uncertainty
+  ---
+  duration_ms: 14.264797
+  type: 'test'
+  ...
+# Subtest: restart-active configuration cannot be deactivated before real handover verification
+ok 61 - restart-active configuration cannot be deactivated before real handover verification
+  ---
+  duration_ms: 24.886695
+  type: 'test'
+  ...
+# Subtest: hard discharge cap is applied before solver and actual hardware write
+ok 62 - hard discharge cap is applied before solver and actual hardware write
+  ---
+  duration_ms: 3.0422
+  type: 'test'
+  ...
+# Subtest: zero charge cap survives planning and physical write even with local export
+ok 63 - zero charge cap survives planning and physical write even with local export
+  ---
+  duration_ms: 3.135999
+  type: 'test'
+  ...
+# Subtest: configuration changes while DP metadata is pending prohibit the later hardware write
+ok 64 - configuration changes while DP metadata is pending prohibit the later hardware write
+  ---
+  duration_ms: 0.4072
+  type: 'test'
+  ...
+# Subtest: timed out hardware remains tracked and blocks handover/new physical calls until settled
+ok 65 - timed out hardware remains tracked and blocks handover/new physical calls until settled
+  ---
+  duration_ms: 51.914291
+  type: 'test'
+  ...
+# Subtest: live licence loss between split commands prevents the active direction from being released
+ok 66 - live licence loss between split commands prevents the active direction from being released
+  ---
+  duration_ms: 1.677199
+  type: 'test'
+  ...
+# Subtest: zero storage power cannot release ownership while a previous PV increase remains unsafe
+ok 67 - zero storage power cannot release ownership while a previous PV increase remains unsafe
+  ---
+  duration_ms: 2.3524
+  type: 'test'
+  ...
+# Subtest: Dynamic Partnerauftrag nutzt gemeinsamen Writer; Capability und Telemetrie entstehen vor Lease
+ok 68 - Dynamic Partnerauftrag nutzt gemeinsamen Writer; Capability und Telemetrie entstehen vor Lease
+  ---
+  duration_ms: 5.184799
+  type: 'test'
+  ...
+# Subtest: Dynamic abgelaufene Partnerlease hält keinen alten Rampenauftrag aktiv
+ok 69 - Dynamic abgelaufene Partnerlease hält keinen alten Rampenauftrag aktiv
+  ---
+  duration_ms: 2.945199
+  type: 'test'
+  ...
+# Subtest: Dynamic Widerruf während Writer-Metadatenawait sperrt alte Geräteausgabe
+ok 70 - Dynamic Widerruf während Writer-Metadatenawait sperrt alte Geräteausgabe
+  ---
+  duration_ms: 1.4133
+  type: 'test'
+  ...
+# Subtest: Dynamic fehlender Partnerauftrag ermöglicht Capability und liefert lokalen Rückfallwunsch
+ok 71 - Dynamic fehlender Partnerauftrag ermöglicht Capability und liefert lokalen Rückfallwunsch
+  ---
+  duration_ms: 1.674
+  type: 'test'
+  ...
+# Subtest: Home slave entitlement cannot configure or pair a Microgrid master
+ok 72 - Home slave entitlement cannot configure or pair a Microgrid master
+  ---
+  duration_ms: 6.142499
+  type: 'test'
+  ...
+# Subtest: explicit central Master grant permits configuration
+ok 73 - explicit central Master grant permits configuration
+  ---
+  duration_ms: 1.772799
+  type: 'test'
+  ...
+# Subtest: existing Master regulation can retain its validated grant; new configuration and pairing cannot
+ok 74 - existing Master regulation can retain its validated grant; new configuration and pairing cannot
+  ---
+  duration_ms: 1.0998
+  type: 'test'
+  ...
+# Subtest: missing central grant authority fails closed
+ok 75 - missing central grant authority fails closed
+  ---
+  duration_ms: 0.438
+  type: 'test'
+  ...
+1..75
+# tests 75
+# suites 0
+# pass 75
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2858.544442
+[component arbitrage-suite status=0]

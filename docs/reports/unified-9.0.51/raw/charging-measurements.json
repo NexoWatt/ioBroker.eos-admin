@@ -1,0 +1,25 @@
+{
+  "version": "9.0.51",
+  "platform": "Windows",
+  "node": "v24.22.1",
+  "command": [
+    "node",
+    "--test",
+    "--test-reporter=tap",
+    "modules/ocpp/test/meterProfile.test.js",
+    "modules/ocpp/test/meterLocations.test.js",
+    "modules/ocpp/test/configuration-runtime.test.js",
+    "test/eos-derived-flow-integrity.test.cjs",
+    "test/eos-power-measurements.test.cjs",
+    "test/eos-charging-status-performance.test.cjs",
+    "ui/test/unified/charging-overview-measurement.test.cjs"
+  ],
+  "counters": {
+    "tests": 127,
+    "pass": 127,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0
+  },
+  "logSha256": "2ef322133b6e662f86f74aa6e1b0db8bb4cd7925279b49af9c1802ff12f68e77"
+}

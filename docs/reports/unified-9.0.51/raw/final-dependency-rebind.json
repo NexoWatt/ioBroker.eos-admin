@@ -1,0 +1,135 @@
+{
+  "checkedAt": "2026-12-11T15:34:36+00:00",
+  "version": "9.0.51",
+  "graphs": [
+    {
+      "graph": "root",
+      "scope": ".",
+      "oldPackageSha256": "c6b66701f4894f0c22cf3736c56625722ca23c29ff894f56bada3b8f0917d362",
+      "newPackageSha256": "48428b48dbf777dc925f2e0bcebb062cd82f03276506fb41938b4427ff21916f",
+      "oldLockSha256": "9fd6a0b3dfd8fb34a3e5c415742d97b367d5232be84853ccc2cc905d9f302554",
+      "newLockSha256": "83284daaf85a2193dbdb21b0b5d3fd502e4d944edeee57616b0d83bb53dc4b52",
+      "rootManifestChangedFields": [
+        "nexowattReleasePolicy"
+      ],
+      "rootLockRecordChangedFields": [
+        "files",
+        "nexowattReleasePolicy",
+        "scripts"
+      ],
+      "allResolvedNonRootEntriesIdentical": true,
+      "nonRootEntries": 928,
+      "allResolvedNonRootEntriesSha256": "fa2804f9602d42090789ff4b2c2c82020fd632ef16875fbeff7e7a0a9592aa65",
+      "installedProfiles": {
+        "22": {
+          "stagedLockSha256": "83284daaf85a2193dbdb21b0b5d3fd502e4d944edeee57616b0d83bb53dc4b52",
+          "installedLockSha256": "e803c635f5d2e39c7dfec475e76ff53b0d297af5455336a9af635c1e0fab7fb8",
+          "checkedInstalledPackageVersionsAndResolvedIntegrities": 895,
+          "checkedNonRootLockEntries": 928,
+          "rootDependencyDeclarationsEquivalent": true
+        },
+        "24": {
+          "stagedLockSha256": "83284daaf85a2193dbdb21b0b5d3fd502e4d944edeee57616b0d83bb53dc4b52",
+          "installedLockSha256": "e803c635f5d2e39c7dfec475e76ff53b0d297af5455336a9af635c1e0fab7fb8",
+          "checkedInstalledPackageVersionsAndResolvedIntegrities": 895,
+          "checkedNonRootLockEntries": 928,
+          "rootDependencyDeclarationsEquivalent": true
+        }
+      }
+    },
+    {
+      "graph": "ui",
+      "scope": "ui",
+      "oldPackageSha256": "e266d59df0c5f74b943933e1f9d10184b820e31e6397070e2739cf36f80a5445",
+      "newPackageSha256": "e266d59df0c5f74b943933e1f9d10184b820e31e6397070e2739cf36f80a5445",
+      "oldLockSha256": "0f52a9e734d99e9696e3df1f357def51fd3bd1ae6395eb4e83ee4433c4dd0980",
+      "newLockSha256": "b001b6907010075cb62d346c3449232545db3fa5a60e15f814dcb2307abe9a2b",
+      "rootManifestChangedFields": [],
+      "rootLockRecordChangedFields": [
+        "files"
+      ],
+      "allResolvedNonRootEntriesIdentical": true,
+      "nonRootEntries": 371,
+      "allResolvedNonRootEntriesSha256": "4ac1bfc08b2d4fdd07cd51253b8fb3f709411a6d6c0b1b5eae3c31e1e647af87",
+      "installedProfiles": {
+        "22": {
+          "stagedLockSha256": "b001b6907010075cb62d346c3449232545db3fa5a60e15f814dcb2307abe9a2b",
+          "installedLockSha256": "4a85cddd7455f6788b00220f429ae3569422d86a5856db75ae9071df15aec93b",
+          "checkedInstalledPackageVersionsAndResolvedIntegrities": 346,
+          "checkedNonRootLockEntries": 371,
+          "rootDependencyDeclarationsEquivalent": true
+        },
+        "24": {
+          "stagedLockSha256": "b001b6907010075cb62d346c3449232545db3fa5a60e15f814dcb2307abe9a2b",
+          "installedLockSha256": "4a85cddd7455f6788b00220f429ae3569422d86a5856db75ae9071df15aec93b",
+          "checkedInstalledPackageVersionsAndResolvedIntegrities": 346,
+          "checkedNonRootLockEntries": 371,
+          "rootDependencyDeclarationsEquivalent": true
+        }
+      }
+    },
+    {
+      "graph": "frontend",
+      "scope": "src-admin",
+      "oldPackageSha256": "825004b5c00eea6ea70ddc690228bc4da149391ddb217f479d05738fbf644898",
+      "newPackageSha256": "825004b5c00eea6ea70ddc690228bc4da149391ddb217f479d05738fbf644898",
+      "oldLockSha256": "46fedc6ed689db76b20baf2894abd6cbea229f801ba34f498467853148d71ec3",
+      "newLockSha256": "46fedc6ed689db76b20baf2894abd6cbea229f801ba34f498467853148d71ec3",
+      "rootManifestChangedFields": [],
+      "rootLockRecordChangedFields": [],
+      "allResolvedNonRootEntriesIdentical": true,
+      "nonRootEntries": 582,
+      "allResolvedNonRootEntriesSha256": "e7f85d8f3cd0a73d2dac4d49eedde6030477bc30515b843e026f0d1c4202db45",
+      "installedProfiles": {
+        "22": {
+          "stagedLockSha256": "46fedc6ed689db76b20baf2894abd6cbea229f801ba34f498467853148d71ec3",
+          "installedLockSha256": "00ec3bce8543258f10593dfbf3a750ec0dab7dcd23ee54ba74b3e138deef0c74",
+          "checkedInstalledPackageVersionsAndResolvedIntegrities": 554,
+          "checkedNonRootLockEntries": 582,
+          "rootDependencyDeclarationsEquivalent": true
+        },
+        "24": {
+          "stagedLockSha256": "46fedc6ed689db76b20baf2894abd6cbea229f801ba34f498467853148d71ec3",
+          "installedLockSha256": "7121592442f03187d6a97662bc555dab84c47eda8f74cbb659515235da7561d5",
+          "checkedInstalledPackageVersionsAndResolvedIntegrities": 553,
+          "checkedNonRootLockEntries": 582,
+          "rootDependencyDeclarationsEquivalent": true
+        }
+      }
+    },
+    {
+      "graph": "installer",
+      "scope": "ui/src-admin-tab",
+      "oldPackageSha256": "7c934bb9b8a3ceea4a335d02a4261ebd78291278ef0aef6108cc0c5e1d695ad6",
+      "newPackageSha256": "7c934bb9b8a3ceea4a335d02a4261ebd78291278ef0aef6108cc0c5e1d695ad6",
+      "oldLockSha256": "08dba9a3312d7cd6f8ee08312dd9456bde0954189b5534a7bc1aca9f63bb9b19",
+      "newLockSha256": "08dba9a3312d7cd6f8ee08312dd9456bde0954189b5534a7bc1aca9f63bb9b19",
+      "rootManifestChangedFields": [],
+      "rootLockRecordChangedFields": [],
+      "allResolvedNonRootEntriesIdentical": true,
+      "nonRootEntries": 127,
+      "allResolvedNonRootEntriesSha256": "75b6c8d17156463d7054a8def1e534bd4bfeb762c492a61a565fa7ecc4568244",
+      "installedProfiles": {
+        "22": {
+          "stagedLockSha256": "08dba9a3312d7cd6f8ee08312dd9456bde0954189b5534a7bc1aca9f63bb9b19",
+          "installedLockSha256": "e3a68484b5a3b8a56196b458f617c8451625ec9a7a5132dd06b07f0b6a0a841b",
+          "checkedInstalledPackageVersionsAndResolvedIntegrities": 78,
+          "checkedNonRootLockEntries": 127,
+          "rootDependencyDeclarationsEquivalent": true
+        },
+        "24": {
+          "stagedLockSha256": "08dba9a3312d7cd6f8ee08312dd9456bde0954189b5534a7bc1aca9f63bb9b19",
+          "installedLockSha256": "e3a68484b5a3b8a56196b458f617c8451625ec9a7a5132dd06b07f0b6a0a841b",
+          "checkedInstalledPackageVersionsAndResolvedIntegrities": 78,
+          "checkedNonRootLockEntries": 127,
+          "rootDependencyDeclarationsEquivalent": true
+        }
+      }
+    }
+  ],
+  "pwaManifestSha256": "bb12cf16aee358ef4f1c3328122a5fd3ce84379ee7b9a800ea38adf37e40920f",
+  "ocppReviewedSourceFilesByteIdentical": true,
+  "auditEvidenceSha256": "9c06c42d7288a02b420a55cdbd2ecba97b66945fa997a65a579766d166dafdaf",
+  "npmRuntimeAssessmentSha256": "10e4be1c82950f7145a9d17785861267d25df75f27cdf35f94df17686edbb856",
+  "sbomCheckSha256": "b3ca2846abe5dc50e95e96d713ea1c83e680f422366968d5358b47dfef522e69"
+}

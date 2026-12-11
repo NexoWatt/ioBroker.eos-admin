@@ -5,11 +5,12 @@
 // meter readings, station identities and transaction IDs are never copied.
 const quantities = new Set([
   'Power.Active.Import', 'Power.Active.Export', 'Power.Reactive.Import', 'Power.Reactive.Export', 'Power.Offered', 'Power.Factor',
-  'Current.Import', 'Current.Export', 'Current.Offered', 'Voltage',
+  'Current.Import', 'Current.Export', 'Current.Offered', 'Voltage', 'Frequency', 'Temperature', 'SoC', 'RPM',
   'Energy.Active.Import.Register', 'Energy.Active.Export.Register', 'Energy.Reactive.Import.Register', 'Energy.Reactive.Export.Register',
   'Energy.Active.Import.Interval', 'Energy.Active.Export.Interval', 'Energy.Reactive.Import.Interval', 'Energy.Reactive.Export.Interval',
 ]);
-const units = new Set(['W', 'kW', 'VA', 'kVA', 'var', 'kvar', 'A', 'V', 'Wh', 'kWh', 'varh', 'kvarh', 'Percent']);
+const units = new Set(['W', 'kW', 'VA', 'kVA', 'var', 'kvar', 'A', 'V', 'Wh', 'kWh', 'varh', 'kvarh',
+  'Percent', 'K', 'Celcius', 'Celsius', 'Fahrenheit', 'Hz', 'rpm']);
 const locations = new Set(['Outlet', 'Inlet', 'Body', 'Cable', 'EV']);
 const phases = new Set(['L1', 'L2', 'L3', 'N', 'L1-N', 'L2-N', 'L3-N', 'L1-L2', 'L2-L3', 'L3-L1']);
 const maxFrames = 64, maxSamples = 128, maxDescriptors = 48;

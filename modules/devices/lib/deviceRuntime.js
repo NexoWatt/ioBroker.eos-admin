@@ -745,6 +745,11 @@ class DeviceRuntime {
     return !!path && EV_CHARGER_FRESHNESS_ALIAS_PATHS.has(path);
   }
 
+  _isMqttChargerMeasurement(relId) {
+    return this.cfg.protocol === 'mqtt' && this._isEvChargerFreshnessAlias(relId) &&
+      legacyAliasPath(relId).startsWith('r.');
+  }
+
   _liveAliasRefreshOptions(relId, values, ctx, sourceIds = []) {
     if (!(this._liveAliasRefreshMs > 0)) return undefined;
     const path = legacyAliasPath(relId);
@@ -753,7 +758,12 @@ class DeviceRuntime {
     if (!this._isEvChargerFreshnessAlias(relId) && !energyAlias) return undefined;
     if (ctx && (ctx.connected === false || ctx.diagnosticsOnly === true)) return undefined;
     if (!values || typeof values !== 'object' || Object.keys(values).length === 0) return undefined;
-    if (energyAlias) {
+    const mqttChargerMeasurement = this._isMqttChargerMeasurement(relId);
+    if (mqttChargerMeasurement || energyAlias) {
+      // The MQTT snapshot also contains cached values from other topics. A
+      // sample suppressed by the refresh interval belongs to its original packet.
+      if (mqttChargerMeasurement && !(ctx?.mqttSampledIds &&
+        sourceIds.some(id => ctx.mqttSampledIds.has(id)))) return undefined;
       const connectionAlias = path === 'comm.connected' || path === 'alarm.offline';
       if (!hasNewAliasSample({
         protocol: String(this.cfg.protocol || '').toLowerCase(),
@@ -762,6 +772,7 @@ class DeviceRuntime {
         lastWriteMs: Number(this._stateCache.get(String(relId))?.writtenAt) || 0,
         sampleTimestamp: Number(this.driver?.lastSeen),
         sourceTimestamps: this.driver?.updatedAtByDpId,
+        sampledIds: mqttChargerMeasurement ? ctx.mqttSampledIds : undefined,
       })) return undefined;
     }
     return { refreshAfterMs: this._liveAliasRefreshMs };
@@ -6580,7 +6591,8 @@ class DeviceRuntime {
       } else if (def.kind === 'computed') {
         if (typeof def.get !== 'function') continue;
         try {
-          if (isEnergyFreshnessAlias(this.aliasDeviceClass, legacyAliasPath(def.relId))) {
+          if (isEnergyFreshnessAlias(this.aliasDeviceClass, legacyAliasPath(def.relId)) ||
+              this._isMqttChargerMeasurement(def.relId)) {
             const observed = captureAliasSources(v, snapshot => def.get(snapshot, c));
             outVal = observed.value;
             sampleSourceIds = observed.sourceIds;
@@ -6605,6 +6617,7 @@ class DeviceRuntime {
       }
 
       const refreshOptions = this._liveAliasRefreshOptions(def.relId, v, c, sampleSourceIds);
+      if (outVal != null && this._isMqttChargerMeasurement(def.relId) && !refreshOptions) continue;
       if (def.requiredReadContext) {
         await this._setQualifiedAliasValue(def.relId, outVal, readContextGeneration, refreshOptions);
       } else {
@@ -6660,7 +6673,7 @@ class DeviceRuntime {
       await this._setStateCached(`${this.baseId}.info.lastError`, '', true);
     }
 
-    await this._updateAliases(values || {}, { connected, lastError }).catch(() => {});
+    await this._updateAliases(values || {}, { connected, lastError, mqttSampledIds: context.sampledIds }).catch(() => {});
   }
 
   _handleMqttConnectionState(connected, errorMessage) {

@@ -12,6 +12,7 @@ const { performance } = require('node:perf_hooks');
 const mqtt = require('mqtt');
 const { MqttPendingOperations, MqttMessageBacklog, runMqttMessageSession, assertMqttMessageSession } = require('./mqttPendingOperations');
 const { getByJsonPath, applyNumericTransforms, coerceBoolean } = require('../utils');
+const { getDeviceClass } = require('../aliasContract');
 
 let ADAPTER_VERSION = 'unknown';
 try {
@@ -157,6 +158,8 @@ class MqttDriver {
 
     this.hints = (this.template.driverHints && this.template.driverHints.mqtt) || {};
     this.isTesvolt = this.template.id === 'ess.tesvolt.iotGateway.mqttV2';
+    this.isOpenWb = ['evcs.openwb.lp1.mqtt.v1', 'evcs.openwb.lp2.mqtt.v1'].includes(this.template.id);
+    this.isEvCharger = getDeviceClass(this.template, this.device) === 'evCharger';
     const connection = this.device.connection || {};
     this.tesvoltTopicMode = String(connection.tesvoltTopicMode || 'auto');
     if (this.isTesvolt && !['auto', 'ems', 'v2'].includes(this.tesvoltTopicMode)) {
@@ -981,6 +984,9 @@ class MqttDriver {
     const incoming = replay ? replay.incoming : await this._recordIncomingTopic(topic);
     assertMqttMessageSession();
     const datapoints = this.dpsByTopic.get(topic);
+    // openWB scalar topics have no measurement timestamp. A broker replay on
+    // subscription cannot establish live power, current, or charger availability.
+    if (this.isOpenWb && (packet?.retain || !datapoints?.length)) return;
     if (!datapoints || !datapoints.length) {
       if (!incoming.outboundOnly) {
         this.unknownTopicCount += 1;
@@ -1134,6 +1140,7 @@ class MqttDriver {
         topic,
         receivedAt,
         sourceTimestamp,
+        sampledIds: this.isEvCharger ? new Set(usableEntries.map(({ dp }) => dp.id)) : undefined,
       });
     } else if (this.isTesvolt && (parsedCount > 0 || derivedCount > 0 || staleCount > 0 || trackingCount > 0)) {
       // Errors/identity/diagnostic payloads must reach aliases immediately, but

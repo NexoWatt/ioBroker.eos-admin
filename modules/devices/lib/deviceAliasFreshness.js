@@ -43,7 +43,7 @@ function captureAliasSources(values, read) {
   return { value: read(observed), sourceIds: Array.from(sources) };
 }
 
-/** @param {{protocol:string, sourceIds:string[], values:Record<string,unknown>, lastWriteMs:number, sampleTimestamp?:number, sourceTimestamps?:Map<string,number>}} input @returns {boolean} */
+/** @param {{protocol:string, sourceIds:string[], values:Record<string,unknown>, lastWriteMs:number, sampleTimestamp?:number, sourceTimestamps?:Map<string,number>, sampledIds?:Set<string>}} input @returns {boolean} */
 function hasNewAliasSample(input) {
   if (!input.sourceIds.length || !input.sourceIds.every(id => {
     const value = input.values[id];
@@ -55,7 +55,8 @@ function hasNewAliasSample(input) {
   if (input.protocol === 'mqtt') {
     return !!input.sourceTimestamps && input.sourceIds.every(id => {
       const stamp = input.sourceTimestamps?.get(id);
-      return typeof stamp === 'number' && Number.isFinite(stamp) && stamp > input.lastWriteMs;
+      return typeof stamp === 'number' && Number.isFinite(stamp) &&
+        (stamp > input.lastWriteMs || (stamp === input.lastWriteMs && input.sampledIds?.has(id) === true));
     });
   }
   // CAN currently exposes no per-alias sample evidence to this runtime. Do not

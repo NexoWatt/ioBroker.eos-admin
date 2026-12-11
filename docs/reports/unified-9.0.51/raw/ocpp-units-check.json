@@ -1,0 +1,91 @@
+{
+  "version": "9.0.51",
+  "checkedAt": "2026-12-11T15:10:39+00:00",
+  "scope": "Hosted parser/configuration/telemetry/refresh regression files from working source. Local simulated stations and simulated ioBroker API in these tests. Separate package and hardware verification have different scope.",
+  "command": [
+    "node",
+    "--test",
+    "modules/ocpp/test/configuration-runtime.test.js",
+    "modules/ocpp/test/meterLocations.test.js",
+    "modules/ocpp/test/meterProfile.test.js",
+    "modules/ocpp/test/telemetry-refresh-reconnect.test.js"
+  ],
+  "files": {
+    "modules/ocpp/ocpp/common.js": "24bb176dc61f649606995b0561bfab2a5bdfa64d369a9a0abe5c0210a30c6fcd",
+    "modules/ocpp/ocpp/meter-profile.js": "1a2a97edba4590b34f567898fdae24795be249460e86e680f746a59c4a9ebaf5",
+    "modules/ocpp/runtime.js": "44311c0184f1733177022f11ee1d473626c86f655c9f0ebd9f5ec6807de1c77e",
+    "modules/ocpp/test/configuration-runtime.test.js": "29d55f1f2868b0eda8b7194c0a0b34250b50b37b3ee144e1be14046a87436fb5",
+    "modules/ocpp/test/meterLocations.test.js": "04fc60eff6e443348e3eea5281daca92055aeb090ccf9d18802eb7270fbc1e9c",
+    "modules/ocpp/test/meterProfile.test.js": "9245ebc1f270beaeac9b225fda5b4ab5b384795141d8c1c5ce365232eb3f73be",
+    "modules/ocpp/test/telemetry-refresh-reconnect.test.js": "1bbad7c9267eb70c57043b759331d753b3bfc2d03c6bae13370d7c07428e8de6"
+  },
+  "results": [
+    {
+      "system": "Windows",
+      "node": "v24.22.1",
+      "tests": 75,
+      "pass": 75,
+      "fail": 0,
+      "skipped": 0,
+      "durationMs": 1047.5318
+    },
+    {
+      "system": "Linux",
+      "node": "v22.24.0",
+      "tests": 75,
+      "pass": 75,
+      "fail": 0,
+      "skipped": 0,
+      "durationMs": 4327.923302
+    },
+    {
+      "system": "Linux",
+      "node": "v24.24.0",
+      "tests": 75,
+      "pass": 75,
+      "fail": 0,
+      "skipped": 0,
+      "durationMs": 1424.963432
+    }
+  ],
+  "regressions": [
+    "10547.58 W retain original source TS after incompatible unit or expired sample.",
+    "Temperature in degF, K and degC is stored in degC.",
+    "Mismatched dimensions for Hz, rpm, VA, var, VAh, varh, seconds and dimensionless factor are rejected.",
+    "A power factor reported explicitly as 90 percent becomes 0.9.",
+    "A vendor detail value with an unknown measurement name remains readable.",
+    "Real parser and runtime against simulated existing ioBroker objects update own old measurement labels only upon first stored current sample. User name and history configuration persist; aliased object is excluded from relabeling."
+  ],
+  "redBeforeFix": {
+    "unitCases": 6,
+    "oldObjectCase": 1
+  },
+  "limits": "No change to historical samples. No physical charging station or physical electrical meter involved.",
+  "completeOcppSourceSuite": {
+    "command": [
+      "node",
+      "--test",
+      "modules/ocpp/test/*.test.*"
+    ],
+    "profiles": [
+      {
+        "os": "Linux",
+        "node": "v22.24.0",
+        "tests": 156,
+        "pass": 156,
+        "fail": 0,
+        "skipped": 0,
+        "durationMs": 7539.962304
+      },
+      {
+        "os": "Linux",
+        "node": "v24.24.0",
+        "tests": 156,
+        "pass": 156,
+        "fail": 0,
+        "skipped": 0,
+        "durationMs": 4696.183256
+      }
+    ]
+  }
+}

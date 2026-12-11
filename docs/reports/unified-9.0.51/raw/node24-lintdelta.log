@@ -1,0 +1,741 @@
+{
+  "reference": "9a0b1c995",
+  "node": "v24.24.0",
+  "files": [
+    {
+      "file": "modules/ocpp/ocpp/common.js",
+      "config": "eslint.runtime-health.config.mjs",
+      "previous": 0,
+      "current": 0,
+      "findings": [],
+      "newFindings": [],
+      "removed": []
+    },
+    {
+      "file": "modules/ocpp/ocpp/meter-profile.js",
+      "config": "eslint.runtime-health.config.mjs",
+      "previous": 0,
+      "current": 0,
+      "findings": [],
+      "newFindings": [],
+      "removed": []
+    },
+    {
+      "file": "modules/ocpp/runtime.js",
+      "config": "eslint.runtime-health.config.mjs",
+      "previous": 43,
+      "current": 43,
+      "findings": [
+        {
+          "digest": "9e7f484b93f933ecb5ce496b7233ac9f104c0dc38af58c97188e9cfe51fe1126",
+          "line": 16,
+          "column": 3,
+          "rule": "no-unused-vars",
+          "severity": 2,
+          "message": "'isChargingState' is assigned a value but never used."
+        },
+        {
+          "digest": "18c6b7565d32f8770fdb3654b6bb4938a8910415d36497374540a69731fecb15",
+          "line": 17,
+          "column": 3,
+          "rule": "no-unused-vars",
+          "severity": 2,
+          "message": "'statusImpliesZero' is assigned a value but never used."
+        },
+        {
+          "digest": "c434290df4739a9396e02207e2bc003e5921020a123b57b2cc5b6a7f57ff6c40",
+          "line": 18,
+          "column": 3,
+          "rule": "no-unused-vars",
+          "severity": 2,
+          "message": "'chargingStateImpliesZero' is assigned a value but never used."
+        },
+        {
+          "digest": "e597fd73ec6429ccfc7423730407c07d9a44961044fe3319c6f6a9d7cf1e7ddd",
+          "line": 35,
+          "column": 3,
+          "rule": "no-unused-vars",
+          "severity": 2,
+          "message": "'normalizeChargingLimit' is assigned a value but never used."
+        },
+        {
+          "digest": "553d4e0cb3f75f64ed3ac7b6ce82e8ee96269cfee7693a98bfa718ffca8cfc12",
+          "line": 36,
+          "column": 3,
+          "rule": "no-unused-vars",
+          "severity": 2,
+          "message": "'chargingLimitChanged' is assigned a value but never used."
+        },
+        {
+          "digest": "9a28dd8a26c3d765fd2188b6de847a6ab0e03e0d4040b65571620e9e990fccbc",
+          "line": 105,
+          "column": 29,
+          "rule": "no-useless-escape",
+          "severity": 2,
+          "message": "Unnecessary escape character: \\-."
+        },
+        {
+          "digest": "d5039d74e570807ce8c6f87ca9cec842d7bbd3895d6b18b3011221960a570092",
+          "line": 636,
+          "column": 28,
+          "rule": "no-unused-vars",
+          "severity": 2,
+          "message": "'timestamp' is defined but never used. Allowed unused args must match /^_/u."
+        },
+        {
+          "digest": "43d3e5cebeeef497fa3ad907c5af3d83d9e293b6ba05a59495f6593307c470c3",
+          "line": 1169,
+          "column": 68,
+          "rule": "no-unused-vars",
+          "severity": 2,
+          "message": "'protocol' is defined but never used. Allowed unused args must match /^_/u."
+        },
+        {
+          "digest": "a36447130c438da4bb525431dea98e7eb65ec7f79740b2acbbcc19b09cf0caad",
+          "line": 1691,
+          "column": 66,
+          "rule": "no-unused-vars",
+          "severity": 2,
+          "message": "'error' is defined but never used. Allowed unused args must match /^_/u."
+        },
+        {
+          "digest": "e1518205c6e40410ca09418c4c0c144e19fb63d0e0aab28df72320e847bbc877",
+          "line": 2391,
+          "column": 17,
+          "rule": "no-unused-vars",
+          "severity": 2,
+          "message": "'socId' is assigned a value but never used."
+        },
+        {
+          "digest": "ac602bf319b54b14bdd54e3e7404a443d6e5d358717e236f68ec4d1652f38af5",
+          "line": 3322,
+          "column": 39,
+          "rule": "no-useless-escape",
+          "severity": 2,
+          "message": "Unnecessary escape character: \\.."
+        },
+        {
+          "digest": "f705843565972ad84dd61269a75fc189b972d4ceea5a891a23b4e3f3ca916bb7",
+          "line": 3336,
+          "column": 31,
+          "rule": "no-useless-escape",
+          "severity": 2,
+          "message": "Unnecessary escape character: \\.."
+        },
+        {
+          "digest": "0a9cc64c059872a370c1c131eb210e3531b46a13ab91f7a9ad23762dd0e8c382",
+          "line": 3336,
+          "column": 65,
+          "rule": "no-useless-escape",
+          "severity": 2,
+          "message": "Unnecessary escape character: \\.."
+        },
+        {
+          "digest": "a07c9016a46c36f4cdb685fe9f08c315bba84b1cb87efd31d18d426bbde1a626",
+          "line": 3337,
+          "column": 31,
+          "rule": "no-useless-escape",
+          "severity": 2,
+          "message": "Unnecessary escape character: \\.."
+        },
+        {
+          "digest": "eaf53183df76777be184a42767f3bb84ac90dd95d590da49b145e0d053f009c0",
+          "line": 3337,
+          "column": 65,
+          "rule": "no-useless-escape",
+          "severity": 2,
+          "message": "Unnecessary escape character: \\.."
+        },
+        {
+          "digest": "1df59ad74003e0cd0aa1ca3ffddf9499779ac7f200ca972f9f8004dab1bdca8d",
+          "line": 3338,
+          "column": 31,
+          "rule": "no-useless-escape",
+          "severity": 2,
+          "message": "Unnecessary escape character: \\.."
+        },
+        {
+          "digest": "ca19036b107160b7765c5787024218dcd3d65c3857393bcc774d4d1de94c4d24",
+          "line": 3339,
+          "column": 31,
+          "rule": "no-useless-escape",
+          "severity": 2,
+          "message": "Unnecessary escape character: \\.."
+        },
+        {
+          "digest": "e03bb0466de80be317fdbb204d3940e918a0fc725d555fe07bd6502c1865e17d",
+          "line": 3340,
+          "column": 35,
+          "rule": "no-useless-escape",
+          "severity": 2,
+          "message": "Unnecessary escape character: \\.."
+        },
+        {
+          "digest": "27f983f57ccfc81f05e85a14e02192421d231fdbf3b87d7d0b96930c38a166c4",
+          "line": 3341,
+          "column": 32,
+          "rule": "no-useless-escape",
+          "severity": 2,
+          "message": "Unnecessary escape character: \\.."
+        },
+        {
+          "digest": "0fb38ed5f090cc363d71a4af9f6927cb8e3fbcb2b1af4ec541b663f65357d68f",
+          "line": 3342,
+          "column": 34,
+          "rule": "no-useless-escape",
+          "severity": 2,
+          "message": "Unnecessary escape character: \\.."
+        },
+        {
+          "digest": "6fb0d44ca934304345d9743d2ef3f1ddbb26ef774a593e0e910e2128e4f162f2",
+          "line": 3342,
+          "column": 69,
+          "rule": "no-useless-escape",
+          "severity": 2,
+          "message": "Unnecessary escape character: \\.."
+        },
+        {
+          "digest": "e33feb9f3eabd9af38aba547b96d0c98424038b0938228e031d219abb93c0ca0",
+          "line": 3343,
+          "column": 36,
+          "rule": "no-useless-escape",
+          "severity": 2,
+          "message": "Unnecessary escape character: \\.."
+        },
+        {
+          "digest": "5a3d8c5bf3974ceb169b6dd0db6c8bc5112fcc96a817caefde65182677ea72ed",
+          "line": 3343,
+          "column": 70,
+          "rule": "no-useless-escape",
+          "severity": 2,
+          "message": "Unnecessary escape character: \\.."
+        },
+        {
+          "digest": "7da8ed3ea44d5683008bb2c3ad0f6b5b6679716e0d86cb3d21a4a59adc2199e6",
+          "line": 3344,
+          "column": 37,
+          "rule": "no-useless-escape",
+          "severity": 2,
+          "message": "Unnecessary escape character: \\.."
+        },
+        {
+          "digest": "eda28aabdaf24b01bb069338395e33b45ca1353c096576364a697ac7950ffb8b",
+          "line": 3344,
+          "column": 72,
+          "rule": "no-useless-escape",
+          "severity": 2,
+          "message": "Unnecessary escape character: \\.."
+        },
+        {
+          "digest": "f443e5260e382aa9285164ab1f92e2ee549c01b0dd60ac0af823da747432e023",
+          "line": 3345,
+          "column": 42,
+          "rule": "no-useless-escape",
+          "severity": 2,
+          "message": "Unnecessary escape character: \\.."
+        },
+        {
+          "digest": "fa8d8d2daab8fbdfe1977cedad6c985799a40a0ba45f27488897387254f4e5ae",
+          "line": 3345,
+          "column": 79,
+          "rule": "no-useless-escape",
+          "severity": 2,
+          "message": "Unnecessary escape character: \\.."
+        },
+        {
+          "digest": "7484273ee106a3317aad034f18c5ed23fd5162afdd0422e93c59f0d88c72e780",
+          "line": 3346,
+          "column": 42,
+          "rule": "no-useless-escape",
+          "severity": 2,
+          "message": "Unnecessary escape character: \\.."
+        },
+        {
+          "digest": "346daab1d27c48a48b2b0db867eda06e00e9b91f3a7b04fa1af417d3b3a7dc8e",
+          "line": 3346,
+          "column": 79,
+          "rule": "no-useless-escape",
+          "severity": 2,
+          "message": "Unnecessary escape character: \\.."
+        },
+        {
+          "digest": "c441197a141108e18b17ad9e167658fbf18d697a0e58ee809487c45e779b2e56",
+          "line": 3347,
+          "column": 46,
+          "rule": "no-useless-escape",
+          "severity": 2,
+          "message": "Unnecessary escape character: \\.."
+        },
+        {
+          "digest": "91e7c2ded4d4d9a0d29d8ef33d38b4c45be295851b39f08865978fc88c5f6298",
+          "line": 3347,
+          "column": 87,
+          "rule": "no-useless-escape",
+          "severity": 2,
+          "message": "Unnecessary escape character: \\.."
+        },
+        {
+          "digest": "e435b98ad6b5515e63907c495faf4633dc3275d7d19d0e0956f9cd283685cf83",
+          "line": 3348,
+          "column": 41,
+          "rule": "no-useless-escape",
+          "severity": 2,
+          "message": "Unnecessary escape character: \\.."
+        },
+        {
+          "digest": "0cdf9c720a5725cc68f9caceeb231879b41109fa74d46ed1359afb87deb00fad",
+          "line": 3348,
+          "column": 77,
+          "rule": "no-useless-escape",
+          "severity": 2,
+          "message": "Unnecessary escape character: \\.."
+        },
+        {
+          "digest": "e819e2ef653921fa5a2fc26f637ca40299c481106d38f1f170a1be0571487d17",
+          "line": 3349,
+          "column": 48,
+          "rule": "no-useless-escape",
+          "severity": 2,
+          "message": "Unnecessary escape character: \\.."
+        },
+        {
+          "digest": "174dff6e00e5a7eb27d2d39ae01b593c7a614458bdc06a443500c9d2ff19cabf",
+          "line": 3349,
+          "column": 91,
+          "rule": "no-useless-escape",
+          "severity": 2,
+          "message": "Unnecessary escape character: \\.."
+        },
+        {
+          "digest": "e3183350a7abdc8eaa618fd21cad71dc2b83d047ace06734a6d65dea7cb216a4",
+          "line": 3350,
+          "column": 42,
+          "rule": "no-useless-escape",
+          "severity": 2,
+          "message": "Unnecessary escape character: \\.."
+        },
+        {
+          "digest": "ea27d8a2de5cfa7a89c71dbd257396fc31620b51ecd509936c7c7583c1291017",
+          "line": 3350,
+          "column": 87,
+          "rule": "no-useless-escape",
+          "severity": 2,
+          "message": "Unnecessary escape character: \\.."
+        },
+        {
+          "digest": "6ae3a206667e408f2bb36fea9ab5d71b45cfc82464161632c6040847431a9857",
+          "line": 3351,
+          "column": 41,
+          "rule": "no-useless-escape",
+          "severity": 2,
+          "message": "Unnecessary escape character: \\.."
+        },
+        {
+          "digest": "218db44d8b0a64fd46e6db6fec1ea0863d03bb0f7c28d26f3e43d5c82d442edc",
+          "line": 3351,
+          "column": 77,
+          "rule": "no-useless-escape",
+          "severity": 2,
+          "message": "Unnecessary escape character: \\.."
+        },
+        {
+          "digest": "fecf76790b0a4614c4af152a544d41b4e330ff20ac2edcca0e265364676d8eb3",
+          "line": 3352,
+          "column": 38,
+          "rule": "no-useless-escape",
+          "severity": 2,
+          "message": "Unnecessary escape character: \\.."
+        },
+        {
+          "digest": "a64e438c728e574e7d2b95638e0826191803dbbc1f55f33e855f8be0ecca90db",
+          "line": 3352,
+          "column": 80,
+          "rule": "no-useless-escape",
+          "severity": 2,
+          "message": "Unnecessary escape character: \\.."
+        },
+        {
+          "digest": "b5181114a052931e212acd420cddf3cf5ce539f6835a22107e5f025e06e4e641",
+          "line": 3353,
+          "column": 46,
+          "rule": "no-useless-escape",
+          "severity": 2,
+          "message": "Unnecessary escape character: \\.."
+        },
+        {
+          "digest": "841b64bbedee4c6e0a1f56690dfb066bd246c3929ddd06652d3956b79126c2a8",
+          "line": 3353,
+          "column": 71,
+          "rule": "no-useless-escape",
+          "severity": 2,
+          "message": "Unnecessary escape character: \\.."
+        }
+      ],
+      "newFindings": [],
+      "removed": []
+    },
+    {
+      "file": "modules/ocpp/test/configuration-runtime.test.js",
+      "config": "eslint.runtime-health.config.mjs",
+      "previous": 0,
+      "current": 0,
+      "findings": [],
+      "newFindings": [],
+      "removed": []
+    },
+    {
+      "file": "modules/ocpp/test/meterLocations.test.js",
+      "config": "eslint.runtime-health.config.mjs",
+      "previous": 0,
+      "current": 0,
+      "findings": [],
+      "newFindings": [],
+      "removed": []
+    },
+    {
+      "file": "modules/ocpp/test/meterProfile.test.js",
+      "config": "eslint.runtime-health.config.mjs",
+      "previous": 0,
+      "current": 0,
+      "findings": [],
+      "newFindings": [],
+      "removed": []
+    },
+    {
+      "file": "modules/devices/lib/deviceRuntime.js",
+      "config": "modules/devices/eslint.hosted.config.mjs",
+      "previous": 37,
+      "current": 37,
+      "findings": [
+        {
+          "digest": "24e3fe802e6320ab0020f66d233ba3f5d2c1af2b477b740ad0af4f387f0c58a8",
+          "line": 3,
+          "column": 7,
+          "rule": "no-unused-vars",
+          "severity": 2,
+          "message": "'path' is assigned a value but never used."
+        },
+        {
+          "digest": "0ca0f272577c104eafbeae98a2ece55386b947bee46a73b7e83da879231bb766",
+          "line": 623,
+          "column": 17,
+          "rule": "no-empty",
+          "severity": 2,
+          "message": "Empty block statement."
+        },
+        {
+          "digest": "0ca0f272577c104eafbeae98a2ece55386b947bee46a73b7e83da879231bb766",
+          "line": 627,
+          "column": 17,
+          "rule": "no-empty",
+          "severity": 2,
+          "message": "Empty block statement."
+        },
+        {
+          "digest": "825fa0d15f4f57e50d008f1c9b87557a0d70c038301a70760fc40f551dc52aa0",
+          "line": 1064,
+          "column": 60,
+          "rule": "no-empty",
+          "severity": 2,
+          "message": "Empty block statement."
+        },
+        {
+          "digest": "79c61a016bab1e41655a930ff78fcd48a854b75627d06d2b173d0a765a973a28",
+          "line": 3292,
+          "column": 22,
+          "rule": "no-control-regex",
+          "severity": 2,
+          "message": "Unexpected control character(s) in regular expression: \\x00."
+        },
+        {
+          "digest": "b5db764f0ced534b63f72b9434f9d96f12e144565252bdd14c7e5ecfd3a61ec9",
+          "line": 3357,
+          "column": 17,
+          "rule": "no-unused-vars",
+          "severity": 2,
+          "message": "'scnCurrentL1Dp' is assigned a value but never used."
+        },
+        {
+          "digest": "e30dd07ef7968a27a5aeac523bb7ba5df7b92725ebf4c1924a8f2f7cfbf6067d",
+          "line": 3358,
+          "column": 17,
+          "rule": "no-unused-vars",
+          "severity": 2,
+          "message": "'scnCurrentL2Dp' is assigned a value but never used."
+        },
+        {
+          "digest": "d3d183059175dbc578f4268c66719d9f727dcdb43510cfc1c06861e86cc2c0a1",
+          "line": 3359,
+          "column": 17,
+          "rule": "no-unused-vars",
+          "severity": 2,
+          "message": "'scnCurrentL3Dp' is assigned a value but never used."
+        },
+        {
+          "digest": "7b4a8a06ee17b18f72c73d74058c606bab278628d3cbf40fdda0ab39ab60ef1d",
+          "line": 3366,
+          "column": 17,
+          "rule": "no-unused-vars",
+          "severity": 2,
+          "message": "'scnEnableDp' is assigned a value but never used."
+        },
+        {
+          "digest": "b00ae4a72af5e434d78661f13fc30d74ad8333b81e0c5ad0e907a34e7d03bcf8",
+          "line": 3967,
+          "column": 17,
+          "rule": "no-unused-vars",
+          "severity": 2,
+          "message": "'kebaSetPhaseSourceDp' is assigned a value but never used."
+        },
+        {
+          "digest": "b5cedca3184be2f86d383253a0a523f2f56ef1d80e11c9beb13f2adab1387635",
+          "line": 6274,
+          "column": 72,
+          "rule": "no-empty",
+          "severity": 2,
+          "message": "Empty block statement."
+        },
+        {
+          "digest": "f1f438d2f4fc15dc8edb8adc2ad57792bebd73b4f62a09a06b0576cd0629554a",
+          "line": 7006,
+          "column": 74,
+          "rule": "no-empty",
+          "severity": 2,
+          "message": "Empty block statement."
+        },
+        {
+          "digest": "0b509f9bd8d953ece3ab16e3ca5d65f227068b7f748a06eb0ea8b8a46dd6072d",
+          "line": 7237,
+          "column": 127,
+          "rule": "no-empty",
+          "severity": 2,
+          "message": "Empty block statement."
+        },
+        {
+          "digest": "e6b5961e107a4b9e1d649cf77bf2762082b68c998aa734be122ef3218f9994d0",
+          "line": 7263,
+          "column": 126,
+          "rule": "no-empty",
+          "severity": 2,
+          "message": "Empty block statement."
+        },
+        {
+          "digest": "669b94779fe5a64ccb760d72ac50ef580b1606ee775197ef7078f28530c6d3eb",
+          "line": 7476,
+          "column": 70,
+          "rule": "no-empty",
+          "severity": 2,
+          "message": "Empty block statement."
+        },
+        {
+          "digest": "ac82be437c937db594b8a29e45ac7e5619fcf583288feaba840b463367abf4ee",
+          "line": 7483,
+          "column": 69,
+          "rule": "no-empty",
+          "severity": 2,
+          "message": "Empty block statement."
+        },
+        {
+          "digest": "b5a4a8ef1750aa1d432a2552e1dcca4e3ea78bfa64a56b0035df1ad97152bb20",
+          "line": 7487,
+          "column": 73,
+          "rule": "no-empty",
+          "severity": 2,
+          "message": "Empty block statement."
+        },
+        {
+          "digest": "5ebbd546c69e43bb47c45689aa78808cead1e90a666318fc9323b29a04340d38",
+          "line": 7495,
+          "column": 48,
+          "rule": "no-empty",
+          "severity": 2,
+          "message": "Empty block statement."
+        },
+        {
+          "digest": "3a19124cb134da6cb04e19e09fbc247efabffa90531504fe29de3ae20f973049",
+          "line": 7502,
+          "column": 59,
+          "rule": "no-empty",
+          "severity": 2,
+          "message": "Empty block statement."
+        },
+        {
+          "digest": "825fa0d15f4f57e50d008f1c9b87557a0d70c038301a70760fc40f551dc52aa0",
+          "line": 7510,
+          "column": 60,
+          "rule": "no-empty",
+          "severity": 2,
+          "message": "Empty block statement."
+        },
+        {
+          "digest": "b5cedca3184be2f86d383253a0a523f2f56ef1d80e11c9beb13f2adab1387635",
+          "line": 7514,
+          "column": 72,
+          "rule": "no-empty",
+          "severity": 2,
+          "message": "Empty block statement."
+        },
+        {
+          "digest": "925d8a196835966aa6526a8bd91eb439fca307e7337cd4ae9d27b6319447d88d",
+          "line": 7563,
+          "column": 74,
+          "rule": "no-empty",
+          "severity": 2,
+          "message": "Empty block statement."
+        },
+        {
+          "digest": "64ed28fb24e86a2fb117082b7dcd43316eb5740c099a58bd0783de3e921d1453",
+          "line": 7566,
+          "column": 61,
+          "rule": "no-empty",
+          "severity": 2,
+          "message": "Empty block statement."
+        },
+        {
+          "digest": "4066e377d730836d711ee25fd485841332ff5a407515d2924450de18c708201e",
+          "line": 7629,
+          "column": 42,
+          "rule": "no-unused-vars",
+          "severity": 2,
+          "message": "'msg' is defined but never used. Allowed unused args must match /^_/u."
+        },
+        {
+          "digest": "0ca0f272577c104eafbeae98a2ece55386b947bee46a73b7e83da879231bb766",
+          "line": 7635,
+          "column": 17,
+          "rule": "no-empty",
+          "severity": 2,
+          "message": "Empty block statement."
+        },
+        {
+          "digest": "0ca0f272577c104eafbeae98a2ece55386b947bee46a73b7e83da879231bb766",
+          "line": 7642,
+          "column": 17,
+          "rule": "no-empty",
+          "severity": 2,
+          "message": "Empty block statement."
+        },
+        {
+          "digest": "e62255cd41d5ce2d5b6f1bde7f312828a610cc3ccbe5009485f3a1b3bd8e9653",
+          "line": 7671,
+          "column": 28,
+          "rule": "no-unused-vars",
+          "severity": 2,
+          "message": "'dpId' is defined but never used. Allowed unused args must match /^_/u."
+        },
+        {
+          "digest": "57a1cb08fdac646769030a474bc89c45f3840e9da352996035b330c9919e16ad",
+          "line": 7728,
+          "column": 19,
+          "rule": "no-empty",
+          "severity": 2,
+          "message": "Empty block statement."
+        },
+        {
+          "digest": "9a62a91acb9b40d9ea95b5df4808b64de9c433afecffe9ad79ca2d92d2e45ad2",
+          "line": 7793,
+          "column": 70,
+          "rule": "no-empty",
+          "severity": 2,
+          "message": "Empty block statement."
+        },
+        {
+          "digest": "0bc89879557b5c1c0f139a7b0ef3b73d2981512dfb4b1bf06c21367bef435c0e",
+          "line": 7794,
+          "column": 76,
+          "rule": "no-empty",
+          "severity": 2,
+          "message": "Empty block statement."
+        },
+        {
+          "digest": "87fa39f400121c2042974cb026bc056c0b6fbc6249c98a7c7568090212af84e1",
+          "line": 8050,
+          "column": 55,
+          "rule": "no-empty",
+          "severity": 2,
+          "message": "Empty block statement."
+        },
+        {
+          "digest": "9098b9b282d82e6f8fbb7b5ab34d185d87cecd01d98e8d0431efdcdc23378a28",
+          "line": 8099,
+          "column": 23,
+          "rule": "no-empty",
+          "severity": 2,
+          "message": "Empty block statement."
+        },
+        {
+          "digest": "57a1cb08fdac646769030a474bc89c45f3840e9da352996035b330c9919e16ad",
+          "line": 8728,
+          "column": 19,
+          "rule": "no-empty",
+          "severity": 2,
+          "message": "Empty block statement."
+        },
+        {
+          "digest": "838507087a1266b826ce8b16a6a4a4b4fe4cf7233ba72ea99e4d3d2e31311acd",
+          "line": 8736,
+          "column": 56,
+          "rule": "no-empty",
+          "severity": 2,
+          "message": "Empty block statement."
+        },
+        {
+          "digest": "6e7c3373ff30aa3ae14ba95c0b7c519cf1c92a80c111fe9daf03cdf9c8409f0c",
+          "line": 8896,
+          "column": 83,
+          "rule": "no-empty",
+          "severity": 2,
+          "message": "Empty block statement."
+        },
+        {
+          "digest": "f8cfbc98c07c648e1b95d8432f8a24cf2c33b28c916ad680dc4d0254987c2749",
+          "line": 9555,
+          "column": 7,
+          "rule": "no-useless-catch",
+          "severity": 2,
+          "message": "Unnecessary try/catch wrapper."
+        },
+        {
+          "digest": "0ca0f272577c104eafbeae98a2ece55386b947bee46a73b7e83da879231bb766",
+          "line": 9577,
+          "column": 17,
+          "rule": "no-empty",
+          "severity": 2,
+          "message": "Empty block statement."
+        }
+      ],
+      "newFindings": [],
+      "removed": []
+    },
+    {
+      "file": "modules/devices/lib/deviceAliasFreshness.js",
+      "config": "modules/devices/eslint.hosted.config.mjs",
+      "previous": 0,
+      "current": 0,
+      "findings": [],
+      "newFindings": [],
+      "removed": []
+    },
+    {
+      "file": "modules/devices/lib/drivers/mqtt.js",
+      "config": "modules/devices/eslint.hosted.config.mjs",
+      "previous": 0,
+      "current": 0,
+      "findings": [],
+      "newFindings": [],
+      "removed": []
+    },
+    {
+      "file": "modules/devices/test/deviceAliasFreshness.test.js",
+      "config": "modules/devices/eslint.hosted.config.mjs",
+      "previous": 0,
+      "current": 0,
+      "findings": [],
+      "newFindings": [],
+      "removed": []
+    }
+  ]
+}
+real 7.18
+user 9.17
+sys 0.80

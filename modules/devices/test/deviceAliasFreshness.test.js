@@ -17,9 +17,11 @@ Module._load = function (request, parent, isMain) {
 };
 let DeviceRuntime;
 let ModbusDriver;
+let MqttDriver;
 try {
   DeviceRuntime = require('../lib/deviceRuntime').DeviceRuntime;
   ModbusDriver = require('../lib/drivers/modbus').ModbusDriver;
+  MqttDriver = require('../lib/drivers/mqtt').MqttDriver;
 } finally { Module._load = originalLoad; }
 
 function createRuntime(templateId, protocol = 'modbusTcp', config = {}) {
@@ -39,6 +41,58 @@ function createRuntime(templateId, protocol = 'modbusTcp', config = {}) {
 }
 
 function lastWrite(writes, suffix) { return writes.findLast(item => item.id.endsWith(suffix)); }
+
+for (const lp of [1, 2]) {
+  test(`openWB LP${lp} republish, reconnect and status packets only refresh their own live samples`, async t => {
+    let now = 400000;
+    t.mock.method(Date, 'now', () => now);
+    const { runtime, writes, template, adapter, cfg } = createRuntime(`evcs.openwb.lp${lp}.mqtt.v1`, 'mqtt');
+    let heartbeat = 0;
+    const driver = new MqttDriver(adapter, cfg, template, {}, null, null,
+      () => { heartbeat += 1; }, (values, meta) => runtime._handleMqttSnapshot(values, meta));
+    runtime.driver = driver;
+    for (const dp of template.datapoints) {
+      driver.dpById.set(dp.id, dp);
+      driver.dpsByTopic.set(dp.source.topic, [dp]);
+    }
+    const sample = (id, value, retain = false) => driver._handleMessage(driver.dpById.get(id).source.topic,
+      Buffer.from(String(value)), { retain });
+    const power = () => lastWrite(writes, '.aliases.v1.r.power');
+    await sample('aCTIVE_POWER', 10547);
+    assert.equal(power().val, 10547);
+    const first = power().ts;
+    now += 100;
+    await sample('aCTIVE_POWER', 10547);
+    now += 30000;
+    await sample('vOLTAGE_L1', 231);
+    assert.equal(power().ts, first, 'voltage cannot give a suppressed old power sample a later timestamp');
+    await runtime._handleMqttConnectionState(false, 'fixture disconnected');
+    await runtime._handleMqttConnectionState(true, '');
+    const heartbeatBeforeReplay = heartbeat;
+    now += 10000;
+    await sample('aCTIVE_POWER', 999, true);
+    assert.equal(heartbeat, heartbeatBeforeReplay, 'stored broker value has no measurement timestamp');
+    assert.deepEqual([power().val, power().ts], [10547, first]);
+    await sample('vOLTAGE_L1', 232);
+    assert.deepEqual([power().val, power().ts], [10547, first]);
+    now += 3000;
+    await sample('aCTIVE_POWER', 10547);
+    assert.deepEqual([power().val, power().ts], [10547, now], 'a repeated real measurement renews its own timestamp');
+    now += 1000;
+    await sample('aCTIVE_POWER', 0);
+    assert.deepEqual([power().val, power().ts], [0, now], 'fresh measured zero remains valid');
+    await sample('aCTIVE_POWER', 100);
+    assert.equal(power().val, 100, 'an actual second packet in the same millisecond is valid');
+    await sample('fAULT_STATE', 0);
+    const status = () => lastWrite(writes, '.aliases.v1.r.statusCode');
+    const initial = status().ts;
+    now += 60000;
+    await sample('aCTIVE_POWER', 3000);
+    assert.equal(status().ts, initial, 'a stale fault status cannot be refreshed by active power');
+    await sample('fAULT_STATE', 1);
+    assert.deepEqual([status().val, status().ts], [1, now]);
+  });
+}
 
 test('SMA net power uses both directions from the same telegram and clears the measured aliases on an incomplete sample', async t => {
   const { SpeedwireDriver, isLikelyMeterTelegram } = require('../lib/drivers/speedwire');

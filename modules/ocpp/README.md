@@ -30,6 +30,10 @@ Unter „OCPP-Ladestationen“ in der Stationskarte „Wichtige Datenpunkte“ �
 | `health.powerFresh` ist `true` und `measurements.powerW` zeigt die erwartete Leistung, im Dashboard fehlt sie | Im EMS-Ladepunkt den Datenpunkt für die tatsächliche Ladeleistung mit dem vollständigen Stationspfad vergleichen. |
 | `measurements.powerW` zeigt 0 W | Bei `health.safeZeroApplied = true` leitet EOS die Null aus dem gemeldeten Ruhestatus ab. Bei `health.powerFresh = true` liegt ein aktueller Leistungswert vor. Sind beide Merkmale falsch, fehlt eine aktuelle Leistungsbestätigung. |
 
+Das Messprofil erkennt auch Temperatur, Netzfrequenz, Fahrzeug-SoC und Drehzahl. In `measurements.temperatureC` steht die Temperatur in °C. Meldet eine Station beispielsweise 68 °F, zeigt dieser Datenpunkt 20 °C. Das Messprofil lässt die von der Station gemeldete Einheit erkennen.
+
+EOS übernimmt Messwerte mit passender physikalischer Einheit. Beispielsweise bleiben die zuletzt gemessenen 50 Hz erhalten, wenn die nächste Frequenzmeldung eine Leistungseinheit enthält. Der Leistungsfaktor ist dimensionslos. Eine ausdrückliche Angabe von 90 Prozent ergibt 0,9. Bei einem Update korrigiert EOS eine frühere Einheitenbeschriftung an eigenen Messobjekten mit der ersten erfolgreich gespeicherten aktuellen Messung. Vorhandene Historieneinträge behalten ihre ursprünglichen Zahlenwerte und Zeitstempel.
+
 In der Objektliste enthält die Spalte „Wert“ von `measurements.lastUpdate` die Gerätezeit der letzten verarbeiteten Messmeldung. Die Spalte „Zeitstempel“ kann sich beim erneuten Schreiben des Status ändern. Eine Meldung kann beispielsweise Intervallenergie in Wh und drei Phasenspannungen enthalten. Die aktuelle Wirkleistung in W braucht eine eigene Messung.
 
 In EOS Admin 9.0.49 kann die EMS-Übersicht bei fehlender Leistung „Ist 0 W“ anzeigen. Zur Diagnose auf dieser Version die Datenpunkte des Ladepunkts verwenden. „Soll“ und „reserviert“ geben die Vorgabe und das dafür eingeplante Leistungsbudget an.
