@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/www/dashboard-lp-status.ts
- * Quell-Hash: sha256:c54af698e7d757cee6e02a54f136c5a26e8d444fff3ddc2cb3b3fd3fb65f78ca
+ * Quell-Hash: sha256:4cb1e71653c383356544d25a63433082053385a88b7cac841993ca71a84a0115
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -37,6 +37,7 @@
             safetySummary: 'EOS Safety überwacht – Ladepunkte prüfen', errorSummary: '{count} Ladepunkt{suffix} mit Fehler',
             warningSummary: '{count} Ladepunkt{suffix} begrenzt oder wartend', chargingSummary: '{charging}/{total} Ladepunkte laden',
             waitingSummary: '{count} Ladepunkt{suffix} wartet', lpReadySummary: 'Ladepunkte bereit',
+            meterSummary: '{count} Ladepunkt{suffix} ohne aktuelle Leistungsmessung', missingPower: 'Ladefreigabe aktiv · tatsächliche Ladeleistung unbekannt',
             charging: 'Lädt · {power}', chargingLimited: 'Lädt begrenzt · {power}', noVehicle: 'Kein Fahrzeug verbunden',
             offline: 'Ladepunkt offline', reachabilityUnknown: 'Verbindungsstatus des Ladepunkts unbekannt', fault: 'Störung am Ladepunkt', unavailable: 'Ladepunkt nicht verfügbar',
             manualLock: 'Ladestation manuell gesperrt', rfidLock: 'RFID-Freigabe fehlt', controlOff: 'Regelung ausgeschaltet',
@@ -60,6 +61,7 @@
             safetySummary: 'EOS Safety actief – controleer laadpunten', errorSummary: '{count} laadpunt{suffix} met fout',
             warningSummary: '{count} laadpunt{suffix} begrensd of wachtend', chargingSummary: '{charging}/{total} laadpunten laden',
             waitingSummary: '{count} laadpunt{suffix} wacht', lpReadySummary: 'Laadpunten gereed',
+            meterSummary: '{count} laadpunt{suffix} zonder actuele vermogensmeting', missingPower: 'Laadvrijgave actief · werkelijk laadvermogen onbekend',
             charging: 'Laadt · {power}', chargingLimited: 'Laadt begrensd · {power}', noVehicle: 'Geen voertuig aangesloten',
             offline: 'Laadpunt offline', reachabilityUnknown: 'Verbindingsstatus van het laadpunt onbekend', fault: 'Storing aan laadpunt', unavailable: 'Laadpunt niet beschikbaar',
             manualLock: 'Laadstation handmatig geblokkeerd', rfidLock: 'RFID-vrijgave ontbreekt', controlOff: 'Regeling uitgeschakeld',
@@ -83,6 +85,7 @@
             safetySummary: 'EOS Safety active – check charging points', errorSummary: '{count} charging point{suffix} with error',
             warningSummary: '{count} charging point{suffix} limited or waiting', chargingSummary: '{charging}/{total} charging points charging',
             waitingSummary: '{count} charging point{suffix} waiting', lpReadySummary: 'Charging points ready',
+            meterSummary: '{count} charging point{suffix} without a current power reading', missingPower: 'Charging enabled · actual charging power unknown',
             charging: 'Charging · {power}', chargingLimited: 'Charging limited · {power}', noVehicle: 'No vehicle connected',
             offline: 'Charging point offline', reachabilityUnknown: 'Charging point connection status unknown', fault: 'Charging point fault', unavailable: 'Charging point unavailable',
             manualLock: 'Charging station manually locked', rfidLock: 'RFID authorization missing', controlOff: 'Control disabled',
@@ -322,8 +325,14 @@
             };
             const cfgEnabled = read('cfgEnabled', undefined);
             const hasAuditRuntime = Object.keys(raw).length > 0;
-            const hasMeterSample = (!inventoryReported || currentInventory) && !bool(read('meterRawStale', read('meterStale', false))) && (raw.measurementQuality === undefined ||
-                (raw.measurementQuality === 'measured' && typeof raw.measuredPowerW === 'number' && Number.isFinite(raw.measuredPowerW)));
+            const watts = raw.measurementQuality === undefined ? read('actualPowerW', raw.actualPowerW) : raw.measuredPowerW;
+            const validWatts = typeof watts === 'number' && Number.isFinite(watts) && watts >= 0;
+            const currentReport = !inventoryReported || currentInventory;
+            const withinMeterValidity = raw.measuredPowerConfirmed === undefined || (raw.measuredPowerConfirmed === true &&
+                typeof raw.meterValidUntil === 'number' && Number.isSafeInteger(raw.meterValidUntil) && raw.meterValidUntil >= now);
+            const hasMeterSample = currentReport && validWatts && withinMeterValidity &&
+                (raw.measurementQuality === undefined || raw.measurementQuality === 'measured') &&
+                !bool(read('meterRawStale', read('meterStale', raw.meterStale)));
             const hasDirectRuntime = read('name', undefined) !== undefined || read('online', undefined) !== undefined;
             if (cfgEnabled === false)
                 continue;
@@ -354,12 +363,11 @@
                 connected: bool(read('vehiclePlugged', rawValue(raw, 'connected', false), 'connected')),
                 vehicleDemandConfirmed: bool(read('vehicleDemandConfirmed', rawValue(raw, 'vehicleDemandConfirmed', false))),
                 hasMeterSample,
-                stationReportsCharging: bool(read('statusFresh', raw.statusFresh)) && string(read('statusEffective', raw.statusEffective)).trim().toLowerCase() === 'charging',
+                stationStatus: currentReport && bool(read('statusFresh', raw.statusFresh)) ? string(read('statusEffective', raw.statusEffective)).trim().toLowerCase() : '',
                 vehicleStateNormalized: string(read('vehicleStateNormalized', '')),
                 vehicleStartProbeActive: bool(read('vehicleStartProbeActive', false)),
                 charging: bool(read('charging', rawValue(raw, 'charging', false))),
-                actualPowerW: raw.measurementQuality === undefined ? Math.max(0, number(read('actualPowerW', rawValue(raw, 'actualPowerW', 0))))
-                    : Math.max(0, number(raw.measuredPowerW)),
+                actualPowerW: hasMeterSample ? watts : 0,
                 targetPowerW: Math.max(0, number(read('targetPowerW', rawValue(raw, 'targetPowerW', 0)))),
                 meterStale: bool(read('meterStale', rawValue(raw, 'meterStale', false))),
                 faultActive: bool(read('faultActive', rawValue(raw, 'faultActive', false))),
@@ -410,7 +418,7 @@
         const items = rows.map((row) => {
             const actualPowerW = Math.max(0, row.actualPowerW);
             const targetPowerW = Math.max(0, row.targetPowerW);
-            const reportedCharging = row.stationReportsCharging && row.online && row.connected && row.vehicleDemandConfirmed;
+            const reportedCharging = row.stationStatus === 'charging' && row.connected;
             const charging = row.online === true && (reportedCharging || (row.hasMeterSample && (row.charging || actualPowerW >= 150)));
             const connectedStates = ['connected_startable', 'ready_to_charge', 'starting', 'charging', 'paused_by_station', 'paused_by_vehicle'];
             const connected = row.connected || connectedStates.includes(row.vehicleStateNormalized.toLowerCase());
@@ -422,6 +430,7 @@
             const detailParts = [];
             let level = 'info';
             let headline = text('readyNoRequest');
+            let powerFeedbackMissing = false;
             if (row.online === false) {
                 level = 'error';
                 headline = text('offline');
@@ -474,8 +483,10 @@
                 const limitedCharging = limited || paraFallbackActive || row.para14aCapped;
                 level = limitedCharging ? 'warn' : 'ok';
                 headline = row.hasMeterSample ? text(limitedCharging ? 'chargingLimited' : 'charging', { power: power(actualPowerW) }) : text('reportedCharging');
-                if (!row.hasMeterSample)
+                if (!row.hasMeterSample) {
                     level = 'warn';
+                    powerFeedbackMissing = true;
+                }
                 if (limited && activeLimiterKey)
                     detailParts.push(text(activeLimiterKey));
             }
@@ -493,8 +504,10 @@
                 headline = text('noControl');
             }
             else if (row.vehicleStartProbeActive || targetPowerW > 0) {
-                level = 'info';
-                headline = text('starting');
+                const waitingReported = ['preparing', 'suspendedev', 'suspendedevse', 'evconnected'].includes(row.stationStatus);
+                powerFeedbackMissing = !row.hasMeterSample && !waitingReported;
+                level = powerFeedbackMissing ? 'warn' : 'info';
+                headline = text(powerFeedbackMissing ? 'missingPower' : 'starting');
             }
             else if (paraFallbackActive) {
                 level = 'warn';
@@ -552,13 +565,13 @@
             return {
                 safe: row.safe, name: row.name, level, headline,
                 detail: Array.from(new Set(detailParts.filter(Boolean))).join(' · '),
-                actualPowerW, targetPowerW, hasMeterSample: row.hasMeterSample, charging, connected, mode: modeLabel,
+                actualPowerW, targetPowerW, hasMeterSample: row.hasMeterSample, powerFeedbackMissing, charging, connected, mode: modeLabel,
             };
         });
         const chargingCount = items.filter((item) => item.charging).length;
         const errorCount = items.filter((item) => item.level === 'error').length;
         const warningCount = items.filter((item) => item.level === 'warn').length;
-        const waitingCount = items.filter((item) => item.connected && !item.charging && item.level !== 'error').length;
+        const waitingCount = items.filter((item) => item.connected && !item.charging && !item.powerFeedbackMissing && item.level !== 'error').length;
         let summary = text('lpReadySummary');
         let systemText = text('systemsNormal');
         let overallLevel = 'ok';
@@ -574,7 +587,8 @@
         }
         else if (warningCount > 0 || paraFallbackActive) {
             const count = Math.max(warningCount, paraFallbackActive ? 1 : 0);
-            summary = text('warningSummary', { count, suffix: pluralSuffix(count) });
+            const meterOnly = !paraFallbackActive && items.every(item => item.level !== 'warn' || item.powerFeedbackMissing);
+            summary = text(meterOnly ? 'meterSummary' : 'warningSummary', { count, suffix: pluralSuffix(count) });
             systemText = summary;
             overallLevel = 'warn';
         }

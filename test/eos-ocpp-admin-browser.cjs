@@ -38,7 +38,8 @@ async function main() {
             await fs.mkdir(process.env.EOS_BROWSER_SCREENSHOT_DIR, { recursive: true });
             await page.screenshot({ path: path.join(process.env.EOS_BROWSER_SCREENSHOT_DIR, name), fullPage: true });
         };
-        f.state.stations.push({ ...f.state.stations[0], id: 'CP_16', identity: 'Teststation 1.6', protocol: 'ocpp1.6', connected: false });
+        f.state.stations.push({ ...f.state.stations[0], id: 'CP_16', identity: 'Teststation 1.6', protocol: 'ocpp1.6', connected: false,
+            lastInletReading: { connector: 2, watts: 10547.58, deviceTime: Date.now() - 15000 } });
         await page.setViewport({ width: 1440, height: 1100 }); await page.goto(`${f.origin}/modules/ocpp/`);
         await page.waitForFunction(() => !document.getElementById('save').disabled);
         assert.equal(await page.$eval('#field-port', node => node.value), '9220');
@@ -49,6 +50,9 @@ async function main() {
         assert.match(await page.$eval('#stations', node => node.textContent), /eos-admin\.0\.ocpp\.CP_1\.control\.chargeLimit/);
         const meterProfiles = await page.$$eval('#stations code', nodes => nodes.map(node => node.textContent).filter(id => id.endsWith('.health.meterSampleProfile')));
         assert.deepEqual(meterProfiles, ['eos-admin.0.ocpp.CP_16.health.meterSampleProfile']);
+        const inletPoints = await page.$$eval('#stations code', nodes => nodes.map(node => node.textContent).filter(id => id.includes('reportedInletPowerW')));
+        assert.deepEqual(inletPoints, ['eos-admin.0.ocpp.CP_16.measurements.reportedInletPowerW_c2']);
+        assert.match(await page.$eval('#stations', node => node.textContent), /Letzte Messung am Stationseingang \(Anschluss 2\)10\.547,58 W/);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
         await snapshot('ocpp-admin-desktop.png');
         checks.push({ name: 'desktop production page, exact hosted namespace/PID/port, station text escaped, known datapoints', result: 'passed' });

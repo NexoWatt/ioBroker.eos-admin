@@ -487,6 +487,7 @@ function createHostedModule(options) {
             connected: entry.socketConnected,
             status: entry.chargingState || '',
             lastSeenMs: entry.lastMessageAt || 0,
+            ...(entry.lastInletReading ? { lastInletReading: { ...entry.lastInletReading } } : {}),
             dataFresh: (0, freshness_1.dataFreshForEos)(connectionHealth(entry, Date.now()).online, entry.lastPowerAt > 0 && Date.now() - entry.lastPowerAt <= Number(settings.telemetryMaxAgeSec) * 1000, entry.socketConnected && entry.safeZeroAt > 0),
             leaseArmed: runtime?._eosLeases.get(id)?.armed === true,
             leaseState: runtime?._eosLeases.get(id)?.active === true

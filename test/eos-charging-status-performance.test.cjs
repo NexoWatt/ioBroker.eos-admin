@@ -79,3 +79,43 @@ test('dashboard resolves competing EMS reports by station, sample time and quali
     audit([west], now + 90000);
     assert.match(f.read().items[0].headline, /unbekannt/i);
 });
+
+test('a setpoint without power feedback or station status is never reported as a confirmed wait', () => {
+    const f = liveCard();
+    const now = Date.now();
+    const point = {
+        safe: 'lp1', name: 'Wallbox', online: true, connected: true, userMode: 'boost',
+        targetPowerW: 11000, vehicleDemandConfirmed: false, measurementQuality: 'missing',
+        measuredPowerW: null, actualPowerW: 0,
+    };
+    function show(extra = {}) {
+        f.values['chargingManagement.audit.snapshotJson'] = JSON.stringify({
+            schemaVersion: 1, ts: now, wallboxes: [{ ...point, ...extra }],
+        });
+        return f.read();
+    }
+    const missing = show();
+    assert.equal(missing.waitingCount, 0);
+    assert.equal(missing.chargingCount, 0);
+    assert.equal(missing.overallLevel, 'warn');
+    assert.match(missing.systemText, /ohne aktuelle Leistungsmessung/);
+    assert.match(missing.items[0].headline, /Ladeleistung unbekannt/);
+    assert.equal(missing.items[0].targetPowerW, 11000);
+    const charging = show({ statusEffective: 'Charging', statusFresh: true });
+    assert.equal(charging.chargingCount, 1, 'a current charging report does not depend on inferred vehicle demand');
+    assert.match(charging.items[0].headline, /Wallbox meldet Laden/);
+    assert.equal(charging.items[0].hasMeterSample, false);
+    const waiting = show({ statusEffective: 'Preparing', statusFresh: true });
+    assert.equal(waiting.waitingCount, 1);
+    assert.equal(waiting.chargingCount, 0);
+    assert.equal(show({ statusEffective: 'Preparing', statusFresh: false }).waitingCount, 0);
+    const meter = { measurementQuality: 'measured', measuredPowerW: 0, measuredPowerConfirmed: true, meterValidUntil: now + 30000 };
+    assert.equal(show(meter).items[0].hasMeterSample, true);
+    assert.equal(show(meter).waitingCount, 1, 'a confirmed zero is consistent with waiting for start');
+    assert.equal(show({ ...meter, measuredPowerW: 10547.58 }).chargingCount, 1);
+    assert.equal(show({ ...meter, meterValidUntil: now - 1 }).items[0].hasMeterSample, false);
+    assert.equal(show({ ...meter, measuredPowerConfirmed: false }).items[0].hasMeterSample, false);
+    for (const actualPowerW of [undefined, null, false, '0', -1]) {
+        assert.equal(show({ measurementQuality: undefined, actualPowerW }).items[0].hasMeterSample, false);
+    }
+});

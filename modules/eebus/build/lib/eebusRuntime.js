@@ -41,7 +41,7 @@ class EebusRuntime {
     async start() {
         this.stopping = false;
         await this.partnerMonitor.load();
-        this.endpoint = new shipEndpoint_1.ShipEndpoint(this.adapter, { ...this.config, autoAcceptNewDevices: this.autoAcceptNewDevices }, this.identity, async (deviceId, message) => this.handleIncomingMessage(deviceId, message), async (node) => this.handleDiscoveredNode(node), async (deviceId, state, role, connected, error) => this.handleConnectionState(deviceId, state, role, connected, error), async (deviceId) => this.handleDataExchangeReady(deviceId), async (deviceId, request) => this.handlePairingRequest(deviceId, request), async (deviceId) => this.isTrusted(deviceId));
+        this.endpoint = new shipEndpoint_1.ShipEndpoint(this.adapter, { ...this.config, autoAcceptNewDevices: this.autoAcceptNewDevices }, this.identity, async (deviceId, message, measurements) => this.handleIncomingMessage(deviceId, message, measurements), async (node) => this.handleDiscoveredNode(node), async (deviceId, state, role, connected, error) => this.handleConnectionState(deviceId, state, role, connected, error), async (deviceId) => this.handleDataExchangeReady(deviceId), async (deviceId, request) => this.handlePairingRequest(deviceId, request), async (deviceId) => this.isTrusted(deviceId));
         const endpointStarted = await this.endpoint.start();
         if (this.config.shipServerEnabled && !endpointStarted)
             throw new Error('EEBUS_SHIP_LISTEN_FAILED');
@@ -280,7 +280,7 @@ class EebusRuntime {
             });
         }
     }
-    async handleIncomingMessage(deviceId, message) {
+    async handleIncomingMessage(deviceId, message, measurements) {
         const safeDeviceId = (0, sanitizer_1.safeId)(deviceId);
         // Creating ioBroker objects is diagnostic work and must not delay an LPC
         // command. ensureIncomingDevice inserts the in-memory node before its first
@@ -333,11 +333,11 @@ class EebusRuntime {
         }
         // Generic SPINE analysis is useful for device integration, but is outside
         // the time-critical IF_CLS_CTRL path.
-        this.background(this.publishGenericSpineAnalysis(safeDeviceId, message));
+        this.background(this.publishGenericSpineAnalysis(safeDeviceId, message, measurements));
     }
-    async publishGenericSpineAnalysis(deviceId, message) {
+    async publishGenericSpineAnalysis(deviceId, message, measurements) {
         const fallbackClass = (this.nodes.get(deviceId)?.deviceClass || 'unknown');
-        const analysis = (0, spineParser_1.analyzeSpineMessage)(message, fallbackClass);
+        const analysis = (0, spineParser_1.analyzeSpineMessage)(message, fallbackClass, measurements);
         if (analysis.rawPayload) {
             await this.adapter.setStateAsync(`devices.${deviceId}.raw.lastSpineFrame`, {
                 val: (0, sanitizer_1.jsonStringifySafe)(analysis.rawPayload),

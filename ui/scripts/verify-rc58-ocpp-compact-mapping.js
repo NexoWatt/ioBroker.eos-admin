@@ -14,6 +14,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const { collectOcppStations, ocppDiscoveryPatterns, OCPP_NATIVE_CONTRACT } = require('../lib/ocpp-auto-discovery');
 const {
   inferOcppConnectorNoFromObjectId,
   inferIoBrokerOcppConnectorContext,
@@ -96,7 +97,6 @@ assert.equal(belongsToOcppConnectorContext('alias.0.nexowatt.ocpp.0.CP_01.powerW
 const root = path.resolve(__dirname, '..');
 const chargingSource = fs.readFileSync(path.join(root, 'src-ts/runtime-executables/ems/modules/charging-management.ts'), 'utf8');
 const engineSource = fs.readFileSync(path.join(root, 'src-ts/runtime-executables/ems/engine.ts'), 'utf8');
-const mainSource = fs.readFileSync(path.join(root, 'src-ts/runtime-executables/main.ts'), 'utf8');
 const uiSource = fs.readFileSync(path.join(root, 'src-ts/runtime-executables/www/ems-apps.ts'), 'utf8');
 
 for (const marker of [
@@ -109,20 +109,26 @@ for (const marker of [
   'ocppDatapointMappingMigrations: Array.isArray(ocppDatapointMigrations)',
 ]) assert(chargingSource.includes(marker), `Charging source marker missing: ${marker}`);
 
-for (const marker of [
-  "ocppDiscoveryPatterns(this.hostNamespace).map(pattern => this.getForeignObjectsAsync(pattern, 'state'))",
-  "discoveryContract: 'nexowatt-ocpp21-0.4-native'",
-  "vehicleSocId: compactPick(nativeId('measurements.socPercent')",
-  "rfidReadId: compactPick(nativeId('info.rfid'))",
-  "enableWriteId: compactPick(nativeId('control.availability'))",
-]) assert(mainSource.includes(marker), `Discovery source marker missing: ${marker}`);
-
-const directDiscoveryBlock = mainSource.slice(
-  mainSource.indexOf('// NexoWatt EOS uses the native compact datapoint contract'),
-  mainSource.indexOf('let objects = {};', mainSource.indexOf('// NexoWatt EOS uses the native compact datapoint contract')),
-);
-assert(!directDiscoveryBlock.includes("'alias.0.nexowatt.ocpp.*'"));
-assert(!directDiscoveryBlock.includes("'alias.0.ocpp21.*'"));
+const host = 'eos-admin.0';
+assert.deepEqual(ocppDiscoveryPatterns(host), ['ocpp21.*', 'eos-admin.0.ocpp.*']);
+const station = 'ocpp21.0.CP_01';
+const objects = {}, metadata = {};
+for (const base of [station, 'alias.0.nexowatt.ocpp.0.CP_01', 'alias.0.ocpp21.0.CP_01']) {
+  for (const [suffix, type, value] of [['info.eosContract','string',OCPP_NATIVE_CONTRACT], ['info.deviceType','string','evCharger']]) {
+    objects[`${base}.${suffix}`] = { type: 'state', common: { type, read: true } };
+    metadata[`${base}.${suffix}`] = { val: value, ack: true, q: 0 };
+  }
+}
+objects[native.vehicleSocId] = { type: 'state', common: { type:'number', unit:'%', read:true } };
+objects[native.rfidId] = { type: 'state', common: { type:'string', read:true } };
+objects[native.availabilityId] = { type: 'state', common: { type:'boolean', read:true, write:true } };
+const stations = collectOcppStations(objects, metadata, host);
+assert.deepEqual(stations.map(item => item.root), [station], 'discovery must filter both historical alias namespaces');
+assert.equal(stations[0].ids.vehicleSocId, native.vehicleSocId);
+assert.equal(stations[0].ids.rfidReadId, native.rfidId);
+assert.equal(stations[0].ids.enableWriteId, native.availabilityId);
+objects[native.availabilityId].common.write = false;
+assert.ok(collectOcppStations(objects, metadata, host)[0].missing.includes('enableWriteId'), 'read-only availability cannot become a writer');
 
 for (const marker of [
   "'vehicleSocId','rfidReadId'",

@@ -319,6 +319,77 @@ test('a migrated connector feeds the flow from its saved actualPowerWId and hono
     assert.equal(a.stateCache['evcs.totalPowerW'].value, 0);
 });
 
+for (const [meter, namespace] of [
+    ['eos-admin.0.ocpp.Garage.measurements.powerW', 'eos-admin.0'],
+    ['eos-admin.0.ocpp.Garage.measurements.reportedInletPowerW_c1', 'eos-admin.0'],
+    ['eos-admin.0.ocpp.Garage.connectors.1_2.powerW', 'eos-admin.0'],
+    ['ocpp21.1.Garage.measurements.powerW', 'eos-admin.0'],
+    ['eos-admin.0.ocpp.Garage.measurements.powerW', 'nexowatt-ui.2'],
+    ['ocpp21.1.Garage.measurements.powerW', 'nexowatt-ui.2'],
+]) {
+    test(`one OCPP meter updates both the dedicated EV flow and connector mirror: ${meter} / ${namespace}`, async t => {
+        const { createHarness } = require('../ui/test/unified/http-harness.cjs');
+        const h = await createHarness(namespace === 'eos-admin.0' ? {} : { legacyNamespace: namespace });
+        t.after(() => h.close());
+        const a = h.adapter;
+        const ts = Date.now() - 3000;
+        const state = (val, offset) => ({ val, ts: ts + offset, ack: true, q: 0 });
+        a.config.datapoints = { consumptionEvcs: meter };
+        const station = meter.split(/\.(?:measurements|connectors)\./)[0];
+        const connectorEnergy = station + '.connectors.1_1.energyKWh';
+        a.config.settingsConfig = { evcsCount: 1, evcsList: [{ powerId: meter, energyTotalId: connectorEnergy }] };
+        a._nwLicenseMaxWallboxes = () => 1;
+        await a.syncSettingsConfigToStates();
+        a.subscribeForeignStates = () => {};
+        a._nwStartLiveCoreRefresh = () => {};
+        const refresh = a._nwRefreshLiveCoreDatapoints.bind(a);
+        a._nwRefreshLiveCoreDatapoints = async () => {};
+        h.states.set(meter, state(0, 0));
+        await a.subscribeConfiguredStates();
+
+        const check = (watts, offset) => {
+            for (const key of ['consumptionEvcs', 'evcs.1.powerW', 'evcs.totalPowerW']) {
+                assert.equal(a.stateCache[key]?.value, watts, key);
+                assert.equal(a.stateCache[key].ts, ts + offset, key);
+            }
+        };
+        await a.onStateChange(meter, state(10547.58, 1000));
+        check(10547.58, 1000);
+        const liveInputs = a._nwBuildLiveCoreRefreshPlan();
+        assert.ok(liveInputs.some(entry => entry.id === connectorEnergy), 'compact connector energy is read on recovery');
+        if (station.startsWith(namespace + '.')) {
+            const { isSharedDeviceInput } = require('../ui/lib/flow-measurement');
+            assert.equal(isSharedDeviceInput(station + '.control.chargeLimit', namespace), false);
+            assert.equal(isSharedDeviceInput(namespace + '.evcs.1.powerW', namespace), false);
+        }
+        const plan = liveInputs.filter(entry => entry.id === meter);
+        assert.equal(plan.length, 1, 'one read per source');
+        assert.deepEqual(plan[0].keys, ['consumptionEvcs']);
+        assert.deepEqual(plan[0].evcsBindings.map(b => b.key), ['evcs.1.powerW']);
+        h.states.set(meter, state(10800, 2000));
+        await refresh('missed-event');
+        check(10800, 2000);
+        const started = Promise.withResolvers();
+        const delayed = Promise.withResolvers();
+        const originalRead = a.getForeignStateAsync.bind(a);
+        a.getForeignStateAsync = async id => {
+            if (id !== meter) return originalRead(id);
+            started.resolve();
+            return delayed.promise;
+        };
+        const pending = refresh('delayed-poll');
+        await started.promise;
+        await a.onStateChange(meter, null);
+        delayed.resolve(state(10800, 2000));
+        await pending;
+        for (const key of ['consumptionEvcs', 'evcs.1.powerW', 'evcs.totalPowerW']) {
+            assert.equal(a.stateCache[key].value, null, key + ' after source removal');
+        }
+        await a.onStateChange(meter, state(0, 3000));
+        check(0, 3000);
+    });
+}
+
 test('two connectors mapped to one station meter contribute its observation only once', async t => {
     const { createHarness } = require('../ui/test/unified/http-harness.cjs');
     const h = await createHarness();

@@ -16,7 +16,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { createMeshPeerClient, normalizeMeshPeerUrl, safeMeshPeerError, MESH_PEER_LIMITS } = require('../lib/mesh-peer-http');
-const { createHarness } = require('./verify-stable-1.0.9-access.cjs');
+const { createHarness } = require('../test/unified/http-harness.cjs');
 const listen = server => new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const close = server => new Promise(resolve => { server.closeAllConnections(); server.close(resolve); });
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));

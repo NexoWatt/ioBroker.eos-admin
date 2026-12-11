@@ -71,6 +71,12 @@ Nur wenn kein Speicher-DP vorhanden ist.
 | `chargingManagement.wallboxes.*.goalTargetSocPct` | Ziel-SoC | % | KI-Planung |
 | `chargingManagement.wallboxes.*.goalFinishTs` | Zielzeit | ms | KI-Planung |
 
+Die Ladepunktkarte zeigt die Freigabe des EMS als **Soll**. Fehlen bei aktiver Freigabe die aktuelle Leistung und eine eindeutige Rückmeldung der Wallbox zum Ladevorgang, kennzeichnet die Karte die Ladeleistung als unbekannt. Meldet eine verbundene Wallbox ausdrücklich `Charging`, erscheint der Ladevorgang auch dann, wenn noch keine Wattmessung vorliegt.
+
+Der Gesamtverbrauch kann bei fehlender Wallboxmessung weiterhin gültig sein. Ist der Abzug der Ladestation aktiviert, bleibt der Gebäuderest offen, bis die Ladestation und alle separat abzuziehenden Verbraucher gültige Leistungswerte liefern. Eine bestätigte Wallboxmessung von 0 W erlaubt die Aufteilung.
+
+Verwendet die Anlage denselben Leistungsmesser für den Ladepunkt und für `consumptionEvcs`, übernimmt EOS die Messung mit ihrer Quellzeit an beiden Stellen. Die regelmäßige Aktualisierung liest den zugeordneten Datenpunkt einmal. Dies gilt auch für Messwerte aus dem integrierten OCPP-Prozess. Bei entfernten Messwerten bleibt die Ladeleistung offen, bis wieder eine gültige Beobachtung vorliegt.
+
 Der Zähler `evcs.<Index>.energyTotalKwh` verwendet kWh. Bei einem Wh-Eingang rechnet EOS den Wert einmal pro Ladepunkt um. Der Spiegel behält Quellzeit und Qualität. Tages- und Sitzungswerte verwenden bestätigte, gültige Messwerte. Eine bestätigte Null kann den Tageszähler nach einem Zählerreset neu beginnen.
 
 Für das Ladeprotokoll zählt die Differenz gültiger Zählerstände bei Start und Ende. Fehlt einer davon oder fällt der Zähler zurück, summiert EOS die Leistung über zusammenhängende Messintervalle. Bei ungültiger Leistung bleibt die Sitzung offen. Durch eine Datenlücke oder einen Abstand über der eingestellten Messwertgültigkeit entsteht keine geschätzte Ladeenergie. Eine bestätigte Leistung unter der Stoppschwelle schließt die Sitzung. Eine später gelesene RFID-Kennung kann der laufenden Sitzung zugeordnet werden.

@@ -19,3 +19,9 @@ Unter **EEBus → Geräte** den Partner koppeln und den erfolgreichen SHIP-Daten
 Die Anzeige überwacht die autorisierte SHIP-Verbindung. Nach ihrem Verlust meldet EOS den lokal vergebenen Namen. Bei Neustart des EEBus-Moduls hat ein zuvor überwachter Partner 120 Sekunden zum Wiederverbinden. Bis dahin ist sein Verbindungsstatus unbekannt. Bei der tatsächlichen Rückkehr des Datenaustauschs bestätigt EOS die Verbindung erneut. „Trennen“, ein Widerruf der Freigabe oder eine geänderte Zertifikatsbindung pausiert die Überwachung auch über einen Neustart hinweg. Nach erneut bestätigter Kopplung mit **Überwachung aktivieren** fortsetzen. Über **Überwachung entfernen** lässt sich ein gespeicherter Partner auch ohne aktuelle Verbindung austragen.
 
 Die Anzeige beschreibt den Verbindungszustand. Der lokale Betriebszustand des angeschlossenen Geräts kann davon abweichen.
+
+## Einheiten der SPINE-Messwerte
+
+Wenn ein Telegramm Messbeschreibung und Messwert enthält, ordnet EOS auch die Mess-ID `0` zu. Die Messdatenpunkte verwenden W, Wh, V, A, Hz, % und °C. Beispielsweise erscheinen 10,547 kW als 10 547 W und 15 200 mA als 15,2 A. Messwerte mit widersprüchlicher, unbekannter oder fachlich unpassender Einheit erzeugen keine Aktualisierung. Bei kompakten Messwerten ohne Einheitenangabe gilt weiterhin die Einheit des Datenpunkts.
+
+Bei getrennten Beschreibungen und Messwerten verwendet EOS die Mess-ID nur innerhalb derselben gekoppelten SHIP-Verbindung und SPINE-Quelladresse (Gerät, Entity-Pfad und Feature). Voraussetzung ist eine eindeutige Messbeschreibung mit Typ und Einheit in einer Antwort oder Benachrichtigung. Je Verbindung merkt sich EOS höchstens 16 Quelladressen mit jeweils 64 Messbeschreibungen. Ein gefiltertes Beschreibungsupdate verwirft die bisherigen Zuordnungen dieser Quelle. Nach Wiederverbindung muss die Gegenstelle ihre Beschreibungen erneut melden.

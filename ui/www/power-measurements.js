@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/www/power-measurements.ts
- * Quell-Hash: sha256:9b70bcef86c4b859ae49fef8f55d064207558cfd517d63b5fa3a4c0d8b2f1883
+ * Quell-Hash: sha256:2c80284a0e9ab1bb59646b93a3fbea348bfccbf56aeed6c9dcbab5c4108967a5
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -90,8 +90,13 @@
             }
             return { buildingW: null, mismatchW: null, status: missingBuildingStatus(reason) };
         }
-        if (consumers === null || (input.subtractEv && ev === null))
-            return { buildingW: null, mismatchW: null, status: 'Gebäudeaufteilung: Verbrauchermessung fehlt oder ist veraltet' };
+        const missingEv = input.subtractEv && ev === null;
+        if (consumers === null || missingEv) {
+            const subject = missingEv
+                ? (consumers === null ? 'der Ladestation und weiterer Verbraucher' : 'der Ladestation')
+                : 'weiterer Verbraucher';
+            return { buildingW: null, mismatchW: null, status: `Für die Gebäudeaufteilung fehlt die aktuelle Leistung ${subject}.` };
+        }
         const residual = load - Math.abs(consumers) - (input.subtractEv ? Math.abs(ev ?? 0) : 0);
         if (residual < 0)
             return { buildingW: null, mismatchW: null, status: 'Gebäudeaufteilung unplausibel: Teilverbrauch größer als Gesamtverbrauch – Zuordnung und Zeitstempel prüfen' };

@@ -377,7 +377,7 @@ assert(appCenterHtml.includes('id="dpPvForecast"'));
 assert(appCenterJs.includes('pvForecastTodayJson'));
 assert(appCenterJs.includes('pvForecastTomorrowJson'));
 assert(mainSource.includes('startOpenMeteoPvForecastRuntime(this)'));
-assert(mainSource.includes('this._openMeteoPvForecastRuntime.stop()'));
+assert.match(mainSource, /cleanup\.capture\(\(\) => this\._openMeteoPvForecastRuntime\?\.stop\(\)\)/);
 assert(chargingSource.includes('buildRuntimeGoalPlanMap'));
 assert(chargingSource.includes('economicGateActive: forcePvSurplusOnly'));
 assert(chargingSource.includes('hardPvOnly: pvSurplusOnlyCfg'));
@@ -495,7 +495,7 @@ if (CHROMIUM) {
   }
 }
 
-console.log('[rc72-weather-pv-forecast-auto] OK: Einstellungen, Open-Meteo, AppCenter-Fallback, Multi-LP-Planer und Browseranzeige geprüft.');
+console.log(`[rc72-weather-pv-forecast-auto] OK: Einstellungen, Open-Meteo, AppCenter-Fallback und Multi-LP-Planer geprüft. Browserprüfung: ${CHROMIUM ? 'bestanden' : 'übersprungen (Chromium nicht verfügbar)'}.`);
 })().catch((error) => {
   console.error(error && error.stack ? error.stack : error);
   process.exit(1);

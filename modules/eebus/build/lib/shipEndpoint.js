@@ -400,7 +400,7 @@ class ShipEndpoint {
         if (frame.type === 'data') {
             if (!session.dataExchangeReady || !(await this.sessionTrusted(session)))
                 throw new Error('EEBUS_DATA_BEFORE_TRUST');
-            await this.onMessage(session.deviceId, frame.value);
+            await this.onMessage(session.deviceId, frame.value, (session.measurements ??= new Map()));
             return;
         }
         if (frame.type === 'end') {

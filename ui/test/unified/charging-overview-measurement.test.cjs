@@ -119,3 +119,51 @@ test('a pending or failed read-only native power flag cannot stall a charging ti
     assert.equal(snapshot.wallboxes[0].measuredPowerConfirmed, true);
     assert.equal(snapshot.wallboxes[0].measuredPowerW, 0);
 });
+
+test('a separately mapped OCPP charging meter keeps its own freshness throughout the EMS tick', async t => {
+    const root = 'eos-admin.0.ocpp.TEST';
+    const stationFlag = root + '.health.dataFresh';
+    const sensorFlag = 'mqtt.0.evMeter.valid';
+    const clock = Date.now();
+    t.mock.method(Date, 'now', () => clock);
+    for (const [powerId, qualityId, quality, watts, sampleTs, expected] of [
+        ['modbus.0.evMeter.power', stationFlag, false, 10547, clock, 10547],
+        [root + '.measurements.reportedInletPowerW_c1', stationFlag, false, 10547, clock, 10547],
+        [root + '.connectors.1_2.powerW', stationFlag, true, 7200, clock, 7200],
+        ['modbus.0.evMeter.power', stationFlag, false, 0, clock, 0],
+        ['modbus.0.evMeter.power', stationFlag, true, 10547, clock - 3600000, null],
+        ['modbus.0.evMeter.power', stationFlag, true, 10547, clock + 1000, null],
+        ['modbus.0.evMeter.power', sensorFlag, false, 10547, clock, null],
+        [root + '.measurements.powerW', stationFlag, false, 10547, clock, null],
+    ]) {
+        const wallbox = { actualPowerWId: powerId, dataFreshId: qualityId,
+            statusId: root + '.info.status', chargingStateId: root + '.transactions.chargingState',
+            transactionActiveId: root + '.transactions.transactionActive', onlineId: root + '.info.socketConnected',
+            setPowerWId: root + '.control.chargeLimit', enableId: root + '.control.availability',
+            telemetryProfile: 'ocpp-1.6-event-driven', controlBasis: 'powerW',
+            setCurrentAId: '', vehicleConnectedId: '', chargeDemandId: '' };
+        const h = makeHarness({ wallbox, status: 'Charging', chargingState: 'Charging', transactionActive: true });
+        t.after(() => h.stop());
+        h.adapter.hostNamespace = 'eos-admin.0';
+        h.setObject(powerId, watts, sampleTs);
+        if (powerId.endsWith('.connectors.1_2.powerW')) h.setObject(root + '.measurements.powerW', 10547);
+        h.setObject(qualityId, quality);
+        h.setObject('eos-admin.0.ocpp.info.runtimeAlive', true);
+        let audit;
+        h.module._recordChargingAudit = async input => { audit = buildChargingAuditSnapshot(input); };
+        const result = await h.tick();
+        assert.equal(audit.wallboxes[0].measuredPowerW, expected, powerId);
+        assert.equal(result.actualPowerW, expected ?? 0, 'an active transaction cannot validate a rejected measurement');
+    }
+});
+
+test('native OCPP mappings keep the selected connector and its energy unit', () => {
+    const { inferIoBrokerOcppConnectorContext, resolveOcppCanonicalObjectId } = require('../../ems/modules/charging-management');
+    for (const root of ['ocpp21.1.TEST', 'eos-admin.0.ocpp.TEST']) {
+        const context = inferIoBrokerOcppConnectorContext(root + '.info.status');
+        for (const [semantic, field] of [['energy', 'energyWh'], ['energy', 'energyKWh'], ['current', 'currentA'], ['power', 'powerW']]) {
+            const id = root + '.connectors.1_2.' + field;
+            assert.equal(resolveOcppCanonicalObjectId(id, context, semantic), id);
+        }
+    }
+});

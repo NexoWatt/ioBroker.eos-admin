@@ -54,9 +54,9 @@ function fixture(namespace = 'eos-admin.0.ocpp') {
   return { adapter, states, objects, logs, canOperate: () => authorized, getAuthorityGeneration: () => epoch,
     revoke() { authorized = false; epoch++; }, grant() { authorized = true; } };
 }
-async function startStation(t, protocol = 'ocpp1.6', namespace, { sendBoot = true } = {}) {
+async function startStation(t, protocol = 'ocpp1.6', namespace, { sendBoot = true, connectorDetails = false } = {}) {
   const f = fixture(namespace), listenerPort = await port();
-  const module = createHostedModule({ ...f, config: { enabled: true, port: listenerPort, activeRefresh: false, smartChargingMinIntervalMs: 1000 } });
+  const module = createHostedModule({ ...f, config: { enabled: true, port: listenerPort, activeRefresh: false, smartChargingMinIntervalMs: 1000, connectorDetails } });
   const client = new RPCClient({ endpoint: `ws://127.0.0.1:${listenerPort}`, identity: 'cp', protocols: [protocol], strictMode: false, reconnect: false });
   const limits = [];
   client.handle('SetChargingProfile', ({ params }) => {
@@ -78,6 +78,17 @@ async function startStation(t, protocol = 'ocpp1.6', namespace, { sendBoot = tru
   };
   return { ...f, module, client, limits, write, port: listenerPort };
 }
+
+test('configured OCPP connector details publish measured outlet watts with their device timestamp', async t => {
+  const f = await startStation(t, 'ocpp1.6', undefined, { connectorDetails: true });
+  const ts = Date.now() - 1500;
+  await f.client.call('MeterValues', { connectorId: 2, meterValue: [{ timestamp: new Date(ts).toISOString(),
+    sampledValue: [{ measurand: 'Power.Active.Import', location: 'Outlet', unit: 'W', value: '10547.58' }] }] });
+  const id = 'cp.connectors.1_2.powerW';
+  const measurement = await until(() => f.states.get(id), state => state?.val === 10547.58);
+  assert.equal(measurement.ts, ts);
+  assert.equal(f.objects.get(id).common.write, false);
+});
 
 for (const protocol of ['ocpp2.0.1', 'ocpp2.1']) {
   test(`hosted ${protocol} keeps a new vehicle's power, SoC and transaction details when earlier events arrive late`, async t => {
@@ -272,6 +283,7 @@ test('hosted OCPP 1.6 exposes an actual inlet reading per reported connector wit
   const first = await until(() => f.states.get(inletId), state => state?.val === 11000);
   assert.equal(first.ts, baseTime + 2000);
   assert.equal(first.q, 0);
+  assert.deepEqual(f.module.getStatus().stations[0].lastInletReading, { connector: 1, watts: 11000, deviceTime: baseTime + 2000 });
   assert.equal(first.ack, true);
   assert.equal(f.objects.get(inletId).common.write, false);
   assert.equal(f.objects.get(inletId).common.unit, 'W');

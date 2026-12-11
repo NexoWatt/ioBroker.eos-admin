@@ -30,9 +30,9 @@ Parameter sind die Namen aus der Signatur, keine geratenen Datenverträge. Die A
 
 | Funktion / Methode | Parameter | Direkt sichtbare Aufrufe (Auszug) |
 | --- | --- | --- |
-| [`isSharedDeviceInput`](../../../../../src-ts/runtime-executables/lib/flow-measurement.ts#L18) | id, namespace | id.startsWith |
-| [`ownData`](../../../../../src-ts/runtime-executables/lib/flow-measurement.ts#L21) | record, key | Object.getOwnPropertyDescriptor |
-| [`finite`](../../../../../src-ts/runtime-executables/lib/flow-measurement.ts#L26) | value | Number, Number.isFinite, text.replace, value.trim |
-| [`consumerFlowSources`](../../../../../src-ts/runtime-executables/lib/flow-measurement.ts#L37) | datapoints, bindings, resolveSlot | configuredId.trim, configuredKey.trim, managedMeters.add, managedMeters.has, meter.trim, ownData, physical.trim, preferred.get, preferred.set, readTargets.get, readTargets.set, resolveSlot, sources.set |
-| [`readFlowMeasurement`](../../../../../src-ts/runtime-executables/lib/flow-measurement.ts#L76) | cache, key, now, maxAgeMs | Number.isFinite, Object.getOwnPropertyDescriptor, finite, ownData |
-| [`sumFlowMeasurements`](../../../../../src-ts/runtime-executables/lib/flow-measurement.ts#L91) | cache, keys, now, maxAgeMs | Math.min, Number.isFinite, readFlowMeasurement |
+| [`isSharedDeviceInput`](../../../../../src-ts/runtime-executables/lib/flow-measurement.ts#L18) | id, namespace | id.slice, id.startsWith, relative.startsWith |
+| [`ownData`](../../../../../src-ts/runtime-executables/lib/flow-measurement.ts#L25) | record, key | Object.getOwnPropertyDescriptor |
+| [`finite`](../../../../../src-ts/runtime-executables/lib/flow-measurement.ts#L30) | value | Number, Number.isFinite, text.replace, value.trim |
+| [`consumerFlowSources`](../../../../../src-ts/runtime-executables/lib/flow-measurement.ts#L41) | datapoints, bindings, resolveSlot | configuredId.trim, configuredKey.trim, managedMeters.add, managedMeters.has, meter.trim, ownData, physical.trim, preferred.get, preferred.set, readTargets.get, readTargets.set, resolveSlot, sources.set |
+| [`readFlowMeasurement`](../../../../../src-ts/runtime-executables/lib/flow-measurement.ts#L80) | cache, key, now, maxAgeMs | Number.isFinite, Object.getOwnPropertyDescriptor, finite, ownData |
+| [`sumFlowMeasurements`](../../../../../src-ts/runtime-executables/lib/flow-measurement.ts#L95) | cache, keys, now, maxAgeMs | Math.min, Number.isFinite, readFlowMeasurement |

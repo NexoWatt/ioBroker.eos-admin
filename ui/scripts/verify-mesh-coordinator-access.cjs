@@ -9,27 +9,26 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
-const Module = require('node:module');
 const assert = require('node:assert/strict');
 const C = require('../lib/mesh-coordinator-contract');
 const { MeshCoordinator } = require('../lib/mesh-coordinator');
-const filename = path.join(__dirname, 'verify-stable-1.0.9-access.cjs');
-const harnessModule = new Module(filename, module); harnessModule.filename = filename; harnessModule.paths = Module._nodeModulePaths(__dirname);
-const source = fs.readFileSync(filename, 'utf8');
-harnessModule._compile(source.slice(0, source.indexOf('async function verify()')) + '\nmodule.exports = { createHarness };', filename);
-const { createHarness } = harnessModule.exports;
+const { createHarness } = require('../test/unified/http-harness.cjs');
 async function main() {
   for (const authEnabled of [true, false]) {
-    const h = await createHarness({ authEnabled });
+    const h = await createHarness();
+    h.adapter.config.auth.enabled = authEnabled;
     const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'nw-mesh-access-'));
     h.adapter._meshCoordinator = new MeshCoordinator(h.adapter, { directory, systemSecret: 'local-test-system-secret' });
     await h.adapter._meshCoordinator.init();
     try {
       const admin = await h.login('admin'), installer = await h.login('installer');
-      h.adapter._nwLicenseInfo = { ok: true, edition: 'eos', type: 'full' };
+      const license = h.bridge.getLicense();
+      const features = [...license.features, 'microgridMaster'];
+      h.bridge.getLicense = () => ({ ...license, features });
       h.adapter.config.emsApps = { apps: { meshMicrogrid: { installed: false, enabled: false } } };
       const app = h.adapter.config.emsApps.apps.meshMicrogrid;
-      h.adapter._authSessions.set('old-customer', { role: 'customer', capabilities: ['*'], exp: Date.now() + 60000 });
+      // Only a session confirmed by the owning EOS process can authorize these routes.
+      h.adapter._authSessions = new Map([['old-customer', { role: 'customer', capabilities: ['*'], exp: Date.now() + 60000 }]]);
       for (const [token, expected] of [[undefined, 401], ['old-customer', 401]]) {
         for (const url of ['/api/mesh/coordinator', '/api/mesh/coordinator/accounting', '/mesh-setup/', '/ems/microgrid/']) {
           const denied = await h.request(url, { token, redirect: 'manual' });
@@ -69,13 +68,17 @@ async function main() {
       for (const token of [admin,installer]) assert.equal((await h.request('/api/mesh/coordinator/accounting',{token})).status,200);
       assert.equal((await h.request('/api/mesh/coordinator/accounting',{token:installer,method:'POST',body:{enabled:true}})).status,200);
       assert.equal((await h.request('/api/mesh/coordinator/operating',{token:installer,method:'POST',body:{importW:0,exportW:0}})).status,200);
-      assert.equal((await h.request('/api/mesh/coordinator/accounting/report',{token:installer,method:'POST',body:{nodeId:'foreign'}})).status,422);
+      const foreignReport = () => h.request('/api/mesh/coordinator/accounting/report',{token:installer,method:'POST',body:{nodeId:'foreign'}});
+      assert.equal((await foreignReport()).data.error, 'EOS_FEATURE_LICENSE_REQUIRED');
+      features.push('billing');
+      const report = await foreignReport();
+      assert.equal(report.status, 422, String(report.data?.error));
       if (authEnabled && process.env.NW_PLAYWRIGHT_MODULE) {
         const { chromium }=require(process.env.NW_PLAYWRIGHT_MODULE);
         const browser=await chromium.launch({executablePath:process.env.NW_CHROMIUM_EXECUTABLE,headless:true,args:['--no-sandbox']});
         try {
           const page=await browser.newPage({viewport:{width:1440,height:1050}});const errors=[];page.on('pageerror',e=>errors.push(e.message));
-          await page.context().addCookies([{name:h.adapter._nwAuthCookieName,value:installer,url:h.base}]);
+          await page.context().addCookies([{name:'fixture',value:installer,url:h.base}]);
           await page.goto(`${h.base}/ems/microgrid/#/mesh-coordinator`);await page.getByRole('heading',{name:'Microgrid · Master / Slave',exact:true}).waitFor();
           await page.getByRole('heading',{name:'Slaves (99/99)',exact:true}).waitFor();
           assert.equal(await page.getByRole('button',{name:'Slave hinzufügen',exact:true}).isDisabled(),true);

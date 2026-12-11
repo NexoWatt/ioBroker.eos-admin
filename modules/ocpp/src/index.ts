@@ -194,6 +194,7 @@ export interface HostedStatus {
         status: string;
         lastSeenMs: number;
         dataFresh: boolean;
+        lastInletReading?: { connector: number; watts: number; deviceTime: number };
         leaseArmed: boolean;
         leaseState: string;
     }>;
@@ -568,6 +569,7 @@ export function createHostedModule(options: HostedOptions): HostedModule {
             connected: entry.socketConnected,
             status: entry.chargingState || '',
             lastSeenMs: entry.lastMessageAt || 0,
+            ...(entry.lastInletReading ? { lastInletReading: { ...entry.lastInletReading } } : {}),
             dataFresh: dataFreshForEos(
                 connectionHealth(entry, Date.now()).online,
                 entry.lastPowerAt > 0 && Date.now() - entry.lastPowerAt <= Number(settings.telemetryMaxAgeSec) * 1000,

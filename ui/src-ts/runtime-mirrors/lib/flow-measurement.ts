@@ -60,8 +60,18 @@
  */
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.isSharedDeviceInput = isSharedDeviceInput;
 exports.readFlowMeasurement = readFlowMeasurement;
 exports.sumFlowMeasurements = sumFlowMeasurements;
+/** Devices and OCPP measurements can share the adapter prefix with the UI's own outputs. */
+function isSharedDeviceInput(id, namespace) {
+    if (!/^eos-admin\.\d+$/.test(namespace) || !id.startsWith(namespace + '.'))
+        return false;
+    const relative = id.slice(namespace.length + 1);
+    // OCPP creates flat, read-only measurement leaves at station and optional connector scope.
+    return relative.startsWith('devices.')
+        || /^ocpp\.[^.]+\.(?:measurements|connectors\.\d+_\d+)\.[^.]+$/.test(relative);
+}
 /**
  * Code-Teil: ownData
  *

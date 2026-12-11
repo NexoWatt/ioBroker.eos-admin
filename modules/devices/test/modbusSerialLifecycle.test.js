@@ -36,6 +36,24 @@ function fixture() {
         opts: { path: '/fixture/serial-review-' + ++nextPath, baudRate: 9600 },
         adapter: { log: { info() {}, warn: value => logs.push(value) } }, logs };
 }
+test('ASCII bit and register reads require the entire response to match the requested size', async () => {
+    const f = fixture();
+    const { bus, key } = f.ascii.acquireBus(f.adapter, f.opts);
+    let response;
+    bus._transact = async (_unit, _timeout, _fc, _request, decode) => decode(response);
+    try {
+        for (const [fc, method] of [[1, 'readCoils'], [2, 'readDiscreteInputs'], [3, 'readHoldingRegisters'], [4, 'readInputRegisters']]) {
+            const read = () => bus[method](1, 200, 0, fc < 3 ? 9 : 1);
+            response = [1, fc, 2, 0, 1];
+            const values = (await read()).data;
+            assert.equal(values[fc < 3 ? 8 : 0], fc < 3 ? true : 1);
+            for (response of [[1, fc, 1, 0], [1, fc, 2, 0], [1, fc, 2, 0, 1, 2], [1, fc, 3, 0, 1, 2]]) {
+                await assert.rejects(read(), { code:'E_MODBUS_READ_RESPONSE' });
+            }
+        }
+    } finally { await f.ascii.releaseBus(key); }
+});
+
 for (const type of ['rtu', 'ascii']) {
     test(`${type}: identical device settings share one bus and an intermediate release cannot close it`, async () => {
         const f = fixture(), api = f[type];

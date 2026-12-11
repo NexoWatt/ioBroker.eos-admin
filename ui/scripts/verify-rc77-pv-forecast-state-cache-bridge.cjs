@@ -22,8 +22,8 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const Module = require('node:module');
-const { EventEmitter } = require('node:events');
+const vm = require('node:vm');
+const { createHarness } = require('../test/unified/http-harness.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
 const read = (relativePath) => fs.readFileSync(path.join(ROOT, relativePath), 'utf8');
@@ -390,66 +390,7 @@ async function verifyEffectiveStatePrimeWhenUnchanged() {
   assert.equal(updates[0].ts, 123456789);
 }
 
-function loadMainFactoryWithExternalStubs() {
-  class FakeAdapter extends EventEmitter {
-    constructor(options = {}) {
-      super();
-      this.name = String(options.name || 'nexowatt-ui');
-      this.namespace = `${this.name}.0`;
-      this.instance = 0;
-      this.config = options.config && typeof options.config === 'object' ? options.config : {};
-      this.log = options.log || { silly() {}, debug() {}, info() {}, warn() {}, error() {} };
-    }
-    setTimeout(handler, ms, ...args) { return setTimeout(handler, ms, ...args); }
-    clearTimeout(timer) { clearTimeout(timer); }
-    setInterval(handler, ms, ...args) { return setInterval(handler, ms, ...args); }
-    clearInterval(timer) { clearInterval(timer); }
-  }
-
-  function genericExternalStub() {
-    const fn = function stub() { return proxy; };
-    const proxy = new Proxy(fn, {
-      get(_target, key) {
-        if (key === 'then') return undefined;
-        if (key === 'default') return proxy;
-        if (key === 'json' || key === 'urlencoded' || key === 'static') {
-          return () => (_req, _res, next) => { if (typeof next === 'function') next(); };
-        }
-        return proxy;
-      },
-      construct() { return proxy; },
-      apply() { return proxy; },
-    });
-    return proxy;
-  }
-
-  const originalLoad = Module._load;
-  const builtins = new Set(Module.builtinModules.concat(Module.builtinModules.map((name) => `node:${name}`)));
-  Module._load = function patchedLoad(request, parent, isMain) {
-    if (request === '@iobroker/adapter-core') return { Adapter: FakeAdapter };
-    if (request.startsWith('.') || path.isAbsolute(request) || builtins.has(request)) {
-      return originalLoad.call(this, request, parent, isMain);
-    }
-    try {
-      return originalLoad.call(this, request, parent, isMain);
-    } catch (error) {
-      if (error && error.code === 'MODULE_NOT_FOUND') return genericExternalStub();
-      throw error;
-    }
-  };
-  try {
-    const mainPath = path.join(ROOT, 'main.js');
-    delete require.cache[require.resolve(mainPath)];
-    return require(mainPath);
-  } finally {
-    Module._load = originalLoad;
-  }
-}
-
-async function verifyMainForecastSubscriptionAndPrime() {
-  const factory = loadMainFactoryWithExternalStubs();
-  assert.equal(typeof factory, 'function');
-  const instance = factory({ config: {} });
+async function verifyMainForecastSubscriptionAndPrime(instance) {
   const localSubscriptions = [];
   const foreignSubscriptions = [];
   const updates = [];
@@ -482,7 +423,9 @@ async function verifyMainForecastSubscriptionAndPrime() {
   await instance.subscribeForecastUiStates();
   assert.equal(localSubscriptions.length, 1, 'forecast wildcard subscription must remain idempotent');
 
-  const fallbackInstance = factory({ config: {} });
+}
+
+async function verifyForeignSubscriptionFallback(fallbackInstance) {
   fallbackInstance.stateCache = {};
   let foreignFallback = '';
   fallbackInstance.subscribeStatesAsync = async () => { throw new Error('local API unavailable'); };
@@ -494,7 +437,7 @@ async function verifyMainForecastSubscriptionAndPrime() {
   assert.equal(foreignFallback, `${fallbackInstance.namespace}.forecast.*`);
 }
 
-function verifyStaticAndGeneratedContracts() {
+async function verifyStaticAndGeneratedContracts() {
   const mainTs = read('src-ts/runtime-executables/main.ts');
   const mainJs = read('main.js');
   const providerTs = read('src-ts/runtime-executables/ems/services/open-meteo-pv-forecast.ts');
@@ -541,8 +484,21 @@ function verifyStaticAndGeneratedContracts() {
     assert(source.includes("['open-meteo', 'openmeteo', 'weather']"));
   }
   for (const source of [serviceWorkerTs, serviceWorkerJs]) {
-    const cacheMatch = source.match(/const CACHE_NAME = 'nexowatt-cache-v(\d+)'/);
-    assert(cacheMatch && Number(cacheMatch[1]) >= 483, 'Service-Worker-Cache muss mindestens RC77/v483 sein');
+    const listeners = new Map(), removed = [];
+    let claimed = false, unregistered = false;
+    vm.runInNewContext(source, {
+      self: {
+        addEventListener: (name, callback) => listeners.set(name, callback),
+        clients: { claim: async () => { claimed = true; } },
+        registration: { unregister: async () => { unregistered = true; } },
+      },
+      caches: { keys: async () => ['nexowatt-cache-v482', 'another-app'], delete: async key => removed.push(key) },
+    });
+    let activation;
+    listeners.get('activate')({ waitUntil: promise => { activation = promise; } });
+    await activation;
+    assert.deepEqual(removed, ['nexowatt-cache-v482']);
+    assert.ok(claimed && unregistered && !listeners.has('fetch'), 'old forecast assets must not intercept the current owner UI');
   }
   assert(settingsHtml.includes('/static/forecast-settings.js?v=0.8.202-rc77'));
 
@@ -559,8 +515,11 @@ function verifyStaticAndGeneratedContracts() {
   await verifyExpiredPersistedCurvesAreRejected();
   await verifySourceAliasesAndStringBooleans();
   await verifyEffectiveStatePrimeWhenUnchanged();
-  await verifyMainForecastSubscriptionAndPrime();
-  verifyStaticAndGeneratedContracts();
+  const native = await createHarness();
+  try { await verifyMainForecastSubscriptionAndPrime(native.adapter); } finally { await native.close(); }
+  const preserved = await createHarness({ legacyNamespace: 'nexowatt-ui.0' });
+  try { await verifyForeignSubscriptionFallback(preserved.adapter); } finally { await preserved.close(); }
+  await verifyStaticAndGeneratedContracts();
   console.log('[rc77-pv-forecast-state-cache-bridge] OK: Provider-/EMS-Statecache, dynamische Subscription, Fehlerdiagnose, Restart-Fallback, Ablaufgrenzen, Kompatibilitätswerte und Browser-Cache geprüft.');
 })().catch((error) => {
   console.error(error && error.stack ? error.stack : error);

@@ -35,8 +35,8 @@ function state(value, now = Date.now()) {
   return { val: value, ack: true, ts: now, lc: now, q: 0 };
 }
 
-function customStateProfile() {
-  return {
+function customStateProfile(controlSignals) {
+  const profile = {
     schema: 'nexowatt.netoperator-driver.v1',
     id: 'rc93-state-map',
     manufacturer: 'NexoWatt Test',
@@ -67,6 +67,10 @@ function customStateProfile() {
     },
     notes: ['RC93 automatisches Testprofil'],
   };
+  for (const key of ['grid.p.limit_kw', 'grid.p.target_pct', 'grid.q.target_kvar']) {
+    if (!controlSignals.includes(key)) delete profile.signals[key];
+  }
+  return profile;
 }
 
 class FakeAdapter {
@@ -100,7 +104,7 @@ class FakeAdapter {
   }
 }
 
-function activeConfig(overrides = {}) {
+function activeConfig(overrides = {}, controlSignals = ['grid.p.limit_kw']) {
   const config = {
     emsApps: { apps: { netOperator: { installed: true, enabled: true } } },
     enableNetOperatorInterface: true,
@@ -128,7 +132,7 @@ function activeConfig(overrides = {}) {
       auditLimit: 100,
       failSafePolicy: 'project-specific',
       profileSource: 'custom',
-      customProfileJson: JSON.stringify(customStateProfile()),
+      customProfileJson: JSON.stringify(customStateProfile(controlSignals)),
       driverId: 'rc93-state-map',
       transport: { type: 'state-map', pollIntervalMs: 250 },
     },
@@ -377,7 +381,7 @@ async function main() {
 
   // Prozentvorgaben werden bereits an der externen Schnittstelle auf Watt
   // standardisiert, damit nachgelagerte Logik keine Herstellersemantik raten muss.
-  const percentAdapter = new FakeAdapter(activeConfig(), {
+  const percentAdapter = new FakeAdapter(activeConfig({}, ['grid.p.target_pct']), {
     'plant.enable': state(true, plantNow),
     'plant.trip': state(false, plantNow),
     'plant.release': state(true, plantNow),
@@ -398,7 +402,7 @@ async function main() {
 
   // Eine reine Q-Vorgabe ist im Rohvertrag bindend, darf im Export-Limit aber
   // nicht als aktive Wirkleistungsgrenze angezeigt oder ausgewertet werden.
-  const reactiveAdapter = new FakeAdapter(activeConfig(), {
+  const reactiveAdapter = new FakeAdapter(activeConfig({}, ['grid.p.limit_kw', 'grid.q.target_kvar']), {
     'plant.enable': state(true, plantNow),
     'plant.trip': state(false, plantNow),
     'plant.release': state(true, plantNow),
@@ -416,6 +420,16 @@ async function main() {
   assert.equal(reactiveAdapter.states.get('netoperator.commandBinding').val, false);
   assert.equal(reactiveAdapter.foreignWrites.length, 0);
   reactiveInterface.stop();
+
+  // Both active-power mappings are configured, but only one has a fresh reading.
+  const incompleteAdapter = new FakeAdapter(activeConfig({}, ['grid.p.limit_kw', 'grid.p.target_pct']), runtimeAdapter.foreignStates);
+  const incompleteInterface = new NetOperatorInterfaceModule(incompleteAdapter, null);
+  await incompleteInterface.init();
+  await incompleteInterface.tick();
+  assert.equal(incompleteAdapter._netOperatorEnvelope.valid, false);
+  assert.equal(incompleteAdapter._netOperatorEnvelope.allowedExportPowerW, null);
+  assert.equal(incompleteAdapter.foreignWrites.length, 0);
+  incompleteInterface.stop();
 
   // 9. Statische Verträge: standardisierte Felder, eindeutiger Writer und UI-Freigaben.
   const gridSource = read('src-ts/runtime-executables/ems/modules/grid-constraints.ts');

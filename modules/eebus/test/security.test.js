@@ -88,7 +88,10 @@ async function fixture(t, options = {}) {
     const config = { ...getConfig({}), shipPort: 0, shipPath: '/ship/', announceShipService: false, shipServerEnabled: true,
         autoConnectEnabled: true, autoAcceptNewDevices: false, allowCommandsToUntrustedDevices: false, ...options.config };
     const endpoint = new ShipEndpoint(adapter, config, options.identity || local,
-        async (id, payload) => delivered.push({ id, payload }),
+        async (id, payload, measurements) => {
+            delivered.push({ id, payload });
+            if (options.onMessage) await options.onMessage(id, payload, measurements);
+        },
         async node => { observed.push(node); if (options.onNode) await options.onNode(node); },
         async (...args) => { if (options.onState) await options.onState(...args); }, async id => ready.push(id), async () => {},
         async id => { if (options.isTrusted) return options.isTrusted(id, trusted); return trusted.has(id); });
@@ -292,6 +295,39 @@ test('EEBUS-SHIP-012: both endpoint roles complete paired mutual TLS and exchang
     assert.equal(server.endpoint.sendSpine(peer.ski, { test: 'server to client' }), true);
     await until(() => server.delivered.some(row => row.payload?.data?.payload?.test === 'client to server') &&
         client.delivered.some(row => row.payload?.data?.payload?.test === 'server to client'), 'bidirectional payload delivery');
+});
+
+test('paired SHIP reconnect requires a new measurement description before ID-only values can be published', { timeout: 5000 }, async t => {
+    const { analyzeSpineMessage } = require('../build/lib/spineParser');
+    const updates = [];
+    const server = await fixture(t, { onMessage: (_id, payload, session) => {
+        if (payload?.data) updates.push(analyzeSpineMessage(payload, 'unknown', session).measurementUpdates);
+    } });
+    server.trust(peer);
+    function frame(command) {
+        return encodeDataFrame({ datagram: { header: { addressSource: { device: 'meter', entity: [1], feature: 2 },
+            cmdClassifier: 'notify' }, payload: { cmd: [command] } } });
+    }
+    const description = frame({ measurementDescriptionListData: { measurementDescriptionData: [
+        { measurementId: 0, measurementType: 'power', unit: 'kW' },
+    ] } });
+    const reading = frame({ measurementListData: { measurementData: [{ measurementId: 0, value: { number: 2 } }] } });
+    const first = await server.connect();
+    await handshake(server, first);
+    first.send(description);
+    first.send(reading);
+    await until(() => updates.length === 2, 'measurement on original connection');
+    assert.deepEqual(updates[1], [{ stateId: 'power', value: 2000 }]);
+    first.close();
+    await until(() => first.readyState === WebSocket.CLOSED, 'original connection closed');
+    server.ready.length = 0;
+    const second = await server.connect();
+    await handshake(server, second);
+    second.send(reading);
+    second.send(description);
+    second.send(reading);
+    await until(() => updates.length === 5, 'measurement on new connection');
+    assert.deepEqual(updates.slice(2), [[], [], [{ stateId: 'power', value: 2000 }]]);
 });
 
 test('EEBUS-SHIP-013: stopping while discovery persistence is pending closes sockets promptly', { timeout: 5000 }, async t => {

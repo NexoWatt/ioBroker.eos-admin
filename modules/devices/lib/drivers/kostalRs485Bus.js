@@ -117,7 +117,8 @@ class KostalRs485Bus {
 
     // RX frame parsing
     this._rxBuf = Buffer.alloc(0);
-    this._frameQueue = []; // decoded frames
+    this._waitingForReply = false;
+    this._earlyReply = null;
     this._pending = []; // waiters
 
     // Pacing between transactions (helps on some USB-RS485 dongles)
@@ -133,7 +134,7 @@ class KostalRs485Bus {
   }
 
   _onData(chunk) {
-    if (!chunk || !chunk.length) return;
+    if (!this._waitingForReply || !chunk || !chunk.length) return;
     this._rxBuf = Buffer.concat([this._rxBuf, chunk]);
 
     // guard against runaway buffers
@@ -164,12 +165,12 @@ class KostalRs485Bus {
       // Requests start with 0x62. Responses typically start with 0xE2/0xE3.
       if (decoded[0] === 0x62) continue;
 
-      if (this._pending.length) {
-        const p = this._pending.shift();
-        if (p && typeof p.resolve === 'function') p.resolve(decoded);
-      } else {
-        this._frameQueue.push(decoded);
-      }
+      this._waitingForReply = false;
+      this._rxBuf = Buffer.alloc(0);
+      const waiter = this._pending.shift();
+      if (waiter) waiter.resolve(decoded);
+      else this._earlyReply = decoded;
+      return;
     }
   }
 
@@ -211,15 +212,13 @@ class KostalRs485Bus {
         port.on('data', (c) => this._onData(c));
         port.on('error', (err) => {
           this.connected = false;
-          try { this.adapter.log.warn(`[kostalRs485Bus] serial error ${this.opts.path}: ${err && err.message ? err.message : err}`); } catch (_) {}
+          this.adapter.log?.warn?.(`[kostalRs485Bus] serial error ${this.opts.path}: ${err && err.message ? err.message : err}`);
         });
         port.on('close', () => {
           this.connected = false;
         });
 
-        try {
-          this.adapter.log.info(`[kostalRs485Bus] connected ${this.opts.path} @${this.opts.baudRate} ${this.opts.parity} ${this.opts.dataBits}${this.opts.stopBits}`);
-        } catch (_) {}
+        this.adapter.log?.info?.(`[kostalRs485Bus] connected ${this.opts.path} @${this.opts.baudRate} ${this.opts.parity} ${this.opts.dataBits}${this.opts.stopBits}`);
 
         return true;
       } finally {
@@ -232,11 +231,9 @@ class KostalRs485Bus {
     // called only inside queue
     try {
       if (this.port) {
-        try {
-          this.port.removeAllListeners('data');
-          this.port.removeAllListeners('error');
-          this.port.removeAllListeners('close');
-        } catch (_) {}
+        this.port.removeAllListeners('data');
+        this.port.removeAllListeners('error');
+        this.port.removeAllListeners('close');
         const p = this.port;
         this.port = null;
         await new Promise((resolve) => {
@@ -251,8 +248,9 @@ class KostalRs485Bus {
     } finally {
       this.connected = false;
       this._rxBuf = Buffer.alloc(0);
-      this._frameQueue = [];
-      this._pending = [];
+      this._waitingForReply = false;
+      this._earlyReply = null;
+      for (const waiter of this._pending.splice(0)) waiter.reject(new Error('Kostal RS485: serial port closed'));
     }
   }
 
@@ -263,19 +261,20 @@ class KostalRs485Bus {
   }
 
   async _readFrame(timeoutMs) {
-    if (this._frameQueue.length) return this._frameQueue.shift();
+    if (this._earlyReply) return this._earlyReply;
     const to = Number(timeoutMs || 2000);
     return await new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
-        const idx = this._pending.findIndex(x => x && x.resolve === resolve);
+        const idx = this._pending.indexOf(waiter);
         if (idx >= 0) this._pending.splice(idx, 1);
         reject(new Error(`Kostal RS485: timeout waiting for response (${to} ms)`));
       }, to);
 
-      this._pending.push({
+      const waiter = {
         resolve: (frame) => { clearTimeout(timer); resolve(frame); },
         reject: (err) => { clearTimeout(timer); reject(err); },
-      });
+      };
+      this._pending.push(waiter);
     });
   }
 
@@ -307,25 +306,22 @@ class KostalRs485Bus {
 
       // Drop any stale RX bytes from previous transactions
       this._rxBuf = Buffer.alloc(0);
-      this._frameQueue = [];
-
       const req = this._buildReadRequest(addr, id);
-
-      // Write request
-      await new Promise((resolve, reject) => {
-        this.port.write(req, (err) => (err ? reject(err) : resolve()));
-      });
-      await new Promise((resolve) => {
-        try { this.port.drain(() => resolve()); } catch (_) { resolve(); }
-      });
-
-      if (this._pacingMs > 0) {
-        await new Promise((r) => setTimeout(r, this._pacingMs));
+      this._waitingForReply = true;
+      try {
+        await new Promise((resolve, reject) => {
+          this.port.write(req, (err) => (err ? reject(err) : resolve()));
+        });
+        await new Promise((resolve, reject) => {
+          this.port.drain(err => err ? reject(err) : resolve());
+        });
+        if (this._pacingMs > 0) await new Promise(resolve => setTimeout(resolve, this._pacingMs));
+        return await this._readFrame(timeoutMs);
+      } finally {
+        this._waitingForReply = false;
+        this._earlyReply = null;
+        this._rxBuf = Buffer.alloc(0);
       }
-
-      // Wait for next valid decoded frame
-      const frame = await this._readFrame(timeoutMs);
-      return frame;
     });
   }
 }

@@ -10351,11 +10351,13 @@ class NexoWattVis extends utils.Adapter {
     if (!sid) return 0;
     const bindings = this._nwEvcsInputBindingsByConfiguredId && this._nwEvcsInputBindingsByConfiguredId.get(sid);
     if (!Array.isArray(bindings) || !bindings.length) return 0;
+    const beforeRead = bindings.map(binding => this.stateCache[binding.key]);
     let state = null;
     try { state = await this.getForeignStateAsync(sid); } catch (_e) { return 0; }
     if (!state || state.val === undefined) return 0;
     let applied = 0;
-    for (const binding of bindings) {
+    for (const [index, binding] of bindings.entries()) {
+      if (this.stateCache[binding.key] !== beforeRead[index]) continue;
       if (await this._nwPublishEvcsInputBinding(binding, state, sid, reason)) applied += 1;
     }
     return applied;
@@ -27743,6 +27745,7 @@ return res.json(out);
 
       // Backward compatibility: caller-supplied flowSlots object may contain direct IDs.
       const cfg = (this.config && typeof this.config === 'object') ? this.config : {};
+      add(cfg.datapoints?.consumptionEvcs, 'consumptionEvcs');
       const vis = (cfg.vis && typeof cfg.vis === 'object') ? cfg.vis : {};
       const roots = [flowSlotsCfg, vis.flowSlots, cfg.flowSlots].filter(r => r && typeof r === 'object');
       for (const root of roots) {
@@ -28053,6 +28056,13 @@ return res.json(out);
       const applyState = async (entry) => {
         if (this._nwShuttingDown || !entry || !entry.id) return;
 
+        // An event can arrive while a database read or an EV mirror write is pending.
+        // Preserve that observation independently for every subscriber to this source.
+        const keys = Array.isArray(entry.keys) ? entry.keys : [];
+        const evcsBindings = Array.isArray(entry.evcsBindings) ? entry.evcsBindings : [];
+        const beforeFlow = keys.map(key => this.stateCache[key]);
+        const beforeEvcs = evcsBindings.map(binding => this.stateCache[binding.key]);
+        const beforeEms = emsDp?.cacheByObjectId?.get(entry.id);
         let st = null;
         try {
           st = await this.getForeignStateAsync(entry.id);
@@ -28071,23 +28081,22 @@ return res.json(out);
               ? emsDp.cacheByObjectId.get(entry.id)
               : null;
             const sameRaw = !!(prev && prev.ts === ts && Object.is(prev.val, st.val));
-            if (!sameRaw) emsDp.handleStateChange(entry.id, st);
+            if (!sameRaw && (prev ?? null) === (beforeEms ?? null)) emsDp.handleStateChange(entry.id, st);
           } catch (_e) {}
         }
 
         // EVCS zuerst verarbeiten, damit der Sicherheitsabruf nicht nur den
         // Arbeitsspeicher, sondern auch die lokalen evcs.<n>.-Spiegel repariert.
         const handledEvcsKeys = new Set();
-        const evcsBindings = Array.isArray(entry.evcsBindings) ? entry.evcsBindings : [];
-        for (const binding of evcsBindings) {
+        for (const [index, binding] of evcsBindings.entries()) {
           if (!binding || !binding.key) continue;
           handledEvcsKeys.add(binding.key);
+          if (this.stateCache[binding.key] !== beforeEvcs[index]) continue;
           await this._nwPublishEvcsInputBinding(binding, st, entry.id, `poll:${reason}`);
         }
 
-        const keys = Array.isArray(entry.keys) ? entry.keys : [];
-        for (const key of keys) {
-          if (!key || handledEvcsKeys.has(key)) continue;
+        for (const [index, key] of keys.entries()) {
+          if (!key || handledEvcsKeys.has(key) || this.stateCache[key] !== beforeFlow[index]) continue;
           const scaled = this._nwScaleMappedValue(key, entry.id, st.val);
           const prev = (this.stateCache && this.stateCache[key]) ? this.stateCache[key] : null;
           const sameScaled = !!(prev && prev.ts === ts && Object.is(prev.value, scaled));

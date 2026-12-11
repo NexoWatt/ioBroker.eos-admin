@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/www/app.ts
- * Quell-Hash: sha256:e8baadb20d36526964583c949102567f167137b62d3cff6e103785643254105b
+ * Quell-Hash: sha256:4a015b995ac0b29530e82b4e98178e34c7b29d2801e07e552e85fe217715d2a7
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -2047,7 +2047,7 @@ function updateDashboardShellUi(data) {
   const health = window.NexoWattLiveDisplay?.status(window.latestState || state || {}, connected, now, getFlowFreshMaxAgeMs());
   const safetyStop = connected && safety === 'EOS-SAFETY-STOP';
   let chargeModel = null;
-  try { chargeModel = window.NexoWattLpStatusPresenter?.render(d, evcsAvailable); } catch (_eChargingStatus) {}
+  try { chargeModel = window.NexoWattLpStatusPresenter?.render(d, connected && evcsAvailable); } catch (_eChargingStatus) {}
   nwRenderDashboardStatus(connection, health, chargeModel, safetyStop, p14Fallback, d, now);
 
   setText('sideConsumptionTotal', load === null ? '--' : formatFlowPower(Math.max(0, load)));

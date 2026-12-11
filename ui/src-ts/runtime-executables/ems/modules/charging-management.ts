@@ -2046,6 +2046,8 @@ function resolveOcppCanonicalObjectId(configuredObjectId, ocppContext, semantic)
     if (!target) return configured;
     if (!configured) return target;
     if (configured === target) return configured;
+    // A selected connector meter has a different physical scope from the station total.
+    if (['power', 'current', 'energy'].includes(semantic) && configured.startsWith(ocppContext.nativeDeviceRoot + '.connectors.')) return configured;
     if (!isKnownOcppSemanticObjectId(configured, ocppContext, semantic)) return configured;
     return target;
 }
@@ -6722,6 +6724,8 @@ class ChargingManagementModule extends BaseModule {
             // mapped external meter must never inherit the station's quality flag.
             const overviewFreshId = telemetryProfile === 'ocpp-1.6-event-driven' && actualPowerWId === ocppContext.actualPowerId
                 ? ocppContext.powerFreshId : '';
+            const separateOcppMeter = telemetryProfile === 'ocpp-1.6-event-driven'
+                && !!ocppContext.actualPowerId && !!configuredActualPowerWId && actualPowerWId !== ocppContext.actualPowerId;
             const setCurrentAId = String(wb.setCurrentAId || '').trim();
             const setPowerWId = String(
                 telemetryProfile === 'ocpp-1.6-event-driven' && (!ocppManualMappingReviewRequired || configuredSetPowerWId)
@@ -7023,9 +7027,12 @@ class ChargingManagementModule extends BaseModule {
             const dataFresh = dataFreshKnown ? dataFreshBool === true : null;
             // Freshness beeinflusst nur die Verwendbarkeit der Leistung. Die physische
             // OCPP-Verbindung wird ausschließlich ueber socketConnected bewertet.
-            if (telemetryProfile === 'ocpp-1.6-event-driven' && dataFreshKnown && dataFresh !== true) {
-                meterStale = true;
+            if (separateOcppMeter) {
+                meterStale = meterSampleAgeMs === null || meterSampleAgeMs > wbMeterStaleTimeoutMs;
             }
+            const meterRejected = telemetryProfile === 'ocpp-1.6-event-driven' && dataFresh === false
+                && !(separateOcppMeter && dataFreshId === ocppContext.dataFreshId);
+            if (meterRejected) meterStale = true;
 
             let onlineAgeMs = null;
             if (onlineId && this.dp && typeof this.dp.getAgeMs === 'function') {
@@ -7245,7 +7252,8 @@ class ChargingManagementModule extends BaseModule {
             const previousCommandW = this._lastCmdTargetW.get(safe);
             const effectivePower = resolveEvcsEffectivePower({
                 telemetryProfile,
-                rawPowerW: pW,
+                // A live transaction cannot renew a separate meter or override an explicit rejection.
+                rawPowerW: meterRejected || (separateOcppMeter && meterStale) ? null : pW,
                 rawMeterStale: meterStale,
                 online,
                 enabled,

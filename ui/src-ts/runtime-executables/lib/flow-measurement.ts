@@ -14,9 +14,13 @@
 /** Live measurements retain their observation time. Missing or stale data is not zero. */
 export interface FlowMeasurement { value: number; ts: number }
 interface ConsumerFlowSource { objectId: string; stateKey: string; duplicate: boolean }
-/** Device-module inputs can live under the same adapter prefix as the UI's own derived outputs. */
+/** Devices and OCPP measurements can share the adapter prefix with the UI's own outputs. */
 export function isSharedDeviceInput(id: string, namespace: string): boolean {
-    return /^eos-admin\.\d+$/.test(namespace) && id.startsWith(namespace + '.devices.');
+    if (!/^eos-admin\.\d+$/.test(namespace) || !id.startsWith(namespace + '.')) return false;
+    const relative = id.slice(namespace.length + 1);
+    // OCPP creates flat, read-only measurement leaves at station and optional connector scope.
+    return relative.startsWith('devices.')
+        || /^ocpp\.[^.]+\.(?:measurements|connectors\.\d+_\d+)\.[^.]+$/.test(relative);
 }
 function ownData(record: unknown, key: string): unknown {
     if (!record || typeof record !== 'object') return undefined;

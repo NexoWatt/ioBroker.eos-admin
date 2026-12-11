@@ -113,7 +113,8 @@ class KostalTcpDriver {
     this._socket = null;
     this._rxBuf = Buffer.alloc(0);
 
-    this._frameQueue = [];
+    this._waitingForReply = false;
+    this._earlyReply = null;
     this._pending = [];
 
     this._connected = false;
@@ -133,15 +134,16 @@ class KostalTcpDriver {
     this._closing = true;
     try {
       if (this._socket) {
-        try { this._socket.removeAllListeners('data'); } catch (_) {}
-        try { this._socket.destroy(); } catch (_) {}
+        this._socket.removeAllListeners('data');
+        this._socket.destroy();
       }
     } finally {
       this._socket = null;
       this._connected = false;
       this._rxBuf = Buffer.alloc(0);
-      this._frameQueue = [];
-      this._pending = [];
+      this._waitingForReply = false;
+      this._earlyReply = null;
+      for (const waiter of this._pending.splice(0)) waiter.reject(new Error('Kostal TCP: socket closed'));
       this._closing = false;
     }
   }
@@ -180,26 +182,24 @@ class KostalTcpDriver {
 
       const onError = (err) => {
         this._lastError = _errMsg(err);
-        try { sock.destroy(); } catch (_) {}
+        sock.destroy();
         reject(err);
       };
 
       const onClose = () => {
+        if (this._socket !== sock) return;
         this._connected = false;
+        this._waitingForReply = false;
+        this._earlyReply = null;
         // reject all pending frame waiters
-        try {
-          while (this._pending.length) {
-            const p = this._pending.shift();
-            if (p && typeof p.reject === 'function') p.reject(new Error('Kostal TCP: socket closed'));
-          }
-        } catch (_) {}
+        for (const waiter of this._pending.splice(0)) waiter.reject(new Error('Kostal TCP: socket closed'));
       };
 
       sock.once('error', onError);
       sock.once('close', onClose);
 
       sock.on('data', (chunk) => {
-        if (!chunk || !chunk.length) return;
+        if (this._socket !== sock || !this._waitingForReply || !chunk || !chunk.length) return;
         // append and extract frames
         this._rxBuf = Buffer.concat([this._rxBuf, chunk]);
 
@@ -209,24 +209,21 @@ class KostalTcpDriver {
           this._rxBuf = this._rxBuf.subarray(this._rxBuf.length - 4096);
         }
 
-        while (true) {
-          const res = tryExtractFrame(this._rxBuf);
-          if (!res) break;
-          this._rxBuf = res.rest;
-
-          if (this._pending.length) {
-            const p = this._pending.shift();
-            if (p && typeof p.resolve === 'function') p.resolve(res.frame);
-          } else {
-            this._frameQueue.push(res.frame);
-          }
-        }
+        const res = tryExtractFrame(this._rxBuf);
+        if (!res) return;
+        this._waitingForReply = false;
+        this._rxBuf = Buffer.alloc(0);
+        const waiter = this._pending.shift();
+        if (waiter) waiter.resolve(res.frame);
+        else this._earlyReply = res.frame;
       });
 
       sock.connect({ host, port }, () => {
         // connected
-        try { sock.removeListener('error', onError); } catch (_) {}
-        sock.on('error', (err) => { this._lastError = _errMsg(err); this._connected = false; });
+        sock.removeListener('error', onError);
+        sock.on('error', (err) => {
+          if (this._socket === sock) { this._lastError = _errMsg(err); this._connected = false; }
+        });
         this._connected = true;
         resolve();
       });
@@ -250,20 +247,22 @@ class KostalTcpDriver {
 
   async _readFrame(timeoutMs) {
     // If a frame is already queued, take it first.
-    if (this._frameQueue.length) return this._frameQueue.shift();
+    if (this._earlyReply) return this._earlyReply;
+    if (!this._waitingForReply) throw new Error('Kostal TCP: socket closed');
 
     return await new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         // remove from pending list
-        const idx = this._pending.findIndex(x => x && x.resolve === resolve);
+        const idx = this._pending.indexOf(waiter);
         if (idx >= 0) this._pending.splice(idx, 1);
         reject(new Error(`Kostal TCP: timeout waiting for response (${timeoutMs} ms)`));
       }, timeoutMs);
 
-      this._pending.push({
+      const waiter = {
         resolve: (frame) => { clearTimeout(timer); resolve(frame); },
         reject: (err) => { clearTimeout(timer); reject(err); },
-      });
+      };
+      this._pending.push(waiter);
     });
   }
 
@@ -275,20 +274,25 @@ class KostalTcpDriver {
 
     const req = this._buildRequest(id, unitId);
 
-    // write request
-    await new Promise((resolve, reject) => {
-      this._socket.write(req, (err) => err ? reject(err) : resolve());
-    });
-
-    if (this._pacingMs > 0) await sleep(this._pacingMs);
-
-    const frame = await this._readFrame(timeoutMs);
-
-    // Response: bytes 1-5 are non-specified, bytes 6..n are data, n+1 checksum, n+2 0x00
-    if (!frame || frame.length < 7) return undefined;
-
-    const data = frame.subarray(5, frame.length - 2);
-    return parseValue(data, dataType);
+    this._waitingForReply = true;
+    try {
+      await new Promise((resolve, reject) => {
+        this._socket.write(req, (err) => err ? reject(err) : resolve());
+      });
+      if (this._pacingMs > 0) await sleep(this._pacingMs);
+      const frame = await this._readFrame(timeoutMs);
+      // Five header bytes precede the value; checksum and terminator follow it.
+      if (frame.length < 8) throw new Error('Kostal TCP: invalid response length');
+      const value = parseValue(frame.subarray(5, frame.length - 2), dataType);
+      if (value === undefined || (typeof value === 'number' && !Number.isFinite(value))) {
+        throw new Error('Kostal TCP: invalid response value');
+      }
+      return value;
+    } finally {
+      this._waitingForReply = false;
+      this._earlyReply = null;
+      this._rxBuf = Buffer.alloc(0);
+    }
   }
 
   async readDatapoints(datapoints) {

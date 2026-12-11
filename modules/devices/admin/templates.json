@@ -53655,6 +53655,7 @@
           "rw": "ro",
           "source": {
             "kind": "udp",
+            "scaleFactor": -3,
             "read": {
               "cmd": "report 3",
               "jsonPath": "$.P"
@@ -53686,7 +53687,7 @@
           "rw": "ro",
           "source": {
             "kind": "udp",
-            "scaleFactor": -1,
+            "scaleFactor": 0,
             "read": {
               "cmd": "report 3",
               "jsonPath": "$.U1"
@@ -53702,7 +53703,7 @@
           "rw": "ro",
           "source": {
             "kind": "udp",
-            "scaleFactor": -1,
+            "scaleFactor": 0,
             "read": {
               "cmd": "report 3",
               "jsonPath": "$.U2"
@@ -53718,7 +53719,7 @@
           "rw": "ro",
           "source": {
             "kind": "udp",
-            "scaleFactor": -1,
+            "scaleFactor": 0,
             "read": {
               "cmd": "report 3",
               "jsonPath": "$.U3"
@@ -53734,7 +53735,7 @@
           "rw": "ro",
           "source": {
             "kind": "udp",
-            "scaleFactor": -1,
+            "scaleFactor": -3,
             "read": {
               "cmd": "report 3",
               "jsonPath": "$.I1"
@@ -53750,7 +53751,7 @@
           "rw": "ro",
           "source": {
             "kind": "udp",
-            "scaleFactor": -1,
+            "scaleFactor": -3,
             "read": {
               "cmd": "report 3",
               "jsonPath": "$.I2"
@@ -53766,7 +53767,7 @@
           "rw": "ro",
           "source": {
             "kind": "udp",
-            "scaleFactor": -1,
+            "scaleFactor": -3,
             "read": {
               "cmd": "report 3",
               "jsonPath": "$.I3"
@@ -53821,6 +53822,10 @@
         }
       ],
       "driverHints": {
+        "udp": {
+          "replyProtocol": "kebaKeContact",
+          "localPort": 7090
+        },
         "modbus": {
           "timeoutMs": 3000,
           "operationTimeoutMs": 6000,

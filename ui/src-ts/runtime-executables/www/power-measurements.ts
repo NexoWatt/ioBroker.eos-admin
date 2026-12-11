@@ -77,7 +77,13 @@
             }
             return { buildingW: null, mismatchW: null, status: missingBuildingStatus(reason) };
         }
-        if (consumers === null || (input.subtractEv && ev === null)) return { buildingW: null, mismatchW: null, status: 'Gebäudeaufteilung: Verbrauchermessung fehlt oder ist veraltet' };
+        const missingEv = input.subtractEv && ev === null;
+        if (consumers === null || missingEv) {
+            const subject = missingEv
+                ? (consumers === null ? 'der Ladestation und weiterer Verbraucher' : 'der Ladestation')
+                : 'weiterer Verbraucher';
+            return { buildingW: null, mismatchW: null, status: `Für die Gebäudeaufteilung fehlt die aktuelle Leistung ${subject}.` };
+        }
         const residual = load - Math.abs(consumers) - (input.subtractEv ? Math.abs(ev ?? 0) : 0);
         if (residual < 0) return { buildingW: null, mismatchW: null, status: 'Gebäudeaufteilung unplausibel: Teilverbrauch größer als Gesamtverbrauch – Zuordnung und Zeitstempel prüfen' };
         const pv = number(input.pv), producers = number(input.producers), grid = number(input.grid), battery = number(input.battery);

@@ -152,3 +152,19 @@ test('energy balance reports screenshot mismatch, preserves real zero and existi
  assert.equal(f({...valid,battery:null}).buildingW,2300);assert.match(f({...valid,battery:null}).status,/unvollständig/);
  assert.equal(f({...valid,ev:null,subtractEv:false}).buildingW,9100);
 });
+
+test('a valid 10.6 kW total identifies the missing branch and resolves the residual on actual wallbox feedback', () => {
+    const resolve = context().window.NexoWattPowerMeasurements.resolveFlowBalance;
+    const frame = {
+        load: 10600, pv: 1700, battery: 8900, grid: 0, producers: 0,
+        consumers: 0, ev: null, subtractEv: true, evAvailable: true,
+    };
+    const missing = resolve(frame);
+    assert.equal(missing.buildingW, null);
+    assert.match(missing.status, /der Ladestation/);
+    assert.doesNotMatch(missing.status, /weiterer Verbraucher/);
+    assert.match(resolve({ ...frame, consumers: null }).status, /Ladestation und weiterer Verbraucher/);
+    assert.match(resolve({ ...frame, consumers: null, ev: 0 }).status, /weiterer Verbraucher/);
+    assert.equal(resolve({ ...frame, ev: 10547.58 }).buildingW.toFixed(2), '52.42');
+    assert.equal(resolve({ ...frame, ev: 0 }).buildingW, 10600);
+});

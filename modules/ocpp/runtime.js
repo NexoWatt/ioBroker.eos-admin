@@ -189,6 +189,8 @@ class NexoWattOcppAdapter extends AdapterBase {
       refreshInFlight: false,
       nextRefreshAt: now + Math.max(30, Number(this.config.activeRefreshIntervalSec) || 60) * 1000,
       triggerSupport: { MeterValues: 'unknown', StatusNotification: 'unknown' },
+      queryStationWideNext: false,
+      pendingMeterQuery: undefined,
       triggerRetryAt: sameStation ? { ...old.triggerRetryAt } : { MeterValues: 0, StatusNotification: 0 },
       lastTriggerAt: 0,
       lastTriggerMessage: '',
@@ -444,6 +446,10 @@ class NexoWattOcppAdapter extends AdapterBase {
     const allowed = this.config.zeroPowerWhenIdle !== false;
     const usable = !!power && (power.category !== 'safeZero' || allowed);
     entry.lastPowerAt = usable && power.category !== 'safeZero' ? Math.min(power.at, power.sourceAt) : 0;
+    if (entry.pendingMeterQuery && entry.lastPowerAt > entry.pendingMeterQuery.powerAt) {
+      entry.queryStationWideNext = entry.pendingMeterQuery.wholeStation;
+      entry.pendingMeterQuery = undefined;
+    }
     entry.lastExportPowerAt = snapshot.result.powerExportW && snapshot.result.powerExportW.category !== 'safeZero' ? Math.min(snapshot.result.powerExportW.at, snapshot.result.powerExportW.sourceAt) : 0;
     entry.lastCurrentAt = snapshot.result.currentA && snapshot.result.currentA.category !== 'safeZero' ? Math.min(snapshot.result.currentA.at, snapshot.result.currentA.sourceAt) : 0;
     entry.lastSocAt = snapshot.result.socPercent ? Math.min(snapshot.result.socPercent.at, snapshot.result.socPercent.sourceAt) : 0;
@@ -547,6 +553,9 @@ class NexoWattOcppAdapter extends AdapterBase {
     // updates. This is a historical observation, not an EMS freshness signal.
     await this.setStateAsync(id, { val: watts, ack: true, ts: deviceTime, q: 0 });
     sourceTimes.set(connector, deviceTime);
+    if (!entry.lastInletReading || deviceTime >= entry.lastInletReading.deviceTime) {
+      entry.lastInletReading = { connector, watts, deviceTime };
+    }
   }
 
   async _publishScopedSoc(identity, evseId, connectorId, val) {
@@ -1910,6 +1919,12 @@ class NexoWattOcppAdapter extends AdapterBase {
     let attempted = 0;
     let skippedFresh = 0;
     let skippedBackoff = 0;
+    // Some 1.6 stations accept an addressed TriggerMessage but only return
+    // partial readings. In the next scheduled cycle use the all-connectors
+    // form once, provided no newer actual power arrived in the meantime.
+    const queryWholeStation = entry.proto === 'ocpp1.6' && !entry.safeZeroAt && entry.queryStationWideNext &&
+      now >= (entry.triggerRetryAt.MeterValuesStationWide || 0) && now >= (entry.triggerRetryAt.MeterValues || 0);
+    let wholeStationRequested = false;
     const errors = [];
     const isCurrent = () => this.runtimeIndex.get(identity) === entry && entry.client && entry.socketConnected;
     try {
@@ -1920,6 +1935,9 @@ class NexoWattOcppAdapter extends AdapterBase {
           if (!isCurrent()) return;
           if (requestedMessage === 'MeterValues' && this.config.refreshMeterValues === false) continue;
           if (requestedMessage === 'StatusNotification' && (!entry.booted || this.config.refreshStatusNotification === false)) continue;
+          const wholeStation = requestedMessage === 'MeterValues' && queryWholeStation;
+          if (wholeStation && wholeStationRequested) continue;
+          const supportKey = wholeStation ? 'MeterValuesStationWide' : requestedMessage;
           // MeterValues refresh is driven by active-import power freshness,
           // not by unrelated counters, SoC or temperature samples.
           const freshAt = requestedMessage === 'MeterValues' ? entry.lastPowerAt : entry.lastStatusAt;
@@ -1928,7 +1946,7 @@ class NexoWattOcppAdapter extends AdapterBase {
             skippedFresh++;
             continue;
           }
-          if (entry.triggerRetryAt[requestedMessage] && now < entry.triggerRetryAt[requestedMessage]) {
+          if (entry.triggerRetryAt[supportKey] && now < entry.triggerRetryAt[supportKey]) {
             skippedBackoff++;
             continue;
           }
@@ -1936,23 +1954,37 @@ class NexoWattOcppAdapter extends AdapterBase {
           try {
             entry.lastTriggerAt = Date.now();
             entry.lastTriggerMessage = requestedMessage;
-            const response = await this._callClient(identity, 'TriggerMessage', buildTriggerPayload(entry.proto, requestedMessage, evseId, connectorId), { capture: false });
+            const powerBeforeRequest = entry.lastPowerAt;
+            const payload = wholeStation ? { requestedMessage } : buildTriggerPayload(entry.proto, requestedMessage, evseId, connectorId);
+            if (wholeStation) wholeStationRequested = true;
+            const response = await this._callClient(identity, 'TriggerMessage', payload, { capture: false });
             const status = String(response && response.status || 'Unknown');
-            entry.triggerSupport[requestedMessage] = status;
+            entry.triggerSupport[supportKey] = status;
             if (isTriggerAccepted(response)) {
               accepted++;
-              entry.triggerRetryAt[requestedMessage] = 0;
+              entry.triggerRetryAt[supportKey] = 0;
+              if (requestedMessage === 'MeterValues' && entry.proto === 'ocpp1.6') {
+                // Repeat a form that actually returned new power. Accepting a
+                // request alone only selects the other form for the next cycle.
+                const hasNewPower = entry.lastPowerAt > powerBeforeRequest;
+                entry.queryStationWideNext = hasNewPower ? wholeStation : !wholeStation;
+                entry.pendingMeterQuery = hasNewPower ? undefined : { wholeStation, powerAt: powerBeforeRequest };
+              }
             } else if (isTriggerUnsupported(response)) {
-              entry.triggerRetryAt[requestedMessage] = now + 6 * 60 * 60 * 1000;
+              entry.triggerRetryAt[supportKey] = now + 6 * 60 * 60 * 1000;
             } else if (isTriggerRejected(response)) {
-              entry.triggerRetryAt[requestedMessage] = now + 10 * 60 * 1000;
+              entry.triggerRetryAt[supportKey] = now + 10 * 60 * 1000;
+              if (requestedMessage === 'MeterValues' && entry.proto === 'ocpp1.6') {
+                entry.pendingMeterQuery = undefined;
+                entry.queryStationWideNext = !wholeStation;
+              }
             } else {
-              entry.triggerRetryAt[requestedMessage] = now + 10 * 60 * 1000;
+              entry.triggerRetryAt[supportKey] = now + 10 * 60 * 1000;
               errors.push(`${requestedMessage}: unexpected status ${status}`);
             }
           } catch (e) {
-            entry.triggerSupport[requestedMessage] = 'error';
-            entry.triggerRetryAt[requestedMessage] = now + 10 * 60 * 1000;
+            entry.triggerSupport[supportKey] = 'error';
+            entry.triggerRetryAt[supportKey] = now + 10 * 60 * 1000;
             errors.push(`${requestedMessage}: ${e && e.message || e}`);
           }
         }

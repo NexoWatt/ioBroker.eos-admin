@@ -4,7 +4,7 @@ import { DiscoveryService } from './discoveryService';
 import { DeviceClass, DeviceCommand, DiscoveredShipNode, EebusIdentity, ShipConnectionState } from './eebusTypes';
 import { ObjectFactory } from './objectFactory';
 import { ShipEndpoint } from './shipEndpoint';
-import { analyzeSpineMessage } from './spineParser';
+import { analyzeSpineMessage, type SpineMeasurementSession } from './spineParser';
 import { jsonStringifySafe, safeId } from './sanitizer';
 import { buildNodeManagementDetailedDiscoveryRequest, mapCommandToSpineDraft } from './spineMapper';
 import { buildSpineLimitReadbackDatagram, buildSpineResultDatagram, ClsControlCommand, ClsControlParser } from './clsControlParser';
@@ -64,7 +64,7 @@ export class EebusRuntime {
             this.adapter,
             { ...this.config, autoAcceptNewDevices: this.autoAcceptNewDevices },
             this.identity,
-            async (deviceId, message) => this.handleIncomingMessage(deviceId, message),
+            async (deviceId, message, measurements) => this.handleIncomingMessage(deviceId, message, measurements),
             async node => this.handleDiscoveredNode(node),
             async (deviceId, state, role, connected, error) => this.handleConnectionState(deviceId, state, role, connected, error),
             async deviceId => this.handleDataExchangeReady(deviceId),
@@ -329,7 +329,11 @@ export class EebusRuntime {
         }
     }
 
-    private async handleIncomingMessage(deviceId: string, message: unknown): Promise<void> {
+    private async handleIncomingMessage(
+        deviceId: string,
+        message: unknown,
+        measurements?: SpineMeasurementSession,
+    ): Promise<void> {
         const safeDeviceId = safeId(deviceId);
         // Creating ioBroker objects is diagnostic work and must not delay an LPC
         // command. ensureIncomingDevice inserts the in-memory node before its first
@@ -386,12 +390,16 @@ export class EebusRuntime {
 
         // Generic SPINE analysis is useful for device integration, but is outside
         // the time-critical IF_CLS_CTRL path.
-        this.background(this.publishGenericSpineAnalysis(safeDeviceId, message));
+        this.background(this.publishGenericSpineAnalysis(safeDeviceId, message, measurements));
     }
 
-    private async publishGenericSpineAnalysis(deviceId: string, message: unknown): Promise<void> {
+    private async publishGenericSpineAnalysis(
+        deviceId: string,
+        message: unknown,
+        measurements?: SpineMeasurementSession,
+    ): Promise<void> {
         const fallbackClass = (this.nodes.get(deviceId)?.deviceClass || 'unknown') as DeviceClass;
-        const analysis = analyzeSpineMessage(message, fallbackClass);
+        const analysis = analyzeSpineMessage(message, fallbackClass, measurements);
         if (analysis.rawPayload) {
             await this.adapter.setStateAsync(`devices.${deviceId}.raw.lastSpineFrame`, {
                 val: jsonStringifySafe(analysis.rawPayload),

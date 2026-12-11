@@ -24,7 +24,7 @@
  * - Der nächste Schritt ist pro Modul echte Typisierung statt pauschalem No-Check.
  * - Fachliche Kommentare markieren die Abschnitte, die später einzeln migriert werden.
  *
- * Original-Hash: 5b961c27bf2f06306e341f6d4f5682bfcd6d5fab1888bc125e35a13e55eb39cf
+ * Original-Hash: e1f554e64ab9b0e14bdd46320764244496e27620d9da42aa75d51f2be3ce2bea
  */
 
 /**
@@ -46,6 +46,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const { ocppDiscoveryPatterns } = require('../lib/ocpp-auto-discovery');
 const {
   ChargingManagementModule,
   inferIoBrokerOcppConnectorContext,
@@ -158,6 +159,7 @@ function makeTickHarness() {
   const entries = new Map();
   const dp = {
     entries,
+    cacheByObjectId: new Map(),
     lastWriteByObjectId: new Map(),
     async upsert(entry) {
       entries.set(entry.key, entry);
@@ -247,8 +249,14 @@ function makeTickHarness() {
   module._publishChargingEvcsJavascriptRemovalState = async () => null;
   module._publishChargingLegacyDecisionTreeState = async () => null;
   module._publishChargingTsNormalSourceState = async () => null;
-  await module.tick();
-  module.stop();
+  try {
+    await module.tick();
+    assert.ok(JSON.parse(states.get('chargingManagement.wallboxes.lp1.mappingIssues')).includes('ocpp_watt_input_unconfirmed'));
+    assert.ok(!writes.some(row => row.key === 'cm.wb.lp1.setW' && row.value > 0),
+      'No positive power command until the external OCPP adapter confirms its input unit');
+    dp.cacheByObjectId.set('ocpp21.0.CP_01.control.chargeLimitType', { val: 'W', ack: true, q: 0, ts: Date.now() });
+    await module.tick();
+  } finally { module.stop(); }
 
   const migrationJson = states.get('chargingManagement.wallboxes.lp1.ocppDatapointMappingMigrations');
   assert.equal(typeof migrationJson, 'string');
@@ -296,7 +304,7 @@ function makeTickHarness() {
 
   assert(chargingSource.includes('ocppDatapointMappingMigrations: Array.isArray(ocppDatapointMigrations)'));
   assert(!/^\s*ocppDatapointMappingMigrations,\s*$/m.test(chargingSource), 'Undefined shorthand must never return');
-  assert(mainSource.includes("getForeignObjectsAsync('ocpp21.*', 'state')"));
+  assert.deepEqual(ocppDiscoveryPatterns('eos-admin.0'), ['ocpp21.*', 'eos-admin.0.ocpp.*']);
   const discoveryBlock = mainSource.slice(mainSource.indexOf('// --- OCPP discovery'), mainSource.indexOf('let objects = {};', mainSource.indexOf('// --- OCPP discovery')));
   assert(!discoveryBlock.includes("'alias.0.nexowatt.ocpp.*'"));
   assert(!discoveryBlock.includes("'alias.0.ocpp21.*'"));
@@ -311,7 +319,8 @@ function makeTickHarness() {
     uiSource.indexOf('// ------------------------------', uiSource.indexOf('async function ocppMapExisting()')),
   );
   assert(!mapExistingBlock.includes('list[i] = _applyOcppConnectorToRow(list[i], connectors[i]'), 'Existing rows must not be paired with OCPP stations by list index');
-  assert(mapExistingBlock.includes('_ocppStationIdentityFromRow(row) === connectorIdentity'));
+  assert(mapExistingBlock.includes('_ocppStationIdentitiesFromRow(row)'));
+  assert(mapExistingBlock.includes('match.identities.includes(connectorIdentity)'));
   assert(mapExistingBlock.includes('_isEmptyEvcsMappingRow(row)'));
   assert(managerSource.includes("'chargingManagement'"), 'Charging management must remain safety-critical');
   assert(storageSource.includes('liveSafetyEnvelope(this.adapter, this.dp'), 'Storage final writer must retain the shared safety gate');

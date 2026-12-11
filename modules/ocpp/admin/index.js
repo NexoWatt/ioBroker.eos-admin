@@ -165,12 +165,22 @@
             const fields = document.createElement('dl'); fields.className = 'eos-detail-list';
             row(fields, 'Protokoll', short(station.protocol) || 'Unbekannt'); row(fields, 'Ladezustand', short(station.status) || 'Unbekannt');
             row(fields, 'Ladeleistung für das EMS', station.dataFresh === true ? 'Aktuell' : station.dataFresh === false ? 'Nicht aktuell' : 'Nicht bestätigt');
+            const inlet = record(station.lastInletReading);
+            const inletConnector = station.protocol === 'ocpp1.6' && typeof inlet.connector === 'number' &&
+                Number.isSafeInteger(inlet.connector) && inlet.connector > 0 && typeof inlet.watts === 'number' &&
+                Number.isFinite(inlet.watts) && inlet.watts >= 0 && typeof inlet.deviceTime === 'number' &&
+                Number.isSafeInteger(inlet.deviceTime) && inlet.deviceTime > 0 ? inlet.connector : undefined;
+            if (inletConnector !== undefined && typeof inlet.watts === 'number') {
+                row(fields, `Letzte Messung am Stationseingang (Anschluss ${inletConnector})`,
+                    `${inlet.watts.toLocaleString('de-DE', { maximumFractionDigits: 2 })} W · ${date(inlet.deviceTime)}`);
+            }
             /** @type {Record<string,string>} */ const leaseStates = { active: 'Aktiv', expired: 'Abgelaufen', unarmed: 'Noch nicht aktiviert' };
             row(fields, 'Letzte Nachricht', date(station.lastSeenMs)); row(fields, 'EOS-Prozessfreigabe', leaseStates[short(station.leaseState)] || (station.leaseArmed === false ? 'Noch nicht aktiviert' : 'Unbestätigt')); card.append(fields);
             if (namespace && /^[A-Za-z0-9_-]{1,128}$/.test(id)) {
                 const points = document.createElement('details'); const summary = document.createElement('summary'); summary.textContent = 'Wichtige Datenpunkte'; points.append(summary);
                 const suffixes = ['measurements.powerW', 'health.powerFresh', 'info.socketConnected', 'health.dataFresh', 'control.chargeLimit', 'control.chargeLimitStatus', 'control.eosLeaseState'];
                 if (station.protocol === 'ocpp1.6') suffixes.push('health.meterSampleProfile');
+                if (inletConnector !== undefined) suffixes.push(`measurements.reportedInletPowerW_c${inletConnector}`);
                 for (const suffix of suffixes) {
                     const line = document.createElement('p'); const code = document.createElement('code'); code.textContent = `${namespace}.${id}.${suffix}`; line.append(code); points.append(line);
                 }

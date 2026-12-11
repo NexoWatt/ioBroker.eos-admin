@@ -18,7 +18,7 @@ function parseValue(buf, dataType) {
     if (buf.length < 4) throw new Error('Kostal RS485: float requires 4 bytes');
     return buf.readFloatLE(0);
   }
-  if (dt === 'uint8') return buf.readUInt8(0);
+  if (dt === 'uint8' || dt === 'unsigned char') return buf.readUInt8(0);
   if (dt === 'int8') return buf.readInt8(0);
   if (dt === 'uint16') {
     if (buf.length < 2) throw new Error('Kostal RS485: uint16 requires 2 bytes');
@@ -28,7 +28,7 @@ function parseValue(buf, dataType) {
     if (buf.length < 2) throw new Error('Kostal RS485: int16 requires 2 bytes');
     return buf.readInt16LE(0);
   }
-  if (dt === 'uint32') {
+  if (dt === 'uint32' || dt === 'unsigned long') {
     if (buf.length < 4) throw new Error('Kostal RS485: uint32 requires 4 bytes');
     return buf.readUInt32LE(0);
   }
@@ -135,6 +135,7 @@ class KostalRs485Driver {
         // [0..4] header/unspecified, [5..n-2] data, [n-1] checksum
         const data = frame.subarray(5, frame.length - 1);
         const v = parseValue(data, dataType);
+        if (typeof v === 'number' && !Number.isFinite(v)) throw new Error('Kostal RS485: invalid response value');
 
         for (const dp of list) {
           const src = dp.source || {};

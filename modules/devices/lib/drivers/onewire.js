@@ -18,8 +18,7 @@ function parseDs18b20(text) {
     return null;
   }
 
-  const all = lines.join(' ');
-  const m = all.match(/t=(-?\d+)/i);
+  const m = (lines[1] || '').match(/(?:^|\s)t=(-?\d+)\s*$/i);
   if (!m) return null;
   const milli = parseInt(m[1], 10);
   if (!Number.isFinite(milli)) return null;

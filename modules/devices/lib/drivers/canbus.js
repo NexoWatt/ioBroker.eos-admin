@@ -15,6 +15,7 @@
 */
 
 const { spawn } = require('child_process');
+const { once } = require('node:events');
 const readline = require('readline');
 const { applyNumericTransforms, coerceBoolean } = require('../utils');
 
@@ -69,37 +70,45 @@ function parseCandumpLine(line) {
     const token = parts[1];
     const hashIdx = token.indexOf('#');
     const idHex = token.slice(0, hashIdx);
+    if (!/^[0-9a-f]{1,8}$/i.test(idHex)) return null;
     let dataHex = token.slice(hashIdx + 1);
-    // CAN-FD uses double hash "##"; we just accept it and parse the rest as hex.
-    if (dataHex.startsWith('#')) dataHex = dataHex.slice(1);
-
-    // Remote request frames are sometimes printed as "123#R".
-    if (dataHex.toUpperCase() === 'R') {
+    const fd = dataHex.startsWith('#');
+    let rawDlc = false;
+    if (fd) {
+      // can-utils writes one flags nibble between the second hash and the payload.
+      if (!/^#[0-9a-f]/i.test(dataHex)) return null;
+      dataHex = dataHex.slice(2);
+    } else if (/^R(?:[0-8]|8_[9a-f])?$/i.test(dataHex)) {
       return { iface, id: parseInt(idHex, 16), bytes: Buffer.alloc(0), ts, rtr: true };
+    } else if (/_[9a-f]$/i.test(dataHex)) {
+      rawDlc = true;
+      dataHex = dataHex.slice(0, -2);
     }
-
-    // Some candump variants append flags after data; keep only hex.
-    dataHex = dataHex.replace(/[^0-9a-f]/gi, '');
-    const bytes = dataHex ? Buffer.from(dataHex, 'hex') : Buffer.alloc(0);
+    const maxBytes = fd ? 64 : 8;
+    if (dataHex.length > maxBytes * 3 || !/^(?:\.?[0-9a-f]{2})*$/i.test(dataHex)) return null;
+    const hex = dataHex.replace(/\./g, '');
+    if (hex.length > maxBytes * 2 || (rawDlc && hex.length !== 16)) return null;
+    const bytes = Buffer.from(hex, 'hex');
     return { iface, id: parseInt(idHex, 16), bytes, ts, rtr: false };
   }
 
   // Classic format: can0 123 [8] 11 22 ...
-  if (parts.length >= 4 && /^\[[0-9]+\]$/.test(parts[2])) {
+  if (parts.length >= 3 && /^\[[0-9]+\]$/.test(parts[2])) {
     const idHex = parts[1];
+    if (!/^[0-9a-f]{1,8}$/i.test(idHex)) return null;
     const len = parseInt(parts[2].replace(/\[|\]/g, ''), 10);
-    const dataBytes = [];
-    for (let i = 3; i < parts.length; i++) {
-      const b = parts[i].trim();
-      if (!b) continue;
-      if (!/^[0-9a-f]{1,2}$/i.test(b)) continue;
-      dataBytes.push(parseInt(b, 16));
-    }
-    return { iface, id: parseInt(idHex, 16), bytes: Buffer.from(dataBytes.slice(0, len)), ts, rtr: false };
+    if (len > 64 || parts.length < 3 + len) return null;
+    const dataBytes = parts.slice(3, 3 + len);
+    if (!dataBytes.every(byte => /^[0-9a-f]{2}$/i.test(byte))) return null;
+    return { iface, id: parseInt(idHex, 16), bytes: Buffer.from(dataBytes.join(''), 'hex'), ts, rtr: false };
   }
 
   return null;
 }
+
+const fieldWidths = new Map([
+  ['int16', 2], ['uint16', 2], ['int32', 4], ['uint32', 4], ['float32', 4],
+]);
 
 function readValueFromPayload(payload, src) {
   if (!Buffer.isBuffer(payload)) payload = Buffer.from(payload || []);
@@ -108,29 +117,21 @@ function readValueFromPayload(payload, src) {
   if (src && src.computed) return undefined;
 
   const byteOffset = Number(src.byteOffset ?? 0);
-  const byteLength = Number(src.byteLength ?? src.length ?? 1);
   const endian = (src.endian || src.byteOrder || 'be').toString().toLowerCase() === 'le' ? 'le' : 'be';
   const dt = (src.dataType || src.type || 'uint16').toString().toLowerCase();
-
-  const start = Math.max(0, byteOffset);
-  const end = Math.min(payload.length, start + Math.max(1, byteLength));
-  if (start >= payload.length) return undefined;
-  const slice = payload.slice(start, end);
+  const isBit = src.bitIndex !== undefined && src.bitIndex !== null;
+  const minWidth = isBit ? 1 : (fieldWidths.get(dt) ?? 1);
+  const byteLength = Number(src.byteLength ?? src.length ?? minWidth);
+  if (!Number.isInteger(byteOffset) || byteOffset < 0 || !Number.isInteger(byteLength)
+    || byteLength < minWidth || byteOffset + byteLength > payload.length) return undefined;
+  const slice = payload.subarray(byteOffset, byteOffset + byteLength);
 
   // bit extraction (single bit)
-  if (src.bitIndex !== undefined && src.bitIndex !== null) {
+  if (isBit) {
     const bi = Number(src.bitIndex);
-    if (!Number.isFinite(bi) || bi < 0 || bi > 7) return undefined;
-    const b = slice.length ? slice[0] : 0;
-    return ((b >> bi) & 0x01) !== 0;
+    if (!Number.isInteger(bi) || bi < 0 || bi > 7) return undefined;
+    return ((slice[0] >> bi) & 0x01) !== 0;
   }
-
-  const padTo = (n) => {
-    if (slice.length >= n) return slice;
-    const tmp = Buffer.alloc(n);
-    slice.copy(tmp);
-    return tmp;
-  };
 
   switch (dt) {
     case 'bool':
@@ -138,22 +139,22 @@ function readValueFromPayload(payload, src) {
       return slice.length ? (slice[0] !== 0) : false;
 
     case 'int8':
-      return padTo(1).readInt8(0);
+      return slice.readInt8(0);
     case 'uint8':
-      return padTo(1).readUInt8(0);
+      return slice.readUInt8(0);
 
     case 'int16':
-      return endian === 'le' ? padTo(2).readInt16LE(0) : padTo(2).readInt16BE(0);
+      return endian === 'le' ? slice.readInt16LE(0) : slice.readInt16BE(0);
     case 'uint16':
-      return endian === 'le' ? padTo(2).readUInt16LE(0) : padTo(2).readUInt16BE(0);
+      return endian === 'le' ? slice.readUInt16LE(0) : slice.readUInt16BE(0);
 
     case 'int32':
-      return endian === 'le' ? padTo(4).readInt32LE(0) : padTo(4).readInt32BE(0);
+      return endian === 'le' ? slice.readInt32LE(0) : slice.readInt32BE(0);
     case 'uint32':
-      return endian === 'le' ? padTo(4).readUInt32LE(0) : padTo(4).readUInt32BE(0);
+      return endian === 'le' ? slice.readUInt32LE(0) : slice.readUInt32BE(0);
 
     case 'float32':
-      return endian === 'le' ? padTo(4).readFloatLE(0) : padTo(4).readFloatBE(0);
+      return endian === 'le' ? slice.readFloatLE(0) : slice.readFloatBE(0);
 
     case 'string':
     case 'ascii': {
@@ -266,10 +267,38 @@ class CanbusDriver {
 
     this.proc = null;
     this.rl = null;
+    this._pendingStatus = null;
+    this._statusWrite = null;
 
     this._dpByCanId = new Map();
     this._metaDps = [];
     this._lastFrameById = new Map();
+  }
+
+  _publishStatus(proc, connected, error) {
+    if (this.proc !== proc) return;
+    this._pendingStatus = { proc, connected, error };
+    if (!this._statusWrite) this._statusWrite = Promise.resolve().then(() => this._drainStatus());
+    return this._statusWrite;
+  }
+
+  async _drainStatus() {
+    try {
+      while (this._pendingStatus) {
+        const status = this._pendingStatus;
+        this._pendingStatus = null;
+        try {
+          await this.adapter.setStateAsync(`${this.baseId}.info.connection`, { val: status.connected, ack: true });
+          if (this.proc === status.proc) {
+            await this.adapter.setStateAsync(`${this.baseId}.info.lastError`, { val: status.error, ack: true });
+          }
+        } catch (error) {
+          this.adapter.log.warn(`[${this.device.id}] CANbus could not publish connection status: ${_errMsg(error)}`);
+        }
+      }
+    } finally {
+      this._statusWrite = null;
+    }
   }
 
   async connect(datapoints) {
@@ -304,52 +333,63 @@ class CanbusDriver {
     const args = ['-L', ...extraArgs, iface];
     this.adapter.log.info(`[${this.device.id}] CANbus connect via can-utils: ${candumpPath} ${args.join(' ')}`);
 
-    const setConn = async (ok, errText) => {
-      await this.adapter.setStateAsync(`${this.baseId}.info.connection`, { val: !!ok, ack: true }).catch(() => {});
-      await this.adapter.setStateAsync(`${this.baseId}.info.lastError`, { val: errText || '', ack: true }).catch(() => {});
-    };
-
-    this.proc = spawn(candumpPath, args, { stdio: ['ignore', 'pipe', 'pipe'] });
-    await setConn(true, '');
-
-    this.proc.on('error', async (err) => {
+    const proc = spawn(candumpPath, args, { stdio: ['ignore', 'pipe', 'pipe'] });
+    this.proc = proc;
+    const spawned = once(proc, 'spawn');
+    let ended = false;
+    proc.on('error', (err) => {
+      if (this.proc !== proc) return;
+      ended = true;
       const msg = _errMsg(err);
       this.adapter.log.error(`[${this.device.id}] CANbus candump error: ${msg}`);
-      await setConn(false, msg);
+      this._publishStatus(proc, false, msg);
     });
 
-    this.proc.on('exit', async (code, signal) => {
+    proc.on('exit', (code, signal) => {
+      if (this.proc !== proc) return;
+      ended = true;
       const msg = `candump exited (${code ?? 'n/a'}${signal ? `, ${signal}` : ''})`;
       this.adapter.log.warn(`[${this.device.id}] CANbus ${msg}`);
-      await setConn(false, msg);
+      this._publishStatus(proc, false, msg);
     });
 
-    if (this.proc.stderr) {
-      this.proc.stderr.on('data', async (chunk) => {
+    if (proc.stderr) {
+      proc.stderr.on('data', (chunk) => {
+        if (this.proc !== proc || ended) return;
         const msg = String(chunk || '').trim();
         if (!msg) return;
         this.adapter.log.warn(`[${this.device.id}] CANbus candump stderr: ${msg}`);
-        await setConn(true, msg);
+        this._publishStatus(proc, true, msg);
       });
     }
 
-    this.rl = readline.createInterface({ input: this.proc.stdout });
-    this.rl.on('line', (line) => this._onLine(line));
+    this.rl = readline.createInterface({ input: proc.stdout });
+    this.rl.on('line', (line) => {
+      if (this.proc === proc && !ended) this._onLine(line);
+    });
+    try {
+      await spawned;
+    } catch (error) {
+      await this._statusWrite;
+      throw error;
+    }
+    if (!ended) await this._publishStatus(proc, true, '');
   }
 
   async disconnect() {
+    const proc = this.proc;
+    const lines = this.rl;
+    this.proc = null;
+    this.rl = null;
+    this._pendingStatus = null;
     try {
-      if (this.rl) {
-        try { this.rl.close(); } catch (_) {}
+      lines?.close();
+    } finally {
+      try {
+        if (proc && proc.exitCode === null && !proc.killed) proc.kill('SIGTERM');
+      } finally {
+        await this._statusWrite;
       }
-      this.rl = null;
-
-      if (this.proc) {
-        try { this.proc.kill('SIGTERM'); } catch (_) {}
-      }
-      this.proc = null;
-    } catch (_) {
-      // ignore
     }
   }
 

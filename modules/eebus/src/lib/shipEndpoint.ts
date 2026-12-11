@@ -4,6 +4,7 @@ import { certificateIdentity } from './certificateIdentity';
 import { EebusConfig } from './config';
 import { DiscoveredShipNode, EebusIdentity, ShipConnectionState } from './eebusTypes';
 import { safeId } from './sanitizer';
+import type { SpineMeasurementSession } from './spineParser';
 import {
     DecodedShipFrame,
     decodeShipFrame,
@@ -20,7 +21,11 @@ import {
 
 const SHIP_WEBSOCKET_PROTOCOL = 'ship';
 
-type MessageCallback = (deviceId: string, message: unknown) => void | Promise<void>;
+type MessageCallback = (
+    deviceId: string,
+    message: unknown,
+    measurements?: SpineMeasurementSession,
+) => void | Promise<void>;
 type NodeCallback = (node: DiscoveredShipNode) => void | Promise<void>;
 type StateCallback = (deviceId: string, state: ShipConnectionState, role: 'client' | 'server', connected: boolean, error?: string) => void | Promise<void>;
 type DataExchangeCallback = (deviceId: string) => void | Promise<void>;
@@ -28,6 +33,7 @@ type PairingRequestCallback = (deviceId: string, request: unknown) => void | Pro
 type TrustCallback = (deviceId: string) => Promise<boolean>;
 
 interface ShipSession {
+    measurements?: SpineMeasurementSession;
     deviceId: string;
     socket: any;
     role: 'client' | 'server';
@@ -423,7 +429,7 @@ export class ShipEndpoint {
 
         if (frame.type === 'data') {
             if (!session.dataExchangeReady || !(await this.sessionTrusted(session))) throw new Error('EEBUS_DATA_BEFORE_TRUST');
-            await this.onMessage(session.deviceId, frame.value);
+            await this.onMessage(session.deviceId, frame.value, (session.measurements ??= new Map()));
             return;
         }
 

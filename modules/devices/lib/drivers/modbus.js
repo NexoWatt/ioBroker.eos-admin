@@ -786,11 +786,16 @@ class ModbusDriver {
     this._sunSpecScanUnitIds = Array.isArray(hints.sunSpecScanUnitIds) ? hints.sunSpecScanUnitIds.map(Number) : null;
     this._sunSpecScanFcs = Array.isArray(hints.sunSpecScanFunctionCodes) ? hints.sunSpecScanFunctionCodes.map(Number) : null;
     this._sunSpecDiscovered = false;
+    this._sunSpecSession = 0;
+    this._sunSpecDiscoveryRetryAt = 0;
+    this._sunSpecNextProbe = 0;
     this._sunSpecDiscoveryPending = null;
     this._sunSpecFc = null; // FC used for SunSpec registers (3/4)
     this._sunSpecFoundBase = null; // discovered base register for 'SunS'
     this._sunSpecModelsById = new Map(); // modelId -> [{offset,len}]
     this._sunSpecModelsScanned = false;
+    this._sunSpecModelsRetryAt = 0;
+    this._sunSpecModelScanPending = null;
 
     // Modbus pacing/backoff:
     // Some devices (especially via monitoring modules) require a minimum delay between two Modbus commands.
@@ -1034,6 +1039,7 @@ class ModbusDriver {
   _markDisconnected(err) {
     this.connected = false;
     this.connecting = false;
+    this._resetSunSpecConnection();
 
     // A reconnect can follow a device/FEMS restart or an app update. Re-run all
     // movable-component identity checks before the next write instead of trusting
@@ -1248,6 +1254,7 @@ class ModbusDriver {
 
   async disconnect() {
     ++this._connectGeneration;
+    this._resetSunSpecConnection();
     try {
       if (this.protocol === 'modbusTcp') {
         if (this.client) {
@@ -1383,6 +1390,9 @@ class ModbusDriver {
           const entry = (arr && arr.length) ? arr[idx] : null;
 
           if (entry && Number.isFinite(Number(entry.offset))) {
+            const length = Number(src.length ?? 1);
+            if (!Number.isInteger(pointOff) || pointOff < 2 || !Number.isInteger(length) || length < 1 ||
+                pointOff + length > 2 + entry.len) return NaN;
             a = templateBase + Number(entry.offset) + pointOff;
           } else if (a === 0) {
             // Model is not present on this device -> skip this datapoint.
@@ -2121,23 +2131,27 @@ class ModbusDriver {
   async _withIoLock(fn, label = 'Modbus operation') {
     // Serialize all Modbus operations per device. This avoids read/write interleaving
     // and also allows us to enforce a minimum interval between commands.
+    const sunSpecSession = this._sunSpecSession;
+    const dispatch = this._autoSunSpec ? () => { this._assertSunSpecSession(sunSpecSession); return fn(); } : fn;
     const run = async () => {
       await this._waitForMinCommandInterval();
       this._lastCommandAt = Date.now();
       try {
         const res = await this._withHardTimeout(
-          Promise.resolve().then(fn),
+          Promise.resolve().then(dispatch),
           this.operationTimeoutMs,
           label,
           (err) => {
-            if (isTransportError(err)) this._markDisconnected(err);
+            if (sunSpecSession === this._sunSpecSession && isTransportError(err)) this._markDisconnected(err);
           }
         );
+        this._assertSunSpecSession(sunSpecSession);
         // On any successful Modbus operation we reset the failure streak/backoff
         this._failStreak = 0;
         this._nextConnectAt = 0;
         return res;
       } catch (e) {
+        this._assertSunSpecSession(sunSpecSession);
         if (isTransportError(e)) this._markDisconnected(e);
         throw e;
       }
@@ -2286,6 +2300,32 @@ class ModbusDriver {
     } catch (_) {}
   }
 
+  _assertSunSpecSession(session) {
+    if (session !== null && session !== this._sunSpecSession) {
+      throw Object.assign(new Error('Modbus SunSpec session changed'), { code: 'E_MODBUS_CONNECT_CANCELLED' });
+    }
+  }
+
+  _resetSunSpecConnection() {
+    if (!this._autoSunSpec) return;
+    this._sunSpecSession++;
+    this._sunSpecDiscovered = false;
+    this._sunSpecDiscoveryPending = null;
+    this._sunSpecFc = null;
+    this._sunSpecFoundBase = null;
+    this._sunSpecModelsScanned = false;
+    this._sunSpecModelScanPending = null;
+    this._sunSpecModelsById.clear();
+    this._sunSpecModelsRetryAt = 0;
+    this.autoAddressOffset = 0;
+    this.autoUnitId = null;
+    this.unitId = this.manualUnitId;
+    this._tcpCurrentUnitId = null;
+    this.wordOrder = normalizeWordOrder(this.device.connection?.wordOrder || 'be');
+    this.byteOrder = normalizeByteOrder(this.device.connection?.byteOrder || 'be');
+    this._sfCache.clear();
+  }
+
   _sunSpecSignatureInfo(regs) {
     if (!Array.isArray(regs) || regs.length < 2) return null;
     const r0 = Number(regs[0]) & 0xFFFF;
@@ -2309,6 +2349,7 @@ class ModbusDriver {
     if (!this._autoSunSpec) return false;
     assertOperationAllowed();
     if (this._sunSpecDiscovered) return true;
+    if (Date.now() < this._sunSpecDiscoveryRetryAt) return false;
     const generation = this._connectGeneration;
     if (this._sunSpecDiscoveryPending?.generation === generation) return this._sunSpecDiscoveryPending.promise;
     const pending = { generation, promise: null };
@@ -2321,9 +2362,10 @@ class ModbusDriver {
 
   async _discoverSunSpec(generation) {
     const client = this.client;
+    const session = this._sunSpecSession;
     const originalUnitId = this.unitId;
     const assertCurrent = () => {
-      if (generation !== this._connectGeneration || (this.protocol === 'modbusTcp' && client !== this.client)) {
+      if (session !== this._sunSpecSession || generation !== this._connectGeneration || (this.protocol === 'modbusTcp' && client !== this.client)) {
         throw Object.assign(new Error('Modbus discovery cancelled after disconnect'), { code: 'E_MODBUS_CONNECT_CANCELLED' });
       }
       assertOperationAllowed();
@@ -2365,6 +2407,7 @@ class ModbusDriver {
 
     const originalTimeout = this.timeoutMs;
     const discoveryTimeout = Math.min(1000, Math.max(300, originalTimeout));
+    let probeIndex = 0;
     try {
       // Temporarily tighten timeout for discovery probes
       if (this.protocol === 'modbusTcp' && this.client && typeof this.client.setTimeout === 'function') {
@@ -2373,38 +2416,35 @@ class ModbusDriver {
 
       for (const uid of unitCandidates) {
         assertCurrent();
-        this._setUnitId(uid);
 
         for (const fc of fcCandidates) {
           for (const base of baseCandidates) {
             const b = Number(base);
             if (!Number.isFinite(b)) continue;
             const testAddr = b + this.manualAddressOffset;
-            if (testAddr < 0 || testAddr > 65535) continue;
+            if (!Number.isInteger(testAddr) || testAddr < 0 || testAddr > 65534 || (fc !== 3 && fc !== 4)) continue;
+            if (probeIndex++ < this._sunSpecNextProbe) continue;
 
             try {
               assertCurrent();
-              let regs;
-              if (fc === 3) {
-                regs = (await this._mbReadHoldingRegisters(testAddr, 2)).data || [];
-              } else if (fc === 4) {
-                regs = (await this._mbReadInputRegisters(testAddr, 2)).data || [];
-              } else {
-                continue;
-              }
+              const regs = await this._readRegisterWords(fc, testAddr, 2, uid);
 
               assertCurrent();
               const sig = this._sunSpecSignatureInfo(regs);
               if (sig) {
                 // Compute only the *additional* offset beyond the manual offset.
-                const autoOff = b - templateBase - this.manualAddressOffset;
+                const autoOff = testAddr - templateBase - this.manualAddressOffset;
                 this._sunSpecDiscovered = true;
+                this._sunSpecDiscoveryRetryAt = 0;
+                this._sunSpecNextProbe = 0;
                 this.autoAddressOffset = autoOff;
                 this.autoUnitId = uid;
+                this._setUnitId(uid);
                 this._sunSpecFc = fc;
-                this._sunSpecFoundBase = b;
+                this._sunSpecFoundBase = testAddr;
                 // Reset model scan cache because base/unit may have changed
                 this._sunSpecModelsScanned = false;
+                this._sunSpecModelsRetryAt = 0;
                 this._sunSpecModelsById = new Map();
 
                 // SunSpec endian handling:
@@ -2421,13 +2461,20 @@ class ModbusDriver {
                   : ` Endian: wordOrder=${this.wordOrder}, byteOrder=${this.byteOrder}.`;
 
                 this.adapter.log.info(
-                  `[${this.device.id}] SunSpec discovery: found 'SunS' at base=${b} (FC${fc}, unitId=${uid}). ` +
+                  `[${this.device.id}] SunSpec discovery: found 'SunS' at base=${testAddr} (FC${fc}, unitId=${uid}). ` +
                   `Applying autoAddressOffset=${autoOff} (manualAddressOffset=${this.manualAddressOffset}).${endianNote}`
                 );
                 return true;
               }
             } catch (e) {
               if (isReadOperationBoundaryError(e)) throw e;
+              // modbus-serial closes this attempt on an unanswered register read.
+              // Continue with the next candidate after reconnect, not forever with
+              // the same silent unit. A socket reset or explicit stop is not a miss.
+              if (e?.errno === 'ETIMEDOUT' && generation === this._connectGeneration) {
+                this._sunSpecNextProbe = probeIndex;
+                throw e;
+              }
               // Ignore probe errors and continue scanning.
             }
           }
@@ -2435,18 +2482,20 @@ class ModbusDriver {
       }
 
       assertCurrent();
-      this._sunSpecDiscovered = true;
+      this._sunSpecNextProbe = 0;
+      this._sunSpecDiscoveryRetryAt = Date.now() + 30000;
+      this._setUnitId(originalUnitId);
       this.adapter.log.debug(
         `[${this.device.id}] SunSpec discovery: signature not found. ` +
         `Keeping unitId=${this.unitId} and addressOffset(manual)=${this.manualAddressOffset}.`
       );
       return false;
     } catch (error) {
-      if (generation === this._connectGeneration && this.client === client) this._setUnitId(originalUnitId);
+      if (session === this._sunSpecSession && generation === this._connectGeneration && this.client === client) this._setUnitId(originalUnitId);
       throw error;
     } finally {
       // A late old scan must not change the replacement client's timeout.
-      if (generation === this._connectGeneration && this.protocol === 'modbusTcp' && this.client === client && client && typeof client.setTimeout === 'function') {
+      if (session === this._sunSpecSession && generation === this._connectGeneration && this.protocol === 'modbusTcp' && this.client === client && client && typeof client.setTimeout === 'function') {
         try { client.setTimeout(originalTimeout); } catch (_) {}
       }
     }
@@ -2456,35 +2505,36 @@ class ModbusDriver {
 
   async _maybeScanSunSpecModels() {
     if (!this._autoSunSpec) return false;
+    assertOperationAllowed();
+    if (this._sunSpecModelsScanned) return true;
+    if (Date.now() < this._sunSpecModelsRetryAt) return false;
     const generation = this._connectGeneration;
     const client = this.client;
+    const active = this._sunSpecModelScanPending;
+    if (active && active.generation === generation && active.client === client) return active.promise;
+    const pending = { generation, client, promise: null };
+    pending.promise = this._scanSunSpecModels(generation, client).finally(() => {
+      if (this._sunSpecModelScanPending === pending) this._sunSpecModelScanPending = null;
+    });
+    this._sunSpecModelScanPending = pending;
+    return pending.promise;
+  }
+
+  async _scanSunSpecModels(generation, client) {
+    const session = this._sunSpecSession;
     const assertCurrent = () => {
-      if (generation !== this._connectGeneration || (this.protocol === 'modbusTcp' && client !== this.client)) throw Object.assign(new Error('Modbus model scan cancelled after disconnect'), { code: 'E_MODBUS_CONNECT_CANCELLED' });
+      if (session !== this._sunSpecSession || generation !== this._connectGeneration || (this.protocol === 'modbusTcp' && client !== this.client)) throw Object.assign(new Error('Modbus model scan cancelled after disconnect'), { code: 'E_MODBUS_CONNECT_CANCELLED' });
       assertOperationAllowed();
     };
-    assertCurrent();
-    if (this._sunSpecModelsScanned) return true;
 
     // Ensure discovery has run so we know the correct unitId/base/fc/endian.
-    try {
-      await this._maybeDiscoverSunSpec();
-    } catch (error) {
-      if (isReadOperationBoundaryError(error)) throw error;
-      // ignore
-    }
+    if (!await this._maybeDiscoverSunSpec()) return false;
 
     const fc = (this._sunSpecFc === 4) ? 4 : 3;
     const templateBase = Number(this._sunSpecTemplateBase ?? 40000);
     const base = templateBase + this.manualAddressOffset + this.autoAddressOffset;
 
     if (!Number.isFinite(base) || base < 0 || base > 65535) return false;
-
-    const readRegs = async (addr, len) => {
-      assertCurrent();
-      const result = fc === 4 ? await this._mbReadInputRegisters(addr, len) : await this._mbReadHoldingRegisters(addr, len);
-      assertCurrent();
-      return result.data || [];
-    };
 
     const modelsById = new Map();
 
@@ -2493,24 +2543,31 @@ class ModbusDriver {
     //   ID (uint16), L (uint16), <L registers payload>
     // End of map is ID=0xFFFF, L=0.
     let off = 2;
+    let complete = false;
     const maxModels = 200;
     const maxOff = 20000;
 
-    for (let i = 0; i < maxModels && off < maxOff; i++) {
+    for (let i = 0; i <= maxModels && off < maxOff && base + off + 1 <= 65535; i++) {
       let hdr;
       try {
-        hdr = await readRegs(base + off, 2);
+        assertCurrent();
+        hdr = await this._readRegisterWords(fc, base + off, 2);
+        assertCurrent();
       } catch (e) {
         if (isReadOperationBoundaryError(e)) throw e;
         break;
       }
 
-      if (!Array.isArray(hdr) || hdr.length < 2) break;
-      const did = Number(hdr[0]) & 0xFFFF;
-      const len = Number(hdr[1]) & 0xFFFF;
-
-      if (did === 0xFFFF) break;
-      if (did === 0) break;
+      // ID and length are separate 16-bit fields. Multiword value order
+      // does not change their positions in the header.
+      const words = regsToBuffer(hdr, 'be', this.byteOrder);
+      const did = words.readUInt16BE(0);
+      const len = words.readUInt16BE(2);
+      if (did === 0xFFFF) {
+        complete = len === 0;
+        break;
+      }
+      if (did === 0 || !len || i === maxModels || base + off + 2 + len > 65536) break;
 
       if (!modelsById.has(did)) modelsById.set(did, []);
       modelsById.get(did).push({ offset: off, len });
@@ -2520,15 +2577,18 @@ class ModbusDriver {
     }
 
     assertCurrent();
+    // Keep confirmed models usable on devices with an incomplete table. Retry the
+    // entire walk at most once per 30 s until the end marker confirms the list.
     this._sunSpecModelsById = modelsById;
-    this._sunSpecModelsScanned = true;
+    this._sunSpecModelsScanned = complete;
+    this._sunSpecModelsRetryAt = complete ? 0 : Date.now() + 30000;
 
     try {
       const ids = Array.from(modelsById.keys()).sort((a, b) => a - b);
-      this.adapter.log.debug(`[${this.device.id}] SunSpec model scan OK (${ids.length}): ${ids.join(', ')}`);
+      this.adapter.log.debug(`[${this.device.id}] SunSpec model scan ${complete ? 'OK' : 'incomplete, retry in 30 s'} (${ids.length}): ${ids.join(', ')}`);
     } catch (_) {}
 
-    return true;
+    return complete;
   }
 
   async _mbReadCoils(start, len, unitIdOverride = null) {
@@ -2589,6 +2649,29 @@ class ModbusDriver {
       this._setTcpRequestUnitId(uid);
       return await this.client.readInputRegisters(start, len);
     });
+  }
+
+  /** Read FC1/FC2 feedback. TCP/RTU may pad the final byte, ASCII returns the requested bits. */
+  async _readBits(fc, start, len, unitId) {
+    const response = fc === 1
+      ? await this._mbReadCoils(start, len, unitId)
+      : await this._mbReadDiscreteInputs(start, len, unitId);
+    const bits = response?.data;
+    const bytes = Math.ceil(len / 8);
+    const payload = response?.buffer;
+    let valid = Array.isArray(bits) && (bits.length === len || bits.length === bytes * 8)
+      && (payload === undefined || (Buffer.isBuffer(payload) && payload.length === bytes));
+    for (let i = 0; valid && i < len; i++) {
+      const bit = bits[i];
+      valid = Object.hasOwn(bits, i) && (typeof bit === 'boolean' || bit === 0 || bit === 1);
+      if (valid && payload) valid = Number(bit) === ((payload[i >> 3] >> (i % 8)) & 1);
+    }
+    if (!valid) {
+      const error = new Error(`Invalid Modbus FC${fc} response at UID${this._operationUnitId(unitId)} ${start}: expected ${len} bits`);
+      error.code = 'E_MODBUS_READ_RESPONSE';
+      throw error;
+    }
+    return bits;
   }
 
   async _readRegisterWords(fc, start, len, unitId) {
@@ -2881,6 +2964,7 @@ async readDatapoints(datapoints) {
   let optionalFailureCount = 0;
   let skippedReadGroupCount = 0;
   let lastOptionalReadError = null;
+  let sunSpecSession = null;
 
   const groupKey = (fc, g, unitId) => `${this._operationUnitId(unitId)}:${Number(fc)}:${Number(g.start)}:${Number(g.end)}`;
   const groupHasRequiredDp = (g) => {
@@ -2896,7 +2980,8 @@ async readDatapoints(datapoints) {
     const msg = (e && e.message) ? e.message : String(e);
     const ids = (g.items || []).map(item => item && item.dp ? item.dp.id : '').filter(Boolean).slice(0, 8).join(', ');
     const uid = this._operationUnitId(unitId);
-    const line = `[${this.device?.id || 'modbus'}] Optional Modbus read group failed and will be skipped temporarily: UID${uid} FC${fc} ${g.start}-${g.end}${ids ? ` (${ids}${(g.items || []).length > 8 ? ', ...' : ''})` : ''}: ${msg}`;
+    const retry = this._readGroupSkipUntil.get(key) > now ? ' and will be skipped temporarily' : '';
+    const line = `[${this.device?.id || 'modbus'}] Optional Modbus read group failed${retry}: UID${uid} FC${fc} ${g.start}-${g.end}${ids ? ` (${ids}${(g.items || []).length > 8 ? ', ...' : ''})` : ''}: ${msg}`;
     const lvl = String(this.optionalReadErrorLogLevel || 'warn').toLowerCase();
     if (lvl === 'silent' || lvl === 'none' || lvl === 'off') return;
     if (lvl === 'debug') this.adapter.log.debug(line);
@@ -2975,7 +3060,9 @@ async readDatapoints(datapoints) {
 
     optionalFailureCount += 1;
     lastOptionalReadError = e;
-    if (this.skipFailedReadGroupsMs > 0) {
+    // A malformed bit snapshot says nothing about whether the addresses exist.
+    const malformedBitResponse = (fc === 1 || fc === 2) && e?.code === 'E_MODBUS_READ_RESPONSE';
+    if (!malformedBitResponse && this.skipFailedReadGroupsMs > 0) {
       this._readGroupSkipUntil.set(groupKey(fc, g, unitId), Date.now() + this.skipFailedReadGroupsMs);
     }
     warnOptionalGroupFailure(fc, g, e, unitId);
@@ -3058,6 +3145,7 @@ async readDatapoints(datapoints) {
   };
 
   const readRegisterGroupRaw = async (fc, start, len, unitId) => {
+    this._assertSunSpecSession(sunSpecSession);
     return this._readRegisterWords(fc, start, len, unitId);
   };
 
@@ -3115,6 +3203,7 @@ async readDatapoints(datapoints) {
     });
     if (needsSunSpec) {
       try { await this._maybeScanSunSpecModels(); } catch (error) { if (mustAbortPoll(error)) throw error; }
+      sunSpecSession = this._sunSpecSession;
     }
 
     const readItems = (datapoints || []).map(dp => {
@@ -3152,42 +3241,18 @@ async readDatapoints(datapoints) {
     }
 
     for (const { fc, unitId, items } of byBus.values()) {
-      if (fc === 1) {
-        // Coils
+      if (fc === 1 || fc === 2) {
         const groups = buildGroups(items, 2000);
         for (const g of groups) {
           if (shouldSkipGroup(fc, g, unitId)) { skippedReadGroupCount += 1; continue; }
           const len = g.end - g.start + 1;
-          let res;
+          let bits;
           try {
-            res = await this._mbReadCoils(g.start, len, unitId);
+            bits = await this._readBits(fc, g.start, len, unitId);
           } catch (e) {
-            res = await handleGroupReadError(fc, g, e, unitId);
-            if (!res) continue;
+            await handleGroupReadError(fc, g, e, unitId);
+            continue;
           }
-          const bits = res.data || [];
-          for (const item of g.items) {
-            const off = item.addr - g.start;
-            out[item.dp.id] = !!bits[off];
-          }
-        }
-        continue;
-      }
-
-      if (fc === 2) {
-        // Discrete inputs
-        const groups = buildGroups(items, 2000);
-        for (const g of groups) {
-          if (shouldSkipGroup(fc, g, unitId)) { skippedReadGroupCount += 1; continue; }
-          const len = g.end - g.start + 1;
-          let res;
-          try {
-            res = await this._mbReadDiscreteInputs(g.start, len, unitId);
-          } catch (e) {
-            res = await handleGroupReadError(fc, g, e, unitId);
-            if (!res) continue;
-          }
-          const bits = res.data || [];
           for (const item of g.items) {
             const off = item.addr - g.start;
             out[item.dp.id] = !!bits[off];
@@ -3257,6 +3322,7 @@ async readDatapoints(datapoints) {
       throw new Error('All Modbus read groups are currently skipped after previous failures');
     }
 
+    this._assertSunSpecSession(sunSpecSession);
     // Update dynamic scale-factor cache first (order-independent)
     for (const [dpId, raw] of Object.entries(numRawById)) {
       if (dpId.endsWith('_SF')) {
@@ -3973,8 +4039,10 @@ async readDatapoints(datapoints) {
 
   async writeDatapoint(dp, value, options = {}) {
     let writeContext = null;
+    let sunSpecSession = null;
 
     const setWriteContext = (src, fc, addr, raw, words, unitId) => {
+      this._assertSunSpecSession(sunSpecSession);
       writeContext = {
         dpId: String(dp?.id || ''),
         fc: Number(fc),
@@ -4020,7 +4088,8 @@ async readDatapoints(datapoints) {
 
       // SunSpec: resolve model map (ID -> start offset) so writes can compute absolute addresses.
       if (src.sunspecModel !== undefined && src.sunspecModel !== null) {
-        try { await this._maybeScanSunSpecModels(); } catch (_) {}
+        await this._maybeScanSunSpecModels();
+        sunSpecSession = this._sunSpecSession;
       }
 
       // Some devices require an explicit unlock step before accepting write commands.

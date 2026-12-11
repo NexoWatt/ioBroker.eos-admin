@@ -8,6 +8,10 @@ Nach einer Wiederverbindung erkennt EOS eine Station auch dann als online, wenn 
 
 Bei OCPP 1.6 kann die Wallbox nach einer Netzunterbrechung ohne erneute `BootNotification` weiterarbeiten. Für automatische `MeterValues`-Nachfragen prüft EOS die frühere Registrierung derselben Stationskennung und Protokollversion sowie eine gültige neue Messmeldung auf der aktuellen Verbindung. `health.refreshStatus` zeigt den Stand dieser Nachfrage. `awaiting-boot` bedeutet, dass die Registrierung noch offen ist, `awaiting-meter` wartet auf die erste gültige Messmeldung. `disabled` kennzeichnet die ausgeschaltete Nachfrage, `suppressed` die Schutzpause nach einem Verbindungsabbruch und `requested` eine angenommene Anfrage. Ob die Wallbox dabei aktuelle Wirkleistung liefert, zeigen `health.powerFresh` und `measurements.powerW`. Eine automatische Abfrage der Stationskonfiguration setzt weiterhin eine aktuelle Bootmeldung voraus.
 
+Nimmt eine OCPP-1.6-Station die Messwertabfrage für einen Anschluss an und liefert weiterhin keine neue Wirkleistung, fragt EOS beim nächsten fälligen Abruf einmal die gesamte Station ab. Diese Form von `TriggerMessage` ohne Anschlussnummer verwendet auch der separate Community-Adapter. Lehnt die Station eine Anschlussabfrage ab, wartet EOS vor dem Wechsel die regulären zehn Minuten. Trifft eine neue Wirkleistung ein, bevorzugt EOS für die nächste Abfrage auf derselben Verbindung die zuletzt erfolgreiche Form. Bei mehreren Anschlüssen genügt eine stationsweite Anfrage pro Zyklus.
+
+Unter „OCPP-Ladestationen“ zeigt die Stationskarte für OCPP 1.6 die zuletzt auf der Verbindung empfangene gültige Eingangsmessung mit Leistung, Anschluss und Gerätezeit an. Unter „Wichtige Datenpunkte“ steht der zugehörige Pfad. Für die Zuteilung zum geladenen Fahrzeug ist der Messort relevant. Bei mehreren Ladepunkten kann ein gemeinsamer Eingangszähler weitere Verbraucher enthalten.
+
 ## Gesamtleistung aus Phasenwerten
 
 Für OCPP 2.0.1 und 2.1 berücksichtigt EOS die vom Ladepunkt im laufenden Vorgang gemeldete Phasenzahl (`TransactionEvent.numberOfPhasesUsed`). Bei bestätigter Dreiphasigkeit braucht der abgeleitete Gesamtwert alle drei Phasen vom selben Messzeitpunkt. Ein einzelner späterer Phasenwert aktualisiert seine eigene Messung. Der bisherige vollständige Gesamtwert behält seine Messzeit und läuft mit dem Telemetriezeitfenster ab. Eine explizite Gesamtmessung der Station und die Messung eines bestätigt einphasigen Ladevorgangs werden weiterhin verarbeitet.
@@ -31,6 +35,12 @@ In der Objektliste enthält die Spalte „Wert“ von `measurements.lastUpdate` 
 In EOS Admin 9.0.49 kann die EMS-Übersicht bei fehlender Leistung „Ist 0 W“ anzeigen. Zur Diagnose auf dieser Version die Datenpunkte des Ladepunkts verwenden. „Soll“ und „reserviert“ geben die Vorgabe und das dafür eingeplante Leistungsbudget an.
 
 Fehlt die Liste der konfigurierten Messgrößen, nach dem regulären Ladeende bei verbundener Wallbox im Stationskanal einmal den Button `configuration.refresh` auslösen. Bei OCPP 1.6 liest EOS mit `GetConfiguration` die Stationskonfiguration. Sobald `configuration.status` auf `ready` steht, geben `configuration.MeterValuesSampledData` und `configuration.MeterValueSampleInterval` die von der Station gemeldete Auswahl und das Intervall in Sekunden an. Für periodische direkte Wirkleistungsmessungen auf `Power.Active.Import` und ein positives Intervall achten. Bei ausschließlicher Verwendung uhrzeitsynchroner Messungen sind `MeterValuesAlignedData` und `ClockAlignedDataInterval` relevant.
+
+### Separater Leistungszähler für dieselbe Wallbox
+
+Im EMS kann dem Ladepunkt ein eigener Leistungszähler in W zugeordnet werden. Das kann bei einer Wallbox mit einem einzigen Ladepunkt auch `measurements.reportedInletPowerW_c1` sein, wenn dieser Zähler ausschließlich die Wallbox versorgt und ihr gesamter Netzanschluss als Verbraucher bilanziert werden soll. Bei einer gemeinsamen Einspeisung für mehrere Ladepunkte gehört der gemessene Gesamtbezug nur einmal in die Gebäudebilanz. Die Eingangsleistung umfasst gegebenenfalls den Eigenverbrauch der Station.
+
+Für einen separat zugeordneten Zähler prüft das Lademanagement dessen bestätigten Messzeitpunkt und Datenqualität. Ein frischer Wert von 0 W ist gültig. Eine offene Ladetransaktion verlängert die Gültigkeit einer abgelaufenen Messung dieses Zählers nicht. Der Status `health.dataFresh` der Station beschreibt ihre eigene Leistungsrückmeldung. Ein ausdrücklich zugeordnetes separates Gültigkeitssignal des Zählers wird berücksichtigt.
 
 ### Vergleich mit den eigenständigen Adaptern
 

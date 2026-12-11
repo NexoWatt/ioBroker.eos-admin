@@ -21,15 +21,15 @@ const pv = datapoint('pV_POWER');
 const exception = code => Object.assign(new Error(`Modbus exception ${code}`), { modbusCode:code });
 let sequence = 0;
 
-function fixture(read, connection = {}) {
+function fixture(read, connection = {}, deviceTemplate = template) {
   const calls = [];
   const logs = [];
   let connects = 0;
   const adapter = { log:Object.fromEntries(['debug', 'info', 'warn', 'error'].map(level => [level, message => logs.push({ level, message })])) };
   const driver = new ModbusDriver(adapter, {
-    id:`integrity-${++sequence}`, protocol:'modbusTcp', templateId:template.id,
+    id:`integrity-${++sequence}`, protocol:'modbusTcp', templateId:deviceTemplate.id,
     connection:{ unitId:1, minCommandIntervalMs:0, ...connection },
-  }, template, {});
+  }, deviceTemplate, {});
   driver.ensureConnected = async () => { connects += 1; };
   let unitId;
   const readRegisters = async (fc, address, length) => {
@@ -41,6 +41,8 @@ function fixture(read, connection = {}) {
     setID(id) { unitId = id; },
     readHoldingRegisters:(address, length) => readRegisters(3, address, length),
     readInputRegisters:(address, length) => readRegisters(4, address, length),
+    readCoils:(address, length) => readRegisters(1, address, length),
+    readDiscreteInputs:(address, length) => readRegisters(2, address, length),
     writeRegister() { throw new Error('read-integrity test must never write'); },
     writeRegisters() { throw new Error('read-integrity test must never write'); },
     close() {},
@@ -50,6 +52,38 @@ function fixture(read, connection = {}) {
 
 function withFc(dp, fc) {
   return { ...dp, source:{ ...dp.source, read:{ ...dp.source.read, fc } } };
+}
+
+for (const [fc, profileId] of [
+  [1, 'io.kmtronic.IoKmtronicRelay4PortImpl'],
+  [2, 'io.wut.WebIoDigital4_57733_4xInOutImpl'],
+]) {
+  test(`FC${fc} retains actual on/off states and rejects incomplete or malformed feedback`, async () => {
+    const profile = templates.find(item => item.id === profileId);
+    const points = profile.datapoints.slice(0, 3);
+    const expected = { [points[0].id]:true, [points[1].id]:false, [points[2].id]:true };
+    let response;
+    const x = fixture(() => response, {}, profile);
+    try {
+      for (response of [
+        { data:[true, false, true] },
+        { data:[1, 0, 1] },
+        { data:[true, false, true, false, false, false, false, false], buffer:Buffer.from([5]) },
+      ]) assert.deepEqual(await x.driver.readDatapoints(points), expected);
+      const missingBit = [true, false, true];
+      delete missingBit[1];
+      for (response of [
+        {}, { data:[] }, { data:[true, false] }, { data:missingBit },
+        { data:[true, '0', true] }, { data:[true, null, true] },
+        { data:[true, false, true, false] }, { data:Array(16).fill(false) },
+        { data:[true, false, true], buffer:Buffer.alloc(0) },
+        { data:[true, false, true], buffer:Buffer.from([1]) },
+      ]) await assert.rejects(x.driver.readDatapoints(points), { code:'E_MODBUS_READ_RESPONSE' });
+      response = { data:[false, false, false] };
+      assert.deepEqual(await x.driver.readDatapoints(points), Object.fromEntries(points.map(p => [p.id, false])));
+      assert.ok(x.calls.every(call => call.fc === fc && call.length === 3));
+    } finally { await x.driver.disconnect(); }
+  });
 }
 
 test('complete FC3/FC4 words preserve signed values, genuine zero and configured sentinels', async () => {

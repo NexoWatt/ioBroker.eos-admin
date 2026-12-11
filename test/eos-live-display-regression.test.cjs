@@ -23,6 +23,17 @@ function fixture(){
  return {ctx,element,state,now:()=>now,advance:ms=>now+=ms,flow(){ctx.updateEnergyWeb()},side(){ctx.updateDashboardShellUi({})},text:id=>element(id).textContent};
 }
 const valid={ 'derived.core.pv.totalW':5000,consumptionTotal:0,storageSoc:0,gridPointPower:-5000,batteryPower:0 };
+test('a disconnected dashboard clears cached live charging cards until the next snapshot', () => {
+    const f = fixture();
+    const available = [];
+    f.ctx.nwEvcsFeatureFromConfig = () => true;
+    f.ctx.window.NexoWattLpStatusPresenter = { render(_get, visible) { available.push(visible); } };
+    for (const connection of ['ready', 'disconnected', 'connecting', 'snapshot']) {
+        f.ctx.window.__nwFlowConnection = connection;
+        f.side();
+    }
+    assert.deepEqual(available, [true, false, false, true]);
+});
 test('actual flow keeps measured zero during export and never invents 100 W or indefinitely holds a previous load',()=>{
  const f=fixture();f.state({...valid,consumptionTotal:1200});f.flow();assert.equal(f.text('centerPower'),'1200 W');
  for(let i=0;i<40;i++){f.advance(10000);f.state(valid);f.flow();assert.equal(f.text('centerPower'),'0 W')}

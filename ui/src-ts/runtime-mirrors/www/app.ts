@@ -2345,7 +2345,7 @@ function updateDashboardShellUi(data) {
   const health = window.NexoWattLiveDisplay?.status(window.latestState || state || {}, connected, now, getFlowFreshMaxAgeMs());
   const safetyStop = connected && safety === 'EOS-SAFETY-STOP';
   let chargeModel = null;
-  try { chargeModel = window.NexoWattLpStatusPresenter?.render(d, evcsAvailable); } catch (_eChargingStatus) {}
+  try { chargeModel = window.NexoWattLpStatusPresenter?.render(d, connected && evcsAvailable); } catch (_eChargingStatus) {}
   nwRenderDashboardStatus(connection, health, chargeModel, safetyStop, p14Fallback, d, now);
 
   setText('sideConsumptionTotal', load === null ? '--' : formatFlowPower(Math.max(0, load)));

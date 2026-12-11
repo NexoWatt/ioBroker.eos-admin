@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/lib/flow-measurement.ts
- * Quell-Hash: sha256:ecb11b8bb9737182c7a21edf996ba06c6459a0cf205160343dcfdc5dcfdd1ac7
+ * Quell-Hash: sha256:83980c0de60daa2a39081a0d796da5c9cfa7163c89e586bdd3c65506af15c630
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -26,9 +26,14 @@ exports.isSharedDeviceInput = isSharedDeviceInput;
 exports.consumerFlowSources = consumerFlowSources;
 exports.readFlowMeasurement = readFlowMeasurement;
 exports.sumFlowMeasurements = sumFlowMeasurements;
-/** Device-module inputs can live under the same adapter prefix as the UI's own derived outputs. */
+/** Devices and OCPP measurements can share the adapter prefix with the UI's own outputs. */
 function isSharedDeviceInput(id, namespace) {
-    return /^eos-admin\.\d+$/.test(namespace) && id.startsWith(namespace + '.devices.');
+    if (!/^eos-admin\.\d+$/.test(namespace) || !id.startsWith(namespace + '.'))
+        return false;
+    const relative = id.slice(namespace.length + 1);
+    // OCPP creates flat, read-only measurement leaves at station and optional connector scope.
+    return relative.startsWith('devices.')
+        || /^ocpp\.[^.]+\.(?:measurements|connectors\.\d+_\d+)\.[^.]+$/.test(relative);
 }
 function ownData(record, key) {
     if (!record || typeof record !== 'object')

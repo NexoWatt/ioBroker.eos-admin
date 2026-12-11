@@ -120,6 +120,14 @@ function bytesToRegs(bytes) {
   return out;
 }
 
+/** @param {number[]} bytes @param {number} expectedLength @param {number} fc */
+function readPayload(bytes, expectedLength, fc) {
+  if (bytes[2] !== expectedLength || bytes.length !== 3 + expectedLength) {
+    throw Object.assign(new Error(`Invalid Modbus ASCII FC${fc} response: expected ${expectedLength} payload bytes`), { code: 'E_MODBUS_READ_RESPONSE' });
+  }
+  return bytes.slice(3);
+}
+
 function unpackBits(bytes, wantedCount) {
   const bits = [];
   for (let i = 0; i < bytes.length; i++) {
@@ -422,10 +430,7 @@ class ModbusAsciiBus {
     const a = Number(addr || 0) & 0xFFFF;
     const l = Number(len || 1) & 0xFFFF;
     return this._transact(unitId, timeoutMs, 0x01, [a >> 8, a & 0xFF, l >> 8, l & 0xFF], (bytes) => {
-      if (bytes.length < 4) throw new Error('Modbus ASCII: invalid FC1 response length');
-      const byteCount = bytes[2] & 0xFF;
-      const data = bytes.slice(3, 3 + byteCount);
-      if (data.length !== byteCount) throw new Error('Modbus ASCII: truncated FC1 payload');
+      const data = readPayload(bytes, Math.ceil(l / 8), 1);
       return { data: unpackBits(data, l), buffer: Buffer.from(data) };
     });
   }
@@ -434,10 +439,7 @@ class ModbusAsciiBus {
     const a = Number(addr || 0) & 0xFFFF;
     const l = Number(len || 1) & 0xFFFF;
     return this._transact(unitId, timeoutMs, 0x02, [a >> 8, a & 0xFF, l >> 8, l & 0xFF], (bytes) => {
-      if (bytes.length < 4) throw new Error('Modbus ASCII: invalid FC2 response length');
-      const byteCount = bytes[2] & 0xFF;
-      const data = bytes.slice(3, 3 + byteCount);
-      if (data.length !== byteCount) throw new Error('Modbus ASCII: truncated FC2 payload');
+      const data = readPayload(bytes, Math.ceil(l / 8), 2);
       return { data: unpackBits(data, l), buffer: Buffer.from(data) };
     });
   }
@@ -446,10 +448,7 @@ class ModbusAsciiBus {
     const a = Number(addr || 0) & 0xFFFF;
     const l = Number(len || 1) & 0xFFFF;
     return this._transact(unitId, timeoutMs, 0x03, [a >> 8, a & 0xFF, l >> 8, l & 0xFF], (bytes) => {
-      if (bytes.length < 5) throw new Error('Modbus ASCII: invalid FC3 response length');
-      const byteCount = bytes[2] & 0xFF;
-      const data = bytes.slice(3, 3 + byteCount);
-      if (data.length !== byteCount) throw new Error('Modbus ASCII: truncated FC3 payload');
+      const data = readPayload(bytes, l * 2, 3);
       return { data: bytesToRegs(data), buffer: Buffer.from(data) };
     });
   }
@@ -458,10 +457,7 @@ class ModbusAsciiBus {
     const a = Number(addr || 0) & 0xFFFF;
     const l = Number(len || 1) & 0xFFFF;
     return this._transact(unitId, timeoutMs, 0x04, [a >> 8, a & 0xFF, l >> 8, l & 0xFF], (bytes) => {
-      if (bytes.length < 5) throw new Error('Modbus ASCII: invalid FC4 response length');
-      const byteCount = bytes[2] & 0xFF;
-      const data = bytes.slice(3, 3 + byteCount);
-      if (data.length !== byteCount) throw new Error('Modbus ASCII: truncated FC4 payload');
+      const data = readPayload(bytes, l * 2, 4);
       return { data: bytesToRegs(data), buffer: Buffer.from(data) };
     });
   }

@@ -141,7 +141,63 @@ test('unregistered, foreign and disabled sessions cannot initiate diagnostic cal
   }
 });
 
-test('a reconnecting OCPP 1.6 WebSocket pushes only voltage, then receives one connector-specific meter request', async t => {
+test('an addressed 1.6 meter rejection waits for its retry deadline before trying the form without connectorId', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+  const runtime = new Runtime({});
+  const session = connect(runtime);
+  runtime._noteBoot(station, 300);
+  const requests = [];
+  session.client.call = async (method, payload) => {
+    assert.equal(method, 'TriggerMessage');
+    requests.push(payload);
+    return { status: Object.hasOwn(payload, 'connectorId') ? 'Rejected' : 'Accepted' };
+  };
+  const query = async ms => {
+    t.mock.timers.tick(ms);
+    await runtime._requestFreshData(station, session.entry);
+  };
+  await query(61_000);
+  await query(120_000);
+  assert.deepEqual(requests, [{ requestedMessage: 'MeterValues', connectorId: 1 }]);
+  await query(480_000);
+  assert.deepEqual(requests[1], { requestedMessage: 'MeterValues' });
+  assert.notEqual(read(runtime, 'health.powerFresh'), true);
+  const measuredAt = Date.now();
+  await runtime._publishScopedMeter(station, 1, 1, { powerW: { val: 10547.58, category: 'realtime' } }, measuredAt, measuredAt);
+  await query(61_000);
+  assert.deepEqual(requests[2], { requestedMessage: 'MeterValues' });
+  assert.equal(read(runtime, 'measurements.powerW'), 10547.58);
+});
+
+test('a station-wide query replaces all connector requests for that cycle and respects rejection backoff', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+  const runtime = new Runtime({});
+  runtime.config.refreshStatusNotification = false;
+  const session = connect(runtime);
+  runtime._noteBoot(station, 300);
+  session.entry.connectors.add('1:1');
+  session.entry.connectors.add('1:2');
+  const query = async () => {
+    t.mock.timers.tick(61_000);
+    await runtime._requestFreshData(station, session.entry);
+  };
+  await query();
+  assert.deepEqual(session.calls.map(([, p]) => p.connectorId), [1, 2]);
+  const queries = [];
+  session.client.call = async (_method, payload) => {
+    queries.push(payload);
+    return { status: Object.hasOwn(payload, 'connectorId') ? 'Accepted' : 'Rejected' };
+  };
+  await query();
+  assert.deepEqual(queries, [{ requestedMessage: 'MeterValues' }]);
+  await query();
+  assert.deepEqual(queries.slice(1).map(p => p.connectorId), [1, 2]);
+  t.mock.timers.tick(600_000);
+  await query();
+  assert.deepEqual(queries.slice(3), [{ requestedMessage: 'MeterValues' }]);
+});
+
+test('a reconnecting OCPP 1.6 station with voltage-only connector replies supplies real power on a subsequent station-wide query', async t => {
   const runtime = new Runtime({});
   const availablePort = net.createServer();
   await new Promise(resolve => availablePort.listen(0, '127.0.0.1', resolve));
@@ -184,4 +240,25 @@ test('a reconnecting OCPP 1.6 WebSocket pushes only voltage, then receives one c
   assert.deepEqual(calls, [{ requestedMessage: 'MeterValues', connectorId: 1 }]);
   assert.equal(read(runtime, 'health.meterFresh'), true);
   assert.equal(read(runtime, 'health.powerFresh'), false);
+
+  // The station accepted the connector request but only returned a voltage.
+  await replacement.call('MeterValues', { connectorId: 1, meterValue: [{ timestamp: new Date().toISOString(),
+    sampledValue: [{ measurand: 'Voltage', phase: 'L1', value: '233', unit: 'V' }] }] });
+  await until(() => read(runtime, 'measurements.voltageVL1') === 233);
+  const entry = runtime.runtimeIndex.get(station);
+  entry.nextRefreshAt = 0;
+  entry.lastOutboundAt = 0;
+  await tick(runtime);
+  await until(() => calls.length === 2);
+  assert.deepEqual(calls[1], { requestedMessage: 'MeterValues' });
+  assert.equal(read(runtime, 'health.powerFresh'), false);
+  await replacement.call('MeterValues', { connectorId: 1, meterValue: [{ timestamp: new Date().toISOString(),
+    sampledValue: [{ measurand: 'Power.Active.Import', value: '10547.58', unit: 'W' }] }] });
+  await until(() => read(runtime, 'health.powerFresh') && read(runtime, 'measurements.powerW') === 10547.58);
+  await until(() => !entry.refreshInFlight);
+  entry.nextRefreshAt = 0;
+  entry.lastOutboundAt = 0;
+  await tick(runtime);
+  await until(() => !entry.refreshInFlight);
+  assert.equal(calls.length, 2);
 });
