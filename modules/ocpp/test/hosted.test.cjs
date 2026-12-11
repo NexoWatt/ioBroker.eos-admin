@@ -54,7 +54,7 @@ function fixture(namespace = 'eos-admin.0.ocpp') {
   return { adapter, states, objects, logs, canOperate: () => authorized, getAuthorityGeneration: () => epoch,
     revoke() { authorized = false; epoch++; }, grant() { authorized = true; } };
 }
-async function startStation(t, protocol = 'ocpp1.6', namespace) {
+async function startStation(t, protocol = 'ocpp1.6', namespace, { sendBoot = true } = {}) {
   const f = fixture(namespace), listenerPort = await port();
   const module = createHostedModule({ ...f, config: { enabled: true, port: listenerPort, activeRefresh: false, smartChargingMinIntervalMs: 1000 } });
   const client = new RPCClient({ endpoint: `ws://127.0.0.1:${listenerPort}`, identity: 'cp', protocols: [protocol], strictMode: false, reconnect: false });
@@ -66,8 +66,10 @@ async function startStation(t, protocol = 'ocpp1.6', namespace) {
   t.after(async () => { await client.close({ force: true }).catch(() => {}); await module.stop(); });
   await module.start();
   await client.connect();
-  const boot = await client.call('BootNotification', protocol === 'ocpp1.6' ? { chargePointVendor: 'Test', chargePointModel: 'Loopback' } : { chargingStation: { vendorName: 'Test', model: 'Loopback' }, reason: 'PowerUp' });
-  assert.equal(boot.status, 'Accepted');
+  if (sendBoot) {
+    const boot = await client.call('BootNotification', protocol === 'ocpp1.6' ? { chargePointVendor: 'Test', chargePointModel: 'Loopback' } : { chargingStation: { vendorName: 'Test', model: 'Loopback' }, reason: 'PowerUp' });
+    assert.equal(boot.status, 'Accepted');
+  }
   await until(() => f.states.get('cp.info.sessionId'), state => typeof state?.val === 'string' && state.val.length > 16);
   const write = async (id, val) => {
     const state = { val, ack: false, ts: Date.now(), q: 0 };
@@ -239,6 +241,100 @@ for (const protocol of ['ocpp1.6', 'ocpp2.0.1', 'ocpp2.1']) {
     assert.equal(f.states.get('cp.measurements.powerW').val, 0);
   });
 }
+
+test('hosted OCPP 1.6 retains connector 1 output power when another connector is idle and the same call contains newer body power', async t => {
+  const f = await startStation(t, 'ocpp1.6', 'ocpp21.2');
+  const at = Date.now() - 15000;
+  await f.client.call('StatusNotification', { connectorId: 2, timestamp: new Date(at).toISOString(),
+    status: 'Available', errorCode: 'NoError' });
+  await until(() => f.states.get('cp.info.connectorCount'), state => state?.val === 1);
+  const frame = (ms, watts, location) => ({ timestamp: new Date(at + ms).toISOString(),
+    sampledValue: [{ measurand: 'Power.Active.Import', location, unit: 'W', value: String(watts) }] });
+  await f.client.call('MeterValues', { connectorId: 1, meterValue: [frame(1000, 11000, 'Outlet'), frame(2000, 13000, 'Body')] });
+  await until(() => f.states.get('cp.info.connectorCount'), state => state?.val === 2);
+  const power = await until(() => f.states.get('cp.measurements.powerW'), state => state?.val === 11000);
+  assert.equal(power.ts, at + 1000);
+  await until(() => f.states.get('cp.health.powerFresh'), state => state?.val === true);
+  assert.deepEqual(f.limits, []);
+});
+
+test('hosted OCPP 1.6 exposes an actual inlet reading per reported connector without feeding outlet power', async t => {
+  const f = await startStation(t, 'ocpp1.6', 'ocpp21.2');
+  const baseTime = Date.now() - 15000;
+  const timestamp = offset => new Date(baseTime + offset).toISOString();
+  await f.client.call('StatusNotification', { connectorId: 1, timestamp: timestamp(0), status: 'Charging', errorCode: 'NoError' });
+  const sample = (value, extra = {}) => ({ measurand: 'Power.Active.Import', location: 'Inlet', unit: 'W', value, ...extra });
+  const send = (connectorId, offset, sampledValue) => f.client.call('MeterValues', { connectorId,
+    meterValue: [{ timestamp: timestamp(offset), sampledValue }] });
+  const inletId = 'cp.measurements.reportedInletPowerW_c1';
+  await send(1, 2000, [sample('11', { unit: 'kW' }), { measurand: 'Energy.Active.Import.Interval', value: '12070', unit: 'Wh' },
+    { measurand: 'Voltage', phase: 'L1', value: '235.45', unit: 'V' }]);
+  const first = await until(() => f.states.get(inletId), state => state?.val === 11000);
+  assert.equal(first.ts, baseTime + 2000);
+  assert.equal(first.q, 0);
+  assert.equal(first.ack, true);
+  assert.equal(f.objects.get(inletId).common.write, false);
+  assert.equal(f.objects.get(inletId).common.unit, 'W');
+  await until(() => f.states.get('cp.measurements.energyIntervalWh'), state => state?.val === 12070);
+  assert.equal(f.states.get('cp.measurements.voltageVL1').val, 235.45);
+  assert.equal(f.states.get('cp.measurements.powerW').val, null);
+  assert.equal(f.states.get('cp.health.powerFresh').val, false);
+
+  await send(1, 1000, [sample('4000')]);
+  await send(1, 3000, [sample('18', { phase: 'L1' }), sample('9900', { format: 'SignedData' }), sample('123', { unit: 'Wh' })]);
+  await send(2, 4000, [sample('8000')]);
+  await until(() => f.states.get('cp.measurements.reportedInletPowerW_c2'), state => state?.val === 8000);
+  assert.equal(f.states.get(inletId).ts, baseTime + 2000);
+  assert.equal(f.states.get(inletId).val, 11000);
+  await send(1, 5000, [sample('0')]);
+  const zero = await until(() => f.states.get(inletId), state => state?.val === 0);
+  assert.equal(zero.ts, baseTime + 5000);
+  assert.equal(f.states.get('cp.info.connectorCount').val, 1);
+  const lastOutletUpdate = f.states.get('cp.measurements.lastUpdate');
+  assert.equal(lastOutletUpdate.val, timestamp(2000));
+
+  await f.client.close({ force: true });
+  const resumed = new RPCClient({ endpoint: `ws://127.0.0.1:${f.port}`, identity: 'cp', protocols: ['ocpp1.6'], reconnect: false });
+  t.after(() => resumed.close({ force: true }));
+  await resumed.connect();
+  await resumed.call('BootNotification', { chargePointVendor: 'Test', chargePointModel: 'Loopback' });
+  await resumed.call('MeterValues', { connectorId: 1, meterValue: [{ timestamp: timestamp(3500), sampledValue: [sample('1400')] }] });
+  await resumed.call('FirmwareStatusNotification', { status: 'Downloaded' });
+  await until(() => f.states.get('cp.info.firmwareStatus'), state => state?.val === 'Downloaded');
+  assert.equal(f.states.get(inletId).val, 0);
+  assert.equal(f.states.get(inletId).ts, baseTime + 5000);
+  assert.deepEqual(f.limits, []);
+});
+
+test('a fresh EOS station accepts measured inlet and outlet power without waiting for another OCPP 1.6 boot', async t => {
+  const f = await startStation(t, 'ocpp1.6', 'eos-admin.0.ocpp', { sendBoot: false });
+  const base = Date.now() - 15000;
+  const inletId = 'cp.measurements.reportedInletPowerW_c1';
+  const outletId = 'cp.measurements.powerW';
+  const frame = (offset, watts, location) => ({ timestamp: new Date(base + offset).toISOString(),
+    sampledValue: [{ measurand: 'Power.Active.Import', location, unit: 'W', value: String(watts) }] });
+  const meter = (...frames) => f.client.call('MeterValues', { connectorId: 1, meterValue: frames });
+  assert.equal(f.objects.has(inletId), false);
+  await meter(frame(1000, 11000, 'Inlet'));
+  await until(() => f.states.get(inletId), s => s?.val === 11000);
+  assert.equal(f.states.get(outletId)?.val ?? null, null);
+  assert.equal(f.states.get('cp.health.powerFresh')?.val, false);
+  await meter(frame(2000, 7200, 'Outlet'), frame(3000, 13000, 'Inlet'));
+  await until(() => f.states.get(inletId), s => s?.val === 13000);
+  assert.equal(f.states.get(outletId).val, 7200);
+  assert.equal(f.states.get(outletId).ts, base + 2000);
+  assert.equal(f.states.get('cp.health.powerFresh').val, true);
+  await f.client.call('StatusNotification', { connectorId: 1, timestamp: new Date(base + 4000).toISOString(),
+    status: 'Available', errorCode: 'NoError' });
+  await until(() => f.states.get('cp.health.safeZeroApplied'), s => s?.val === true);
+  assert.equal(f.states.get(outletId).val, 0);
+  await meter(frame(-120000, 99, 'Inlet'), frame(120000, 88, 'Inlet'));
+  await f.client.call('FirmwareStatusNotification', { status: 'Downloaded' });
+  await until(() => f.states.get('cp.info.firmwareStatus'), s => s?.val === 'Downloaded');
+  assert.equal(f.states.get(inletId).val, 13000);
+  assert.equal(f.states.get(inletId).ts, base + 3000);
+  assert.deepEqual(f.limits, []);
+});
 
 test('hosted config preserves native defaults and rejects unsafe or unsupported migration settings', async () => {
   assert.equal(validateConfig({}).enabled, false);

@@ -69,6 +69,11 @@ class StationTelemetry {
     }
     return key;
   }
+  /** @param {number} evse @param {number} connector */
+  allowsSharedMeter(evse, connector) {
+    const key = scopeKey(this.protocol, evse, connector);
+    return key === 'station' || (!!key && (this.scopes.size === 0 || (this.scopes.size === 1 && this.scopes.has(key))));
+  }
   clearFlow(key) {
     for (const k of [key, 'station']) {
       this.phaseGroups.delete(k);

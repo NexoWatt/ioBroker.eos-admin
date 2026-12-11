@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/ems/services/charging-management-audit.ts
- * Quell-Hash: sha256:3f5d3655f69e5853b9bf3748e8d66916457fcacef1202bfe45e44fa8ce56c0dc
+ * Quell-Hash: sha256:cab7efd23a8cdbe0b5bf8d2d58f11d2c1806196c830825201f669fb9167777ff
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -159,6 +159,7 @@ function buildChargingAuditSnapshot(input = {}) {
             runtimeBySafe.set(safe, row);
     }
     const safes = Array.from(new Set([...debugBySafe.keys(), ...runtimeBySafe.keys()])).sort();
+    const meterGroups = new Map();
     const safetyEnvelope = input.safetyEnvelope && typeof input.safetyEnvelope === 'object' ? input.safetyEnvelope : {};
     const globalBase = {
         safetyStop: input.safetyStop === true,
@@ -175,6 +176,9 @@ function buildChargingAuditSnapshot(input = {}) {
         const targetW = Math.max(0, finiteChargingAuditNumber(row.targetW, 0));
         const targetA = Math.max(0, finiteChargingAuditNumber(row.targetA, 0));
         const actualW = Math.max(0, finiteChargingAuditNumber(row.actualPowerW, finiteChargingAuditNumber(row.powerEffectiveW, 0)));
+        const meterId = typeof rt.actualPowerWId === 'string' ? rt.actualPowerWId.trim() : '';
+        if (meterId && !meterGroups.has(meterId))
+            meterGroups.set(meterId, meterGroups.size + 1);
         const record = {
             safe,
             name: compactChargingAuditText(row.name || safe, 120),
@@ -205,6 +209,14 @@ function buildChargingAuditSnapshot(input = {}) {
             // The regulator may hold a previous value or assume zero. Only the
             // independently timestamped meter sample belongs in the measured column.
             measuredPowerW: Number.isFinite(rt.measuredPowerW) ? Math.round(rt.measuredPowerW) : null,
+            // These read-only fields retain native provenance and identify shared
+            // station meters within this snapshot without exposing their object IDs.
+            meterGroup: meterGroups.get(meterId) ?? null,
+            measuredPowerConfirmed: Number.isFinite(rt.measuredPowerW) && !!meterId
+                && (rt.meterPowerFresh === undefined || rt.meterPowerFresh === true),
+            meterValidUntil: Number.isFinite(rt.meterSampleAgeMs) && rt.meterSampleAgeMs >= 0
+                && Number.isFinite(rt.meterStaleTimeoutMs) && rt.meterStaleTimeoutMs > 0
+                ? ts - rt.meterSampleAgeMs + rt.meterStaleTimeoutMs : null,
             measurementQuality: Number.isFinite(rt.measuredPowerW) ? 'measured' : (Number.isFinite(rt.meterSampleAgeMs) ? 'stale' : 'missing'),
             meterSampleAgeMs: Number.isFinite(rt.meterSampleAgeMs) ? rt.meterSampleAgeMs : null,
             goalEnabled: typeof rt.goalEnabled === 'boolean' ? rt.goalEnabled : null,
@@ -506,7 +518,49 @@ function buildChargingAuditEvents(previousSnapshot, snapshot, options = {}) {
     return events;
 }
 class ChargingManagementAuditStore {
+    /** One shared read-only mapping per station. The charging tick only inspects the cache. */
+    nativePowerFresh(registry, id, sampleTs, now, maxAgeMs) {
+        if (!registry)
+            return null;
+        const key = `cm.meterFresh.${id}`;
+        const existing = this.nativeMeters.get(id);
+        if (existing?.ready && existing.registry === registry && sampleTs !== null && sampleTs > 0) {
+            try {
+                const flag = registry.getRaw(key);
+                const ts = registry.getVerifiedMeasurementTimestampMs?.(key, now);
+                if (typeof flag === 'boolean' && typeof ts === 'number' && ts >= sampleTs && ts <= now && now - ts <= maxAgeMs)
+                    return flag;
+            }
+            catch {
+                // An unavailable diagnostic cache leaves the reading unconfirmed; retry below.
+            }
+        }
+        if (existing && existing.retryAt > now)
+            return null;
+        const binding = { registry, ready: false, retryAt: Infinity };
+        this.nativeMeters.set(id, binding);
+        Promise.resolve().then(() => registry.upsert({ key, objectId: id, dataType: 'boolean', direction: 'in' }))
+            .then(() => {
+            if (this.nativeMeters.get(id) === binding)
+                binding.ready = true;
+            else if (!this.nativeMeters.has(id))
+                registry.remove?.(key);
+        }).catch(() => {
+            // The independent diagnostic remains unavailable until a later registration succeeds.
+            binding.ready = false;
+        }).finally(() => { binding.retryAt = Date.now() + 30000; });
+        return null;
+    }
+    retainNativeMeters(active) {
+        for (const [id, binding] of this.nativeMeters) {
+            if (active.has(id))
+                continue;
+            this.nativeMeters.delete(id);
+            binding.registry.remove?.(`cm.meterFresh.${id}`);
+        }
+    }
     constructor(adapter, queueState, flushQueue) {
+        this.nativeMeters = new Map();
         this.events = [];
         this.snapshot = null;
         this.lastSignature = '';

@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/ems/services/admin-overview-publisher.ts
- * Quell-Hash: sha256:b13e20562f86bda73731f04330fd5b73c824a5ea21d14ab2b7eadd3890cd1896
+ * Quell-Hash: sha256:1e76c0b15a0ad485d4a034e9309f46de9f2e4f484a95757eae72c5756c127620
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -242,14 +242,40 @@ function statusFromAudit(audit, paraFallback, storageWriteOk, forecastFresh) {
         return 'warning';
     return 'ok';
 }
-function compactWallbox(row) {
+function chargingActualText(reading) {
+    if (reading.displayActualW === null)
+        return reading.knownMeasuredW === null
+            ? 'unbekannt' : `unbekannt (gemessener Teilwert ${reading.knownMeasuredW} W)`;
+    if (reading.displayActualW === 0 && reading.actualPowerQuality === 'idle')
+        return '0 W (Stillstand bestätigt)';
+    return `${reading.displayActualW} W`;
+}
+function compactWallbox(row, fresh, now, snapshotAgeMs) {
+    const online = fresh && row?.online === true;
+    const status = online && row.statusFresh === true ? text(row.statusEffective, '').toLowerCase() : '';
+    const watts = row?.measuredPowerW;
+    // Old snapshots could call a native idle zero "measured". Only a snapshot
+    // carrying the physical provenance can certify it as a zero-watt sample.
+    // The shortest supported wallbox meter timeout is five seconds. Older snapshots
+    // carry sample age but no timeout or physical-zero provenance.
+    const legacyPositive = row?.measuredPowerConfirmed === undefined && watts > 0
+        && typeof row?.meterSampleAgeMs === 'number' && row.meterSampleAgeMs >= 0 && row.meterSampleAgeMs + snapshotAgeMs <= 5000;
+    const measured = online && row.measurementQuality === 'measured' && row.meterStale !== true
+        && typeof watts === 'number' && Number.isFinite(watts) && watts >= 0
+        && (legacyPositive || (row.measuredPowerConfirmed === true && Number.isSafeInteger(row.meterValidUntil) && row.meterValidUntil >= now));
+    const idle = (status === 'available' || status === 'idle') && row.charging !== true;
+    const waiting = ['preparing', 'suspendedev', 'suspendedevse', 'evconnected'].includes(status);
+    const charging = online && (status === 'charging' || (!idle && !waiting && row.charging === true));
     return {
         id: text(row && (row.safe || row.id), '', 80),
         name: text(row && (row.name || row.safe || row.id), 'Ladepunkt', 100),
         mode: text(row && (row.userMode || row.mode), '', 40),
         online: row && row.online === true,
         connected: row && row.connected === true,
-        charging: row && row.charging === true,
+        charging, waiting: online && !charging && !idle && (waiting || (row.connected === true && row.limiter === 'no-charge-demand')),
+        displayActualW: measured ? watts : (idle ? 0 : null),
+        actualPowerQuality: measured ? 'measured' : (idle ? 'idle' : 'incomplete'),
+        meterGroup: typeof row?.meterGroup === 'number' && Number.isSafeInteger(row.meterGroup) && row.meterGroup > 0 ? row.meterGroup : null,
         actualW: Math.max(0, Math.round(finite(row && row.actualPowerW, 0))),
         targetW: Math.max(0, Math.round(finite(row && row.targetPowerW, 0))),
         requestedW: Math.max(0, Math.round(finite(row && row.requestedPowerW, 0))),
@@ -259,10 +285,56 @@ function compactWallbox(row) {
         applyStatus: text(row && row.applyStatus, '', 80),
     };
 }
+function chargingReading(points, expected) {
+    let complete = expected > 0 && points.length === expected;
+    let idle = false;
+    const ids = new Set();
+    const meters = new Map();
+    let ungroupedW = null;
+    for (const point of points) {
+        if (!point.id || ids.has(point.id))
+            return { displayActualW: null, actualPowerQuality: 'incomplete', knownMeasuredW: null };
+        if (point.displayActualW === null)
+            complete = false;
+        ids.add(point.id);
+        if (point.actualPowerQuality === 'idle')
+            idle = true;
+        if (point.actualPowerQuality !== 'measured' || point.displayActualW === null)
+            continue;
+        const meter = point.meterGroup;
+        if (meter === null) {
+            if (points.length > 1)
+                complete = false;
+            ungroupedW = Math.max(ungroupedW ?? 0, point.displayActualW);
+            continue;
+        }
+        if (meters.has(meter) && meters.get(meter) !== point.displayActualW) {
+            complete = false;
+            meters.set(meter, null);
+        }
+        else {
+            meters.set(meter, point.displayActualW);
+        }
+    }
+    let knownMeasuredW = null;
+    for (const watts of meters.values())
+        if (watts !== null)
+            knownMeasuredW = (knownMeasuredW ?? 0) + watts;
+    // Older ports may share a station meter. Their largest reading is known, their sum is not.
+    if (ungroupedW !== null)
+        knownMeasuredW = Math.max(knownMeasuredW ?? 0, ungroupedW);
+    return { displayActualW: complete ? knownMeasuredW ?? 0 : null,
+        actualPowerQuality: complete ? (idle ? 'idle' : 'measured') : 'incomplete', knownMeasuredW };
+}
 function buildOverviewContract(adapter, now = Date.now()) {
     const audit = parseJson(stateValue(adapter, 'chargingManagement.audit.snapshotJson', '{}'), {});
-    const auditWallboxes = Array.isArray(audit && audit.wallboxes) ? audit.wallboxes.map(compactWallbox) : [];
+    const publisherHealth = adapter?._nwAdminOverviewPublisherHealth ?? {};
+    const tickFreshThresholdMs = Math.max(10000, Math.round(finite(publisherHealth.tickFreshThresholdMs, DEFAULT_TICK_FRESH_THRESHOLD_MS)));
+    const auditFresh = Number.isSafeInteger(audit?.ts) && audit.ts > 0 && audit.ts <= now && now - audit.ts <= tickFreshThresholdMs;
+    const auditWallboxes = Array.isArray(audit?.wallboxes)
+        ? audit.wallboxes.map((row) => compactWallbox(row, auditFresh, now, auditFresh ? now - audit.ts : Infinity)) : [];
     const configuredWallboxCount = Math.max(0, Math.round(finite(firstValue(adapter, ['chargingManagement.wallboxCount'], auditWallboxes.length), auditWallboxes.length)));
+    const reading = chargingReading(auditWallboxes, configuredWallboxCount);
     const chargingActualW = Math.max(0, Math.round(finite(firstValue(adapter, [
         'chargingManagement.summary.totalPowerW',
         'chargingManagement.control.actualW',
@@ -275,9 +347,9 @@ function buildOverviewContract(adapter, now = Date.now()) {
         'chargingManagement.summary.totalReservedPowerW',
         'chargingManagement.control.usedW',
     ], audit && audit.reservedPowerW), finite(audit && audit.reservedPowerW, 0))));
-    const chargingActiveCount = auditWallboxes.filter((row) => row.charging || row.actualW >= 100).length;
+    const chargingActiveCount = auditWallboxes.filter(row => row.charging).length;
     const chargingFaultCount = auditWallboxes.filter((row) => ['fault', 'write-error', 'stale-meter-failsafe', 'offline', 'unavailable'].includes(row.limiter)).length;
-    const chargingWaitingCount = auditWallboxes.filter((row) => row.connected && !row.charging && !['fault', 'write-error', 'offline', 'unavailable'].includes(row.limiter)).length;
+    const chargingWaitingCount = auditWallboxes.filter(row => row.waiting && !['fault', 'write-error', 'offline', 'unavailable'].includes(row.limiter)).length;
     const budgetTotalW = Math.max(0, Math.round(finite(firstValue(adapter, [
         'ems.budget.totalBudgetW',
         'chargingManagement.control.budgetW',
@@ -395,10 +467,6 @@ function buildOverviewContract(adapter, now = Date.now()) {
     const peakActive = !['', 'off', 'inactive', 'disabled', 'idle', 'none'].includes(peakStatus.toLowerCase());
     const controlStatus = text(firstValue(adapter, ['chargingManagement.control.status'], audit && audit.status), '', 160);
     const controlMode = text(firstValue(adapter, ['chargingManagement.control.mode'], audit && audit.mode), '', 60);
-    const publisherHealth = adapter && adapter._nwAdminOverviewPublisherHealth && typeof adapter._nwAdminOverviewPublisherHealth === 'object'
-        ? adapter._nwAdminOverviewPublisherHealth
-        : {};
-    const tickFreshThresholdMs = Math.max(10000, Math.round(finite(publisherHealth.tickFreshThresholdMs, DEFAULT_TICK_FRESH_THRESHOLD_MS)));
     const schedulerFreshThresholdMs = Math.max(8000, Math.round(finite(publisherHealth.schedulerFreshThresholdMs, DEFAULT_SCHEDULER_FRESH_THRESHOLD_MS)));
     const adapterOnline = bool(firstValue(adapter, ['info.connection'], true), true);
     const schedulerHealth = adapter && adapter._nwEmsSchedulerHealth && typeof adapter._nwEmsSchedulerHealth === 'object'
@@ -663,6 +731,7 @@ function buildOverviewContract(adapter, now = Date.now()) {
             waitingCount: chargingWaitingCount,
             faultCount: chargingFaultCount,
             actualW: chargingActualW,
+            ...reading,
             targetW: chargingTargetW,
             reservedW: chargingReservedW,
             limiter: auditLimiter,
@@ -735,7 +804,7 @@ function buildOverviewContract(adapter, now = Date.now()) {
                     ? `${chargingActiveCount} lädt · ${chargingWaitingCount} wartet · ${chargingFaultCount} gestört`
                     : 'Keine aktiven Ladepunkte',
                 reason: text((audit && (audit.safetyReason || audit.status)) || humanizeLimiter(auditLimiter), '', 180),
-                details: `Ist ${chargingActualW} W · Soll ${chargingTargetW} W · reserviert ${chargingReservedW} W`,
+                details: `Ist ${chargingActualText(reading)} · Soll ${chargingTargetW} W · reserviert ${chargingReservedW} W`,
             },
             ...(storageAvailable ? [{
                     subsystem: 'storage',
@@ -772,7 +841,7 @@ function eventSignature(contract) {
 function overviewEvent(contract, now) {
     const messageParts = [];
     if (contract.charging.available)
-        messageParts.push(`EVCS Ist ${contract.charging.actualW} W / Soll ${contract.charging.targetW} W`);
+        messageParts.push(`EVCS Ist ${chargingActualText(contract.charging)} / Soll ${contract.charging.targetW} W`);
     if (contract.storage.available)
         messageParts.push(`Speicher Ist ${contract.storage.actualW} W / Soll ${contract.storage.targetW} W`);
     if (contract.budget.totalW > 0)
@@ -785,7 +854,7 @@ function overviewEvent(contract, now) {
         title: contract.headline,
         message: messageParts.join(' · ') || contract.ems.status || 'EMS-Zustand aktualisiert',
         reason: contract.budget.bindingText,
-        actualW: contract.charging.actualW,
+        actualW: contract.charging.displayActualW ?? undefined,
         targetW: contract.charging.targetW,
     };
 }

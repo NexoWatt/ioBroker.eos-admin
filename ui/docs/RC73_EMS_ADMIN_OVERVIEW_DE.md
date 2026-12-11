@@ -29,6 +29,14 @@ Der EOS Admin liest damit nicht hunderte technische Datenpunkte einzeln. Der Ada
 
 ## Cockpit-Inhalt
 
+### Istleistung der Ladepunkte
+
+Ein frischer Stationsstatus `Charging` zählt den Ladepunkt als ladend, auch wenn seine Leistung fehlt. In diesem Fall zeigt die Übersicht „Ist unbekannt“. Soll und reservierte Leistung geben weiterhin die angeforderte und die eingeplante Leistung an.
+
+Gemessene 0 W und „0 W (Stillstand bestätigt)“ haben unterschiedliche Quellen. Beim nativen OCPP-Stationszähler bestätigt `health.powerFresh` die Wirkleistungsmessung. Ein frischer Status `Available` oder `Idle` kann einen Stillstand bestätigen. Ist nur ein Teil der Ladepunkte gemessen, zeigt die Übersicht den bekannten Teilwert gesondert. Eine gemeinsam verwendete Stationsmessung geht einmal in die Summe ein.
+
+Im JSON-Vertrag liefert `charging.displayActualW` die belegte Gesamtleistung oder `null`. `charging.actualPowerQuality` beschreibt die Herkunft mit `measured`, `idle` oder `incomplete`. Für vorhandene Integrationen bleibt `charging.actualW` die numerische EMS-Summe.
+
 ### Kopfstatus
 
 - Normal, Information, begrenzt oder Störung;

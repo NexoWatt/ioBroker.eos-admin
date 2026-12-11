@@ -15,5 +15,5 @@
     "noEmit": true,
     "skipLibCheck": true
   },
-  "include": ["ocpp/meter-selection.js", "ocpp/meter-types.d.ts"]
+  "include": ["ocpp/meter-selection.js", "ocpp/meter-profile.js", "ocpp/meter-types.d.ts"]
 }

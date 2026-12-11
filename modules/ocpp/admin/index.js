@@ -164,12 +164,14 @@
             const badge = document.createElement('span'); badge.className = `ocpp-badge${station.connected === true ? ' is-online' : ''}`; badge.textContent = station.connected === true ? 'Verbunden' : station.connected === false ? 'Getrennt' : 'Unbestätigt'; header.append(title, badge); card.append(header);
             const fields = document.createElement('dl'); fields.className = 'eos-detail-list';
             row(fields, 'Protokoll', short(station.protocol) || 'Unbekannt'); row(fields, 'Ladezustand', short(station.status) || 'Unbekannt');
-            row(fields, 'Messwerte', station.dataFresh === true ? 'Aktuell' : station.dataFresh === false ? 'Nicht aktuell' : 'Nicht bestätigt');
+            row(fields, 'Ladeleistung für das EMS', station.dataFresh === true ? 'Aktuell' : station.dataFresh === false ? 'Nicht aktuell' : 'Nicht bestätigt');
             /** @type {Record<string,string>} */ const leaseStates = { active: 'Aktiv', expired: 'Abgelaufen', unarmed: 'Noch nicht aktiviert' };
             row(fields, 'Letzte Nachricht', date(station.lastSeenMs)); row(fields, 'EOS-Prozessfreigabe', leaseStates[short(station.leaseState)] || (station.leaseArmed === false ? 'Noch nicht aktiviert' : 'Unbestätigt')); card.append(fields);
             if (namespace && /^[A-Za-z0-9_-]{1,128}$/.test(id)) {
                 const points = document.createElement('details'); const summary = document.createElement('summary'); summary.textContent = 'Wichtige Datenpunkte'; points.append(summary);
-                for (const suffix of ['measurements.powerW', 'info.socketConnected', 'health.dataFresh', 'control.chargeLimit', 'control.chargeLimitStatus', 'control.eosLeaseState']) {
+                const suffixes = ['measurements.powerW', 'health.powerFresh', 'info.socketConnected', 'health.dataFresh', 'control.chargeLimit', 'control.chargeLimitStatus', 'control.eosLeaseState'];
+                if (station.protocol === 'ocpp1.6') suffixes.push('health.meterSampleProfile');
+                for (const suffix of suffixes) {
                     const line = document.createElement('p'); const code = document.createElement('code'); code.textContent = `${namespace}.${id}.${suffix}`; line.append(code); points.append(line);
                 }
                 card.append(points);

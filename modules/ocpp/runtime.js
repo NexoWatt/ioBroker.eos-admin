@@ -153,6 +153,7 @@ class NexoWattOcppAdapter extends AdapterBase {
   _indexClient(identity, proto, client, rawIdentity) {
     const now = Date.now();
     const old = this.runtimeIndex.get(identity);
+    const sameStation = old && old.proto === proto && old.rawIdentity === (rawIdentity || identity);
     if (old && old.client !== client) {
       this.log.warn(`Charging station identity ${rawIdentity || identity} connected again; the newer connection replaces the old runtime session.`);
       if (old.client && typeof old.client.close === 'function') {
@@ -186,9 +187,9 @@ class NexoWattOcppAdapter extends AdapterBase {
       transactionActive: false,
       chargingState: '',
       refreshInFlight: false,
-      nextRefreshAt: now,
+      nextRefreshAt: now + Math.max(30, Number(this.config.activeRefreshIntervalSec) || 60) * 1000,
       triggerSupport: { MeterValues: 'unknown', StatusNotification: 'unknown' },
-      triggerRetryAt: { MeterValues: 0, StatusNotification: 0 },
+      triggerRetryAt: sameStation ? { ...old.triggerRetryAt } : { MeterValues: 0, StatusNotification: 0 },
       lastTriggerAt: 0,
       lastTriggerMessage: '',
       refreshSuppressedUntil: old ? Math.max(0, Number(old.refreshSuppressedUntil) || 0) : 0,
@@ -203,6 +204,8 @@ class NexoWattOcppAdapter extends AdapterBase {
       safeZeroAt: 0,
       safeZeroReason: '',
       booted: false,
+      telemetryRegistered: Boolean(sameStation && old.telemetryRegistered),
+      refreshGate: '',
       deferredTail: Promise.resolve(),
       deferredDepth: 0,
       deferredMaxDepth: 0,
@@ -240,11 +243,21 @@ class NexoWattOcppAdapter extends AdapterBase {
       configurationAutoRefreshAt: now + Math.max(5, Number(this.config.configurationRefreshDelaySec) || 15) * 1000,
     });
     const entry = this.runtimeIndex.get(identity);
+    // Read the previous identity before the connection publishes its own metadata.
+    // A prior boot allows only telemetry queries, and only after a new valid meter packet.
+    entry.refreshHistoryPending = proto === 'ocpp1.6' && (!sameStation || old.refreshHistoryPending === true);
+    entry.refreshHistory = entry.refreshHistoryPending ? this._restoreTelemetryRegistration(identity, entry)
+      .finally(() => { entry.refreshHistoryPending = false; }) : Promise.resolve();
     // Publish the new session fence independently of any old profile publication.
     const publishSession = async () => {
       await this.ensureStructure(identity);
       if (this.runtimeIndex.get(identity) !== entry) return;
       await this._setStateFreshAsync(`${identity}.info.sessionId`, entry.sessionId, true, 'control');
+      if (this.runtimeIndex.get(identity) === entry && entry.socketConnected && !entry.refreshGate) {
+        const gate = this._telemetryRefreshGate(entry, true, Date.now());
+        await this._setStateFreshAsync(`${identity}.health.refreshStatus`, gate, true, 'health');
+        entry.refreshGate = gate;
+      }
     };
     const previousSession = this._sessionPublications.get(identity) || Promise.resolve();
     entry.sessionPublication = previousSession.then(publishSession, publishSession);
@@ -379,6 +392,7 @@ class NexoWattOcppAdapter extends AdapterBase {
     if (!entry) return;
     const now = Date.now();
     entry.booted = true;
+    entry.telemetryRegistered = true;
     entry.heartbeatIntervalSec = Math.max(10, Number(intervalSec) || entry.heartbeatIntervalSec || 300);
     // Boot is activity, not a Heartbeat.
     entry.lastMessageAt = Math.max(entry.lastMessageAt || 0, now);
@@ -502,6 +516,37 @@ class NexoWattOcppAdapter extends AdapterBase {
     this._rememberDashboardStation(identity, entry);
     await this._setStateFreshAsync(`${identity}.health.lastMeterValue`, new Date(at).toISOString(), true, 'health');
     await this._publishStationTelemetry(identity, entry);
+  }
+
+  /** Publish the last valid whole-meter reading at the station input, independently of outlet power.
+   * @param {string} identity @param {number} connector @param {number} watts @param {number} deviceTime */
+  async _publishReportedInletPower(identity, connector, watts, deviceTime) {
+    const entry = this.runtimeIndex.get(identity);
+    if (!entry?.socketConnected || !entry.client || entry.proto !== 'ocpp1.6' || !Number.isSafeInteger(connector) || connector < 1) return;
+    // Bound automatic object creation. Explicitly commissioned higher connector
+    // IDs can use the same diagnostic; a station cannot mint arbitrary states.
+    if (connector > 128 && !this._getStationTelemetry(identity, entry).declared.has(`1:${connector}`)) return;
+    const sourceTimes = entry.reportedInletTimes || (entry.reportedInletTimes = new Map());
+    let previousTime = sourceTimes.get(connector);
+    if (previousTime !== undefined && previousTime >= deviceTime) return;
+    const key = `reportedInletPowerW_c${connector}`;
+    const id = await this.ensureMeasurement(identity, key, 'W', { name: {
+      de: `Zuletzt gemeldete Wirkleistung am Stationseingang (Anschluss ${connector})`,
+      en: `Last reported station input active power (connector ${connector})`,
+    } });
+    if (previousTime === undefined) {
+      const previous = await this.getStateAsync(id);
+      if (typeof previous?.val === 'number' && Number.isSafeInteger(previous.ts)) {
+        previousTime = previous.ts;
+        sourceTimes.set(connector, previousTime);
+      }
+    }
+    if (this.runtimeIndex.get(identity) !== entry || !entry.socketConnected) return;
+    if (previousTime !== undefined && previousTime >= deviceTime) return;
+    // Keep the device timestamp across watchdog cycles, reconnects and adapter
+    // updates. This is a historical observation, not an EMS freshness signal.
+    await this.setStateAsync(id, { val: watts, ack: true, ts: deviceTime, q: 0 });
+    sourceTimes.set(connector, deviceTime);
   }
 
   async _publishScopedSoc(identity, evseId, connectorId, val) {
@@ -1794,6 +1839,46 @@ class NexoWattOcppAdapter extends AdapterBase {
     return entry.outboundControlTail;
   }
 
+  async _restoreTelemetryRegistration(identity, entry) {
+    try {
+      const read = async field => {
+        const state = await this.getStateAsync(`${identity}.${field}`);
+        return state?.ack === true && (state.q === undefined || state.q === 0) ? state.val : null;
+      };
+      const [previousId, protocol, lastBoot, blockedUntil, reason] = await Promise.all([
+        read('info.identity'), read('info.protocol'), read('health.lastBoot'),
+        read('health.refreshSuppressedUntil'), read('health.refreshSuppressedReason'),
+      ]);
+      if (this.runtimeIndex.get(identity) !== entry || previousId !== entry.rawIdentity || protocol !== entry.proto) return;
+      const readTime = value => {
+        const ts = typeof value === 'string' ? Date.parse(value) : NaN;
+        return Number.isFinite(ts) && new Date(ts).toISOString() === value ? ts : NaN;
+      };
+      const until = readTime(blockedUntil);
+      if (Number.isFinite(until) && until > Date.now() && until > entry.refreshSuppressedUntil) {
+        entry.refreshSuppressedUntil = until;
+        entry.refreshSuppressedReason = typeof reason === 'string' ? reason : '';
+      }
+      const bootAt = readTime(lastBoot);
+      if (bootAt > 0 && bootAt <= Date.now() && (blockedUntil === '' || Number.isFinite(until))) {
+        entry.telemetryRegistered = true;
+      }
+    } catch (error) {
+      this.log.debug(`Could not restore OCPP telemetry registration for ${identity}: ${error.message}`);
+    }
+  }
+
+  _telemetryRefreshGate(entry, online, now) {
+    if (this.config.activeRefresh === false ||
+        (this.config.refreshMeterValues === false && this.config.refreshStatusNotification === false)) return 'disabled';
+    if (entry.refreshHistoryPending) return 'checking-registration';
+    if (entry.refreshSuppressedUntil > now) return 'suppressed';
+    if (!online) return 'no-ocpp-activity';
+    if (!entry.booted && (entry.proto !== 'ocpp1.6' || !entry.telemetryRegistered || this.config.refreshMeterValues === false)) return 'awaiting-boot';
+    if (!entry.booted && !entry.lastMeterAt) return 'awaiting-meter';
+    return 'scheduled';
+  }
+
   async _requestFreshData(identity, entry) {
     if (!entry || !entry.client || entry.refreshInFlight || this.config.activeRefresh === false) return;
     if ((entry.smartChargingPending || 0) > 0) return;
@@ -1826,13 +1911,15 @@ class NexoWattOcppAdapter extends AdapterBase {
     let skippedFresh = 0;
     let skippedBackoff = 0;
     const errors = [];
+    const isCurrent = () => this.runtimeIndex.get(identity) === entry && entry.client && entry.socketConnected;
     try {
       await this._setStateFreshAsync(`${identity}.health.refreshLastAttempt`, new Date(now).toISOString(), true, 'health');
       for (const key of connectors.length ? connectors : ['1:1']) {
         const [evseId, connectorId] = key.split(':').map(Number);
         for (const requestedMessage of ['MeterValues', 'StatusNotification']) {
+          if (!isCurrent()) return;
           if (requestedMessage === 'MeterValues' && this.config.refreshMeterValues === false) continue;
-          if (requestedMessage === 'StatusNotification' && this.config.refreshStatusNotification === false) continue;
+          if (requestedMessage === 'StatusNotification' && (!entry.booted || this.config.refreshStatusNotification === false)) continue;
           // MeterValues refresh is driven by active-import power freshness,
           // not by unrelated counters, SoC or temperature samples.
           const freshAt = requestedMessage === 'MeterValues' ? entry.lastPowerAt : entry.lastStatusAt;
@@ -1870,6 +1957,7 @@ class NexoWattOcppAdapter extends AdapterBase {
           }
         }
       }
+      if (!isCurrent()) return;
       if (accepted > 0) entry.lastRefreshSuccessAt = Date.now();
       entry.lastRefreshError = errors.join('; ');
       let refreshStatus = 'not-run';
@@ -1878,10 +1966,12 @@ class NexoWattOcppAdapter extends AdapterBase {
       else if (attempted === 0 && skippedFresh > 0) refreshStatus = 'fresh-no-request';
       else if (attempted === 0 && skippedBackoff > 0) refreshStatus = 'backoff';
       else if (attempted > 0) refreshStatus = 'not-accepted/backoff';
-      await this._setStateFreshAsync(`${identity}.health.refreshStatus`, refreshStatus, true, 'health');
-      await this._setStateFreshAsync(`${identity}.health.refreshSupport`, JSON.stringify(entry.triggerSupport), true, 'health');
-      await this._setStateFreshAsync(`${identity}.health.refreshLastError`, entry.lastRefreshError, true, 'health');
-      if (entry.lastRefreshSuccessAt) await this._setStateFreshAsync(`${identity}.health.refreshLastSuccess`, new Date(entry.lastRefreshSuccessAt).toISOString(), true, 'health');
+      const results = { refreshStatus, refreshSupport: JSON.stringify(entry.triggerSupport), refreshLastError: entry.lastRefreshError };
+      if (entry.lastRefreshSuccessAt) results.refreshLastSuccess = new Date(entry.lastRefreshSuccessAt).toISOString();
+      for (const [field, value] of Object.entries(results)) {
+        if (!isCurrent()) return;
+        await this._setStateFreshAsync(`${identity}.health.${field}`, value, true, 'health');
+      }
     } finally {
       entry.refreshInFlight = false;
     }
@@ -1894,6 +1984,7 @@ class NexoWattOcppAdapter extends AdapterBase {
       const now = Date.now();
       for (const [identity, entry] of this.runtimeIndex.entries()) {
         await this.ensureStructure(identity);
+        if (this.runtimeIndex.get(identity) !== entry) continue;
         const connectionHealth = deriveConnectionHealth({
           now,
           socketConnected: entry.socketConnected,
@@ -1986,8 +2077,10 @@ class NexoWattOcppAdapter extends AdapterBase {
         await this._setStateFreshAsync(`${identity}.health.outboundErrorCount`, entry.outboundErrorCount || 0, true, 'health');
         await this._setStateFreshAsync(`${identity}.health.lastOutboundMethod`, entry.lastOutboundMethod || '', true, 'health');
         await this._setStateFreshAsync(`${identity}.health.lastOutboundAt`, entry.lastOutboundAt ? new Date(entry.lastOutboundAt).toISOString() : '', true, 'health');
-        await this._setStateFreshAsync(`${identity}.health.refreshSuppressedUntil`, entry.refreshSuppressedUntil ? new Date(entry.refreshSuppressedUntil).toISOString() : '', true, 'health');
-        await this._setStateFreshAsync(`${identity}.health.refreshSuppressedReason`, entry.refreshSuppressedReason || '', true, 'health');
+        if (!entry.refreshHistoryPending) {
+          await this._setStateFreshAsync(`${identity}.health.refreshSuppressedUntil`, entry.refreshSuppressedUntil ? new Date(entry.refreshSuppressedUntil).toISOString() : '', true, 'health');
+          await this._setStateFreshAsync(`${identity}.health.refreshSuppressedReason`, entry.refreshSuppressedReason || '', true, 'health');
+        }
         await this._setStateFreshAsync(`${identity}.health.refreshRelatedDisconnects`, entry.refreshRelatedDisconnects || 0, true, 'health');
 
         if (entry.configurationRefreshInFlight
@@ -2011,12 +2104,19 @@ class NexoWattOcppAdapter extends AdapterBase {
           entry.lastStateRepublishAt = now;
           await this._setStateFreshAsync(`${identity}.health.lastRepublish`, new Date(now).toISOString(), true, 'health');
         }
+        if (entry.socketConnected) {
+          const gate = this._telemetryRefreshGate(entry, online, now);
+          if (entry.refreshGate !== gate) {
+            await this._setStateFreshAsync(`${identity}.health.refreshStatus`, gate, true, 'health');
+            entry.refreshGate = gate;
+          }
+          if (gate === 'scheduled') {
+            this._requestFreshData(identity, entry).catch((e) => {
+              this.log.warn(`Active refresh failed for ${identity}: ${e && e.message || e}`);
+            });
+          }
+        }
         if (online && entry.booted) {
-          // Active refresh may wait for a slow or non-compliant station. Do not
-          // block health processing for this or any other connected station.
-          this._requestFreshData(identity, entry).catch((e) => {
-            this.log.warn(`Active refresh failed for ${identity}: ${e && e.message || e}`);
-          });
           this._maybeAutoRefreshConfiguration(identity, entry, now).catch((e) => {
             this.log.warn(`Configuration auto-refresh failed for ${identity}: ${e && e.message || e}`);
           });
@@ -2622,6 +2722,7 @@ class NexoWattOcppAdapter extends AdapterBase {
         lastAction: ['string', 'text', ''],
         lastBoot: ['string', 'value.time', ''],
         lastMeterValue: ['string', 'value.time', ''],
+        meterSampleProfile: ['string', 'json', ''],
         lastPowerValue: ['string', 'value.time', ''],
         lastExportPowerValue: ['string', 'value.time', ''],
         lastCurrentValue: ['string', 'value.time', ''],
@@ -3007,6 +3108,8 @@ class NexoWattOcppAdapter extends AdapterBase {
             await this._setStateFreshAsync(`${id}.health.safeZeroReason`, '', true, 'health');
             await this._setStateFreshAsync(`${id}.health.staleReason`, 'awaiting-power-or-idle-status', true, 'health');
           }
+          if (entry?.refreshHistoryPending) await entry.refreshHistory;
+          if (this.runtimeIndex.get(id) !== entry) return;
           if (meta.rawIdentity !== undefined) {
             await this._setStateFreshAsync(`${id}.info.identity`, String(meta.rawIdentity), true, 'static');
             await this._setStateFreshAsync(`${id}.info.stateIdentity`, id, true, 'static');
@@ -3115,7 +3218,13 @@ class NexoWattOcppAdapter extends AdapterBase {
           return !!entry?.client && entry.socketConnected && this._getStationTelemetry(id, entry).acceptsTransactionEvent(event);
         },
         getMeterPhaseReport: (id, evse, connector, txId) => this.runtimeIndex.get(id)?.telemetry?.phaseReport(evse, connector, txId),
+        /** @param {string} id @param {number} evse @param {number} connector */
+        allowsSharedMeter: (id, evse, connector) => {
+          const entry = this.runtimeIndex.get(id);
+          return !!entry?.client && entry.socketConnected && this._getStationTelemetry(id, entry).allowsSharedMeter(evse, connector);
+        },
         publishScopedMeter: this._publishScopedMeter.bind(this),
+        publishReportedInletPower: this._publishReportedInletPower.bind(this),
         publishScopedSoc: this._publishScopedSoc.bind(this),
         noteSoc: this._noteSoc.bind(this),
         recordPhaseMetric: this._recordPhaseMetric.bind(this),

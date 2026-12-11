@@ -6,17 +6,52 @@ Dieses Modul ist seit NexoWatt EOS 9.0.24 Teil der gemeinsamen Installation. Es 
 
 Nach einer Wiederverbindung erkennt EOS eine Station auch dann als online, wenn zuerst eine Transaktionsnachricht eintrifft. Bei OCPP 1.6 genügt ein gültiger Start oder Stopp des Ladevorgangs. Bei OCPP 2.0.1 und 2.1 genügt ein aktuelles `TransactionEvent`. Als offline markierte Nachlieferungen bestätigen die Sitzung nicht. Fehlt bei der wiederaufgenommenen Transaktion die Zuordnung zum Anschluss, erhält die Station den Online-Status. Die Ladeleistung bleibt bis zu einer zuordenbaren Messung unbekannt.
 
+Bei OCPP 1.6 kann die Wallbox nach einer Netzunterbrechung ohne erneute `BootNotification` weiterarbeiten. Für automatische `MeterValues`-Nachfragen prüft EOS die frühere Registrierung derselben Stationskennung und Protokollversion sowie eine gültige neue Messmeldung auf der aktuellen Verbindung. `health.refreshStatus` zeigt den Stand dieser Nachfrage. `awaiting-boot` bedeutet, dass die Registrierung noch offen ist, `awaiting-meter` wartet auf die erste gültige Messmeldung. `disabled` kennzeichnet die ausgeschaltete Nachfrage, `suppressed` die Schutzpause nach einem Verbindungsabbruch und `requested` eine angenommene Anfrage. Ob die Wallbox dabei aktuelle Wirkleistung liefert, zeigen `health.powerFresh` und `measurements.powerW`. Eine automatische Abfrage der Stationskonfiguration setzt weiterhin eine aktuelle Bootmeldung voraus.
+
 ## Gesamtleistung aus Phasenwerten
 
 Für OCPP 2.0.1 und 2.1 berücksichtigt EOS die vom Ladepunkt im laufenden Vorgang gemeldete Phasenzahl (`TransactionEvent.numberOfPhasesUsed`). Bei bestätigter Dreiphasigkeit braucht der abgeleitete Gesamtwert alle drei Phasen vom selben Messzeitpunkt. Ein einzelner späterer Phasenwert aktualisiert seine eigene Messung. Der bisherige vollständige Gesamtwert behält seine Messzeit und läuft mit dem Telemetriezeitfenster ab. Eine explizite Gesamtmessung der Station und die Messung eines bestätigt einphasigen Ladevorgangs werden weiterhin verarbeitet.
 
 Bei OCPP 1.6 und bei OCPP 2.x ohne aktuelle Phasenrückmeldung bilden entweder der direkt gemeldete Gesamtwert oder die drei gemessenen Außenleiter zusammen die Gesamtleistung. Getrennte Nachrichten dürfen die Phasen vervollständigen, wenn Gerätezeit, Anschluss und Messort übereinstimmen. Fehlt bei unbekannter Phasenzahl ein Außenleiter, bleibt dessen Beitrag offen. Spannung, angebotene Leistung und Scheinleistung dienen jeweils als eigene Messgrößen. Für den Vergleich vor Ort die direkt gemeldete Wirkleistung oder einen separaten Ladezähler verwenden.
 
+## Fehlende Leistung bei einer OCPP-1.6-Station prüfen
+
+Unter „OCPP-Ladestationen“ in der Stationskarte „Wichtige Datenpunkte“ öffnen. Der dort angezeigte Pfad zu `measurements.powerW` führt zum verwendeten Stationskanal. Während das Fahrzeug lädt, dort zwei Ablesungen im Abstand eines Messintervalls vergleichen.
+
+| Beobachtung | Weiterführende Prüfung |
+| --- | --- |
+| `health.lastSeen` läuft weiter, `health.lastMeterValue` bleibt stehen | EOS erkennt Stationsaktivität. Zeitpunkt der letzten verarbeiteten Messung mit `measurements.lastUpdate` (Gerätezeit) vergleichen. |
+| `health.lastMeterValue` läuft weiter, `health.powerFresh` bleibt `false` | `health.lastPowerValue`, `health.powerSource`, `info.connectorCount` und die einzelnen Phasenwerte prüfen. EOS kann andere Messgrößen bereits empfangen, während eine aktuelle Stationsleistung fehlt. |
+| Die Messgrößen einer OCPP-1.6-Station sind unklar | `health.meterSampleProfile` zeigt die Messgrößen zum jüngsten Gerätezeitpunkt eines eingegangenen `MeterValues`, einschließlich gemeldeter Einheit, Phase und Messort. Eine fehlende Dimension erscheint als `null`, eine unbekannte als `other`. |
+| `health.powerFresh` ist `true` und `measurements.powerW` zeigt die erwartete Leistung, im Dashboard fehlt sie | Im EMS-Ladepunkt den Datenpunkt für die tatsächliche Ladeleistung mit dem vollständigen Stationspfad vergleichen. |
+| `measurements.powerW` zeigt 0 W | Bei `health.safeZeroApplied = true` leitet EOS die Null aus dem gemeldeten Ruhestatus ab. Bei `health.powerFresh = true` liegt ein aktueller Leistungswert vor. Sind beide Merkmale falsch, fehlt eine aktuelle Leistungsbestätigung. |
+
+In der Objektliste enthält die Spalte „Wert“ von `measurements.lastUpdate` die Gerätezeit der letzten verarbeiteten Messmeldung. Die Spalte „Zeitstempel“ kann sich beim erneuten Schreiben des Status ändern. Eine Meldung kann beispielsweise Intervallenergie in Wh und drei Phasenspannungen enthalten. Die aktuelle Wirkleistung in W braucht eine eigene Messung.
+
+In EOS Admin 9.0.49 kann die EMS-Übersicht bei fehlender Leistung „Ist 0 W“ anzeigen. Zur Diagnose auf dieser Version die Datenpunkte des Ladepunkts verwenden. „Soll“ und „reserviert“ geben die Vorgabe und das dafür eingeplante Leistungsbudget an.
+
+Fehlt die Liste der konfigurierten Messgrößen, nach dem regulären Ladeende bei verbundener Wallbox im Stationskanal einmal den Button `configuration.refresh` auslösen. Bei OCPP 1.6 liest EOS mit `GetConfiguration` die Stationskonfiguration. Sobald `configuration.status` auf `ready` steht, geben `configuration.MeterValuesSampledData` und `configuration.MeterValueSampleInterval` die von der Station gemeldete Auswahl und das Intervall in Sekunden an. Für periodische direkte Wirkleistungsmessungen auf `Power.Active.Import` und ein positives Intervall achten. Bei ausschließlicher Verwendung uhrzeitsynchroner Messungen sind `MeterValuesAlignedData` und `ClockAlignedDataInterval` relevant.
+
+### Vergleich mit den eigenständigen Adaptern
+
+Ein lokaler Vergleich hat dieselben OCPP-1.6-Messnachrichten durch die Messwertverarbeitung der Originaladapter geschickt. Die Tabelle zeigt das Ergebnis für Anschluss 1 bei einem einzelnen Ladepunkt. Beim Community-Adapter ist das Zielobjekt unter `<Station>.1.meterValues` angegeben. Bei NexoWatt ist die Spalte die zusammengefasste Leistung `measurements.powerW`. Alle Wattwerte in der Tabelle wurden als W gesendet.
+
+| Synthetische Messung während des Ladens | ioBroker OCPP 1.1.0 | NexoWatt OCPP21 0.4.0 | NexoWatt OCPP21 0.4.2 | EOS Admin 9.0.49 |
+| --- | --- | ---: | ---: | ---: |
+| Gesamtwirkleistung am Ausgang (`Outlet`), 11.000 W | `Power_Active_Import`, 11.000 W | 11.000 W | 11.000 W | 11.000 W |
+| Gesamtwirkleistung am Eingang (`Inlet`), 11.000 W | `Power_Active_Import`, 11.000 W | 11.000 W | fehlt | fehlt |
+| Gesamtwirkleistung am Gehäuse (`Body`), 11.000 W | `Power_Active_Import`, 11.000 W | 11.000 W | fehlt | 11.000 W |
+| Ausschließlich Intervallenergie und Phasenspannungen | Energie und Spannungen | fehlt | fehlt | fehlt |
+
+Beim Community-Adapter bleibt der Messort in den Objektdetails unter `native.location` erhalten. Unter derselben Leistungs-ID können je nach Meldung unterschiedliche Messorte oder Einheiten stehen. Eine Phasenmessung besitzt dort einen eigenen Namen, etwa `Power_Active_Import_L1`. Wer von diesem Adapter wechselt, kann daher auch bei gestoppter Altinstanz im früheren Leistungsobjekt die letzte bekannte Messgröße, Einheit, Phase und den Messort prüfen. Der Objektinhalt ist eine historische Momentaufnahme. Die verglichenen Installationspakete belegen keine konkrete Gerätemeldung einer Kundenanlage. [Community-Adapter 1.1.0](https://www.npmjs.com/package/iobroker.ocpp/v/1.1.0)
+
 ## Messort der Wirkleistung
 
 EOS verarbeitet die tatsächlich gemeldete Importwirkleistung (`Power.Active.Import`) auch vom Zähler im Gehäuse der Wallbox (`Body`). Für denselben Zeitpunkt hat eine vollständige Messung am Ausgang (`Outlet`, bei fehlender Angabe der Standardwert) Vorrang, danach folgen Kabel, Fahrzeug, Gehäuse und Eingang. Bei mehreren Werten desselben Zählers hat seine direkte Gesamtmessung Vorrang vor der Phasensumme. Ein bestätigter Messwert von 0 W bleibt gültig.
 
 Bei OCPP 1.6 kennzeichnet Anschluss 0 die Stationsmessung, bei OCPP 2.x EVSE 0. Bei einem einzelnen Ladebereich kann EOS dessen Gehäusemessung zuordnen. Mehrere unabhängige Ladebereiche können denselben Gehäuse- oder Eingangszähler verwenden. Für ihre Stationssumme benötigt EOS daher einen ausdrücklich an die Gesamtstation adressierten Zähler oder vollständige Anschlussmessungen. Ein an einen einzelnen Stecker adressierter Eingangswert wird für die Ist-Leistung ausgelassen.
+
+Enthält eine Messnachricht für einen Anschluss einer Mehrplatzstation sowohl dessen Ausgangsleistung als auch einen späteren Gehäusewert, behält EOS die verwendbare Ausgangsleistung mit ihrer ursprünglichen Gerätezeit. Im Regressionstest meldet Anschluss 1 am Ausgang 11.000 W und anschließend am Gehäuse 13.000 W. Anschluss 2 bestätigt Leerlauf. Die Stationssumme beträgt 11.000 W. Ein ausdrücklich an die Gesamtstation adressierter Zähler bleibt als Quelle verwendbar. [Regressionstest](test/meterLocations.test.js)
 
 Bestätigt ein Ladebereich den Leerlauf mit Gerätezeitstempel, verwirft EOS nachgelieferte ältere Strom- und Leistungsproben dieses Ladebereichs. Zählerstände können weiter eintreffen. Die zusätzliche Zeitgrenze für den Stationszähler entsteht erst, wenn alle bekannten Ladebereiche den Leerlauf bestätigt haben. Ein neu erkannter Ladebereich hebt diese Annahme für die Gesamtstation auf. Messungen mit identischem Zeitstempel bleiben für Geräte mit Sekundengenauigkeit zulässig. Der Zeitvergleich gilt für die aktuelle Verbindung.
 

@@ -420,14 +420,16 @@ const ELECTRICAL_MEASURAND = /^(?:Power\.Active\.(?:Import|Export|Net)|Current\.
  * Keep phase sets together at their actual sample time. Non-contract vendor metrics
  * keep their existing newest-frame behavior. One batch produces one station snapshot.
  * @param {import('./meter-types').WireFrame[]} supplied
- * @param {string} protocol @param {boolean} scoped @param {boolean} allowInlet
+ * @param {string} protocol @param {boolean} scoped @param {boolean} allowInlet @param {boolean} allowShared
  * @param {number} receiveTime @param {number} maxAge
  * @param {import('./meter-types').PhaseReport | undefined} phaseReport
- * @param {import('./meter-types').PhaseCandidates} phaseCandidates */
-function meterRecords(supplied, protocol, scoped, allowInlet, receiveTime, maxAge, phaseReport, phaseCandidates) {
+ * @param {import('./meter-types').PhaseCandidates} phaseCandidates
+ * @param {{ time: number, watts: number | undefined } | undefined} reportedInlet */
+function meterRecords(supplied, protocol, scoped, allowInlet, allowShared, receiveTime, maxAge, phaseReport, phaseCandidates, reportedInlet) {
   const records = [];
   const latest = new Map();
   const electrical = new Map();
+  const outletQuantities = allowShared ? undefined : new Set();
   let newestFrame = -Infinity;
   for (const frame of supplied) {
     const time = Date.parse(frame?.timestamp);
@@ -451,7 +453,20 @@ function meterRecords(supplied, protocol, scoped, allowInlet, receiveTime, maxAg
       if (scoped && ELECTRICAL_MEASURAND.test(measurand)) {
         const location = sample.location ?? 'Outlet';
         const rank = ELECTRICAL_LOCATIONS.indexOf(location);
+        // A 1.6 station may identify its input meter with a positive connector
+        // number. Preserve only a reported whole-meter import value for the
+        // diagnostic channel. The outlet aggregation below still excludes it.
+        if (reportedInlet && location === 'Inlet' && measurand === 'Power.Active.Import' &&
+            sample.phase === undefined && conv.val >= 0) {
+          if (time > reportedInlet.time) {
+            reportedInlet.time = time;
+            reportedInlet.watts = conv.val;
+          } else if (time === reportedInlet.time && reportedInlet.watts !== conv.val) {
+            reportedInlet.watts = undefined;
+          }
+        }
         if (rank < 0 || (!allowInlet && sample.location === 'Inlet')) continue;
+        if (outletQuantities && location !== 'Body' && location !== 'Inlet') outletQuantities.add(measurand);
         const scope = time + ':' + measurand;
         if (!electrical.has(scope)) electrical.set(scope, new Map());
         const locations = electrical.get(scope);
@@ -467,6 +482,18 @@ function meterRecords(supplied, protocol, scoped, allowInlet, receiveTime, maxAg
     if (time > newestFrame) newestFrame = time;
   }
   if (!scoped) return records;
+  // On a multi-outlet station, a shared body or inlet meter is ineligible for a
+  // single outlet. Exclude it before it can displace an outlet reading,
+  // including phased readings in a different frame of this call. With only
+  // a body report, retain the usual receipt and connector discovery path;
+  // StationTelemetry independently enforces the scope when publishing.
+  if (outletQuantities?.size) {
+    for (const locations of electrical.values()) {
+      for (const [rank, group] of locations) {
+        if ((group.location === 'Body' || group.location === 'Inlet') && outletQuantities.has(group.measurand)) locations.delete(rank);
+      }
+    }
+  }
   selectElectricalReadings(electrical, phaseReport, receiveTime, maxAge, phaseCandidates);
   for (const record of records) {
     for (const { key, group } of record.readings) {
@@ -492,8 +519,21 @@ async function applyMeterValues(ctx, identity, evseId, connectorId, meterValueAr
       (!phaseReport || phaseEvent.at >= phaseReport.at)) phaseReport = phaseEvent;
   const supplied = Array.isArray(meterValueArray) ? meterValueArray : [];
   const phaseCandidates = new Map();
-  const arr = meterRecords(supplied, protocol, scoped, evseId === 0 || connectorId === 0, receiveTime, maxAge, phaseReport, phaseCandidates);
-  if (scoped && !arr.length) return;
+  const allowShared = ctx.runtime?.allowsSharedMeter?.(id, evseId, connectorId) !== false;
+  /** @type {{ time: number, watts: number | undefined } | undefined} */
+  const reportedInlet = protocol === 'ocpp1.6' && connectorId > 0 && ctx.runtime?.publishReportedInletPower
+    ? { time: -Infinity, watts: undefined } : undefined;
+  const reportingClient = reportedInlet && ctx.runtime.getClient?.(id);
+  const arr = meterRecords(supplied, protocol, scoped, evseId === 0 || connectorId === 0, allowShared, receiveTime, maxAge, phaseReport, phaseCandidates, reportedInlet);
+  const publishReportedInlet = async () => {
+    if (reportedInlet?.watts !== undefined && ctx.runtime.getClient?.(id) === reportingClient) {
+      await ctx.runtime.publishReportedInletPower(id, connectorId, reportedInlet.watts, reportedInlet.time);
+    }
+  };
+  if (scoped && !arr.length) {
+    await publishReportedInlet();
+    return;
+  }
   const values = {};
   let sourceAt = receiveTime;
   let sampleLocation;
@@ -684,6 +724,7 @@ async function applyMeterValues(ctx, identity, evseId, connectorId, meterValueAr
 
   if (scoped && validSampleCount > 0) {
     await ctx.runtime.publishScopedMeter(id, evseId, connectorId, values, receiveTime, Math.min(latestTsMs, receiveTime), phaseCandidates);
+    await publishReportedInlet();
     return;
   }
   if (validSampleCount > 0 && ctx.runtime && typeof ctx.runtime.noteMeterValue === 'function') {

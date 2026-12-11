@@ -5160,6 +5160,7 @@ class ChargingManagementModule extends BaseModule {
      */
     stop() {
         this._storageAssistSession.request = null;
+        this._chargingAudit.retainNativeMeters(new Set());
         this._externalOcppWattVersions.clear();
         if (this._pubFlushTimer) {
             try { this._clearTimeout(this._pubFlushTimer); } catch (_e) {}
@@ -6288,6 +6289,7 @@ class ChargingManagementModule extends BaseModule {
 
         /** @type {Array<any>} */
         const wbList = [];
+        const overviewPowerFreshIds = new Set();
 
         const now = Date.now();
         await this._queueState('chargingManagement.debug.lastRun', now, true);
@@ -6716,6 +6718,10 @@ class ChargingManagementModule extends BaseModule {
                     ? resolveOcppCanonicalObjectId(configuredActualCurrentAId, ocppContext, 'current')
                     : configuredActualCurrentAId,
             ).trim();
+            // Optional read-only provenance for the native station meter. A separately
+            // mapped external meter must never inherit the station's quality flag.
+            const overviewFreshId = telemetryProfile === 'ocpp-1.6-event-driven' && actualPowerWId === ocppContext.actualPowerId
+                ? ocppContext.powerFreshId : '';
             const setCurrentAId = String(wb.setCurrentAId || '').trim();
             const setPowerWId = String(
                 telemetryProfile === 'ocpp-1.6-event-driven' && (!ocppManualMappingReviewRequired || configuredSetPowerWId)
@@ -6995,6 +7001,11 @@ class ChargingManagementModule extends BaseModule {
             let meterAgeMs = 0;
             const sampleTs = actualPowerWId && this.dp?.getVerifiedMeasurementTimestampMs?.(`cm.wb.${safe}.pW`, observedAt);
             const meterSampleAgeMs = Number.isFinite(sampleTs) && sampleTs > 0 && sampleTs <= observedAt ? observedAt - sampleTs : null;
+            let meterPowerFresh;
+            if (overviewFreshId) {
+                overviewPowerFreshIds.add(overviewFreshId);
+                meterPowerFresh = this._chargingAudit.nativePowerFresh(this.dp, overviewFreshId, sampleTs, observedAt, wbMeterStaleTimeoutMs);
+            }
             let meterStale = false;
             if (actualPowerWId && this.dp && typeof this.dp.getAgeMs === 'function') {
                 const age = this.dp.getAgeMs(`cm.wb.${safe}.pW`);
@@ -8087,6 +8098,8 @@ class ChargingManagementModule extends BaseModule {
                 meterRawStale: meterStale,
                 meterAgeMs,
                 meterSampleAgeMs: pWRawNum === null ? null : meterSampleAgeMs,
+                meterStaleTimeoutMs: wbMeterStaleTimeoutMs,
+                meterPowerFresh,
                 measuredPowerW: pWRawNum !== null && meterSampleAgeMs !== null && meterSampleAgeMs <= wbMeterStaleTimeoutMs && !meterStale ? Math.abs(pWRawNum) : null,
                 actualPowerWId,
                 telemetryProfile,
@@ -8258,6 +8271,7 @@ class ChargingManagementModule extends BaseModule {
 });
         }
 
+        this._chargingAudit.retainNativeMeters(overviewPowerFreshIds);
         await this._queueState('chargingManagement.wallboxCount', wbList.length, true);
         await this._queueState('chargingManagement.summary.totalPowerW', totalFreshActualPowerW, true);
         await this._queueState('chargingManagement.summary.totalReservedPowerW', 0, true);

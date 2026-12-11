@@ -2,6 +2,7 @@
 
 const crypto = require('node:crypto');
 const { createAutoResponder, applyMeterValues, findVinInPayload } = require('./common');
+const { createMeterProfileReporter } = require('./meter-profile');
 
 function map16Connector(connectorId) {
   return { evseId: 1, connectorId: Math.max(0, Number(connectorId) || 0) };
@@ -11,6 +12,7 @@ function registerHandlers(client, ctx) {
   const id = client.stateIdentity || client.identity;
   const protocol = 'ocpp1.6';
   const auto = createAutoResponder(protocol, { vendorId: 'NexoWatt' });
+  const reportMeterProfile = createMeterProfileReporter();
 
   const logDeferredError = (label, error) => {
     if (ctx.log && ctx.log.warn) ctx.log.warn(`Deferred OCPP processing failed (${id}, ${label}): ${error && error.stack || error}`);
@@ -117,10 +119,16 @@ function registerHandlers(client, ctx) {
   handle('MeterValues', ({ params }) => {
     const p = params || {};
     const { evseId, connectorId } = map16Connector(p.connectorId);
-    defer('MeterValues', () => {
-      if (p.transactionId != null && connectorId > 0 &&
-          ctx.runtime?.acceptsTransactionEvent?.(id, { type: 'Meter', txId: p.transactionId, evseId, connectorId }) === false) return;
-      return applyMeterValues(ctx, id, evseId, connectorId, p.meterValue, protocol);
+    const receivedAt = Date.now();
+    defer('MeterValues', async () => {
+      const mismatch = p.transactionId != null && connectorId > 0 &&
+          ctx.runtime?.acceptsTransactionEvent?.(id, { type: 'Meter', txId: p.transactionId, evseId, connectorId }) === false;
+      if (!mismatch) await applyMeterValues(ctx, id, evseId, connectorId, p.meterValue, protocol);
+      if (typeof ctx.runtime?.getClient === 'function' && ctx.runtime.getClient(id) !== client) return;
+      const maxAgeMs = Math.max(15, Number(ctx.config?.telemetryMaxAgeSec) || 90) * 1000;
+      await reportMeterProfile(p.meterValue, connectorId === 0, mismatch, receivedAt, maxAgeMs,
+        value => write(`${id}.health.meterSampleProfile`, value, 'health'))
+        .catch(error => logDeferredError('meter profile', error));
     }, { droppable: true });
     return {};
   });

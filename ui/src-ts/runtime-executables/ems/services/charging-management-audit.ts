@@ -23,6 +23,13 @@ declare const module: { exports: unknown };
 type AnyRecord = Record<string, any>;
 type QueueState = (id: string, value: unknown, ack: boolean) => Promise<unknown> | unknown;
 type FlushQueue = () => Promise<unknown> | unknown;
+interface MeterRegistry {
+  upsert(entry: { key: string; objectId: string; dataType: 'boolean'; direction: 'in' }): Promise<unknown>;
+  remove?(key: string): unknown;
+  getRaw(key: string): unknown;
+  getVerifiedMeasurementTimestampMs?(key: string, now: number): number | null;
+}
+interface MeterBinding { registry: MeterRegistry; ready: boolean; retryAt: number }
 
 function finiteChargingAuditNumber(value: unknown, fallback: any = null): any {
     if (value === null || value === undefined) return fallback;
@@ -122,6 +129,7 @@ function buildChargingAuditSnapshot(input: AnyRecord = {}): AnyRecord {
         if (safe) runtimeBySafe.set(safe, row);
     }
     const safes = Array.from(new Set([...debugBySafe.keys(), ...runtimeBySafe.keys()])).sort();
+    const meterGroups = new Map<string, number>();
     const safetyEnvelope = input.safetyEnvelope && typeof input.safetyEnvelope === 'object' ? input.safetyEnvelope : {};
     const globalBase = {
         safetyStop: input.safetyStop === true,
@@ -139,6 +147,8 @@ function buildChargingAuditSnapshot(input: AnyRecord = {}): AnyRecord {
         const targetW = Math.max(0, finiteChargingAuditNumber(row.targetW, 0));
         const targetA = Math.max(0, finiteChargingAuditNumber(row.targetA, 0));
         const actualW = Math.max(0, finiteChargingAuditNumber(row.actualPowerW, finiteChargingAuditNumber(row.powerEffectiveW, 0)));
+        const meterId = typeof rt.actualPowerWId === 'string' ? rt.actualPowerWId.trim() : '';
+        if (meterId && !meterGroups.has(meterId)) meterGroups.set(meterId, meterGroups.size + 1);
         const record: AnyRecord = {
             safe,
             name: compactChargingAuditText(row.name || safe, 120),
@@ -169,6 +179,14 @@ function buildChargingAuditSnapshot(input: AnyRecord = {}): AnyRecord {
             // The regulator may hold a previous value or assume zero. Only the
             // independently timestamped meter sample belongs in the measured column.
             measuredPowerW: Number.isFinite(rt.measuredPowerW) ? Math.round(rt.measuredPowerW) : null,
+            // These read-only fields retain native provenance and identify shared
+            // station meters within this snapshot without exposing their object IDs.
+            meterGroup: meterGroups.get(meterId) ?? null,
+            measuredPowerConfirmed: Number.isFinite(rt.measuredPowerW) && !!meterId
+                && (rt.meterPowerFresh === undefined || rt.meterPowerFresh === true),
+            meterValidUntil: Number.isFinite(rt.meterSampleAgeMs) && rt.meterSampleAgeMs >= 0
+                && Number.isFinite(rt.meterStaleTimeoutMs) && rt.meterStaleTimeoutMs > 0
+                ? ts - rt.meterSampleAgeMs + rt.meterStaleTimeoutMs : null,
             measurementQuality: Number.isFinite(rt.measuredPowerW) ? 'measured' : (Number.isFinite(rt.meterSampleAgeMs) ? 'stale' : 'missing'),
             meterSampleAgeMs: Number.isFinite(rt.meterSampleAgeMs) ? rt.meterSampleAgeMs : null,
             goalEnabled: typeof rt.goalEnabled === 'boolean' ? rt.goalEnabled : null,
@@ -467,6 +485,44 @@ function buildChargingAuditEvents(previousSnapshot: AnyRecord | null, snapshot: 
 }
 
 class ChargingManagementAuditStore {
+  private readonly nativeMeters = new Map<string, MeterBinding>();
+
+  /** One shared read-only mapping per station. The charging tick only inspects the cache. */
+  nativePowerFresh(registry: MeterRegistry | null, id: string, sampleTs: number | null, now: number, maxAgeMs: number): boolean | null {
+    if (!registry) return null;
+    const key = `cm.meterFresh.${id}`;
+    const existing = this.nativeMeters.get(id);
+    if (existing?.ready && existing.registry === registry && sampleTs !== null && sampleTs > 0) {
+      try {
+        const flag = registry.getRaw(key);
+        const ts = registry.getVerifiedMeasurementTimestampMs?.(key, now);
+        if (typeof flag === 'boolean' && typeof ts === 'number' && ts >= sampleTs && ts <= now && now - ts <= maxAgeMs) return flag;
+      } catch {
+        // An unavailable diagnostic cache leaves the reading unconfirmed; retry below.
+      }
+    }
+    if (existing && existing.retryAt > now) return null;
+    const binding: MeterBinding = { registry, ready: false, retryAt: Infinity };
+    this.nativeMeters.set(id, binding);
+    Promise.resolve().then(() => registry.upsert({ key, objectId: id, dataType: 'boolean', direction: 'in' }))
+      .then(() => {
+        if (this.nativeMeters.get(id) === binding) binding.ready = true;
+        else if (!this.nativeMeters.has(id)) registry.remove?.(key);
+      }).catch(() => {
+        // The independent diagnostic remains unavailable until a later registration succeeds.
+        binding.ready = false;
+      }).finally(() => { binding.retryAt = Date.now() + 30_000; });
+    return null;
+  }
+
+  retainNativeMeters(active: ReadonlySet<string>): void {
+    for (const [id, binding] of this.nativeMeters) {
+      if (active.has(id)) continue;
+      this.nativeMeters.delete(id);
+      binding.registry.remove?.(`cm.meterFresh.${id}`);
+    }
+  }
+
   private readonly adapter: AnyRecord;
   private readonly queueState: QueueState;
   private readonly flushQueue: FlushQueue;

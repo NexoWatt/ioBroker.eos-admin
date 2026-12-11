@@ -43,7 +43,7 @@ type OverviewSummary = {
     details?: { port?: number; path?: string };
     ems?: Record<string, any>;
     budget?: Record<string, any>;
-    charging?: Record<string, any>;
+    charging?: Record<string, unknown>;
     storage?: Record<string, any>;
     para14a?: Record<string, any>;
     peakShaving?: Record<string, any>;
@@ -60,6 +60,8 @@ type LoadedOverview = {
     events: OverviewEvent[];
     updatedAt: number;
 };
+
+const EMPTY_SUMMARY: OverviewSummary = {};
 
 interface Props {
     socket: AdminConnection;
@@ -126,6 +128,30 @@ function formatPower(value: unknown): string {
         })} kW`;
     }
     return `${sign}${Math.round(absolute).toLocaleString('de-DE')} W`;
+}
+
+function chargingPowerText(charging: Record<string, unknown>, details = false): string {
+    const watts = (value: unknown): value is number =>
+        typeof value === 'number' && Number.isFinite(value) && value >= 0;
+    const quality = charging.actualPowerQuality;
+    const actual = charging.displayActualW;
+    let reading = 'unbekannt';
+    if ((quality === 'measured' || quality === 'idle') && watts(actual)) {
+        reading = quality === 'idle' && actual === 0 ? '0 W (Stillstand bestätigt)' : formatPower(actual);
+    }
+    const target = watts(charging.targetW) ? formatPower(charging.targetW) : 'unbekannt';
+    const parts = [`Ist ${reading}`, `Soll ${target}`];
+    if (details) {
+        if (quality === 'incomplete' && watts(charging.knownMeasuredW)) {
+            parts.push(`gemessener Teilwert ${formatPower(charging.knownMeasuredW)}`);
+        } else if (quality === undefined && watts(charging.actualW) && charging.actualW > 0) {
+            parts.push(`Regelwert ${formatPower(charging.actualW)}`);
+        }
+        if (watts(charging.reservedW)) {
+            parts.push(`reserviert ${formatPower(charging.reservedW)}`);
+        }
+    }
+    return parts.join(' · ');
 }
 
 function formatAge(timestamp: unknown): string {
@@ -236,7 +262,6 @@ function decisionFallback(summary: OverviewSummary): OverviewDecision[] {
                 finite(charging.faultCount, 0) > 0 ? 'error' : finite(charging.waitingCount, 0) > 0 ? 'info' : 'ok',
             title: `${finite(charging.activeCount, 0)} lädt · ${finite(charging.waitingCount, 0)} wartet · ${finite(charging.faultCount, 0)} gestört`,
             reason: text(charging.limiterText || charging.status, 'Lademanagement aktiv'),
-            details: `Ist ${formatPower(charging.actualW)} · Soll ${formatPower(charging.targetW)}`,
         });
     }
     const storage = summary.storage || {};
@@ -299,7 +324,7 @@ export default function NexoWattEmsOverview({ socket }: Props): JSX.Element {
 
     const role = String(window.NEXOWATT_EOS_ACCESS_ROLE || 'unknown').toLowerCase();
     const technicalView = role === 'admin' || role === 'service' || role === 'installer' || role === 'installateur';
-    const summary = data?.summary || {};
+    const summary = data?.summary || EMPTY_SUMMARY;
     const ageMs = data?.updatedAt ? Math.max(0, clock - data.updatedAt) : Number.POSITIVE_INFINITY;
     const stale = Boolean(data && (data.alive === false || ageMs > 20_000));
     const rawStatus = severity(summary.status);
@@ -318,7 +343,13 @@ export default function NexoWattEmsOverview({ socket }: Props): JSX.Element {
     const budgetPercent = totalBudget > 0 ? Math.max(0, Math.min(100, (remainingBudget / totalBudget) * 100)) : 0;
     const decisions = useMemo(() => {
         const source = Array.isArray(summary.currentDecisions) ? summary.currentDecisions : decisionFallback(summary);
-        return source.slice(0, technicalView ? 5 : 2);
+        return source
+            .slice(0, technicalView ? 5 : 2)
+            .map(decision =>
+                decision.subsystem === 'charging'
+                    ? { ...decision, details: chargingPowerText(summary.charging || {}, true) }
+                    : decision,
+            );
     }, [summary, technicalView]);
     const events = technicalView ? (data?.events || []).slice(0, 6) : [];
 
@@ -418,9 +449,7 @@ export default function NexoWattEmsOverview({ socket }: Props): JSX.Element {
                 </div>
                 <div className="eos-ems-overview-metric">
                     <span>Lademanagement</span>
-                    <strong>
-                        {formatPower(charging.actualW)} / {formatPower(charging.targetW)}
-                    </strong>
+                    <strong>{chargingPowerText(charging)}</strong>
                     <small>
                         {finite(charging.activeCount)} lädt · {finite(charging.waitingCount)} wartet
                     </small>

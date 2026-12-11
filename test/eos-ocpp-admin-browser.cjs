@@ -38,6 +38,7 @@ async function main() {
             await fs.mkdir(process.env.EOS_BROWSER_SCREENSHOT_DIR, { recursive: true });
             await page.screenshot({ path: path.join(process.env.EOS_BROWSER_SCREENSHOT_DIR, name), fullPage: true });
         };
+        f.state.stations.push({ ...f.state.stations[0], id: 'CP_16', identity: 'Teststation 1.6', protocol: 'ocpp1.6', connected: false });
         await page.setViewport({ width: 1440, height: 1100 }); await page.goto(`${f.origin}/modules/ocpp/`);
         await page.waitForFunction(() => !document.getElementById('save').disabled);
         assert.equal(await page.$eval('#field-port', node => node.value), '9220');
@@ -46,6 +47,8 @@ async function main() {
         assert.equal(await page.$$eval('#stations img', nodes => nodes.length), 0);
         assert.match(await page.$eval('#stations', node => node.textContent), /Station <img/);
         assert.match(await page.$eval('#stations', node => node.textContent), /eos-admin\.0\.ocpp\.CP_1\.control\.chargeLimit/);
+        const meterProfiles = await page.$$eval('#stations code', nodes => nodes.map(node => node.textContent).filter(id => id.endsWith('.health.meterSampleProfile')));
+        assert.deepEqual(meterProfiles, ['eos-admin.0.ocpp.CP_16.health.meterSampleProfile']);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
         await snapshot('ocpp-admin-desktop.png');
         checks.push({ name: 'desktop production page, exact hosted namespace/PID/port, station text escaped, known datapoints', result: 'passed' });

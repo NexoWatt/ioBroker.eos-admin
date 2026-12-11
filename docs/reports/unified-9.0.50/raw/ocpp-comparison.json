@@ -1,0 +1,676 @@
+{
+  "protocol": "ocpp1.6",
+  "method": "Four original registered MeterValues handlers, using their StationTelemetry when provided. One active connector at a synthetic station per case, in-memory ioBroker state writes. No wallbox or installation sampled.",
+  "node": "v24.22.1",
+  "simulationTime": "2026-12-11T11:50:30.000Z",
+  "setup": "Identical StartTransaction, then StatusNotification Charging on connector 1. Independent fresh state for each case. MeterValues are not transaction-bound. Test identity and RFID were synthetic and are omitted.",
+  "schemaValidation": {
+    "requestCount": 16,
+    "passed": true,
+    "fileSha256": "bcef6a1779d7e729d88f604b18a27084b25e3f1d94e95c5c744f1b4a23c47ae5"
+  },
+  "builds": [
+    {
+      "id": "standalone-0.3.0",
+      "version": "0.3.0",
+      "gitCommit": "ac59078c5450623f3d120ea0beb643a19d24bc99",
+      "filesSha256": {
+        "v16": "9bb6ba38a0477b32c1e38403d3aabe0979c59dab1356b9e653b94b11858849d7",
+        "common": "bf8a430a4889898288362e124cb2175e3d5f5dc33166211e3824af9f43d86f9a"
+      }
+    },
+    {
+      "id": "standalone-0.4.0",
+      "version": "0.4.0",
+      "gitCommit": "ca55a1596e16ba814399de3a781c16d6d61e0f04",
+      "filesSha256": {
+        "v16": "9b28855ca0974efedcd8f009e3cf3a6632b27b4eb90ad2403e008643f2dfdd4a",
+        "common": "75e8d945088df7f4e086319b2cf8d5516aa51f36827d61d629b55e91e872b8be"
+      }
+    },
+    {
+      "id": "standalone-0.4.2",
+      "version": "0.4.2",
+      "archiveSha256": "e755148f0ca33891a0edd084689eed9dd674e81efe518b07445e71d9e9b191c4",
+      "filesSha256": {
+        "v16": "0d2d21ef70ee72ed5478edccb3d771b7351a4d9e4d6fc6641884d6ad11b35c55",
+        "common": "d77fa7a16c4e0fb97ef081accec5a3557739f1d79b7941d4172ac74722d3af74"
+      }
+    },
+    {
+      "id": "eos-9.0.49",
+      "version": "9.0.49",
+      "archiveSha256": "5fb5f13d3fe6c0f3d36ab50d249bfe692ebb90c094c039cdd9ebe924a7a11f4a",
+      "filesSha256": {
+        "v16": "27a2ec415480611771d6df1e7ba612b39c918bea63501f35749d19d6a33c91d9",
+        "common": "b6d4f7806eb384264a63c1a73a438b5f4e9fabba8916302d182ca0f4785885c6"
+      }
+    }
+  ],
+  "resultsOrder": [
+    "standalone-0.3.0",
+    "standalone-0.4.0",
+    "standalone-0.4.2",
+    "eos-9.0.49"
+  ],
+  "missing": "null means no active-import power was published by the handler in this case.",
+  "signedControl": "The digit-only SignedData case checks that a field marked as an envelope cannot be treated as watts. Neither SignedData case is proof of a valid metrological signature.",
+  "cases": [
+    {
+      "id": "rawOutlet",
+      "request": {
+        "connectorId": 1,
+        "meterValue": [
+          {
+            "timestamp": "2026-12-11T11:50:15.000Z",
+            "sampledValue": [
+              {
+                "location": "Outlet",
+                "measurand": "Power.Active.Import",
+                "value": "11000",
+                "unit": "W"
+              }
+            ]
+          }
+        ]
+      },
+      "observedPowerW": [
+        11000,
+        11000,
+        11000,
+        11000
+      ]
+    },
+    {
+      "id": "defaultLocationAndNoPhase",
+      "request": {
+        "connectorId": 1,
+        "meterValue": [
+          {
+            "timestamp": "2026-12-11T11:50:15.000Z",
+            "sampledValue": [
+              {
+                "measurand": "Power.Active.Import",
+                "value": "11000",
+                "unit": "W"
+              }
+            ]
+          }
+        ]
+      },
+      "observedPowerW": [
+        11000,
+        11000,
+        11000,
+        11000
+      ]
+    },
+    {
+      "id": "body",
+      "request": {
+        "connectorId": 1,
+        "meterValue": [
+          {
+            "timestamp": "2026-12-11T11:50:15.000Z",
+            "sampledValue": [
+              {
+                "location": "Body",
+                "measurand": "Power.Active.Import",
+                "value": "11000",
+                "unit": "W"
+              }
+            ]
+          }
+        ]
+      },
+      "observedPowerW": [
+        11000,
+        11000,
+        null,
+        11000
+      ]
+    },
+    {
+      "id": "inletOnConnector1",
+      "request": {
+        "connectorId": 1,
+        "meterValue": [
+          {
+            "timestamp": "2026-12-11T11:50:15.000Z",
+            "sampledValue": [
+              {
+                "location": "Inlet",
+                "measurand": "Power.Active.Import",
+                "value": "11000",
+                "unit": "W"
+              }
+            ]
+          }
+        ]
+      },
+      "observedPowerW": [
+        11000,
+        11000,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "inletOnStation0",
+      "request": {
+        "connectorId": 0,
+        "meterValue": [
+          {
+            "timestamp": "2026-12-11T11:50:15.000Z",
+            "sampledValue": [
+              {
+                "location": "Inlet",
+                "measurand": "Power.Active.Import",
+                "value": "11000",
+                "unit": "W"
+              }
+            ]
+          }
+        ]
+      },
+      "observedPowerW": [
+        11000,
+        11000,
+        11000,
+        11000
+      ]
+    },
+    {
+      "id": "allPhases",
+      "request": {
+        "connectorId": 1,
+        "meterValue": [
+          {
+            "timestamp": "2026-12-11T11:50:15.000Z",
+            "sampledValue": [
+              {
+                "phase": "L1",
+                "measurand": "Power.Active.Import",
+                "value": "3600",
+                "unit": "W"
+              },
+              {
+                "phase": "L2",
+                "measurand": "Power.Active.Import",
+                "value": "3700",
+                "unit": "W"
+              },
+              {
+                "phase": "L3",
+                "measurand": "Power.Active.Import",
+                "value": "3700",
+                "unit": "W"
+              }
+            ]
+          }
+        ]
+      },
+      "observedPowerW": [
+        11000,
+        11000,
+        11000,
+        11000
+      ]
+    },
+    {
+      "id": "loneL1",
+      "request": {
+        "connectorId": 1,
+        "meterValue": [
+          {
+            "timestamp": "2026-12-11T11:50:15.000Z",
+            "sampledValue": [
+              {
+                "phase": "L1",
+                "measurand": "Power.Active.Import",
+                "value": "3700",
+                "unit": "W"
+              }
+            ]
+          }
+        ]
+      },
+      "observedPowerW": [
+        3700,
+        3700,
+        3700,
+        null
+      ]
+    },
+    {
+      "id": "noPowerOnlyEnergyAndVoltages",
+      "request": {
+        "connectorId": 1,
+        "meterValue": [
+          {
+            "timestamp": "2026-12-11T11:50:15.000Z",
+            "sampledValue": [
+              {
+                "measurand": "Energy.Active.Import.Interval",
+                "value": "12070",
+                "unit": "Wh"
+              },
+              {
+                "measurand": "Voltage",
+                "phase": "L1",
+                "unit": "V",
+                "value": "235.45"
+              },
+              {
+                "measurand": "Voltage",
+                "phase": "L2",
+                "unit": "V",
+                "value": "231.39"
+              },
+              {
+                "measurand": "Voltage",
+                "phase": "L3",
+                "unit": "V",
+                "value": "232.76"
+              }
+            ]
+          }
+        ]
+      },
+      "observedPowerW": [
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "signedEnvelope",
+      "request": {
+        "connectorId": 1,
+        "meterValue": [
+          {
+            "timestamp": "2026-12-11T11:50:15.000Z",
+            "sampledValue": [
+              {
+                "format": "SignedData",
+                "measurand": "Power.Active.Import",
+                "value": "4F434D46",
+                "unit": "W"
+              }
+            ]
+          }
+        ]
+      },
+      "observedPowerW": [
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "digitOnlySignedDataControl",
+      "request": {
+        "connectorId": 1,
+        "meterValue": [
+          {
+            "timestamp": "2026-12-11T11:50:15.000Z",
+            "sampledValue": [
+              {
+                "format": "SignedData",
+                "measurand": "Power.Active.Import",
+                "value": "11000",
+                "unit": "W"
+              }
+            ]
+          }
+        ]
+      },
+      "observedPowerW": [
+        11000,
+        11000,
+        11000,
+        null
+      ]
+    },
+    {
+      "id": "realZero",
+      "request": {
+        "connectorId": 1,
+        "meterValue": [
+          {
+            "timestamp": "2026-12-11T11:50:15.000Z",
+            "sampledValue": [
+              {
+                "location": "Outlet",
+                "measurand": "Power.Active.Import",
+                "value": "0",
+                "unit": "W"
+              }
+            ]
+          }
+        ]
+      },
+      "observedPowerW": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "olderBufferedPower",
+      "request": {
+        "connectorId": 1,
+        "meterValue": [
+          {
+            "timestamp": "2026-12-11T11:48:15.000Z",
+            "sampledValue": [
+              {
+                "measurand": "Power.Active.Import",
+                "value": "11000",
+                "unit": "W"
+              }
+            ]
+          }
+        ]
+      },
+      "observedPowerW": [
+        11000,
+        11000,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "outletThenNewerCounter",
+      "request": {
+        "connectorId": 1,
+        "meterValue": [
+          {
+            "timestamp": "2026-12-11T11:50:15.000Z",
+            "sampledValue": [
+              {
+                "measurand": "Power.Active.Import",
+                "value": "11000",
+                "unit": "W"
+              }
+            ]
+          },
+          {
+            "timestamp": "2026-12-11T11:50:17.000Z",
+            "sampledValue": [
+              {
+                "measurand": "Energy.Active.Import.Register",
+                "value": "45678",
+                "unit": "Wh"
+              }
+            ]
+          }
+        ]
+      },
+      "observedPowerW": [
+        11000,
+        11000,
+        null,
+        11000
+      ]
+    },
+    {
+      "id": "inletWithEnergyAndVoltages",
+      "request": {
+        "connectorId": 1,
+        "meterValue": [
+          {
+            "timestamp": "2026-12-11T11:50:15.000Z",
+            "sampledValue": [
+              {
+                "location": "Inlet",
+                "measurand": "Power.Active.Import",
+                "value": "11000",
+                "unit": "W"
+              },
+              {
+                "measurand": "Energy.Active.Import.Interval",
+                "value": "12070",
+                "unit": "Wh"
+              },
+              {
+                "measurand": "Voltage",
+                "phase": "L1",
+                "unit": "V",
+                "value": "235.45"
+              },
+              {
+                "measurand": "Voltage",
+                "phase": "L2",
+                "unit": "V",
+                "value": "231.39"
+              },
+              {
+                "measurand": "Voltage",
+                "phase": "L3",
+                "unit": "V",
+                "value": "232.76"
+              }
+            ]
+          }
+        ]
+      },
+      "observedPowerW": [
+        11000,
+        11000,
+        null,
+        null
+      ],
+      "observedEnergyIntervalWh": [
+        12070,
+        12070,
+        12070,
+        12070
+      ],
+      "observedVoltageL1V": [
+        235.45,
+        235.45,
+        235.45,
+        235.45
+      ]
+    }
+  ],
+  "reconstructedObservedCase": {
+    "source": "The reported measured magnitudes, without any real station identifier or customer telegram. The transaction identifier, fresh timestamps, optional measurement locations and setup are synthetic. All 12 MeterValues requests passed the OCPP 1.6 request schema.",
+    "positiveConnector": 1,
+    "reportedPowerW": 10547.58,
+    "otherReadings": [
+      {
+        "measurand": "Current.Import",
+        "phase": "L1",
+        "value": "15.18",
+        "unit": "A"
+      },
+      {
+        "measurand": "Current.Import",
+        "phase": "L2",
+        "value": "15.22",
+        "unit": "A"
+      },
+      {
+        "measurand": "Current.Import",
+        "phase": "L3",
+        "value": "15.07",
+        "unit": "A"
+      },
+      {
+        "measurand": "Energy.Active.Import.Register",
+        "value": "21.76",
+        "unit": "kWh"
+      },
+      {
+        "measurand": "Voltage",
+        "phase": "L1",
+        "value": "232.28",
+        "unit": "V"
+      },
+      {
+        "measurand": "Voltage",
+        "phase": "L2",
+        "value": "230.71",
+        "unit": "V"
+      },
+      {
+        "measurand": "Voltage",
+        "phase": "L3",
+        "value": "232.83",
+        "unit": "V"
+      },
+      {
+        "measurand": "Temperature",
+        "value": "31",
+        "unit": "Celsius"
+      }
+    ],
+    "orderOfVersions": [
+      "standalone-0.3.0",
+      "standalone-0.4.0",
+      "standalone-0.4.2",
+      "eos-9.0.49"
+    ],
+    "measuredValuesFromNewSessionWithoutStart": {
+      "amperes": [
+        15.18,
+        15.22,
+        15.07
+      ],
+      "temperatureC": 31,
+      "actualPowerW": 10547.58,
+      "phase1W": null,
+      "energyIntervalWh": null,
+      "energyWh": 21760,
+      "voltageL1V": 232.28,
+      "powerSourceTime": "2026-12-11T11:50:15.000Z"
+    },
+    "cases": [
+      {
+        "setup": "new-session-no-start-or-status",
+        "location": "omitted",
+        "powerW": [
+          10547.58,
+          10547.58,
+          10547.58,
+          10547.58
+        ]
+      },
+      {
+        "setup": "new-session-no-start-or-status",
+        "location": "Outlet",
+        "powerW": [
+          10547.58,
+          10547.58,
+          10547.58,
+          10547.58
+        ]
+      },
+      {
+        "setup": "new-session-no-start-or-status",
+        "location": "Body",
+        "powerW": [
+          10547.58,
+          10547.58,
+          null,
+          10547.58
+        ]
+      },
+      {
+        "setup": "new-session-no-start-or-status",
+        "location": "Inlet",
+        "powerW": [
+          10547.58,
+          10547.58,
+          null,
+          null
+        ]
+      },
+      {
+        "setup": "only-status-charging",
+        "location": "omitted",
+        "powerW": [
+          10547.58,
+          10547.58,
+          10547.58,
+          10547.58
+        ]
+      },
+      {
+        "setup": "only-status-charging",
+        "location": "Outlet",
+        "powerW": [
+          10547.58,
+          10547.58,
+          10547.58,
+          10547.58
+        ]
+      },
+      {
+        "setup": "only-status-charging",
+        "location": "Body",
+        "powerW": [
+          10547.58,
+          10547.58,
+          null,
+          10547.58
+        ]
+      },
+      {
+        "setup": "only-status-charging",
+        "location": "Inlet",
+        "powerW": [
+          10547.58,
+          10547.58,
+          null,
+          null
+        ]
+      },
+      {
+        "setup": "known-other-active-transaction",
+        "location": "omitted",
+        "powerW": [
+          10547.58,
+          10547.58,
+          10547.58,
+          null
+        ]
+      },
+      {
+        "setup": "known-other-active-transaction",
+        "location": "Outlet",
+        "powerW": [
+          10547.58,
+          10547.58,
+          10547.58,
+          null
+        ]
+      },
+      {
+        "setup": "known-other-active-transaction",
+        "location": "Body",
+        "powerW": [
+          10547.58,
+          10547.58,
+          null,
+          null
+        ]
+      },
+      {
+        "setup": "known-other-active-transaction",
+        "location": "Inlet",
+        "powerW": [
+          10547.58,
+          10547.58,
+          null,
+          null
+        ]
+      }
+    ]
+  }
+}

@@ -21,6 +21,7 @@ function station(protocol, declared = []) {
     },
     runtime: {
       publishScopedMeter: async (_id, ...args) => telemetry.meter(...args),
+      allowsSharedMeter: (_id, evse, connector) => telemetry.allowsSharedMeter(evse, connector),
       getMeterPhaseReport: (_id, evse, connector, tx) => telemetry.phaseReport(evse, connector, tx),
       noteStatus: async (_id, evse, connector, value, timestamp) => telemetry.status(evse, connector, value, timestamp),
     },
@@ -40,6 +41,31 @@ function station(protocol, declared = []) {
 }
 
 for (const protocol of ['ocpp1.6', 'ocpp2.0.1', 'ocpp2.1']) {
+  test(protocol + ' keeps the latest usable outlet reading when a multi-port batch ends in a shared meter', async () => {
+    const v16 = protocol === 'ocpp1.6';
+    const ports = v16 ? ['1:1', '1:2'] : ['1:1', '2:1'];
+    for (const phases of [false, true]) {
+      const s = station(protocol, ports);
+      s.telemetry.status(v16 ? 1 : 2, v16 ? 2 : 1, 'Available', s.frame([]).timestamp);
+      const outlet = phases
+        ? [3600, 3700, 3700].map((watts, i) => s.sample(watts, { phase: 'L' + (i + 1) }))
+        : [s.sample(11, { unit: 'kW' })];
+      await s.meter([s.frame(outlet), s.frame([s.sample(13000, { location: 'Body' }), s.sample(13500, { location: 'Inlet' })], 1000)]);
+      assert.equal(s.snapshot().powerW?.val, 11000);
+      assert.equal(s.snapshot().powerW.sourceAt, s.at);
+
+      await s.meter([s.frame([s.sample(0)], 2000), s.frame([s.sample(13000, { location: 'Body' })], 3000)]);
+      assert.equal(s.snapshot().powerW.val, 0);
+      assert.equal(s.snapshot().powerW.sourceAt, s.at + 2000);
+      await s.meter([s.frame([s.sample(14000, { location: 'Body' })], 4000)], 0);
+      assert.equal(s.snapshot().powerW.val, 14000);
+    }
+    const single = station(protocol, ['1:1']);
+    await single.meter([single.frame([single.sample(8000)]), single.frame([single.sample(11000, { location: 'Body' })], 1000)]);
+    assert.equal(single.snapshot().powerW.val, 11000);
+    assert.equal(single.snapshot().powerW.sourceAt, single.at + 1000);
+  });
+
   test(protocol + ' accepts a real Body meter with live voltage and keeps newer partial samples separate', async () => {
     const s = station(protocol, ['1:1']);
     const body = (value, options = {}) => s.sample(value, { location: 'Body', ...options });

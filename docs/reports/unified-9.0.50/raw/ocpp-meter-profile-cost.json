@@ -1,0 +1,11 @@
+{
+  "node": "v24.22.1",
+  "os": "win32",
+  "file": "modules/ocpp/ocpp/meter-profile.js",
+  "sha256": "6ae64ca260c09792499831c887e1e6045bd8c0ac401181538ffb458da1db6937",
+  "scope": "Diagnostic helper, one simulated connected station, in-memory write callback, timestamps one second apart. No controller, network, hardware or baseline timing.",
+  "iterations": 10000,
+  "samplesPerMessage": 9,
+  "acknowledgedProfileWrites": 334,
+  "durationMs": 403
+}

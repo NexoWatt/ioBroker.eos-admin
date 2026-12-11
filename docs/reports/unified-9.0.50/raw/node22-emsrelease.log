@@ -1,0 +1,2585 @@
+TAP version 13
+# Subtest: known charging profiles show automatic assignment while storage and meters offer explicit role selection
+ok 1 - known charging profiles show automatic assignment while storage and meters offer explicit role selection
+  ---
+  duration_ms: 8.1977
+  type: 'test'
+  ...
+# Subtest: energy flow choices are the six existing generation fields and ten consumers, without invented aggregation
+ok 2 - energy flow choices are the six existing generation fields and ten consumers, without invented aggregation
+  ---
+  duration_ms: 2.0203
+  type: 'test'
+  ...
+# Subtest: device config round-trip preserves EMS intent {"mode":"auto"}
+ok 3 - device config round-trip preserves EMS intent {"mode":"auto"}
+  ---
+  duration_ms: 1.4175
+  type: 'test'
+  ...
+# Subtest: device config round-trip preserves EMS intent {"mode":"monitor"}
+ok 4 - device config round-trip preserves EMS intent {"mode":"monitor"}
+  ---
+  duration_ms: 0.372
+  type: 'test'
+  ...
+# Subtest: device config round-trip preserves EMS intent {"mode":"manual"}
+ok 5 - device config round-trip preserves EMS intent {"mode":"manual"}
+  ---
+  duration_ms: 0.2637
+  type: 'test'
+  ...
+# Subtest: device config round-trip preserves EMS intent {"mode":"singleStorage","scope":"M0"}
+ok 6 - device config round-trip preserves EMS intent {"mode":"singleStorage","scope":"M0"}
+  ---
+  duration_ms: 0.3998
+  type: 'test'
+  ...
+# Subtest: device config round-trip preserves EMS intent {"mode":"storageFarm","scope":"M1"}
+ok 7 - device config round-trip preserves EMS intent {"mode":"storageFarm","scope":"M1"}
+  ---
+  duration_ms: 0.57
+  type: 'test'
+  ...
+# Subtest: device config round-trip preserves EMS intent {"mode":"gridMeter","scope":"M1"}
+ok 8 - device config round-trip preserves EMS intent {"mode":"gridMeter","scope":"M1"}
+  ---
+  duration_ms: 0.3592
+  type: 'test'
+  ...
+# Subtest: device config round-trip preserves EMS intent {"mode":"generationMeter","flowSlot":0}
+ok 9 - device config round-trip preserves EMS intent {"mode":"generationMeter","flowSlot":0}
+  ---
+  duration_ms: 0.5265
+  type: 'test'
+  ...
+# Subtest: device config round-trip preserves EMS intent {"mode":"pvInverter","flowSlot":5}
+ok 10 - device config round-trip preserves EMS intent {"mode":"pvInverter","flowSlot":5}
+  ---
+  duration_ms: 0.5927
+  type: 'test'
+  ...
+# Subtest: device config round-trip preserves EMS intent {"mode":"consumptionMeter","flowSlot":10}
+ok 11 - device config round-trip preserves EMS intent {"mode":"consumptionMeter","flowSlot":10}
+  ---
+  duration_ms: 0.302
+  type: 'test'
+  ...
+# Subtest: device config round-trip preserves EMS intent {"mode":"heatPump"}
+ok 12 - device config round-trip preserves EMS intent {"mode":"heatPump"}
+  ---
+  duration_ms: 0.239
+  type: 'test'
+  ...
+# Subtest: device config round-trip preserves EMS intent {"mode":"heatPump","flowSlot":10}
+ok 13 - device config round-trip preserves EMS intent {"mode":"heatPump","flowSlot":10}
+  ---
+  duration_ms: 0.1861
+  type: 'test'
+  ...
+# Subtest: malformed EMS intent is rejected before save: null
+ok 14 - malformed EMS intent is rejected before save: null
+  ---
+  duration_ms: 0.7856
+  type: 'test'
+  ...
+# Subtest: malformed EMS intent is rejected before save: []
+ok 15 - malformed EMS intent is rejected before save: []
+  ---
+  duration_ms: 0.213
+  type: 'test'
+  ...
+# Subtest: malformed EMS intent is rejected before save: {"mode":"runHardware"}
+ok 16 - malformed EMS intent is rejected before save: {"mode":"runHardware"}
+  ---
+  duration_ms: 0.1835
+  type: 'test'
+  ...
+# Subtest: malformed EMS intent is rejected before save: {"mode":"auto","command":"run"}
+ok 17 - malformed EMS intent is rejected before save: {"mode":"auto","command":"run"}
+  ---
+  duration_ms: 0.1753
+  type: 'test'
+  ...
+# Subtest: malformed EMS intent is rejected before save: {"mode":"heatPump","flowSlot":0}
+ok 18 - malformed EMS intent is rejected before save: {"mode":"heatPump","flowSlot":0}
+  ---
+  duration_ms: 0.2358
+  type: 'test'
+  ...
+# Subtest: malformed EMS intent is rejected before save: {"mode":"singleStorage"}
+ok 19 - malformed EMS intent is rejected before save: {"mode":"singleStorage"}
+  ---
+  duration_ms: 1.3655
+  type: 'test'
+  ...
+# Subtest: malformed EMS intent is rejected before save: {"mode":"gridMeter","scope":"M2"}
+ok 20 - malformed EMS intent is rejected before save: {"mode":"gridMeter","scope":"M2"}
+  ---
+  duration_ms: 0.2391
+  type: 'test'
+  ...
+# Subtest: malformed EMS intent is rejected before save: {"mode":"auto","scope":0}
+ok 21 - malformed EMS intent is rejected before save: {"mode":"auto","scope":0}
+  ---
+  duration_ms: 0.2827
+  type: 'test'
+  ...
+# Subtest: malformed EMS intent is rejected before save: {"mode":"auto","group":"../foreign"}
+ok 22 - malformed EMS intent is rejected before save: {"mode":"auto","group":"../foreign"}
+  ---
+  duration_ms: 1.408
+  type: 'test'
+  ...
+# Subtest: malformed EMS intent is rejected before save: {"mode":"generationMeter","flowSlot":6}
+ok 23 - malformed EMS intent is rejected before save: {"mode":"generationMeter","flowSlot":6}
+  ---
+  duration_ms: 0.2789
+  type: 'test'
+  ...
+# Subtest: malformed EMS intent is rejected before save: {"mode":"pvInverter","flowSlot":"1"}
+ok 24 - malformed EMS intent is rejected before save: {"mode":"pvInverter","flowSlot":"1"}
+  ---
+  duration_ms: 0.1874
+  type: 'test'
+  ...
+# Subtest: malformed EMS intent is rejected before save: {"mode":"pvInverter","flowSlot":0.5}
+ok 25 - malformed EMS intent is rejected before save: {"mode":"pvInverter","flowSlot":0.5}
+  ---
+  duration_ms: 0.1758
+  type: 'test'
+  ...
+# Subtest: malformed EMS intent is rejected before save: {"mode":"consumptionMeter","flowSlot":0}
+ok 26 - malformed EMS intent is rejected before save: {"mode":"consumptionMeter","flowSlot":0}
+  ---
+  duration_ms: 0.1668
+  type: 'test'
+  ...
+# Subtest: malformed EMS intent is rejected before save: {"mode":"consumptionMeter","flowSlot":11}
+ok 27 - malformed EMS intent is rejected before save: {"mode":"consumptionMeter","flowSlot":11}
+  ---
+  duration_ms: 0.1732
+  type: 'test'
+  ...
+# Subtest: malformed EMS intent is rejected before save: {"mode":"consumptionMeter"}
+ok 28 - malformed EMS intent is rejected before save: {"mode":"consumptionMeter"}
+  ---
+  duration_ms: 0.1868
+  type: 'test'
+  ...
+# Subtest: updating an older device preserves existing fields and does not invent an EMS intent
+ok 29 - updating an older device preserves existing fields and does not invent an EMS intent
+  ---
+  duration_ms: 0.3518
+  type: 'test'
+  ...
+# Subtest: public mapping status is plain text, identifies commissioning and never claims hardware activation
+ok 30 - public mapping status is plain text, identifies commissioning and never claims hardware activation
+  ---
+  duration_ms: 2.5891
+  type: 'test'
+  ...
+# Subtest: pending and stopped status do not overwrite the device draft or masquerade as a failed save
+ok 31 - pending and stopped status do not overwrite the device draft or masquerade as a failed save
+  ---
+  duration_ms: 1.5565
+  type: 'test'
+  ...
+# Subtest: partial mappings remain visibly incomplete and occupied targets explain the preserved mapping
+ok 32 - partial mappings remain visibly incomplete and occupied targets explain the preserved mapping
+  ---
+  duration_ms: 2.0371
+  type: 'test'
+  ...
+# Subtest: optional manufacturer readback is distinguished from required missing data
+ok 33 - optional manufacturer readback is distinguished from required missing data
+  ---
+  duration_ms: 1.7519
+  type: 'test'
+  ...
+# Subtest: profile-independent optional aliases and numeric mapping errors remain clear for every manufacturer
+ok 34 - profile-independent optional aliases and numeric mapping errors remain clear for every manufacturer
+  ---
+  duration_ms: 1.9148
+  type: 'test'
+  ...
+# Subtest: bounded status polling and explicit refresh preserve unsaved device and EMS selections
+ok 35 - bounded status polling and explicit refresh preserve unsaved device and EMS selections
+  ---
+  duration_ms: 88.267
+  type: 'test'
+  ...
+# Subtest: leaving the devices page cancels its pending EMS status poll
+ok 36 - leaving the devices page cancels its pending EMS status poll
+  ---
+  duration_ms: 4.097299
+  type: 'test'
+  ...
+# Subtest: missing service, empty READY, partial status and global errors never masquerade as completed commissioning
+ok 37 - missing service, empty READY, partial status and global errors never masquerade as completed commissioning
+  ---
+  duration_ms: 3.56
+  type: 'test'
+  ...
+# Subtest: explicit global Save commissions legacy selections once and retains the token across ambiguous retries and unrelated saves
+ok 38 - explicit global Save commissions legacy selections once and retains the token across ambiguous retries and unrelated saves
+  ---
+  duration_ms: 5.0872
+  type: 'test'
+  ...
+# Subtest: activation requests survive strict Devices persistence and malformed or unlimited limits are rejected
+ok 39 - activation requests survive strict Devices persistence and malformed or unlimited limits are rejected
+  ---
+  duration_ms: 4.7219
+  type: 'test'
+  ...
+# Subtest: profile capability chips use explicit datapoint metadata, not category or manufacturer guesses
+ok 40 - profile capability chips use explicit datapoint metadata, not category or manufacturer guesses
+  ---
+  duration_ms: 75.6899
+  type: 'test'
+  ...
+# Subtest: a previous activation acknowledgement cannot confirm a newly saved request, while current errors stay visible
+ok 41 - a previous activation acknowledgement cannot confirm a newly saved request, while current errors stay visible
+  ---
+  duration_ms: 1.9413
+  type: 'test'
+  ...
+# Subtest: explicit profile or device-class change renews the binding-specific activation without renewing unrelated edits
+ok 42 - explicit profile or device-class change renews the binding-specific activation without renewing unrelated edits
+  ---
+  duration_ms: 1.5263
+  type: 'test'
+  ...
+# Subtest: module runtime READY is only startup permission and failure never claims working telemetry
+ok 43 - module runtime READY is only startup permission and failure never claims working telemetry
+  ---
+  duration_ms: 1.6555
+  type: 'test'
+  ...
+# Subtest: migration preflight checks protocol, unit and login format for compatible meters before takeover
+ok 44 - migration preflight checks protocol, unit and login format for compatible meters before takeover
+  ---
+  duration_ms: 20.4606
+  type: 'test'
+  ...
+# Subtest: only approved MIRA profiles select the login driver in the device and editor catalogues
+ok 45 - only approved MIRA profiles select the login driver in the device and editor catalogues
+  ---
+  duration_ms: 75.9185
+  type: 'test'
+  ...
+# Subtest: an invalid authentication declaration fails before a transport is opened, including on an unrelated profile
+ok 46 - an invalid authentication declaration fails before a transport is opened, including on an unrelated profile
+  ---
+  duration_ms: 28.3325
+  type: 'test'
+  ...
+# Subtest: MIRA reports loss of permission immediately, retains the error and warns once until a measurement recovers
+ok 47 - MIRA reports loss of permission immediately, retains the error and warns once until a measurement recovers
+  ---
+  duration_ms: 22.7522
+  type: 'test'
+  ...
+# Subtest: OVUM MIRA START uses distinct physical units, zero-based FC03 addresses and atomic writes only to five volatile HSM inputs
+ok 48 - OVUM MIRA START uses distinct physical units, zero-based FC03 addresses and atomic writes only to five volatile HSM inputs
+  ---
+  duration_ms: 2.0775
+  type: 'test'
+  ...
+# Subtest: remapped measurement or command never becomes the built-in MIRA energy-flow or control alias
+ok 49 - remapped measurement or command never becomes the built-in MIRA energy-flow or control alias
+  ---
+  duration_ms: 1.5007
+  type: 'test'
+  ...
+# Subtest: MIRA command acknowledgement never becomes physical FC03 readback; constant real samples refresh, unrelated polls do not
+ok 50 - MIRA command acknowledgement never becomes physical FC03 readback; constant real samples refresh, unrelated polls do not
+  ---
+  duration_ms: 4.9025
+  type: 'test'
+  ...
+# Subtest: a bundled compatible meter authenticates and reads on its declared transport with every actuator path closed
+ok 51 - a bundled compatible meter authenticates and reads on its declared transport with every actuator path closed
+  ---
+  duration_ms: 178.9195
+  type: 'test'
+  ...
+# Subtest: MIRA sends unit-specific login using FC16, reads real WPM power and confirms volatile HSM writes on Modbus TCP
+ok 52 - MIRA sends unit-specific login using FC16, reads real WPM power and confirms volatile HSM writes on Modbus TCP
+  ---
+  duration_ms: 30.317699
+  type: 'test'
+  ...
+# Subtest: MIRA retries the meter after a TCP reset while keeping a genuine illegal optional register on cooldown
+ok 53 - MIRA retries the meter after a TCP reset while keeping a genuine illegal optional register on cooldown
+  ---
+  duration_ms: 531.919999
+  type: 'test'
+  ...
+# Subtest: MIRA requires each login to be confirmed, rate-limits rejection and suppresses writes after authorization loss or mismatched readback
+ok 54 - MIRA requires each login to be confirmed, rate-limits rejection and suppresses writes after authorization loss or mismatched readback
+  ---
+  duration_ms: 21.397899
+  type: 'test'
+  ...
+# Subtest: MIRA rejects unsupported units, protocol and malformed codes before any connection
+ok 55 - MIRA rejects unsupported units, protocol and malformed codes before any connection
+  ---
+  duration_ms: 5.8638
+  type: 'test'
+  ...
+# Subtest: a locked WPM without a configured code reports its unit and never probes credentials or reads meter registers
+ok 56 - a locked WPM without a configured code reports its unit and never probes credentials or reads meter registers
+  ---
+  duration_ms: 12.9769
+  type: 'test'
+  ...
+# Subtest: two MIRA RTU units serialize login, write and echo on one shared serial bus
+ok 57 - two MIRA RTU units serialize login, write and echo on one shared serial bus
+  ---
+  duration_ms: 14.899
+  type: 'test'
+  ...
+# Subtest: MIRA editor keeps unsaved and stored login codes out of JSON export and preview while protected save retains the field
+ok 58 - MIRA editor keeps unsaved and stored login codes out of JSON export and preview while protected save retains the field
+  ---
+  duration_ms: 11.7798
+  type: 'test'
+  ...
+# Subtest: OCPP 1.6 configuration inventory stays flat and writable values use ChangeConfiguration
+ok 59 - OCPP 1.6 configuration inventory stays flat and writable values use ChangeConfiguration
+  ---
+  duration_ms: 65.098399
+  type: 'test'
+  ...
+# Subtest: OCPP 2.x configuration inventory completes through NotifyReport and writes with SetVariables
+ok 60 - OCPP 2.x configuration inventory completes through NotifyReport and writes with SetVariables
+  ---
+  duration_ms: 11.8695
+  type: 'test'
+  ...
+# Subtest: rejected configuration writes restore the last station-confirmed value
+ok 61 - rejected configuration writes restore the last station-confirmed value
+  ---
+  duration_ms: 10.1353
+  type: 'test'
+  ...
+# Subtest: values missing from a later complete inventory remain visible but become stale and read-only
+ok 62 - values missing from a later complete inventory remain visible but become stale and read-only
+  ---
+  duration_ms: 7.68
+  type: 'test'
+  ...
+# Subtest: sensitive configuration values are write-only locally and never persisted in clear text
+ok 63 - sensitive configuration values are write-only locally and never persisted in clear text
+  ---
+  duration_ms: 7.8848
+  type: 'test'
+  ...
+# Subtest: RebootRequired stays latched until a later BootNotification and never sends Reset
+ok 64 - RebootRequired stays latched until a later BootNotification and never sends Reset
+  ---
+  duration_ms: 13.411
+  type: 'test'
+  ...
+# Subtest: configuration refresh uses the shared outbound command slot
+ok 65 - configuration refresh uses the shared outbound command slot
+  ---
+  duration_ms: 48.8045
+  type: 'test'
+  ...
+# Subtest: configuration writes fail safely while a multipart inventory is still in progress
+ok 66 - configuration writes fail safely while a multipart inventory is still in progress
+  ---
+  duration_ms: 14.6003
+  type: 'test'
+  ...
+# Subtest: partial OCPP 2.x inventories stay read-only after timeout until a complete refresh succeeds
+ok 67 - partial OCPP 2.x inventories stay read-only after timeout until a complete refresh succeeds
+  ---
+  duration_ms: 47.6854
+  type: 'test'
+  ...
+# Subtest: configuration objects retained across an adapter restart are retired by the next complete inventory
+ok 68 - configuration objects retained across an adapter restart are retired by the next complete inventory
+  ---
+  duration_ms: 8.031
+  type: 'test'
+  ...
+# Subtest: configuration operations are blocked during charging unless explicitly enabled
+ok 69 - configuration operations are blocked during charging unless explicitly enabled
+  ---
+  duration_ms: 2.3008
+  type: 'test'
+  ...
+# Subtest: EOS two-port runtime publishes sum, does not erase another charging connector
+ok 70 - EOS two-port runtime publishes sum, does not erase another charging connector
+  ---
+  duration_ms: 11.6971
+  type: 'test'
+  ...
+# Subtest: EOS wire command keeps stable profile ID and sends zero after positive limit
+ok 71 - EOS wire command keeps stable profile ID and sends zero after positive limit
+  ---
+  duration_ms: 5.7042
+  type: 'test'
+  ...
+# Subtest: EOS rejected charging profile cannot become confirmed
+ok 72 - EOS rejected charging profile cannot become confirmed
+  ---
+  duration_ms: 1.8881
+  type: 'test'
+  ...
+# Subtest: atomic profile status correlates requested/applied watts with current session and acceptance time
+ok 73 - atomic profile status correlates requested/applied watts with current session and acceptance time
+  ---
+  duration_ms: 2.5291
+  type: 'test'
+  ...
+# (node:49120) ExperimentalWarning: The MockTimers API is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: pending command invalidates confirmation before its response and a reduction to zero remains zero
+ok 74 - pending command invalidates confirmation before its response and a reduction to zero remains zero
+  ---
+  duration_ms: 16.3003
+  type: 'test'
+  ...
+# Subtest: rejected and timed out profiles cannot be confirmed even when input writes are acknowledged
+ok 75 - rejected and timed out profiles cannot be confirmed even when input writes are acknowledged
+  ---
+  duration_ms: 10.4134
+  type: 'test'
+  ...
+# Subtest: reconnect during accepted profile persistence cannot resurrect confirmation from previous socket
+ok 76 - reconnect during accepted profile persistence cannot resurrect confirmation from previous socket
+  ---
+  duration_ms: 4.8785
+  type: 'test'
+  ...
+# Subtest: disconnect and adapter restart invalidate persisted profile status
+ok 77 - disconnect and adapter restart invalidate persisted profile status
+  ---
+  duration_ms: 2.5948
+  type: 'test'
+  ...
+# Subtest: session identifier timestamp is not renewed by telemetry or unchanged profiles
+ok 78 - session identifier timestamp is not renewed by telemetry or unchanged profiles
+  ---
+  duration_ms: 2.0547
+  type: 'test'
+  ...
+# Subtest: native device metadata preserves user attributes and identifies one station control scope
+ok 79 - native device metadata preserves user attributes and identifies one station control scope
+  ---
+  duration_ms: 17.784599
+  type: 'test'
+  ...
+# Subtest: actual command timeout remains invalid when the late station response arrives
+ok 80 - actual command timeout remains invalid when the late station response arrives
+  ---
+  duration_ms: 12.3408
+  type: 'test'
+  ...
+# Subtest: newest zero command supersedes an in-flight positive command without old confirmation
+ok 81 - newest zero command supersedes an in-flight positive command without old confirmation
+  ---
+  duration_ms: 3.6606
+  type: 'test'
+  ...
+# Subtest: an old disconnect task cannot clear the replacement session health or profile
+ok 82 - an old disconnect task cannot clear the replacement session health or profile
+  ---
+  duration_ms: 4.7223
+  type: 'test'
+  ...
+# Subtest: EOS lease is opt-in, persists armed state and stops positive power on expiry
+ok 83 - EOS lease is opt-in, persists armed state and stops positive power on expiry
+  ---
+  duration_ms: 13.8265
+  type: 'test'
+  ...
+# Subtest: persisted armed lease restarts expired even when stored deadline is still in the future
+ok 84 - persisted armed lease restarts expired even when stored deadline is still in the future
+  ---
+  duration_ms: 7.6029
+  type: 'test'
+  ...
+# Subtest: lease rejects far-future and stale events, without disarming a persisted lease
+ok 85 - lease rejects far-future and stale events, without disarming a persisted lease
+  ---
+  duration_ms: 1.0476
+  type: 'test'
+  ...
+# Subtest: lease expiry fences in-flight positive acceptance and serializes zero immediately afterwards
+ok 86 - lease expiry fences in-flight positive acceptance and serializes zero immediately afterwards
+  ---
+  duration_ms: 4.8518
+  type: 'test'
+  ...
+# Subtest: offline or rejected expiry zero stays unconfirmed and blocks positive even after renewal
+ok 87 - offline or rejected expiry zero stays unconfirmed and blocks positive even after renewal
+  ---
+  duration_ms: 3.9514
+  type: 'test'
+  ...
+# Subtest: monotonic lease deadline still stops power after a backwards wall-clock jump
+ok 88 - monotonic lease deadline still stops power after a backwards wall-clock jump
+  ---
+  duration_ms: 15.5175
+  type: 'test'
+  ...
+# Subtest: one failed lease restoration can retry and does not authorize positive power
+ok 89 - one failed lease restoration can retry and does not authorize positive power
+  ---
+  duration_ms: 3.2286
+  type: 'test'
+  ...
+# Subtest: queued configuration work cannot delay an expired lease zero with additional RPC timeouts
+ok 90 - queued configuration work cannot delay an expired lease zero with additional RPC timeouts
+  ---
+  duration_ms: 7.4521
+  type: 'test'
+  ...
+# Subtest: a station diagnostic write failure does not prevent another expired lease from stopping
+ok 91 - a station diagnostic write failure does not prevent another expired lease from stopping
+  ---
+  duration_ms: 43.2099
+  type: 'test'
+  ...
+# Subtest: expired lease sends physical zero even when status publication stalls
+ok 92 - expired lease sends physical zero even when status publication stalls
+  ---
+  duration_ms: 3.5003
+  type: 'test'
+  ...
+# Subtest: station identities are deterministic and safe for ioBroker object IDs
+ok 93 - station identities are deterministic and safe for ioBroker object IDs
+  ---
+  duration_ms: 4.9325
+  type: 'test'
+  ...
+# Subtest: heartbeat timeout applies a bounded safety factor
+ok 94 - heartbeat timeout applies a bounded safety factor
+  ---
+  duration_ms: 0.5239
+  type: 'test'
+  ...
+# Subtest: socket, OCPP activity and heartbeat health remain independent
+ok 95 - socket, OCPP activity and heartbeat health remain independent
+  ---
+  duration_ms: 1.5154
+  type: 'test'
+  ...
+# Subtest: OCPP command timeout uses seconds and remains bounded
+ok 96 - OCPP command timeout uses seconds and remains bounded
+  ---
+  duration_ms: 0.3118
+  type: 'test'
+  ...
+# Subtest: TriggerMessage payloads are protocol-correct
+ok 97 - TriggerMessage payloads are protocol-correct
+  ---
+  duration_ms: 0.4728
+  type: 'test'
+  ...
+# Subtest: compact measurement names replace protocol-direction names and vendor typos
+ok 98 - compact measurement names replace protocol-direction names and vendor typos
+  ---
+  duration_ms: 1.1277
+  type: 'test'
+  ...
+# Subtest: zero and sub-minimum charging limits cannot accidentally interrupt charging
+ok 99 - zero and sub-minimum charging limits cannot accidentally interrupt charging
+  ---
+  duration_ms: 1.4439
+  type: 'test'
+  ...
+# Subtest: safe-zero rules only match states with no energy transfer
+ok 100 - safe-zero rules only match states with no energy transfer
+  ---
+  duration_ms: 1.246
+  type: 'test'
+  ...
+# Subtest: EOS freshness requires canonical active-import power or a safe zero
+ok 101 - EOS freshness requires canonical active-import power or a safe zero
+  ---
+  duration_ms: 0.9145
+  type: 'test'
+  ...
+# Subtest: cached telemetry is republished per datapoint and never by unrelated freshness
+ok 102 - cached telemetry is republished per datapoint and never by unrelated freshness
+  ---
+  duration_ms: 1.0893
+  type: 'test'
+  ...
+# Subtest: republish and connector limits rotate fairly instead of starving later entries
+ok 103 - republish and connector limits rotate fairly instead of starving later entries
+  ---
+  duration_ms: 1.8937
+  type: 'test'
+  ...
+# Subtest: Device Model values are parsed strictly
+ok 104 - Device Model values are parsed strictly
+  ---
+  duration_ms: 0.6555
+  type: 'test'
+  ...
+# Subtest: configuration datapoint keys stay flat, deterministic and collision-safe
+ok 105 - configuration datapoint keys stay flat, deterministic and collision-safe
+  ---
+  duration_ms: 2.3943
+  type: 'test'
+  ...
+# Subtest: OCPP configuration refresh and write calls are protocol-correct
+ok 106 - OCPP configuration refresh and write calls are protocol-correct
+  ---
+  duration_ms: 2.5398
+  type: 'test'
+  ...
+# Subtest: configuration value validation and write permissions fail safely
+ok 107 - configuration value validation and write permissions fail safely
+  ---
+  duration_ms: 1.8888
+  type: 'test'
+  ...
+# Subtest: configuration credentials are treated as write-only and redacted from diagnostics
+ok 108 - configuration credentials are treated as write-only and redacted from diagnostics
+  ---
+  duration_ms: 1.4502
+  type: 'test'
+  ...
+# Subtest: configuration response status handling accepts only confirmed protocol success
+ok 109 - configuration response status handling accepts only confirmed protocol success
+  ---
+  duration_ms: 0.9514
+  type: 'test'
+  ...
+# Subtest: meter values stay fresh, aggregate phases across messages and mirror Wh to kWh
+ok 110 - meter values stay fresh, aggregate phases across messages and mirror Wh to kWh
+  ---
+  duration_ms: 13.767499
+  type: 'test'
+  ...
+# Subtest: empty or malformed MeterValues do not falsely mark telemetry as fresh
+ok 111 - empty or malformed MeterValues do not falsely mark telemetry as fresh
+  ---
+  duration_ms: 1.0772
+  type: 'test'
+  ...
+# Subtest: current or reactive power cannot falsely mark EOS active-import power as fresh
+ok 112 - current or reactive power cannot falsely mark EOS active-import power as fresh
+  ---
+  duration_ms: 0.9828
+  type: 'test'
+  ...
+# Subtest: OCPP SampledValue defaults are mapped to energyWh and energyKWh in all versions
+ok 113 - OCPP SampledValue defaults are mapped to energyWh and energyKWh in all versions
+  ---
+  duration_ms: 2.5224
+  type: 'test'
+  ...
+# Subtest: explicit power and current measurands infer the correct unit when the station omits it
+ok 114 - explicit power and current measurands infer the correct unit when the station omits it
+  ---
+  duration_ms: 1.4473
+  type: 'test'
+  ...
+# Subtest: phase current is the limiting phase value while phase power is summed
+ok 115 - phase current is the limiting phase value while phase power is summed
+  ---
+  duration_ms: 0.4963
+  type: 'test'
+  ...
+# Subtest: connector detail folders can be disabled without losing station measurements
+ok 116 - connector detail folders can be disabled without losing station measurements
+  ---
+  duration_ms: 1.1151
+  type: 'test'
+  ...
+# Subtest: schema fallback responses fail closed instead of reporting unsupported work as accepted
+ok 117 - schema fallback responses fail closed instead of reporting unsupported work as accepted
+  ---
+  duration_ms: 36.8471
+  type: 'test'
+  ...
+# Subtest: all supported protocol versions register critical telemetry handlers and a catch-all
+ok 118 - all supported protocol versions register critical telemetry handlers and a catch-all
+  ---
+  duration_ms: 12.2813
+  type: 'test'
+  ...
+# Subtest: OCPP acknowledgements are returned before datapoint processing runs
+ok 119 - OCPP acknowledgements are returned before datapoint processing runs
+  ---
+  duration_ms: 3.1671
+  type: 'test'
+  ...
+# Subtest: NotifyReport is acknowledged immediately but its configuration inventory is never marked droppable
+ok 120 - NotifyReport is acknowledged immediately but its configuration inventory is never marked droppable
+  ---
+  duration_ms: 2.2336
+  type: 'test'
+  ...
+# Subtest: OCPP 1.6 keeps concurrent transactions mapped to their original connector
+ok 121 - OCPP 1.6 keeps concurrent transactions mapped to their original connector
+  ---
+  duration_ms: 4.3355
+  type: 'test'
+  ...
+# Subtest: status side effects run in order and are awaited inside the deferred task
+ok 122 - status side effects run in order and are awaited inside the deferred task
+  ---
+  duration_ms: 60.7066
+  type: 'test'
+  ...
+# Subtest: NotifyEVChargingNeeds maps DC SoC into the compact vehicle and measurement tree
+ok 123 - NotifyEVChargingNeeds maps DC SoC into the compact vehicle and measurement tree
+  ---
+  duration_ms: 4.5181
+  type: 'test'
+  ...
+# Subtest: EOS cap never exceeds requested W; zero is a real limit; DC values not raised
+ok 124 - EOS cap never exceeds requested W; zero is a real limit; DC values not raised
+  ---
+  duration_ms: 3.6659
+  type: 'test'
+  ...
+# Subtest: zero minimum is retained and explicitly uses the AC default until the operator specifies a device minimum
+ok 125 - zero minimum is retained and explicitly uses the AC default until the operator specifies a device minimum
+  ---
+  duration_ms: 18.1577
+  type: 'test'
+  ...
+# Subtest: declared two-connector station never treats a partial measurement as total
+ok 126 - declared two-connector station never treats a partial measurement as total
+  ---
+  duration_ms: 7.753599
+  type: 'test'
+  ...
+# Subtest: EVSE zero is station total; alternative connectors on one EVSE are not added
+ok 127 - EVSE zero is station total; alternative connectors on one EVSE are not added
+  ---
+  duration_ms: 1.0316
+  type: 'test'
+  ...
+# Subtest: per-outlet transaction stop does not stop another charging transaction
+ok 128 - per-outlet transaction stop does not stop another charging transaction
+  ---
+  duration_ms: 1.6232
+  type: 'test'
+  ...
+# Subtest: ocpp2.0.1: omitted chargingState belongs only to the same active transaction
+ok 129 - ocpp2.0.1: omitted chargingState belongs only to the same active transaction
+  ---
+  duration_ms: 1.9232
+  type: 'test'
+  ...
+# Subtest: ocpp2.1: omitted chargingState belongs only to the same active transaction
+ok 130 - ocpp2.1: omitted chargingState belongs only to the same active transaction
+  ---
+  duration_ms: 1.448
+  type: 'test'
+  ...
+# Subtest: old and repeated source timestamps do not renew samples
+ok 131 - old and repeated source timestamps do not renew samples
+  ---
+  duration_ms: 0.752
+  type: 'test'
+  ...
+# Subtest: vehicle SOC not assigned to wrong vehicle and clears on Available
+ok 132 - vehicle SOC not assigned to wrong vehicle and clears on Available
+  ---
+  duration_ms: 1.0618
+  type: 'test'
+  ...
+# Subtest: unknown EVSE invalidates commissioned topology, even with a station meter
+ok 133 - unknown EVSE invalidates commissioned topology, even with a station meter
+  ---
+  duration_ms: 1.0651
+  type: 'test'
+  ...
+# Subtest: SoC does not leak between different EVSEs
+ok 134 - SoC does not leak between different EVSEs
+  ---
+  duration_ms: 0.4444
+  type: 'test'
+  ...
+# Subtest: real MeterValues handler normalizes kW and multiplier and rejects old samples
+ok 135 - real MeterValues handler normalizes kW and multiplier and rejects old samples
+  ---
+  duration_ms: 9.6972
+  type: 'test'
+  ...
+# Subtest: a mixed MeterValues call keeps the fresh 11 kW at its source time when later frames contain only counters
+ok 136 - a mixed MeterValues call keeps the fresh 11 kW at its source time when later frames contain only counters
+  ---
+  duration_ms: 3.3635
+  type: 'test'
+  ...
+# Subtest: hosted ocpp2.0.1 keeps a new vehicle's power, SoC and transaction details when earlier events arrive late
+ok 137 - hosted ocpp2.0.1 keeps a new vehicle's power, SoC and transaction details when earlier events arrive late
+  ---
+  duration_ms: 799.287398
+  type: 'test'
+  ...
+# Subtest: hosted ocpp2.1 keeps a new vehicle's power, SoC and transaction details when earlier events arrive late
+ok 138 - hosted ocpp2.1 keeps a new vehicle's power, SoC and transaction details when earlier events arrive late
+  ---
+  duration_ms: 377.025299
+  type: 'test'
+  ...
+# Subtest: hosted OCPP 1.6 ignores transaction-bound readings from a different vehicle while retaining connector-only meters
+ok 139 - hosted OCPP 1.6 ignores transaction-bound readings from a different vehicle while retaining connector-only meters
+  ---
+  duration_ms: 254.119099
+  type: 'test'
+  ...
+# Subtest: hosted ocpp1.6 withdraws idle zero while charging until actual power is measured
+ok 140 - hosted ocpp1.6 withdraws idle zero while charging until actual power is measured
+  ---
+  duration_ms: 285.481
+  type: 'test'
+  ...
+# Subtest: hosted ocpp2.0.1 withdraws idle zero while charging until actual power is measured
+ok 141 - hosted ocpp2.0.1 withdraws idle zero while charging until actual power is measured
+  ---
+  duration_ms: 237.710999
+  type: 'test'
+  ...
+# Subtest: hosted ocpp2.1 withdraws idle zero while charging until actual power is measured
+ok 142 - hosted ocpp2.1 withdraws idle zero while charging until actual power is measured
+  ---
+  duration_ms: 241.315799
+  type: 'test'
+  ...
+# Subtest: a resumed charging session with a persistent idle zero needs its own power sample
+ok 143 - a resumed charging session with a persistent idle zero needs its own power sample
+  ---
+  duration_ms: 194.2029
+  type: 'test'
+  ...
+# Subtest: hosted ocpp1.6 keeps a newer power reading when an earlier Available status arrives late
+ok 144 - hosted ocpp1.6 keeps a newer power reading when an earlier Available status arrives late
+  ---
+  duration_ms: 223.781599
+  type: 'test'
+  ...
+# Subtest: hosted ocpp2.0.1 keeps a newer power reading when an earlier Available status arrives late
+ok 145 - hosted ocpp2.0.1 keeps a newer power reading when an earlier Available status arrives late
+  ---
+  duration_ms: 271.991999
+  type: 'test'
+  ...
+# Subtest: hosted ocpp2.1 keeps a newer power reading when an earlier Available status arrives late
+ok 146 - hosted ocpp2.1 keeps a newer power reading when an earlier Available status arrives late
+  ---
+  duration_ms: 238.0219
+  type: 'test'
+  ...
+# Subtest: hosted OCPP 1.6 retains connector 1 output power when another connector is idle and the same call contains newer body power
+ok 147 - hosted OCPP 1.6 retains connector 1 output power when another connector is idle and the same call contains newer body power
+  ---
+  duration_ms: 302.123599
+  type: 'test'
+  ...
+# Subtest: hosted OCPP 1.6 exposes an actual inlet reading per reported connector without feeding outlet power
+ok 148 - hosted OCPP 1.6 exposes an actual inlet reading per reported connector without feeding outlet power
+  ---
+  duration_ms: 286.332599
+  type: 'test'
+  ...
+# Subtest: a fresh EOS station accepts measured inlet and outlet power without waiting for another OCPP 1.6 boot
+ok 149 - a fresh EOS station accepts measured inlet and outlet power without waiting for another OCPP 1.6 boot
+  ---
+  duration_ms: 306.677099
+  type: 'test'
+  ...
+# Subtest: hosted config preserves native defaults and rejects unsafe or unsupported migration settings
+ok 150 - hosted config preserves native defaults and rejects unsafe or unsupported migration settings
+  ---
+  duration_ms: 13.8881
+  type: 'test'
+  ...
+# Subtest: actual hosted ocpp1.6 station keeps W profile, atomic feedback and separate child-alive contract
+ok 151 - actual hosted ocpp1.6 station keeps W profile, atomic feedback and separate child-alive contract
+  ---
+  duration_ms: 340.373499
+  type: 'test'
+  ...
+# Subtest: actual hosted ocpp2.0.1 station keeps W profile, atomic feedback and separate child-alive contract
+ok 152 - actual hosted ocpp2.0.1 station keeps W profile, atomic feedback and separate child-alive contract
+  ---
+  duration_ms: 317.271299
+  type: 'test'
+  ...
+# Subtest: actual hosted ocpp2.1 station keeps W profile, atomic feedback and separate child-alive contract
+ok 153 - actual hosted ocpp2.1 station keeps W profile, atomic feedback and separate child-alive contract
+  ---
+  duration_ms: 315.9533
+  type: 'test'
+  ...
+# Subtest: hosted ocpp1.6 keeps measured 11 kW and its device timestamp alongside later energy
+ok 154 - hosted ocpp1.6 keeps measured 11 kW and its device timestamp alongside later energy
+  ---
+  duration_ms: 321.070899
+  type: 'test'
+  ...
+# Subtest: hosted ocpp2.0.1 keeps measured 11 kW and its device timestamp alongside later energy
+ok 155 - hosted ocpp2.0.1 keeps measured 11 kW and its device timestamp alongside later energy
+  ---
+  duration_ms: 349.553899
+  type: 'test'
+  ...
+# Subtest: legacy namespace retains native station IDs and needs no separate adapter instance
+ok 156 - legacy namespace retains native station IDs and needs no separate adapter instance
+  ---
+  duration_ms: 333.848899
+  type: 'test'
+  ...
+# Subtest: hosted EOS lease expires independently and actual station confirms zero without automatic resume
+ok 157 - hosted EOS lease expires independently and actual station confirms zero without automatic resume
+  ---
+  duration_ms: 2090.80609
+  type: 'test'
+  ...
+# Subtest: listener bind failure rejects module startup without crashing or affecting another listener
+ok 158 - listener bind failure rejects module startup without crashing or affecting another listener
+  ---
+  duration_ms: 313.526992
+  type: 'test'
+  ...
+# Subtest: unavailable authority never starts a socket and revocation closes an existing station
+ok 159 - unavailable authority never starts a socket and revocation closes an existing station
+  ---
+  duration_ms: 390.391791
+  type: 'test'
+  ...
+# Subtest: immediate revoke and regrant cannot replay a positive command waiting for a configuration read
+ok 160 - immediate revoke and regrant cannot replay a positive command waiting for a configuration read
+  ---
+  duration_ms: 329.791892
+  type: 'test'
+  ...
+# Subtest: hosted status never labels an inactive open idle station as fresh
+ok 161 - hosted status never labels an inactive open idle station as fresh
+  ---
+  duration_ms: 351.345192
+  type: 'test'
+  ...
+# Subtest: dashboard health follows proven OCPP sessions, preserves identity privately and clears after a confirmed reconnect
+ok 162 - dashboard health follows proven OCPP sessions, preserves identity privately and clears after a confirmed reconnect
+  ---
+  duration_ms: 560.647786
+  type: 'test'
+  ...
+# Subtest: ocpp1.6 confirms station reachability on its first accepted StartTransaction or StopTransaction
+ok 163 - ocpp1.6 confirms station reachability on its first accepted StartTransaction or StopTransaction
+  ---
+  duration_ms: 443.33179
+  type: 'test'
+  ...
+# Subtest: ocpp2.0.1 confirms a resumed station from transaction traffic without inventing scope, power or a heartbeat
+ok 164 - ocpp2.0.1 confirms a resumed station from transaction traffic without inventing scope, power or a heartbeat
+  ---
+  duration_ms: 464.821889
+  type: 'test'
+  ...
+# Subtest: ocpp2.1 confirms a resumed station from transaction traffic without inventing scope, power or a heartbeat
+ok 165 - ocpp2.1 confirms a resumed station from transaction traffic without inventing scope, power or a heartbeat
+  ---
+  duration_ms: 419.70979
+  type: 'test'
+  ...
+# Subtest: dashboard reports the offline count and at most twelve synthetic station names
+ok 166 - dashboard reports the offline count and at most twelve synthetic station names
+  ---
+  duration_ms: 4668.326787
+  type: 'test'
+  ...
+# Subtest: known stations survive worker replacement with the same native states; inactive admission entries and a bare socket are never promoted
+ok 167 - known stations survive worker replacement with the same native states; inactive admission entries and a bare socket are never promoted
+  ---
+  duration_ms: 606.19238
+  type: 'test'
+  ...
+# Subtest: legacy ocpp21 namespace restores acknowledged Boot evidence and prior physical disconnect, rejects defaults, bad quality and handshakes
+ok 168 - legacy ocpp21 namespace restores acknowledged Boot evidence and prior physical disconnect, rejects defaults, bad quality and handshakes
+  ---
+  duration_ms: 237.822592
+  type: 'test'
+  ...
+# Subtest: an unavailable historical inventory does not prevent the port from accepting stations and cannot declare all devices healthy
+ok 169 - an unavailable historical inventory does not prevent the port from accepting stations and cannot declare all devices healthy
+  ---
+  duration_ms: 31.434299
+  type: 'test'
+  ...
+# Subtest: deferred history does not delay the WebSocket listener and is neutral until loaded
+ok 170 - deferred history does not delay the WebSocket listener and is neutral until loaded
+  ---
+  duration_ms: 416.746286
+  type: 'test'
+  ...
+# Subtest: ocpp1.6 keeps the latest usable outlet reading when a multi-port batch ends in a shared meter
+ok 171 - ocpp1.6 keeps the latest usable outlet reading when a multi-port batch ends in a shared meter
+  ---
+  duration_ms: 127.8683
+  type: 'test'
+  ...
+# Subtest: ocpp1.6 accepts a real Body meter with live voltage and keeps newer partial samples separate
+ok 172 - ocpp1.6 accepts a real Body meter with live voltage and keeps newer partial samples separate
+  ---
+  duration_ms: 16.2449
+  type: 'test'
+  ...
+# Subtest: ocpp1.6 resolves same-time competing locations and split unequal phases in either packet order
+ok 173 - ocpp1.6 resolves same-time competing locations and split unequal phases in either packet order
+  ---
+  duration_ms: 41.515799
+  type: 'test'
+  ...
+# Subtest: ocpp1.6 never sums a shared meter twice or combines different locations or timestamps
+ok 174 - ocpp1.6 never sums a shared meter twice or combines different locations or timestamps
+  ---
+  duration_ms: 13.2332
+  type: 'test'
+  ...
+# Subtest: ocpp2.0.1 keeps the latest usable outlet reading when a multi-port batch ends in a shared meter
+ok 175 - ocpp2.0.1 keeps the latest usable outlet reading when a multi-port batch ends in a shared meter
+  ---
+  duration_ms: 28.4831
+  type: 'test'
+  ...
+# Subtest: ocpp2.0.1 accepts a real Body meter with live voltage and keeps newer partial samples separate
+ok 176 - ocpp2.0.1 accepts a real Body meter with live voltage and keeps newer partial samples separate
+  ---
+  duration_ms: 15.9104
+  type: 'test'
+  ...
+# Subtest: ocpp2.0.1 resolves same-time competing locations and split unequal phases in either packet order
+ok 177 - ocpp2.0.1 resolves same-time competing locations and split unequal phases in either packet order
+  ---
+  duration_ms: 32.7598
+  type: 'test'
+  ...
+# Subtest: ocpp2.0.1 never sums a shared meter twice or combines different locations or timestamps
+ok 178 - ocpp2.0.1 never sums a shared meter twice or combines different locations or timestamps
+  ---
+  duration_ms: 17.4994
+  type: 'test'
+  ...
+# Subtest: ocpp2.1 keeps the latest usable outlet reading when a multi-port batch ends in a shared meter
+ok 179 - ocpp2.1 keeps the latest usable outlet reading when a multi-port batch ends in a shared meter
+  ---
+  duration_ms: 68.4877
+  type: 'test'
+  ...
+# Subtest: ocpp2.1 accepts a real Body meter with live voltage and keeps newer partial samples separate
+ok 180 - ocpp2.1 accepts a real Body meter with live voltage and keeps newer partial samples separate
+  ---
+  duration_ms: 15.5545
+  type: 'test'
+  ...
+# Subtest: ocpp2.1 resolves same-time competing locations and split unequal phases in either packet order
+ok 181 - ocpp2.1 resolves same-time competing locations and split unequal phases in either packet order
+  ---
+  duration_ms: 62.183299
+  type: 'test'
+  ...
+# Subtest: ocpp2.1 never sums a shared meter twice or combines different locations or timestamps
+ok 182 - ocpp2.1 never sums a shared meter twice or combines different locations or timestamps
+  ---
+  duration_ms: 3.0453
+  type: 'test'
+  ...
+# Subtest: ocpp1.6 holds timestamped idle against older power and partial phases, accepts an equal-time real reading
+ok 183 - ocpp1.6 holds timestamped idle against older power and partial phases, accepts an equal-time real reading
+  ---
+  duration_ms: 15.8655
+  type: 'test'
+  ...
+# Subtest: ocpp1.6 applies idle evidence per scope and resets station-wide assumptions when another outlet is discovered
+ok 184 - ocpp1.6 applies idle evidence per scope and resets station-wide assumptions when another outlet is discovered
+  ---
+  duration_ms: 13.8871
+  type: 'test'
+  ...
+# Subtest: ocpp2.0.1 holds timestamped idle against older power and partial phases, accepts an equal-time real reading
+ok 185 - ocpp2.0.1 holds timestamped idle against older power and partial phases, accepts an equal-time real reading
+  ---
+  duration_ms: 13.4569
+  type: 'test'
+  ...
+# Subtest: ocpp2.0.1 applies idle evidence per scope and resets station-wide assumptions when another outlet is discovered
+ok 186 - ocpp2.0.1 applies idle evidence per scope and resets station-wide assumptions when another outlet is discovered
+  ---
+  duration_ms: 1.901
+  type: 'test'
+  ...
+# Subtest: ocpp2.1 holds timestamped idle against older power and partial phases, accepts an equal-time real reading
+ok 187 - ocpp2.1 holds timestamped idle against older power and partial phases, accepts an equal-time real reading
+  ---
+  duration_ms: 2.5284
+  type: 'test'
+  ...
+# Subtest: ocpp2.1 applies idle evidence per scope and resets station-wide assumptions when another outlet is discovered
+ok 188 - ocpp2.1 applies idle evidence per scope and resets station-wide assumptions when another outlet is discovered
+  ---
+  duration_ms: 12.3904
+  type: 'test'
+  ...
+# Subtest: confirmed end of one transaction fences earlier live power and preserves the ending energy counter
+ok 189 - confirmed end of one transaction fences earlier live power and preserves the ending energy counter
+  ---
+  duration_ms: 1.395
+  type: 'test'
+  ...
+# Subtest: a transaction meter register must be a raw, whole-meter electrical energy reading
+ok 190 - a transaction meter register must be a raw, whole-meter electrical energy reading
+  ---
+  duration_ms: 0.4013
+  type: 'test'
+  ...
+# Subtest: 1.6 profile reports only bounded metering descriptors without customer values and distinguishes physical scopes
+ok 191 - 1.6 profile reports only bounded metering descriptors without customer values and distinguishes physical scopes
+  ---
+  duration_ms: 62.6481
+  type: 'test'
+  ...
+# Subtest: 1.6 profile ignores older deliveries, suppresses repeats and recovers after a diagnostic write failure
+ok 192 - 1.6 profile ignores older deliveries, suppresses repeats and recovers after a diagnostic write failure
+  ---
+  duration_ms: 17.1194
+  type: 'test'
+  ...
+# Subtest: 1.6 profile flags limited inspection and mismatched transaction without IDs or raw data
+ok 193 - 1.6 profile flags limited inspection and mismatched transaction without IDs or raw data
+  ---
+  duration_ms: 13.0114
+  type: 'test'
+  ...
+# Subtest: ocpp2.0.1 electric phase totals follow fresh transaction evidence on the same EVSE
+ok 194 - ocpp2.0.1 electric phase totals follow fresh transaction evidence on the same EVSE
+  ---
+  duration_ms: 117.5146
+  type: 'test'
+  ...
+# Subtest: ocpp2.1 electric phase totals follow fresh transaction evidence on the same EVSE
+ok 195 - ocpp2.1 electric phase totals follow fresh transaction evidence on the same EVSE
+  ---
+  duration_ms: 83.798999
+  type: 'test'
+  ...
+# (node:49172) ExperimentalWarning: The MockTimers API is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a registered station reconnects without Boot and resumes bounded MeterValues queries only after new meter traffic
+ok 196 - a registered station reconnects without Boot and resumes bounded MeterValues queries only after new meter traffic
+  ---
+  duration_ms: 381.775799
+  type: 'test'
+  ...
+# Subtest: a late response from the old socket cannot change refresh results or contact the replacement
+ok 197 - a late response from the old socket cannot change refresh results or contact the replacement
+  ---
+  duration_ms: 93.0887
+  type: 'test'
+  ...
+# Subtest: controller restart restores the prior registration and cooldown without treating a saved meter as current
+ok 198 - controller restart restores the prior registration and cooldown without treating a saved meter as current
+  ---
+  duration_ms: 62.1923
+  type: 'test'
+  ...
+# Subtest: unregistered, foreign and disabled sessions cannot initiate diagnostic calls using current or stored meter traffic
+ok 199 - unregistered, foreign and disabled sessions cannot initiate diagnostic calls using current or stored meter traffic
+  ---
+  duration_ms: 383.685599
+  type: 'test'
+  ...
+# Subtest: a reconnecting OCPP 1.6 WebSocket pushes only voltage, then receives one connector-specific meter request
+ok 200 - a reconnecting OCPP 1.6 WebSocket pushes only voltage, then receives one connector-specific meter request
+  ---
+  duration_ms: 428.651198
+  type: 'test'
+  ...
+# Subtest: known post-commit EOS_EMS_APPLY_FAILED retries once without replaying the persisted activation
+ok 201 - known post-commit EOS_EMS_APPLY_FAILED retries once without replaying the persisted activation
+  ---
+  duration_ms: 2811.61726
+  type: 'test'
+  ...
+# Subtest: known post-commit EOS_EMS_CONFIG_WAIT_TIMEOUT retries once without replaying the persisted activation
+ok 202 - known post-commit EOS_EMS_CONFIG_WAIT_TIMEOUT retries once without replaying the persisted activation
+  ---
+  duration_ms: 1670.669059
+  type: 'test'
+  ...
+# Subtest: post-commit recovery remains bounded and never retries uncertain persistence or arbitrary failures
+ok 203 - post-commit recovery remains bounded and never retries uncertain persistence or arbitrary failures
+  ---
+  duration_ms: 32.6555
+  type: 'test'
+  ...
+# Subtest: new wallbox is immediately registered with canonical aliases, held inactive, and does not enable an app
+ok 204 - new wallbox is immediately registered with canonical aliases, held inactive, and does not enable an app
+  ---
+  duration_ms: 46.129799
+  type: 'test'
+  ...
+# Subtest: retry and reordered inventory preserve stable identities without duplicated or renamed rows
+ok 205 - retry and reordered inventory preserve stable identities without duplicated or renamed rows
+  ---
+  duration_ms: 64.107398
+  type: 'test'
+  ...
+# Subtest: same display name never merges different physical chargers
+ok 206 - same display name never merges different physical chargers
+  ---
+  duration_ms: 3.5801
+  type: 'test'
+  ...
+# Subtest: preserved legacy namespace and dotted device IDs remain stable
+ok 207 - preserved legacy namespace and dotted device IDs remain stable
+  ---
+  duration_ms: 1.1022
+  type: 'test'
+  ...
+# Subtest: missing or foreign aliases do not invent a mapping or overwrite active settings
+ok 208 - missing or foreign aliases do not invent a mapping or overwrite active settings
+  ---
+  duration_ms: 10.9138
+  type: 'test'
+  ...
+# Subtest: read-only command or wrong canonical unit is never treated as a writable actuator
+ok 209 - read-only command or wrong canonical unit is never treated as a writable actuator
+  ---
+  duration_ms: 1.0988
+  type: 'test'
+  ...
+# Subtest: mixed manually mapped rows remain untouched instead of joining measurements and writes from different devices
+ok 210 - mixed manually mapped rows remain untouched instead of joining measurements and writes from different devices
+  ---
+  duration_ms: 1.5476
+  type: 'test'
+  ...
+# Subtest: central license bounds refuse only new rows and retain existing customers
+ok 211 - central license bounds refuse only new rows and retain existing customers
+  ---
+  duration_ms: 11.439299
+  type: 'test'
+  ...
+# Subtest: own alias variants and resolved manual aliases sharing a command target are rejected
+ok 212 - own alias variants and resolved manual aliases sharing a command target are rejected
+  ---
+  duration_ms: 16.1141
+  type: 'test'
+  ...
+# Subtest: device disable/removal/monitor keeps mappings and limits, holds owned row inactive, and does not auto-reactivate
+ok 213 - device disable/removal/monitor keeps mappings and limits, holds owned row inactive, and does not auto-reactivate
+  ---
+  duration_ms: 14.6452
+  type: 'test'
+  ...
+# Subtest: solar/DC charger is not registered as an EV charging point
+ok 214 - solar/DC charger is not registered as an EV charging point
+  ---
+  duration_ms: 1.0372
+  type: 'test'
+  ...
+# Subtest: single storage and farm use their actual configuration fields and exactly one command family
+ok 215 - single storage and farm use their actual configuration fields and exactly one command family
+  ---
+  duration_ms: 4.8072
+  type: 'test'
+  ...
+# Subtest: initial single-storage mapping retains previously configured customer limits and vendor settings
+ok 216 - initial single-storage mapping retains previously configured customer limits and vendor settings
+  ---
+  duration_ms: 10.851299
+  type: 'test'
+  ...
+# Subtest: a physical command target cannot be shared by storage and an existing charging controller
+ok 217 - a physical command target cannot be shared by storage and an existing charging controller
+  ---
+  duration_ms: 1.1515
+  type: 'test'
+  ...
+# Subtest: storage assigned to single regulator cannot also become a farm controller implicitly
+ok 218 - storage assigned to single regulator cannot also become a farm controller implicitly
+  ---
+  duration_ms: 3.0152
+  type: 'test'
+  ...
+# Subtest: storage control never maps hybrid powerBalance or guesses M1 dispatch
+ok 219 - storage control never maps hybrid powerBalance or guesses M1 dispatch
+  ---
+  duration_ms: 11.1124
+  type: 'test'
+  ...
+# Subtest: verified FENECON Home maps all real farm and single inputs while direct ESS and native FEMS targets stay distinct
+ok 220 - verified FENECON Home maps all real farm and single inputs while direct ESS and native FEMS targets stay distinct
+  ---
+  duration_ms: 17.237599
+  type: 'test'
+  ...
+# Subtest: Home native target and ESS feedback need the actual verified source; familiar alias names never promote 706 or 415
+ok 221 - Home native target and ESS feedback need the actual verified source; familiar alias names never promote 706 or 415
+  ---
+  duration_ms: 1.788
+  type: 'test'
+  ...
+# Subtest: existing Auto direct ESS stays running with its command family; new native target requires explicit review
+ok 222 - existing Auto direct ESS stays running with its command family; new native target requires explicit review
+  ---
+  duration_ms: 14.3053
+  type: 'test'
+  ...
+# Subtest: FENECON numeric manual DP entry is retained for correction while available read fields are filled
+ok 223 - FENECON numeric manual DP entry is retained for correction while available read fields are filled
+  ---
+  duration_ms: 14.6229
+  type: 'test'
+  ...
+# Subtest: generic storage uses shared semantic PV and enable aliases without assuming FENECON-only algorithms
+ok 224 - generic storage uses shared semantic PV and enable aliases without assuming FENECON-only algorithms
+  ---
+  duration_ms: 1.0015
+  type: 'test'
+  ...
+# Subtest: explicit M0 meter maps signed W and freshness sources without replacing manual NVP
+ok 225 - explicit M0 meter maps signed W and freshness sources without replacing manual NVP
+  ---
+  duration_ms: 2.2184
+  type: 'test'
+  ...
+# Subtest: explicit M1 meter creates an inactive dynamic-grid measurement draft only
+ok 226 - explicit M1 meter creates an inactive dynamic-grid measurement draft only
+  ---
+  duration_ms: 3.7579
+  type: 'test'
+  ...
+# Subtest: one physical measurement is never duplicated between M1 and M0 or an energy-flow slot
+ok 227 - one physical measurement is never duplicated between M1 and M0 or an energy-flow slot
+  ---
+  duration_ms: 7.293799
+  type: 'test'
+  ...
+# Subtest: only bounded relevant references are requested and native alias read/write directions stay separate
+ok 228 - only bounded relevant references are requested and native alias read/write directions stay separate
+  ---
+  duration_ms: 1.4405
+  type: 'test'
+  ...
+# Subtest: explicit PV slot maps energy flow; a generation meter in same slot is conflict, never counted twice
+ok 229 - explicit PV slot maps energy flow; a generation meter in same slot is conflict, never counted twice
+  ---
+  duration_ms: 1.5321
+  type: 'test'
+  ...
+# Subtest: consumer meter and explicit heat monitoring use chosen existing slot
+ok 230 - consumer meter and explicit heat monitoring use chosen existing slot
+  ---
+  duration_ms: 0.5857
+  type: 'test'
+  ...
+# Subtest: no topology or source grouping is guessed from device names
+ok 231 - no topology or source grouping is guessed from device names
+  ---
+  duration_ms: 0.4716
+  type: 'test'
+  ...
+# Subtest: malformed config, dangerous keys, duplicate inventories, bad intent and excessive size are rejected
+ok 232 - malformed config, dangerous keys, duplicate inventories, bad intent and excessive size are rejected
+  ---
+  duration_ms: 32.610699
+  type: 'test'
+  ...
+# (node:49197) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: actual owner HTTP routes: idle polls/new page loads never extend sixty minutes; another browser stays active
+ok 233 - actual owner HTTP routes: idle polls/new page loads never extend sixty minutes; another browser stays active
+  ---
+  duration_ms: 9796.822803
+  type: 'test'
+  ...
+# Subtest: actual owner activity HTTP requires same-origin CSRF and cannot revive an expired family
+ok 234 - actual owner activity HTTP requires same-origin CSRF and cannot revive an expired family
+  ---
+  duration_ms: 2441.256339
+  type: 'test'
+  ...
+# Subtest: a cached upstream req.user cannot retain EOS authority after idle expiry
+ok 235 - a cached upstream req.user cannot retain EOS authority after idle expiry
+  ---
+  duration_ms: 1897.997549
+  type: 'test'
+  ...
+# Subtest: actual hosted SSE is closed at idle expiry even without a new data frame, independently per login
+ok 236 - actual hosted SSE is closed at idle expiry even without a new data frame, independently per login
+  ---
+  duration_ms: 1745.583407
+  type: 'test'
+  ...
+# Subtest: pinned upstream log and instance publications cannot send after idle expiry before the prune timer
+ok 237 - pinned upstream log and instance publications cannot send after idle expiry before the prune timer
+  ---
+  duration_ms: 1200.364304
+  type: 'test'
+  ...
+# Subtest: commissioning both units maps one measured electrical flow and a prepared, inactive PV controller
+ok 238 - commissioning both units maps one measured electrical flow and a prepared, inactive PV controller
+  ---
+  duration_ms: 159.520895
+  type: 'test'
+  ...
+# Subtest: one explicit HSM confirmation activates the licensed thermal app, respecting later app/row disable and changed sources
+ok 239 - one explicit HSM confirmation activates the licensed thermal app, respecting later app/row disable and changed sources
+  ---
+  duration_ms: 33.793999
+  type: 'test'
+  ...
+# Subtest: a configured WPM meter is adopted in the same slot across current and legacy exports, preserving readings and manual settings
+ok 240 - a configured WPM meter is adopted in the same slot across current and legacy exports, preserving readings and manual settings
+  ---
+  duration_ms: 76.025998
+  type: 'test'
+  ...
+# Subtest: an unchanged legacy-owned WPM on explicit consumer 2 survives takeover without reclaiming edited or foreign slots
+ok 241 - an unchanged legacy-owned WPM on explicit consumer 2 survives takeover without reclaiming edited or foreign slots
+  ---
+  duration_ms: 62.223697
+  type: 'test'
+  ...
+# Subtest: explicit heat pump meter uses the chosen slot for a plain meter or WPM and rejects actual conflicting assignments
+ok 242 - explicit heat pump meter uses the chosen slot for a plain meter or WPM and rejects actual conflicting assignments
+  ---
+  duration_ms: 4.2157
+  type: 'test'
+  ...
+# Subtest: one integrated owner retains imported and newly added meters under the historic namespace after takeover
+ok 243 - one integrated owner retains imported and newly added meters under the historic namespace after takeover
+  ---
+  duration_ms: 14.3581
+  type: 'test'
+  ...
+# Subtest: parallel device namespaces with identical device IDs retain separate live heat pumps across save, empty inventory and removal
+ok 244 - parallel device namespaces with identical device IDs retain separate live heat pumps across save, empty inventory and removal
+  ---
+  duration_ms: 27.268399
+  type: 'test'
+  ...
+# Subtest: license, grid, confirmed source and electrical limit are individually enforced before enabling the writer
+ok 245 - license, grid, confirmed source and electrical limit are individually enforced before enabling the writer
+  ---
+  duration_ms: 16.661799
+  type: 'test'
+  ...
+# Subtest: different buses, ambiguous cascades and removed pumps cannot retain or create an HSM writer
+ok 246 - different buses, ambiguous cascades and removed pumps cannot retain or create an HSM writer
+  ---
+  duration_ms: 19.0059
+  type: 'test'
+  ...
+# Subtest: deliberately selected separate RTU links are supported once and never shared by two managers
+ok 247 - deliberately selected separate RTU links are supported once and never shared by two managers
+  ---
+  duration_ms: 13.815499
+  type: 'test'
+  ...
+# Subtest: manual slots and control targets survive, repeated discovery cannot reinsert a deleted mapping
+ok 248 - manual slots and control targets survive, repeated discovery cannot reinsert a deleted mapping
+  ---
+  duration_ms: 17.5149
+  type: 'test'
+  ...
+# Subtest: restart inventory transports protocol+unit grouping without hostnames or login values
+ok 249 - restart inventory transports protocol+unit grouping without hostnames or login values
+  ---
+  duration_ms: 15.863799
+  type: 'test'
+  ...
+# Subtest: opening and saving the App Center retains both MIRA channels, commissioning and flow ownership, including slot ten
+ok 250 - opening and saving the App Center retains both MIRA channels, commissioning and flow ownership, including slot ten
+  ---
+  duration_ms: 2152.578829
+  type: 'test'
+  ...
+# Subtest: MIRA can open EMS quick controls without exposing switch, SG Ready or direct power writes
+ok 251 - MIRA can open EMS quick controls without exposing switch, SG Ready or direct power writes
+  ---
+  duration_ms: 3803.925759
+  type: 'test'
+  ...
+# Subtest: MIRA readout distinguishes measured zero from unknown after disconnect in the quick control
+ok 252 - MIRA readout distinguishes measured zero from unknown after disconnect in the quick control
+  ---
+  duration_ms: 1004.03021
+  type: 'test'
+  ...
+# Subtest: flow configuration gives the measured pump one circle across legacy, direct and verified alias mappings
+ok 253 - flow configuration gives the measured pump one circle across legacy, direct and verified alias mappings
+  ---
+  duration_ms: 2602.900009
+  type: 'test'
+  ...
+# Subtest: MIRA uses commissioned watt ceiling, genuine register feedback, and neutral return under §14a
+ok 254 - MIRA uses commissioned watt ceiling, genuine register feedback, and neutral return under §14a
+  ---
+  duration_ms: 176.8657
+  type: 'test'
+  ...
+# Subtest: late watt echo and absent physical inputs cannot start MIRA; fresh data recovers
+ok 255 - late watt echo and absent physical inputs cannot start MIRA; fresh data recovers
+  ---
+  duration_ms: 93.104801
+  type: 'test'
+  ...
+# Subtest: no actuator writes until explicit commissioning and no generic switch fallback
+ok 256 - no actuator writes until explicit commissioning and no generic switch fallback
+  ---
+  duration_ms: 8.2219
+  type: 'test'
+  ...
+# Subtest: invalid or crossed HSM command/readback mapping is not controllable
+ok 257 - invalid or crossed HSM command/readback mapping is not controllable
+  ---
+  duration_ms: 28.2436
+  type: 'test'
+  ...
+# Subtest: MIRA manual handoff releases own boost once and preserves subsequent local operation
+ok 258 - MIRA manual handoff releases own boost once and preserves subsequent local operation
+  ---
+  duration_ms: 37.1838
+  type: 'test'
+  ...
+# Subtest: restart adopts active MIRA only from fresh measurements and neutralizes an unverified old boost
+ok 259 - restart adopts active MIRA only from fresh measurements and neutralizes an unverified old boost
+  ---
+  duration_ms: 30.1082
+  type: 'test'
+  ...
+# Subtest: turning MIRA off sends neutral even if a previous raise is queued and feedback is still zero
+ok 260 - turning MIRA off sends neutral even if a previous raise is queued and feedback is still zero
+  ---
+  duration_ms: 7.7824
+  type: 'test'
+  ...
+# Subtest: a different WPM slot or missing numerical commission cannot actuate a hydraulic module
+ok 261 - a different WPM slot or missing numerical commission cannot actuate a hydraulic module
+  ---
+  duration_ms: 13.0549
+  type: 'test'
+  ...
+# Subtest: falling grant neutralizes active boost before staging a smaller request
+ok 262 - falling grant neutralizes active boost before staging a smaller request
+  ---
+  duration_ms: 25.8155
+  type: 'test'
+  ...
+# Subtest: module deactivation waits for HSM neutral readback and reports autonomous heating separately
+ok 263 - module deactivation waits for HSM neutral readback and reports autonomous heating separately
+  ---
+  duration_ms: 22.7738
+  type: 'test'
+  ...
+# Subtest: installer save and fresh start preserve disabled days, explicit profile scope and unknown test values
+ok 264 - installer save and fresh start preserve disabled days, explicit profile scope and unknown test values
+  ---
+  duration_ms: 1192.692081
+  type: 'test'
+  ...
+# Subtest: temporarily disabling the app preserves its configured operating mode without enabling any writes
+ok 265 - temporarily disabling the app preserves its configured operating mode without enabling any writes
+  ---
+  duration_ms: 511.582292
+  type: 'test'
+  ...
+# Subtest: opting out of existing EOS devices revokes their participation and keeps mappings after restart
+ok 266 - opting out of existing EOS devices revokes their participation and keeps mappings after restart
+  ---
+  duration_ms: 376.523294
+  type: 'test'
+  ...
+# Subtest: deleting a selected profile never silently selects another profile or widens a rule scope
+ok 267 - deleting a selected profile never silently selects another profile or widens a rule scope
+  ---
+  duration_ms: 570.46439
+  type: 'test'
+  ...
+# Subtest: a restricted license and unrelated form save preserve previous Pro settings for a licensed restart
+ok 268 - a restricted license and unrelated form save preserve previous Pro settings for a licensed restart
+  ---
+  duration_ms: 341.062395
+  type: 'test'
+  ...
+# (node:49256) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: pinned upstream password login, token pair and refresh work with security binding
+ok 269 - pinned upstream password login, token pair and refresh work with security binding
+  ---
+  duration_ms: 73.217299
+  type: 'test'
+  ...
+# Subtest: real controller group view accepts string and translated display keys using canonical object IDs
+ok 270 - real controller group view accepts string and translated display keys using canonical object IDs
+  ---
+  duration_ms: 50.836099
+  type: 'test'
+  ...
+# Subtest: group display names, metadata and row order do not change credential proofs
+ok 271 - group display names, metadata and row order do not change credential proofs
+  ---
+  duration_ms: 11.6658
+  type: 'test'
+  ...
+# Subtest: missing, foreign, empty and duplicate canonical group IDs fail closed despite valid view keys
+ok 272 - missing, foreign, empty and duplicate canonical group IDs fail closed despite valid view keys
+  ---
+  duration_ms: 101.150098
+  type: 'test'
+  ...
+# Subtest: canonical group identity and ACL mutations revoke established capabilities
+ok 273 - canonical group identity and ACL mutations revoke established capabilities
+  ---
+  duration_ms: 41.0099
+  type: 'test'
+  ...
+# Subtest: all devices access and refresh tokens reject changed password without waiting for object event
+ok 274 - all devices access and refresh tokens reject changed password without waiting for object event
+  ---
+  duration_ms: 33.419899
+  type: 'test'
+  ...
+# Subtest: disable, deletion and changed group ACL independently invalidate both token classes
+ok 275 - disable, deletion and changed group ACL independently invalidate both token classes
+  ---
+  duration_ms: 67.753099
+  type: 'test'
+  ...
+# Subtest: observed disable then re-enable cannot resurrect old token after snapshot returns to original
+ok 276 - observed disable then re-enable cannot resurrect old token after snapshot returns to original
+  ---
+  duration_ms: 21.6554
+  type: 'test'
+  ...
+# Subtest: legacy and unbound external tokens are rejected and direct internal minting is denied
+ok 277 - legacy and unbound external tokens are rejected and direct internal minting is denied
+  ---
+  duration_ms: 16.2449
+  type: 'test'
+  ...
+# Subtest: proof cannot be forged by passing a user-shaped object or copied authenticated identity
+ok 278 - proof cannot be forged by passing a user-shaped object or copied authenticated identity
+  ---
+  duration_ms: 5.945799
+  type: 'test'
+  ...
+# Subtest: password mutation during credential verification and before token save fails closed
+ok 279 - password mutation during credential verification and before token save fails closed
+  ---
+  duration_ms: 18.3579
+  type: 'test'
+  ...
+# Subtest: refresh credential cannot cross revocation between lookup and save
+ok 280 - refresh credential cannot cross revocation between lookup and save
+  ---
+  duration_ms: 23.4944
+  type: 'test'
+  ...
+# Subtest: restart generation does not accept previously saved capabilities
+ok 281 - restart generation does not accept previously saved capabilities
+  ---
+  duration_ms: 26.701199
+  type: 'test'
+  ...
+# Subtest: session database failures and bounded stalled reads fail closed without unbounded backlog
+ok 282 - session database failures and bounded stalled reads fail closed without unbounded backlog
+  ---
+  duration_ms: 181.244197
+  type: 'test'
+  ...
+# Subtest: socket revocation synchronously blocks commands, clears subscriptions and closes every connection
+ok 283 - socket revocation synchronously blocks commands, clears subscriptions and closes every connection
+  ---
+  duration_ms: 20.9764
+  type: 'test'
+  ...
+# Subtest: metadata-only account updates do not revoke established capabilities
+ok 284 - metadata-only account updates do not revoke established capabilities
+  ---
+  duration_ms: 16.166
+  type: 'test'
+  ...
+# Subtest: expired access and refresh capabilities fail closed in the common session reader
+ok 285 - expired access and refresh capabilities fail closed in the common session reader
+  ---
+  duration_ms: 16.836799
+  type: 'test'
+  ...
+# Subtest: late socket authentication cannot reopen a connection after revocation
+ok 286 - late socket authentication cannot reopen a connection after revocation
+  ---
+  duration_ms: 15.0177
+  type: 'test'
+  ...
+# Subtest: real five-second watchdog closes a socket after a missed credential object event
+ok 287 - real five-second watchdog closes a socket after a missed credential object event
+  ---
+  duration_ms: 5270.408813
+  type: 'test'
+  ...
+# Subtest: only cookie logins extend across the OAuth token lifetime and their connected socket follows the last input
+ok 288 - only cookie logins extend across the OAuth token lifetime and their connected socket follows the last input
+  ---
+  duration_ms: 36.523099
+  type: 'test'
+  ...
+# Subtest: idle deadline rejects access and refresh at sixty minutes despite status reads and automatic token rotation
+ok 289 - idle deadline rejects access and refresh at sixty minutes despite status reads and automatic token rotation
+  ---
+  duration_ms: 61.634799
+  type: 'test'
+  ...
+# Subtest: only explicit activity extends the same family; other independent logins remain isolated
+ok 290 - only explicit activity extends the same family; other independent logins remain isolated
+  ---
+  duration_ms: 33.5722
+  type: 'test'
+  ...
+# Subtest: idle read and token-save races recheck after asynchronous work
+ok 291 - idle read and token-save races recheck after asynchronous work
+  ---
+  duration_ms: 36.064699
+  type: 'test'
+  ...
+# Subtest: idle expiry uses a monotonic clock and is unchanged by a backwards wall clock
+ok 292 - idle expiry uses a monotonic clock and is unchanged by a backwards wall clock
+  ---
+  duration_ms: 8.9809
+  type: 'test'
+  ...
+# Subtest: bounded families prune expired entries and never evict another still-active login
+ok 293 - bounded families prune expired entries and never evict another still-active login
+  ---
+  duration_ms: 39.261799
+  type: 'test'
+  ...
+# Subtest: idle timer disposes silent SSE and sockets, rejects refreshed old sockets and preserves active other family
+ok 294 - idle timer disposes silent SSE and sockets, rejects refreshed old sockets and preserves active other family
+  ---
+  duration_ms: 1141.342581
+  type: 'test'
+  ...
+# Subtest: throwing authentication callbacks and upstream token rotation do not cause unhandled promise rejection
+ok 295 - throwing authentication callbacks and upstream token rotation do not cause unhandled promise rejection
+  ---
+  duration_ms: 36.1222
+  type: 'test'
+  ...
+# Subtest: TOTP account contract never falls back to password-only issuance or cached/refresh tokens
+ok 296 - TOTP account contract never falls back to password-only issuance or cached/refresh tokens
+  ---
+  duration_ms: 78.513098
+  type: 'test'
+  ...
+# Subtest: real worker sends only device planner inputs and retains existing external measurement IDs
+ok 297 - real worker sends only device planner inputs and retains existing external measurement IDs
+  ---
+  duration_ms: 302.500895
+  type: 'test'
+  ...
+# Subtest: controller checkPassword callback preserves the canonical returned user
+ok 298 - controller checkPassword callback preserves the canonical returned user
+  ---
+  duration_ms: 386.474293
+  type: 'test'
+  ...
+# Subtest: history adapter responses beyond physical-command TTL retain their read-only callback
+ok 299 - history adapter responses beyond physical-command TTL retain their read-only callback
+  ---
+  duration_ms: 2570.465408
+  type: 'test'
+  ...
+# Subtest: an expired physical command is not replayed when the parent event loop recovers
+ok 300 - an expired physical command is not replayed when the parent event loop recovers
+  ---
+  duration_ms: 2894.943412
+  type: 'test'
+  ...
+# Subtest: completion from an old RPC generation cannot kill its replacement process
+ok 301 - completion from an old RPC generation cannot kill its replacement process
+  ---
+  duration_ms: 1246.946176
+  type: 'test'
+  ...
+# Subtest: oversized controller response fails its read without killing the control process
+ok 302 - oversized controller response fails its read without killing the control process
+  ---
+  duration_ms: 1021.421498
+  type: 'test'
+  ...
+# Subtest: SIGKILL of the supervising parent terminates the real runtime child
+ok 303 - SIGKILL of the supervising parent terminates the real runtime child
+  ---
+  duration_ms: 696.25653
+  type: 'test'
+  ...
+# Subtest: an untouched page logs out at sixty minutes; background status reads do not renew
+ok 304 - an untouched page logs out at sixty minutes; background status reads do not renew
+  ---
+  duration_ms: 510.424549
+  type: 'test'
+  ...
+# Subtest: trusted pointerdown extends idle exactly from the last submitted input
+ok 305 - trusted pointerdown extends idle exactly from the last submitted input
+  ---
+  duration_ms: 20.787298
+  type: 'test'
+  ...
+# Subtest: trusted keydown extends idle exactly from the last submitted input
+ok 306 - trusted keydown extends idle exactly from the last submitted input
+  ---
+  duration_ms: 28.605397
+  type: 'test'
+  ...
+# Subtest: trusted touchstart extends idle exactly from the last submitted input
+ok 307 - trusted touchstart extends idle exactly from the last submitted input
+  ---
+  duration_ms: 29.979097
+  type: 'test'
+  ...
+# Subtest: trusted wheel extends idle exactly from the last submitted input
+ok 308 - trusted wheel extends idle exactly from the last submitted input
+  ---
+  duration_ms: 17.653898
+  type: 'test'
+  ...
+# Subtest: trusted click extends idle exactly from the last submitted input
+ok 309 - trusted click extends idle exactly from the last submitted input
+  ---
+  duration_ms: 29.870197
+  type: 'test'
+  ...
+# Subtest: trusted input extends idle exactly from the last submitted input
+ok 310 - trusted input extends idle exactly from the last submitted input
+  ---
+  duration_ms: 17.990198
+  type: 'test'
+  ...
+# Subtest: synthetic events, passive pointer motion, polling and visibility never count as input
+ok 311 - synthetic events, passive pointer motion, polling and visibility never count as input
+  ---
+  duration_ms: 15.785699
+  type: 'test'
+  ...
+# Subtest: a burst is bounded and its final gesture still gets a trailing update
+ok 312 - a burst is bounded and its final gesture still gets a trailing update
+  ---
+  duration_ms: 22.762898
+  type: 'test'
+  ...
+# Subtest: trusted navigation near expiry sends activity before the current page is hidden
+ok 313 - trusted navigation near expiry sends activity before the current page is hidden
+  ---
+  duration_ms: 36.301096
+  type: 'test'
+  ...
+# Subtest: the client respects an earlier server deadline and rejects an overlong response
+ok 314 - the client respects an earlier server deadline and rejects an overlong response
+  ---
+  duration_ms: 31.573797
+  type: 'test'
+  ...
+# Subtest: an active sibling tab keeps the same family open without the idle tab renewing
+ok 315 - an active sibling tab keeps the same family open without the idle tab renewing
+  ---
+  duration_ms: 23.639097
+  type: 'test'
+  ...
+# Subtest: unrelated sessions and fabricated cross-tab deadlines cannot extend or end a page
+ok 316 - unrelated sessions and fabricated cross-tab deadlines cannot extend or end a page
+  ---
+  duration_ms: 6.686
+  type: 'test'
+  ...
+# Subtest: sleep and BFCache resume checks the server before accepting a late gesture
+ok 317 - sleep and BFCache resume checks the server before accepting a late gesture
+  ---
+  duration_ms: 14.974198
+  type: 'test'
+  ...
+# Subtest: offline timeout hides the old page and does not stop devices or EMS
+ok 318 - offline timeout hides the old page and does not stop devices or EMS
+  ---
+  duration_ms: 14.572399
+  type: 'test'
+  ...
+# Subtest: refresh changes CSRF without losing a fresh real gesture or creating periodic writes
+ok 319 - refresh changes CSRF without losing a fresh real gesture or creating periodic writes
+  ---
+  duration_ms: 17.815498
+  type: 'test'
+  ...
+# Subtest: CSRF rotation just before expiry never delays the real gesture beyond the server deadline
+ok 320 - CSRF rotation just before expiry never delays the real gesture beyond the server deadline
+  ---
+  duration_ms: 6.883199
+  type: 'test'
+  ...
+# Subtest: same-origin Admin frame interactions count; frame reload listeners bind the new document
+ok 321 - same-origin Admin frame interactions count; frame reload listeners bind the new document
+  ---
+  duration_ms: 26.491298
+  type: 'test'
+  ...
+# Subtest: newly inserted nested same-origin configuration frames keep an ongoing setup active for hours
+ok 322 - newly inserted nested same-origin configuration frames keep an ongoing setup active for hours
+  ---
+  duration_ms: 18.957798
+  type: 'test'
+  ...
+# Subtest: login page is excluded and duplicate loading never registers a second timer or API request
+ok 323 - login page is excluded and duplicate loading never registers a second timer or API request
+  ---
+  duration_ms: 28.428097
+  type: 'test'
+  ...
+# Subtest: blocked cross-tab transport keeps server checks and inactivity logout working
+ok 324 - blocked cross-tab transport keeps server checks and inactivity logout working
+  ---
+  duration_ms: 16.067398
+  type: 'test'
+  ...
+# Subtest: all canonical EOS screens include the shared root client, including recovery and module pages
+ok 325 - all canonical EOS screens include the shared root client, including recovery and module pages
+  ---
+  duration_ms: 30.470197
+  type: 'test'
+  ...
+# Subtest: instance proxy rendering and fetch mapping preserve the shared owner idle routes
+ok 326 - instance proxy rendering and fetch mapping preserve the shared owner idle routes
+  ---
+  duration_ms: 751.619225
+  type: 'test'
+  ...
+# Subtest: public kiosk remains available past the account timeout without expiry or activity writes
+ok 327 - public kiosk remains available past the account timeout without expiry or activity writes
+  ---
+  duration_ms: 264.613074
+  type: 'test'
+  ...
+# Subtest: disabling kiosk or losing its API locks the public page at the next read-only check
+ok 328 - disabling kiosk or losing its API locks the public page at the next read-only check
+  ---
+  duration_ms: 20.957398
+  type: 'test'
+  ...
+# Subtest: kiosk cannot unlock protected or cached Admin DOM and protected idle checks explicitly suppress fallback
+ok 329 - kiosk cannot unlock protected or cached Admin DOM and protected idle checks explicitly suppress fallback
+  ---
+  duration_ms: 43.385695
+  type: 'test'
+  ...
+# Subtest: a real admin session keeps its sixty-minute expiry even while kiosk capability exists elsewhere
+ok 330 - a real admin session keeps its sixty-minute expiry even while kiosk capability exists elsewhere
+  ---
+  duration_ms: 5.7821
+  type: 'test'
+  ...
+# Subtest: only a complete configured port is accepted, without a fallback or ephemeral port
+ok 331 - only a complete configured port is accepted, without a fallback or ephemeral port
+  ---
+  duration_ms: 18.301494
+  type: 'test'
+  ...
+# Subtest: configured port is used exactly once and readiness follows successful bind
+ok 332 - configured port is used exactly once and readiness follows successful bind
+  ---
+  duration_ms: 462.969339
+  type: 'test'
+  ...
+# Subtest: occupied port fails once with EADDRINUSE and leaves the existing service intact
+ok 333 - occupied port fails once with EADDRINUSE and leaves the existing service intact
+  ---
+  duration_ms: 97.959866
+  type: 'test'
+  ...
+# Subtest: unavailable local interface fails once with EADDRNOTAVAIL instead of searching ports
+ok 334 - unavailable local interface fails once with EADDRNOTAVAIL instead of searching ports
+  ---
+  duration_ms: 5.923798
+  type: 'test'
+  ...
+# Subtest: TLS configuration cannot silently become a cleartext listener when certificates are absent
+ok 335 - TLS configuration cannot silently become a cleartext listener when certificates are absent
+  ---
+  duration_ms: 14.475595
+  type: 'test'
+  ...
+# Subtest: controller certificate read failures remain diagnosed TLS startup failures
+ok 336 - controller certificate read failures remain diagnosed TLS startup failures
+  ---
+  duration_ms: 1.980299
+  type: 'test'
+  ...
+# Subtest: collection TLS uses configured default for IP without SNI and retains a distinct hostname collection
+ok 337 - collection TLS uses configured default for IP without SNI and retains a distinct hostname collection
+  ---
+  duration_ms: 2020.959
+  type: 'test'
+  ...
+# Subtest: collection IP context sends the configured intermediate chain and accepts only the explicit root CA
+ok 338 - collection IP context sends the configured intermediate chain and accepts only the explicit root CA
+  ---
+  duration_ms: 2614.793003
+  type: 'test'
+  ...
+# Subtest: a valid named collection cannot hide the absence of a default certificate for IP access
+ok 339 - a valid named collection cannot hide the absence of a default certificate for IP access
+  ---
+  duration_ms: 401.868867
+  type: 'test'
+  ...
+# Subtest: native TLS without a fixed origin serves IP/8188 and HTTPS/443 alias Host contracts
+ok 340 - native TLS without a fixed origin serves IP/8188 and HTTPS/443 alias Host contracts
+  ---
+  duration_ms: 893.810126
+  type: 'test'
+  ...
+# Subtest: invalid external origin is caught by Web startup and terminates once without controller mutations
+ok 341 - invalid external origin is caught by Web startup and terminates once without controller mutations
+  ---
+  duration_ms: 5.638799
+  type: 'test'
+  ...
+# Subtest: password/setup write guard uses canonical browser Origin and preserves explicit bearer compatibility
+ok 342 - password/setup write guard uses canonical browser Origin and preserves explicit bearer compatibility
+  ---
+  duration_ms: 0.8164
+  type: 'test'
+  ...
+# Subtest: actual TLS activation accepts Host443 normalization and rejects malformed Host before its service
+ok 343 - actual TLS activation accepts Host443 normalization and rejects malformed Host before its service
+  ---
+  duration_ms: 698.240742
+  type: 'test'
+  ...
+# Subtest: startup abort closes a bound listener and never mutates another adapter
+ok 344 - startup abort closes a bound listener and never mutates another adapter
+  ---
+  duration_ms: 4.951199
+  type: 'test'
+  ...
+# Subtest: startup failure closes admission immediately and awaits migration recovery before terminating once
+ok 345 - startup failure closes admission immediately and awaits migration recovery before terminating once
+  ---
+  duration_ms: 4.8936
+  type: 'test'
+  ...
+# Subtest: startup recovery rejection fences migration before termination and does not leak its promise
+ok 346 - startup recovery rejection fences migration before termination and does not leak its promise
+  ---
+  duration_ms: 1.4276
+  type: 'test'
+  ...
+# Subtest: already closed Web cannot initiate another migration recovery or terminate again
+ok 347 - already closed Web cannot initiate another migration recovery or terminate again
+  ---
+  duration_ms: 0.6339
+  type: 'test'
+  ...
+# Subtest: separate UI and EMS children preserve HTTPS session/origin checks and leave recovery outside their processes
+ok 348 - separate UI and EMS children preserve HTTPS session/origin checks and leave recovery outside their processes
+  ---
+  duration_ms: 3388.155016
+  type: 'test'
+  ...
+# Subtest: listener starts supervision and arms the fenced EMS for every migration scope
+ok 349 - listener starts supervision and arms the fenced EMS for every migration scope
+  ---
+  duration_ms: 4.439099
+  type: 'test'
+  ...
+# Subtest: an isolated Devices handover leaves the authenticated GUI and dedicated EMS process available
+ok 350 - an isolated Devices handover leaves the authenticated GUI and dedicated EMS process available
+  ---
+  duration_ms: 1058.659809
+  type: 'test'
+  ...
+# Subtest: a live EMS standby acquires a fresh confirmed release without a browser request
+ok 351 - a live EMS standby acquires a fresh confirmed release without a browser request
+  ---
+  duration_ms: 1366.000082
+  type: 'test'
+  ...
+# Subtest: migration startup fence keeps login and authenticated recovery reachable without operational startup
+ok 352 - migration startup fence keeps login and authenticated recovery reachable without operational startup
+  ---
+  duration_ms: 488.114957
+  type: 'test'
+  ...
+# Subtest: verified nexowatt TLS authority opens login for anonymous/expired sessions and dashboard for an active session
+ok 353 - verified nexowatt TLS authority opens login for anonymous/expired sessions and dashboard for an active session
+  ---
+  duration_ms: 718.802338
+  type: 'test'
+  ...
+# Subtest: module host crosses the actual private hosted UI bridge and returns implementation feedback
+ok 354 - module host crosses the actual private hosted UI bridge and returns implementation feedback
+  ---
+  duration_ms: 2657.684969
+  type: 'test'
+  ...
+# Subtest: valid license and stalled operational startup cannot hold the HTTPS login or recovery console hostage
+ok 355 - valid license and stalled operational startup cannot hold the HTTPS login or recovery console hostage
+  ---
+  duration_ms: 865.060525
+  type: 'test'
+  ...
+# Subtest: operational initialization failure leaves HTTPS recovery up and refuses real UI commands
+ok 356 - operational initialization failure leaves HTTPS recovery up and refuses real UI commands
+  ---
+  duration_ms: 572.86205
+  type: 'test'
+  ...
+# Subtest: hosted EMS readiness rejects retained failed, fenced or unscheduled engine references
+ok 357 - hosted EMS readiness rejects retained failed, fenced or unscheduled engine references
+  ---
+  duration_ms: 454.599261
+  type: 'test'
+  ...
+# Subtest: late startup completion after license loss cannot revive control
+ok 358 - late startup completion after license loss cannot revive control
+  ---
+  duration_ms: 604.571441
+  type: 'test'
+  ...
+# Subtest: late startup completion after ownership loss cannot revive control
+ok 359 - late startup completion after ownership loss cannot revive control
+  ---
+  duration_ms: 451.511051
+  type: 'test'
+  ...
+# Subtest: an unexpected operational promise rejection is contained without closing HTTPS
+ok 360 - an unexpected operational promise rejection is contained without closing HTTPS
+  ---
+  duration_ms: 402.201547
+  type: 'test'
+  ...
+# Subtest: optional startup catch cannot erase observed license loss after authority returns
+ok 361 - optional startup catch cannot erase observed license loss after authority returns
+  ---
+  duration_ms: 399.526545
+  type: 'test'
+  ...
+# Subtest: optional startup catch cannot erase observed ownership loss after authority returns
+ok 362 - optional startup catch cannot erase observed ownership loss after authority returns
+  ---
+  duration_ms: 472.967754
+  type: 'test'
+  ...
+# Subtest: optional startup catch cannot erase observed ownership loss after authority returns (rejected operation)
+ok 363 - optional startup catch cannot erase observed ownership loss after authority returns (rejected operation)
+  ---
+  duration_ms: 695.543179
+  type: 'test'
+  ...
+# Subtest: the explicit HTTPS-ready diagnostic requires a live listener and is suppressed after close
+ok 364 - the explicit HTTPS-ready diagnostic requires a live listener and is suppressed after close
+  ---
+  duration_ms: 379.806044
+  type: 'test'
+  ...
+# (node:49399) ExperimentalWarning: The MockTimers API is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: active HTTPS cookie login survives the first OAuth lifetime, then expires exactly one idle hour after the last input
+ok 365 - active HTTPS cookie login survives the first OAuth lifetime, then expires exactly one idle hour after the last input
+  ---
+  duration_ms: 660.277075
+  type: 'test'
+  ...
+# Subtest: parent login remains usable with persisted UI pause and a fresh admin session
+ok 366 - parent login remains usable with persisted UI pause and a fresh admin session
+  ---
+  duration_ms: 1437.241964
+  type: 'test'
+  ...
+# Subtest: parent login remains usable with timed-out runtime configuration and a fresh admin session
+ok 367 - parent login remains usable with timed-out runtime configuration and a fresh admin session
+  ---
+  duration_ms: 5763.965655
+  type: 'test'
+  ...
+# Subtest: fresh installation permits exactly the enabled owner after controller inventory
+ok 368 - fresh installation permits exactly the enabled owner after controller inventory
+  ---
+  duration_ms: 22.090092
+  type: 'test'
+  ...
+# Subtest: fresh controller evidence reports the actual migration fence without granting writes
+ok 369 - fresh controller evidence reports the actual migration fence without granting writes
+  ---
+  duration_ms: 16.672394
+  type: 'test'
+  ...
+# Subtest: a module-local migration fence keeps other scopes operational only under confirmed single ownership
+ok 370 - a module-local migration fence keeps other scopes operational only under confirmed single ownership
+  ---
+  duration_ms: 15.819594
+  type: 'test'
+  ...
+# Subtest: migration diagnostics reject untrusted fields and failed reads without changing ownership
+ok 371 - migration diagnostics reject untrusted fields and failed reads without changing ownership
+  ---
+  duration_ms: 2.803599
+  type: 'test'
+  ...
+# Subtest: a competing writer keeps its controller reason while a migration fence is also visible
+ok 372 - a competing writer keeps its controller reason while a migration fence is also visible
+  ---
+  duration_ms: 15.575395
+  type: 'test'
+  ...
+# Subtest: enabled old writer on another host denies startup even when alive is false
+ok 373 - enabled old writer on another host denies startup even when alive is false
+  ---
+  duration_ms: 14.119495
+  type: 'test'
+  ...
+# Subtest: disabled and confirmed stopped old controller permits handover
+ok 374 - disabled and confirmed stopped old controller permits handover
+  ---
+  duration_ms: 2.146399
+  type: 'test'
+  ...
+# Subtest: live old process fails closed
+ok 375 - live old process fails closed
+  ---
+  duration_ms: 2.028899
+  type: 'test'
+  ...
+# Subtest: missing stop acknowledgement fails closed
+ok 376 - missing stop acknowledgement fails closed
+  ---
+  duration_ms: 11.469296
+  type: 'test'
+  ...
+# Subtest: unacknowledged stop request fails closed
+ok 377 - unacknowledged stop request fails closed
+  ---
+  duration_ms: 2.346799
+  type: 'test'
+  ...
+# Subtest: stop predates disable edit fails closed
+ok 378 - stop predates disable edit fails closed
+  ---
+  duration_ms: 4.161999
+  type: 'test'
+  ...
+# Subtest: offline foreign controller fails closed
+ok 379 - offline foreign controller fails closed
+  ---
+  duration_ms: 12.888495
+  type: 'test'
+  ...
+# Subtest: stale foreign controller fails closed
+ok 380 - stale foreign controller fails closed
+  ---
+  duration_ms: 2.153699
+  type: 'test'
+  ...
+# Subtest: future-dated foreign controller fails closed
+ok 381 - future-dated foreign controller fails closed
+  ---
+  duration_ms: 1.3561
+  type: 'test'
+  ...
+# Subtest: another enabled EOS instance is also a competing writer
+ok 382 - another enabled EOS instance is also a competing writer
+  ---
+  duration_ms: 1.256599
+  type: 'test'
+  ...
+# Subtest: local daemon lifecycle confirms an older stop after metadata edit and a new controller start signal revokes every lease
+ok 383 - local daemon lifecycle confirms an older stop after metadata edit and a new controller start signal revokes every lease
+  ---
+  duration_ms: 2.991399
+  type: 'test'
+  ...
+# Subtest: old instance enable event revokes synchronously before next database poll
+ok 384 - old instance enable event revokes synchronously before next database poll
+  ---
+  duration_ms: 1.7941
+  type: 'test'
+  ...
+# Subtest: controller loss and own disable revoke without waiting for async work
+ok 385 - controller loss and own disable revoke without waiting for async work
+  ---
+  duration_ms: 12.840795
+  type: 'test'
+  ...
+# Subtest: an event racing a database snapshot prevents stale permission restoration
+ok 386 - an event racing a database snapshot prevents stale permission restoration
+  ---
+  duration_ms: 1.671199
+  type: 'test'
+  ...
+# Subtest: database failures revoke existing permission and never expose exception content
+ok 387 - database failures revoke existing permission and never expose exception content
+  ---
+  duration_ms: 13.760496
+  type: 'test'
+  ...
+# Subtest: missing owner or invalid controller inventory cannot yield permission
+ok 388 - missing owner or invalid controller inventory cannot yield permission
+  ---
+  duration_ms: 1.869099
+  type: 'test'
+  ...
+# Subtest: subscription failure cannot be bypassed by refresh
+ok 389 - subscription failure cannot be bypassed by refresh
+  ---
+  duration_ms: 13.950095
+  type: 'test'
+  ...
+# Subtest: stop wins over an in-flight inventory refresh
+ok 390 - stop wins over an in-flight inventory refresh
+  ---
+  duration_ms: 1.482
+  type: 'test'
+  ...
+# Subtest: offline migration preserves mapped values and records external refs without replaying commands or credentials
+ok 391 - offline migration preserves mapped values and records external refs without replaying commands or credentials
+  ---
+  duration_ms: 29.62449
+  type: 'test'
+  ...
+# Subtest: migration refuses conflicting target IDs and malformed configuration JSON
+ok 392 - migration refuses conflicting target IDs and malformed configuration JSON
+  ---
+  duration_ms: 2.536299
+  type: 'test'
+  ...
+# Subtest: migration refuses prototype keys and non-EOS namespace targets
+ok 393 - migration refuses prototype keys and non-EOS namespace targets
+  ---
+  duration_ms: 1.0028
+  type: 'test'
+  ...
+# Subtest: Wh, kWh, numeric strings and invalid input retain their conversion contract
+ok 394 - Wh, kWh, numeric strings and invalid input retain their conversion contract
+  ---
+  duration_ms: 4.672798
+  type: 'test'
+  ...
+# Subtest: installer can select Wh explicitly and device alias discovery respects existing meter choices
+ok 395 - installer can select Wh explicitly and device alias discovery respects existing meter choices
+  ---
+  duration_ms: 32.685689
+  type: 'test'
+  ...
+# Subtest: legacy OCPP discovery passes each register unit to the installer without overwriting assigned meters
+ok 396 - legacy OCPP discovery passes each register unit to the installer without overwriting assigned meters
+  ---
+  duration_ms: 531.597816
+  type: 'test'
+  ...
+# Subtest: initial reads and live events feed normalized mirrors, daily counters and session history
+ok 397 - initial reads and live events feed normalized mirrors, daily counters and session history
+  ---
+  duration_ms: 148.089048
+  type: 'test'
+  ...
+# Subtest: registry converts mW to W on read and back on write
+ok 398 - registry converts mW to W on read and back on write
+  ---
+  duration_ms: 25.229698
+  type: 'test'
+  ...
+# Subtest: registry converts MW to W on read and back on write
+ok 399 - registry converts MW to W on read and back on write
+  ---
+  duration_ms: 11.692399
+  type: 'test'
+  ...
+# Subtest: registry converts  mWh  to kWh on read and back on write
+ok 400 - registry converts  mWh  to kWh on read and back on write
+  ---
+  duration_ms: 1.0632
+  type: 'test'
+  ...
+# Subtest: registry converts MWh to kWh on read and back on write
+ok 401 - registry converts MWh to kWh on read and back on write
+  ---
+  duration_ms: 0.9047
+  type: 'test'
+  ...
+# Subtest: registry converts W to mW on read and back on write
+ok 402 - registry converts W to mW on read and back on write
+  ---
+  duration_ms: 1.420899
+  type: 'test'
+  ...
+# Subtest: registry converts kWh to mWh on read and back on write
+ok 403 - registry converts kWh to mWh on read and back on write
+  ---
+  duration_ms: 11.636999
+  type: 'test'
+  ...
+# Subtest: registry converts mW to MW on read and back on write
+ok 404 - registry converts mW to MW on read and back on write
+  ---
+  duration_ms: 1.0659
+  type: 'test'
+  ...
+# Subtest: registry converts MWh to mWh on read and back on write
+ok 405 - registry converts MWh to mWh on read and back on write
+  ---
+  duration_ms: 0.7427
+  type: 'test'
+  ...
+# Subtest: registry converts mw to W on read and back on write
+ok 406 - registry converts mw to W on read and back on write
+  ---
+  duration_ms: 14.897799
+  type: 'test'
+  ...
+# Subtest: registry converts mwh to Wh on read and back on write
+ok 407 - registry converts mwh to Wh on read and back on write
+  ---
+  duration_ms: 2.0034
+  type: 'test'
+  ...
+# Subtest: alias target can report milliwatts while the writable alias accepts megawatts
+ok 408 - alias target can report milliwatts while the writable alias accepts megawatts
+  ---
+  duration_ms: 1.345599
+  type: 'test'
+  ...
+# Subtest: positive and zero W setpoints reach a milliwatt actuator in its own unit
+ok 409 - positive and zero W setpoints reach a milliwatt actuator in its own unit
+  ---
+  duration_ms: 11.729499
+  type: 'test'
+  ...
+# Subtest: legacy explicit reciprocal scale remains an override for both directions
+ok 410 - legacy explicit reciprocal scale remains an override for both directions
+  ---
+  duration_ms: 1.0626
+  type: 'test'
+  ...
+# Subtest: a manual milliwatt conversion is applied only once
+ok 411 - a manual milliwatt conversion is applied only once
+  ---
+  duration_ms: 0.6954
+  type: 'test'
+  ...
+# Subtest: independent small calibration factors remain distinct from the milli-to-mega unit factor
+ok 412 - independent small calibration factors remain distinct from the milli-to-mega unit factor
+  ---
+  duration_ms: 0.7096
+  type: 'test'
+  ...
+# Subtest: revoking an installation or commissioning gate immediately relinquishes all four controllers
+ok 413 - revoking an installation or commissioning gate immediately relinquishes all four controllers
+  ---
+  duration_ms: 32.081798
+  type: 'test'
+  ...
+# Subtest: a wallbox named lp2 cannot borrow the other connector’s request or its commissioning
+ok 414 - a wallbox named lp2 cannot borrow the other connector’s request or its commissioning
+  ---
+  duration_ms: 1.757199
+  type: 'test'
+  ...
+# Subtest: the same timestamp contract applies to storage reserves and device requests
+ok 415 - the same timestamp contract applies to storage reserves and device requests
+  ---
+  duration_ms: 16.044499
+  type: 'test'
+  ...
+# Subtest: cheap-grid allows thermal grid power only during a confirmed cheap interval
+ok 416 - cheap-grid allows thermal grid power only during a confirmed cheap interval
+  ---
+  duration_ms: 1.0999
+  type: 'test'
+  ...
+# Subtest: releasing a controller without a numeric limit preserves its output, while an explicit zero still stops it
+ok 417 - releasing a controller without a numeric limit preserves its output, while an explicit zero still stops it
+  ---
+  duration_ms: 3.017
+  type: 'test'
+  ...
+# Subtest: empty installer overrides inherit the native farm sensor, explicit overrides stay authoritative even if stale
+ok 418 - empty installer overrides inherit the native farm sensor, explicit overrides stay authoritative even if stale
+  ---
+  duration_ms: 16.423099
+  type: 'test'
+  ...
+# Subtest: a failed save of thermal pause memory is retried and survives a fresh planner instance
+ok 419 - a failed save of thermal pause memory is retried and survives a fresh planner instance
+  ---
+  duration_ms: 32.844297
+  type: 'test'
+  ...
+# Subtest: real registry converts configured units before comparing a rule threshold
+ok 420 - real registry converts configured units before comparing a rule threshold
+  ---
+  duration_ms: 36.217997
+  type: 'test'
+  ...
+# Subtest: an energized higher relay keeps an OFF order pending even when the first relay is already OFF
+ok 421 - an energized higher relay keeps an OFF order pending even when the first relay is already OFF
+  ---
+  duration_ms: 48.022096
+  type: 'test'
+  ...
+# Subtest: missing, old, bad-quality or unacknowledged feedback cannot confirm a configured stage
+ok 422 - missing, old, bad-quality or unacknowledged feedback cannot confirm a configured stage
+  ---
+  duration_ms: 22.720298
+  type: 'test'
+  ...
+# Subtest: an unacknowledged relay OFF cannot clear the persisted automatic stop
+ok 423 - an unacknowledged relay OFF cannot clear the persisted automatic stop
+  ---
+  duration_ms: 13.826098
+  type: 'test'
+  ...
+# Subtest: a relay shared by two virtual stages confirms its one physical ON target
+ok 424 - a relay shared by two virtual stages confirms its one physical ON target
+  ---
+  duration_ms: 1.8443
+  type: 'test'
+  ...
+# Subtest: thermal power and enable must both be confirmed by valid device replies
+ok 425 - thermal power and enable must both be confirmed by valid device replies
+  ---
+  duration_ms: 14.176399
+  type: 'test'
+  ...
+# Subtest: thermal PV-Auto release retains its native watt target unless a numerical strategy limit is provided
+ok 426 - thermal PV-Auto release retains its native watt target unless a numerical strategy limit is provided
+  ---
+  duration_ms: 32.735497
+  type: 'test'
+  ...
+# Subtest: a strategy starts a binary PV consumer only when its whole load fits, including during cheap grid imports
+ok 427 - a strategy starts a binary PV consumer only when its whole load fits, including during cheap grid imports
+  ---
+  duration_ms: 47.852096
+  type: 'test'
+  ...
+1..427
+# tests 427
+# suites 0
+# pass 427
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 86662.685242
+real 86.77
+user 156.75
+sys 14.66
