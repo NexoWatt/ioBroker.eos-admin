@@ -47,6 +47,7 @@ import { createEosDiscovery, type EosDiscovery } from './eosDiscovery';
 import { EosTlsManager } from './eosTlsManager';
 import { EosKiosk, kioskRouteAllowed, kioskSetAllowed } from './eosKiosk';
 import { registerEosTlsRoutes } from './eosTlsHttp';
+import { registerIosWebClip } from './eosIosWebClip';
 import type { EosLegacyMigration } from './eosLegacyMigration';
 
 let AdapterStore;
@@ -1994,6 +1995,17 @@ export default class Web {
         // The existing sign-in screen belongs to the recovery host. A paused or
         // unavailable UI/EMS child must not prevent a fresh administrator login.
         // Fixed public assets only; no directory mount or separate auth system.
+        registerIosWebClip(app, {
+            baseDir: this.baseDir,
+            externalOrigin: this.unified.origin,
+            allow: req => this.unified.requestAllowed(req),
+            installationId: async () => {
+                const id: unknown = (await this.adapter.getForeignObjectAsync('system.meta.uuid'))?.native?.uuid;
+                return typeof id === 'string' && /^[a-zA-Z0-9-]{1,128}$/.test(id)
+                    ? `${id}/${this.adapter.namespace}`
+                    : '';
+            },
+        });
         const loginAssets: Record<string, string> = {
             '/login.html': 'login.html',
             '/static/login.html': 'login.html',

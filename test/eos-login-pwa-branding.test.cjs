@@ -14,6 +14,29 @@ function attrs(tag) { return Object.fromEntries([...tag.matchAll(/([a-z-]+)\s*=\
 function tags(html, name) { return [...html.matchAll(new RegExp('<' + name + '\\b[^>]*>', 'gi'))].map(m => attrs(m[0])); }
 const touch = html => tags(html, 'link').filter(tag => tag.rel === 'apple-touch-icon');
 const pages = ['login', 'index', 'history', 'settings', 'smarthome', 'smarthome-config', 'storagefarm', 'ems-apps', 'evcs', 'energy-ledger', 'logic', 'simulation'].map(p => `ui/www/${p}.html`).concat('src-admin/index.html');
+test('iPhone dashboard profile is offered at login, in general settings and in the LIVE menu', () => {
+  for (const [page, container] of [['login', /<section\b[^>]*id="anmeldung"[\s\S]*?<\/section>/],
+    ['settings', /<section\b[^>]*data-settings-panel="general"[\s\S]*?<\/section>/],
+    ['index', /<div\b[^>]*id="menuDropdown"[\s\S]*?<\/div>/]]) {
+    const markup = read(`ui/www/${page}.html`).toString().match(container)?.[0];
+    assert.ok(markup, page);
+    const links = tags(markup, 'a').filter(link => link.id === 'eosIphoneInstall');
+    assert.equal(links.length, 1, page);
+    assert.equal(links[0].href, '/ios/NexoWatt-EOS.mobileconfig');
+    assert.match(markup, />Auf dem iPhone installieren<\/a>/);
+  }
+});
+test('adding a station from Safari uses the dedicated icon and preserves the station URL', () => {
+  const station = read('ui/www/dc-station-display.html').toString();
+  assert.deepEqual(touch(station), [{rel:'apple-touch-icon',type:'image/png',sizes:'180x180',href:touchPath}]);
+  assert.ok(!tags(station, 'link').some(link => link.rel === 'manifest' || link.rel === 'canonical'));
+  assert.ok(!station.includes('/ios/NexoWatt-EOS.mobileconfig'));
+  assert.ok(!tags(station, 'meta').some(meta => meta['http-equiv']?.toLowerCase() === 'refresh'));
+  const help = read('public/eos-tls/trust.html').toString();
+  for (const text of ['Auf dem iPhone installieren', 'Nicht signiert', 'VPN', 'Link deiner Ladestation', 'Zum Home-Bildschirm']) {
+    assert.ok(help.includes(text), text);
+  }
+});
 test('standalone console touch-icon files reuse the original 180px branding without changing the 1024px master', () => {
   const icon = read('ui/www/assets/icons/nexowatt-180.png'); assert.equal(hash(icon), touchHash);
   assert.equal(icon.subarray(0, 8).toString('hex'), '89504e470d0a1a0a'); assert.equal(icon.readUInt32BE(16), 180); assert.equal(icon.readUInt32BE(20), 180);

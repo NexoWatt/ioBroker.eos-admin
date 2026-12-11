@@ -79,6 +79,7 @@ const eosDiscovery_1 = require("./eosDiscovery");
 const eosTlsManager_1 = require("./eosTlsManager");
 const eosKiosk_1 = require("./eosKiosk");
 const eosTlsHttp_1 = require("./eosTlsHttp");
+const eosIosWebClip_1 = require("./eosIosWebClip");
 let AdapterStore;
 /** Content of a socket-io file */
 let socketIoFile;
@@ -1775,6 +1776,17 @@ class Web {
         // The existing sign-in screen belongs to the recovery host. A paused or
         // unavailable UI/EMS child must not prevent a fresh administrator login.
         // Fixed public assets only; no directory mount or separate auth system.
+        (0, eosIosWebClip_1.registerIosWebClip)(app, {
+            baseDir: this.baseDir,
+            externalOrigin: this.unified.origin,
+            allow: req => this.unified.requestAllowed(req),
+            installationId: async () => {
+                const id = (await this.adapter.getForeignObjectAsync('system.meta.uuid'))?.native?.uuid;
+                return typeof id === 'string' && /^[a-zA-Z0-9-]{1,128}$/.test(id)
+                    ? `${id}/${this.adapter.namespace}`
+                    : '';
+            },
+        });
         const loginAssets = {
             '/login.html': 'login.html',
             '/static/login.html': 'login.html',

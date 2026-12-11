@@ -1493,8 +1493,8 @@
     },
     {
       "path": "src-ts/runtime-executables/www/pwa.ts",
-      "sourceHash": "cae266c2f9d5010485a639a17b0270111c6c1b1cb6d3eed51a75e6a330af898c",
-      "codeHash": "2e05db757c208039fa38c67bbe9eedc712e824c1bb768bb1b8d29742b169d0d7"
+      "sourceHash": "c199e7cd185bdad6645c8456b6156d21b1b58eece70cc28ead7c21d3cd698cd1",
+      "codeHash": "86d6d23da4b1e34bf5b5c44e12f36b27cc647a12a1126f6d944238647b46664c"
     },
     {
       "path": "src-ts/runtime-executables/www/report-common.ts",
@@ -2857,7 +2857,7 @@
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/www/pwa.md",
-      "hash": "7742cae38eed6d0fd3bcc18cbf5f1da6d1415f6846474c4192430f34ac47f36d"
+      "hash": "84d2499dd628d2fa512c9e0955b0afc0d54ffcce6717388207ec8f4535215b15"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/www/report-common.md",

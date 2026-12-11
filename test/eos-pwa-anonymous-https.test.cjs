@@ -48,7 +48,7 @@ function certificate() {
     cert.serialNumber = '01' + crypto.randomBytes(15).toString('hex');
     cert.validity.notBefore = new Date(Date.now() - 60000); cert.validity.notAfter = new Date(Date.now() + 3600000);
     const subject = [{ name: 'commonName', value: 'EOS PWA test' }]; cert.setSubject(subject); cert.setIssuer(subject);
-    cert.setExtensions([{ name: 'basicConstraints', cA: true }, { name: 'subjectAltName', altNames: [{ type: 7, ip: '127.0.0.1' }] }, { name: 'keyUsage', digitalSignature: true, keyEncipherment: true, keyCertSign: true }]);
+    cert.setExtensions([{ name: 'basicConstraints', cA: true }, { name: 'subjectAltName', altNames: [{ type: 7, ip: '127.0.0.1' }, { type: 2, value: 'localhost' }] }, { name: 'keyUsage', digitalSignature: true, keyEncipherment: true, keyCertSign: true }]);
     cert.sign(forge.pki.privateKeyFromPem(key), forge.md.sha256.create()); return { key, cert: forge.pki.certificateToPem(cert) };
 }
 function attributes(html, tag) {
@@ -59,6 +59,42 @@ function pngSize(bytes) {
     return `${bytes.readUInt32BE(16)}x${bytes.readUInt32BE(20)}`;
 }
 
+test('a configured HTTPS proxy keeps per-site WebClip identifiers across app restarts', async t => {
+    const handler = process.env.EOS_TEST_RUNTIME === 'build'
+        ? require('../build/lib/eosIosWebClip.js')
+        : require('tsx/cjs/api').require(path.join(root, 'src/lib/eosIosWebClip.ts'), __filename);
+    const http = require('node:http');
+    const publicOrigin = 'https://anlage.example:9443';
+    const pathname = '/ios/NexoWatt-EOS.mobileconfig';
+    const getProfile = async (id, externalOrigin, host, url = pathname) => {
+        const app = express();
+        const boundary = new UnifiedSessions({}, {secure:false, externalOrigin});
+        handler.registerIosWebClip(app, {baseDir:root, externalOrigin, allow: req => boundary.requestAllowed(req), installationId: async () => id});
+        const server = http.createServer(app);
+        await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+        try {
+            return await new Promise((resolve,reject) => {
+                http.get({hostname:'127.0.0.1',port:server.address().port,path:url,headers:{Host:host}}, res => {
+                    const chunks = [];
+                    res.on('data', chunk => chunks.push(chunk)); res.on('end', () => resolve({status:res.statusCode,text:Buffer.concat(chunks).toString()}));
+                }).on('error',reject);
+            });
+        } finally { await new Promise(resolve => server.close(resolve)); }
+    };
+    const first = await getProfile('one',publicOrigin,'anlage.example:9443');
+    assert.equal(first.status,200);
+    assert.ok(first.text.includes('<string>' + publicOrigin + '/</string>'));
+    assert.deepEqual(await getProfile('one',publicOrigin,'anlage.example:9443'), first);
+    const identifiers = p => [...p.text.matchAll(/<key>Payload(?:UUID|Identifier)<\/key><string>([^<]+)<\/string>/g)].map(m=>m[1]);
+    const siteTwo = await getProfile('two',publicOrigin,'anlage.example:9443');
+    assert.equal(siteTwo.status,200);
+    assert.equal(identifiers(first).length,4);
+    assert.ok(identifiers(siteTwo).every(value=>!identifiers(first).includes(value)));
+    assert.equal((await getProfile('one',publicOrigin,'other.example')).status,403);
+    assert.equal((await getProfile('one','','127.0.0.1')).status,403);
+    assert.equal((await getProfile('',publicOrigin,'anlage.example:9443')).status,503);
+});
+
 test('fresh anonymous HTTPS launch exposes actual login branding and PWA icons while configuration remains protected', async t => {
     const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'eos-pwa-tls-')); t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
     const { default: Web, createEosServer } = loadWeb(directory); const tls = certificate();
@@ -68,7 +104,10 @@ test('fresh anonymous HTTPS launch exposes actual login branding and PWA icons w
     const owner = { namespace: 'eos-admin.0', instance: 0, config: instance.native,
         log: { error() {}, warn() {}, info() {}, debug() {} }, setTimeout, clearTimeout,
         getCertificatesAsync: async () => [tls, false],
-        getForeignObjectAsync: async id => id === instance._id ? structuredClone(instance) : null,
+        getForeignObjectAsync: async id => {
+            if (id === 'system.meta.uuid') return { native: { uuid: '52d36acb-76dc-47f3-916c-da3343ce81aa' } };
+            return id === instance._id ? structuredClone(instance) : null;
+        },
         getForeignStateAsync: async () => null,
         setForeignStateAsync: async () => assert.fail('anonymous assets cannot write device states'),
         eosLicenseService: { statusView: () => ({ valid: licensed, coreEnabled: licensed }) },
@@ -84,11 +123,32 @@ test('fresh anonymous HTTPS launch exposes actual login branding and PWA icons w
     const origin = `https://127.0.0.1:${server.address().port}`;
     const request = (pathname, method = 'GET', authenticated = false, opts = {}) => new Promise((resolve, reject) => {
         const headers = { ...(authenticated ? { Cookie: `access_token=${token}` } : {}), ...opts.headers };
-        const req = https.request((opts.origin ?? origin) + pathname, { method, headers, ca: opts.ca ?? tls.cert, rejectUnauthorized: true, agent: false, timeout: 3000 }, res => {
+        const req = https.request((opts.origin ?? origin) + pathname, { method, headers, servername: opts.servername, ca: opts.ca ?? tls.cert, rejectUnauthorized: true, agent: false, timeout: 3000 }, res => {
             const chunks = []; res.on('data', chunk => chunks.push(chunk)); res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, bytes: Buffer.concat(chunks) }));
         }); req.on('error', reject); req.on('timeout', () => req.destroy(new Error('PWA request timeout'))); req.end();
     });
     const launch = await request('/'); assert.equal(launch.status, 303); assert.equal(launch.headers.location, '/login.html?returnTo=%2F');
+    const profilePath = '/ios/NexoWatt-EOS.mobileconfig';
+    const firstProfile = await request(profilePath);
+    assert.equal(firstProfile.status, 200);
+    assert.match(firstProfile.headers['content-type'], /^application\/x-apple-aspen-config\b/);
+    assert.match(firstProfile.headers['content-disposition'], /attachment;.*NexoWatt-EOS\.mobileconfig/);
+    assert.equal(firstProfile.headers['cache-control'], 'no-store');
+    const profile = firstProfile.bytes.toString('utf8');
+    assert.ok(profile.includes('<key>URL</key><string>' + origin + '/</string>'));
+    assert.equal(profile.match(/com\.apple\.webClip\.managed/g).length, 1);
+    assert.match(profile, /<key>FullScreen<\/key><true\/>/);
+    assert.match(profile, /<key>IsRemovable<\/key><true\/>/);
+    const expectedIcon = fs.readFileSync(path.join(root, 'ui/www/assets/icons/nexowatt-180.png'));
+    assert.deepEqual(Buffer.from(profile.match(/<data>([\w+/=]+)<\/data>/)[1], 'base64'), expectedIcon);
+    const profileHead = await request(profilePath, 'HEAD');
+    assert.equal(profileHead.status, 200);
+    assert.equal(profileHead.headers['content-length'], String(firstProfile.bytes.length));
+    assert.equal(profileHead.bytes.length, 0);
+    assert.deepEqual((await request(profilePath, 'GET', false, {headers:{'X-Forwarded-Host':'other.example'}})).bytes, firstProfile.bytes);
+    assert.equal((await request(profilePath, 'GET', false, { servername: 'localhost', headers:{Host:'other.example:' + server.address().port} })).status, 403);
+    assert.equal((await request(profilePath, 'GET', false, { headers:{Host:'127.0.0.1:1'} })).status, 403);
+    assert.equal((await request(profilePath + '?target=other')).status, 403);
     const login = await request(launch.headers.location); assert.equal(login.status, 200); assert.match(login.headers['content-type'], /^text\/html/);
     const html = login.bytes.toString('utf8'); assert.match(html, /id="loginForm"/);
     const images = attributes(html, 'img'); assert.ok(images.length >= 1);
@@ -155,5 +215,10 @@ test('fresh anonymous HTTPS launch exposes actual login branding and PWA icons w
     assert.equal(managedIcon.status, 200);
     assert.deepEqual(managedIcon.bytes, icon.bytes);
     assert.equal((await request('/login.html', 'GET', false, managedOptions)).status, 200);
+    const pausedProfile = await request(profilePath, 'GET', false, managedOptions);
+    assert.equal(pausedProfile.status, 200);
+    assert.ok(pausedProfile.bytes.includes('<key>URL</key><string>' + managedOptions.origin + '/</string>'));
+    assert.notEqual(pausedProfile.bytes.toString().match(/<key>PayloadUUID<\/key><string>([^<]+)/)[1],
+        profile.match(/<key>PayloadUUID<\/key><string>([^<]+)/)[1]);
 
 });

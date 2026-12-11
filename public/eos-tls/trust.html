@@ -38,9 +38,17 @@
     <p>Die Zertifikatswarnung muss verschwunden sein. Falls sie bleibt, prüft der Administrator Namen beziehungsweise IP-Adresse, Gültigkeit und Zertifikatskette. Das bloße Bestätigen einer Browserwarnung richtet kein dauerhaftes Vertrauen ein.</p>
   </section>
   <section>
-    <h2>3. EOS zum Home-Bildschirm hinzufügen</h2>
-    <p>Öffne die warnungsfreie EOS-Seite in Safari und wähle <strong>Teilen → Zum Home-Bildschirm</strong>. Prüfe das NexoWatt-Symbol in der Vorschau. Eine bereits angelegte Verknüpfung mit dem Buchstaben „N“ kannst du danach entfernen und neu anlegen.</p>
-    <p class="hint">Die Webseite kann die iOS-Bestätigungen nicht übernehmen. Für zentral verwaltete Geräte kann die Administration das Zertifikat über MDM bereitstellen.</p>
+    <h2 id="iphone">3. Das Dashboard auf dem iPhone installieren</h2>
+    <ol>
+      <li>Öffne die direkte HTTPS-Adresse deiner Anlage in Safari und prüfe, dass keine Zertifikatswarnung erscheint. Verwende den Anlagennamen und Port, die dir dein Installateur gegeben hat.</li>
+      <li>Tippe auf der Anmeldeseite auf <strong>Auf dem iPhone installieren</strong> und erlaube den Profildownload. Den Link findest du auch unter <strong>Einstellungen → Allgemein</strong> und im Menü der LIVE-Ansicht.</li>
+      <li>Öffne auf dem iPhone <strong>Einstellungen → Profil geladen</strong>. Prüfe unter „Weitere Details“ den Webclip „NexoWatt EOS“ und die Adresse deiner Anlage. Das Webclip-Profil ist unsigniert. iOS kann „Nicht signiert“ anzeigen. Tippe auf <strong>Installieren</strong>.</li>
+      <li>Tippe auf das grüne Symbol <strong>NexoWatt EOS</strong>. Es öffnet das Dashboard deiner Anlage im Vollbild. Bei einem Adapterupdate unter derselben Adresse kannst du das Symbol weiterverwenden.</li>
+    </ol>
+    <p>Bei einer lokalen Anlagenadresse brauchst du unterwegs eine VPN-Verbindung in dein Anlagennetz. Ein Anlagenname, der zuhause und über VPN erreichbar ist, erlaubt denselben Eintrag an beiden Orten.</p>
+    <p>Das Profil enthält nur die Dashboard-Verknüpfung. Es speichert keine Zugangsdaten. Unter <strong>Einstellungen → Allgemein → VPN und Geräteverwaltung</strong> kannst du das Webclip-Profil wieder entfernen.</p>
+    <h2>Direkt aus Safari hinzufügen</h2>
+    <p>Öffne die gewünschte Seite in Safari und wähle <strong>Teilen → Zum Home-Bildschirm</strong>. Für das Stationsdisplay öffne zuerst den Link deiner Ladestation. Prüfe das Symbol in der Vorschau und den ersten Start vom Home-Bildschirm. Erscheint für das Dashboard ein „N“, kannst du das Dashboard-Profil von der EOS-Anmeldeseite laden.</p>
   </section>
   <section>
     <h2>Andere Geräte</h2>

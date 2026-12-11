@@ -35,7 +35,7 @@ function boot(options = {}) {
   const origin = options.origin || 'https://ui.example.test:8188';
   const href = origin + (options.pathname || '/login.html') + (options.search || '');
   const parsed = new URL(href);
-  const location = { origin: parsed.origin, href: parsed.href, pathname: parsed.pathname };
+  const location = { origin: parsed.origin, href: parsed.href, pathname: parsed.pathname, protocol: parsed.protocol };
   const collect = (map, name, fn) => { const list = map.get(name) || []; list.push(fn); map.set(name, list); };
   const registration = {
     update() { updates.push({ at: now }); return options.update ? options.update() : Promise.resolve(registration); },
@@ -45,6 +45,7 @@ function boot(options = {}) {
     register(url, config) { registers.push({ url, config, at: now }); return options.register ? options.register() : Promise.resolve(registration); },
   };
   const document = {
+    getElementById(id) { return options.installElements?.[id] ?? null; },
     baseURI: options.baseURI || href,
     hidden: options.hidden === true,
     addEventListener(name, fn) { collect(documentListeners, name, fn); },
@@ -87,6 +88,18 @@ let checks = 0;
 async function check(name, fn) { await fn(); checks += 1; console.log('[ui-pwa] PASS ' + name); }
 
 async function main() {
+  await check('iPhone installation requires direct HTTPS and works independently of worker availability', async () => {
+    for (const [options, available] of [[{supported:false},true],[{origin:'http://localhost'},false],[{secure:false},false],
+      [{pathname:'/office/proxy/nexowatt-ui.4/'},false],[{iframe:true},false],[{topThrows:true},false],[{runtime:false},false]]) {
+      const link = { href:'/ios/NexoWatt-EOS.mobileconfig', textContent:'Auf dem iPhone installieren',
+        removeAttribute(name) { assert.equal(name,'href'); delete this.href; } };
+      const hint = { hidden:false };
+      boot({...options,installElements:{eosIphoneInstall:link,eosIphoneInstallHint:hint}});
+      assert.equal(link.href, available ? '/ios/NexoWatt-EOS.mobileconfig' : undefined);
+      assert.equal(hint.hidden, !available);
+      if (!available) assert.match(link.textContent, /direkte HTTPS-Adresse/);
+    }
+  });
   execFileSync(process.execPath, [require.resolve('typescript/bin/tsc'), '-p', 'tsconfig.ui-pwa.json'], { cwd: root, stdio: 'pipe' });
   await check('Actual direct HTTPS login registers immediately before authentication', async () => {
     const f = boot(); await settled();

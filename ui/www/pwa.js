@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/www/pwa.ts
- * Quell-Hash: sha256:cae266c2f9d5010485a639a17b0270111c6c1b1cb6d3eed51a75e6a330af898c
+ * Quell-Hash: sha256:c199e7cd185bdad6645c8456b6156d21b1b58eece70cc28ead7c21d3cd698cd1
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -26,7 +26,7 @@
  * Aufgabe: Registriert den eigenen App-Worker bereits auf der Anmeldeseite und
  * prüft ihn bei Wiederaufnahme oder erneuter Netzverbindung auf Aktualisierung.
  * Daten und Wirkung: Nutzt nur den geprüften direkten Browserursprung und den
- * bestehenden Root-Scope. Keine Tokens, Auth-Freigabe, Kundendaten oder DOM-Änderung.
+ * bestehenden Root-Scope. Der iPhone-Hinweis berücksichtigt den Zugang zur Anlage.
  * Bei Änderungen: Direkten Einstieg, Proxy-/Frame-Grenze, Wiederaufnahme, Fehler und erhaltene App-Identität prüfen.
  * Sicherheitsgrenze: Kein Worker im gemeinsamen Admin-Proxy, in Frames oder auf
  * unsicheren Fernzugriffen. Ein laufender Browserauftrag und höchstens ein Timer;
@@ -37,9 +37,23 @@
 (function () {
     'use strict';
     const hostWindow = window;
+    let directAccess = false;
     try {
-        if (hostWindow.NW_PWA_BOOTSTRAPPED || window.top !== window.self
-            || window.NW_RUNTIME?.isProxy !== false || window.isSecureContext !== true
+        directAccess = window.top === window.self && window.NW_RUNTIME?.isProxy === false;
+    }
+    catch { /* Ein isolierter Frame erhält den Hinweis zur direkten Anlagenadresse. */ }
+    // Das Profil gehört zur direkt in Safari geöffneten HTTPS-Anlage. Der serverseitige
+    // Download prüft die Adresse selbst. Hier geht es nur um den angezeigten Einstieg.
+    const installLink = document.getElementById('eosIphoneInstall');
+    if (installLink && (!directAccess || window.location.protocol !== 'https:' || window.isSecureContext !== true)) {
+        installLink.removeAttribute('href');
+        installLink.textContent = 'Für die iPhone-Installation öffne die direkte HTTPS-Adresse deiner Anlage in Safari.';
+        const hint = document.getElementById('eosIphoneInstallHint');
+        if (hint)
+            hint.hidden = true;
+    }
+    try {
+        if (hostWindow.NW_PWA_BOOTSTRAPPED || !directAccess || window.isSecureContext !== true
             || !('serviceWorker' in navigator))
             return;
         const page = new URL(window.location.href);

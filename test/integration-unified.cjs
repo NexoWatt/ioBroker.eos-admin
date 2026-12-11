@@ -13,12 +13,43 @@ const { execFileSync, spawn } = require('node:child_process');
 const { randomBytes, X509Certificate, createPrivateKey, generateKeyPairSync } = require('node:crypto');
 const { MANUFACTURER_KEYS, MANUFACTURER_FINGERPRINTS } = require('../src/lib/eosLicenseTrust');
 const { tests } = require('@iobroker/testing');
+const { XMLParser, XMLValidator } = require('fast-xml-parser');
 const { password } = require(
     path.join(path.dirname(require.resolve('@iobroker/js-controller-common-db')), 'lib/common/password.js'),
 );
 const port = 8188;
 const base = `https://127.0.0.1:${port}`;
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+// Decode the independent Apple plist representation served by the installed adapter.
+function decodeWebClipProfile(xml) {
+    assert.equal(XMLValidator.validate(xml), true, 'download must be well-formed XML');
+    const tree = new XMLParser({ preserveOrder: true, parseTagValue: false }).parse(xml);
+    function decode(node) {
+        const [type, children] = Object.entries(node)[0];
+        if (type === 'array') return children.map(decode);
+        if (type === 'dict') {
+            const result = Object.create(null);
+            assert.equal(children.length % 2, 0);
+            for (let i = 0; i < children.length; i += 2) {
+                const key = children[i].key?.[0]?.['#text'];
+                assert.equal(typeof key, 'string', 'plist dictionary requires a key');
+                assert.ok(!Object.hasOwn(result, key), 'duplicate plist key');
+                result[key] = decode(children[i + 1]);
+            }
+            return result;
+        }
+        if (type === 'true' || type === 'false') return type === 'true';
+        const value = children[0]?.['#text'] ?? '';
+        if (type === 'data') return Buffer.from(value, 'base64');
+        if (type === 'integer') return Number(value);
+        assert.equal(type, 'string');
+        return value;
+    }
+    const plist = tree.find(entry => entry.plist)?.plist;
+    assert.equal(plist?.length, 1, 'profile must contain one root dictionary');
+    return decode(plist[0]);
+}
 
 /** A small fetch-like client with explicit test CA trust and normal hostname verification. */
 function requestTls(certificate, requestPath, options = {}) {
@@ -351,8 +382,8 @@ tests.integration(path.resolve(__dirname, '..'), {
                     }
                 }
             });
-            it('survives a real state burst before any socket client connects and recovers its threshold', async function () {
-                this.timeout(90000);
+            it('keeps internal state bursts independent and throttles a subscribed Admin client until recovery', async function () {
+                this.timeout(110000);
                 // This synthetic heartbeat belongs to no configured host or adapter. It is
                 // already covered by the ownership monitor's real DB subscription, yet a
                 // true heartbeat does not grant ownership or alter a physical device.
@@ -374,13 +405,12 @@ tests.integration(path.resolve(__dirname, '..'), {
                     common: { name: 'Isolated EOS socket burst fixture', type: 'boolean', role: 'indicator', read: true, write: false },
                     native: {},
                 });
-                try {
-                    // 50 writes every 100 ms for up to 12 seconds. The actual production
-                    // 200-event/second, three-consecutive-second threshold is unchanged.
-                    // No socket client has connected, so no client state subscription exists.
-                    const burstDeadline = Date.now() + 12000;
-                    let writes = 0;
-                    while (Date.now() < burstDeadline && !logSinceStart(/Unsubscribe from all states, except system's/)) {
+                let browser;
+                let writes = 0;
+                const thresholdLog = /Unsubscribe from all states, except system's/;
+                const burst = async duration => {
+                    const burstDeadline = Date.now() + duration;
+                    while (Date.now() < burstDeadline && !logSinceStart(thresholdLog)) {
                         assertSameProcess();
                         await Promise.all(Array.from({ length: 50 }, () => harness.states.setStateAsync(trafficId, {
                             val: true,
@@ -390,7 +420,33 @@ tests.integration(path.resolve(__dirname, '..'), {
                         })));
                         await wait(100);
                     }
-                    assert.ok(logSinceStart(/Unsubscribe from all states, except system's/), 'The real threshold must activate');
+                };
+                try {
+                    await burst(5500);
+                    assert.equal(logSinceStart(thresholdLog), false, 'internal EMS traffic alone must not throttle idle browsers');
+                    const session = await request('/api/auth/login', { method: 'POST',
+                        headers: { origin: base, 'content-type': 'application/json' },
+                        body: JSON.stringify({ user: 'eosintegration', password: secret }) });
+                    assert.equal(session.status, 200);
+                    const sessionCookie = session.headers.getSetCookie().map(value => value.split(';')[0]).join('; ');
+                    const WebSocket = require('ws');
+                    require('@iobroker/ws'); // Upstream browser client exposes io.connect on globalThis.
+                    class TrustedSocket extends WebSocket {
+                        constructor(url) {
+                            super(url, { ca: certificate, origin: base, headers: { cookie: sessionCookie } });
+                        }
+                    }
+                    browser = globalThis.io.connect(base + '/', { WebSocket: TrustedSocket });
+                    await new Promise((resolve, reject) => {
+                        const deadline = setTimeout(() => reject(new Error('Admin client state subscription timed out')), 8000);
+                        browser.emit('subscribe', trafficId, error => {
+                            clearTimeout(deadline);
+                            if (error) reject(new Error('Admin client subscription rejected'));
+                            else resolve();
+                        });
+                    });
+                    await burst(14000);
+                    assert.ok(logSinceStart(thresholdLog), 'the real threshold must activate for a subscribed Admin client');
                     // The old fault occurs after the activation log, in its asynchronous
                     // callback. Give that callback time to complete before checking TLS.
                     await wait(300);
@@ -417,6 +473,7 @@ tests.integration(path.resolve(__dirname, '..'), {
                     assert.equal(logSinceStart(/Cannot convert undefined or null to object|unhandled promise rejection/i), false);
                     await assertAdminPreserved();
                 } finally {
+                    browser?.close(true);
                     await harness.states.delState(trafficId);
                     await harness.objects.delObjectAsync(trafficId);
                 }
@@ -566,7 +623,7 @@ tests.integration(path.resolve(__dirname, '..'), {
                     const view = await request(`/api/eos/modules/${id}`, { headers: { cookie } });
                     assert.equal(view.status, 200);
                     const body = await view.json();
-                    assert.equal(body.config.enabled, false);
+                    assert.equal(body.config.enabled, true, 'new installations default to enabled module intent');
                     assert.ok(typeof body.csrfToken === 'string' && body.csrfToken.length >= 16);
                     const write = await request(`/api/eos/modules/${id}`, { method: 'PUT',
                         headers: { cookie, origin: base, 'content-type': 'application/json' },
@@ -727,6 +784,80 @@ tests.integration(path.resolve(__dirname, '..'), {
                 assert.equal(response.status, 200);
                 const after = await (await request('/api/auth/status', { headers: { cookie } })).json();
                 assert.equal(after.authenticated, false);
+            });
+            it('serves the installed dashboard Web Clip anonymously over verified HTTPS while the UI is paused', async function () {
+                this.timeout(20000);
+                const page = await request('/login.html');
+                assert.equal(page.status, 200);
+                const links = Array.from((await page.text()).matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi));
+                const install = links.find(link => link[2].replace(/<[^>]+>/g, '').trim() === 'Auf dem iPhone installieren');
+                assert.ok(install, 'installed login page must offer the iPhone download');
+                const href = /\bhref\s*=\s*["']([^"']+)["']/i.exec(install[1])?.[1];
+                assert.equal(href, '/ios/NexoWatt-EOS.mobileconfig');
+                // This earlier onboarding test logs out its synthetic admin. Sign in again solely
+                // to pause the UI; the profile and its HEAD requests below never send that cookie.
+                const login = await request('/api/auth/login', { method: 'POST', headers: { origin: base, 'content-type': 'application/json' },
+                    body: JSON.stringify({ user: 'eosintegration', password: secret }) });
+                assert.equal(login.status, 200);
+                const adminCookie = login.headers.getSetCookie().map(value => value.split(';')[0]).join('; ');
+                const readRuntime = async () => {
+                    const response = await request('/api/eos/runtime', { headers: { cookie: adminCookie } });
+                    assert.equal(response.status, 200);
+                    return response.json();
+                };
+                const runtime = await readRuntime();
+                const ui = runtime.processes.find(process => process.id === 'ui');
+                if (ui.controls.enabled) {
+                    const paused = await request('/api/eos/runtime/ui/control', { method: 'POST',
+                        headers: { cookie: adminCookie, origin: base, 'content-type': 'application/json', 'x-nw-csrf': runtime.csrfToken },
+                        body: JSON.stringify({ action: 'disable', expectedRevision: ui.controls.revision }) });
+                    assert.equal(paused.status, 202);
+                }
+                const deadline = Date.now() + 7000;
+                let stopped;
+                do {
+                    stopped = (await readRuntime()).processes.find(process => process.id === 'ui');
+                    if (stopped.controls.enabled === false && !stopped.controls.busy && !stopped.active && !stopped.pid) break;
+                    await wait(100);
+                } while (Date.now() < deadline);
+                assert.equal(stopped.controls.enabled, false);
+                assert.equal(stopped.controls.busy, false);
+                assert.equal(stopped.active, false);
+                assert.equal(stopped.pid, null);
+                const icon = fs.readFileSync(path.join(runtimeRoot, 'node_modules/iobroker.eos-admin/ui/www/assets/icons/nexowatt-180.png'));
+                const checkDownload = async (authority, servername) => {
+                    const transport = { headers: { host: authority }, servername };
+                    const get = await request(href, transport);
+                    assert.equal(get.status, 200);
+                    assert.match(get.headers.get('content-type'), /^application\/x-apple-aspen-config(?:\s*;|$)/i);
+                    assert.match(get.headers.get('content-disposition'), /^attachment\b/i);
+                    const head = await request(href, { ...transport, method: 'HEAD' });
+                    assert.equal(head.status, 200);
+                    for (const header of ['content-type', 'content-disposition', 'content-length']) {
+                        assert.equal(head.headers.get(header), get.headers.get(header), header);
+                    }
+                    assert.equal(await head.text(), '');
+                    const profile = decodeWebClipProfile(await get.text());
+                    assert.equal(profile.PayloadType, 'Configuration');
+                    assert.notEqual(profile.PayloadRemovalDisallowed, true);
+                    assert.equal(profile.PayloadContent.length, 1);
+                    const [clip] = profile.PayloadContent;
+                    assert.equal(clip.PayloadType, 'com.apple.webClip.managed');
+                    assert.equal(clip.Label, 'NexoWatt EOS');
+                    assert.equal(clip.URL, `https://${authority}/`);
+                    assert.equal(clip.IsRemovable, true);
+                    assert.equal(clip.FullScreen, true);
+                    assert.deepEqual(clip.Icon, icon);
+                    const ids = [profile.PayloadIdentifier, profile.PayloadUUID, clip.PayloadIdentifier, clip.PayloadUUID];
+                    for (const id of ids) assert.ok(typeof id === 'string' && id.length > 0);
+                    return ids;
+                };
+                const ip = `127.0.0.1:${port}`;
+                const first = await checkDownload(ip, '');
+                assert.deepEqual(await checkDownload(ip, ''), first);
+                const second = await checkDownload(`nexowatt.local:${port}`, 'nexowatt.local');
+                for (const [index, id] of first.entries()) assert.notEqual(id, second[index]);
+                assert.equal((await request('/api/eos/runtime')).status, 401);
             });
             it('leaves the existing Admin recovery endpoint unchanged when EOS is stopped', async function () {
                 this.timeout(10000);

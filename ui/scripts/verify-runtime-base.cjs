@@ -113,9 +113,11 @@ async function main() {
   for (const input of [new Request('https://foreign.example/api/auth/login'), new URL('https://foreign.example/api/auth/login'), 'https://foreign.example/api/auth/login']) {
     await b.window.fetch(input, overrides); assert.equal(b.calls.at(-1).input, input); assert.equal(b.calls.at(-1).init, overrides);
   } checks += 1;
-  check('Real frontend Admin-back functions choose validated path instance, not query host', () => {
-    for (const [file, name] of [['admin-guard.ts', 'adminUrl'], ['license.ts', 'resolveAdminBackUrl'], ['ems-apps.ts', 'getInstallerAdminUrl']]) {
-      const ctx = { window: b.window, result: undefined, URLSearchParams, URL }; vm.runInNewContext(functionBody('src-ts/runtime-executables/www/' + file, name), ctx); assert.equal(ctx.result, 'https://eos.example.test:8443/admin/#tab-nexowatt-ui-2', file);
+  check('Frontend links use their same-origin EOS destinations and retain the path-bound legacy license return', () => {
+    for (const [file, name, target] of [['admin-guard.ts', 'adminUrl', '/system/'], ['license.ts', 'resolveAdminBackUrl', 'https://eos.example.test:8443/admin/#tab-nexowatt-ui-2'], ['ems-apps.ts', 'getInstallerAdminUrl', '/installer/']]) {
+      const ctx = { window: b.window, result: undefined, URLSearchParams, URL };
+      vm.runInNewContext(functionBody('src-ts/runtime-executables/www/' + file, name), ctx);
+      assert.equal(ctx.result, target, file);
     }
   });
   check('Actual auth gateway opens only the path-bound login page; query host never selects its destination', () => {
@@ -173,7 +175,7 @@ async function main() {
       const window = Object.assign(direct.window, { isSecureContext: true, addEventListener() {}, setTimeout() { return 1; }, clearTimeout() {} });
       window.self = window; window.top = options.iframe ? {} : window;
       const navigator = { onLine: true, serviceWorker: { register(url, config) { calls.push({ url, config }); return Promise.resolve({ update: async () => {} }); } } };
-      vm.runInNewContext(javascript, { window, navigator, document: { hidden: false, addEventListener() {} }, URL, performance: { now: () => 0 } }, { timeout: 1000 });
+      vm.runInNewContext(javascript, { window, navigator, document: { hidden: false, getElementById() { return null; }, addEventListener() {} }, URL, performance: { now: () => 0 } }, { timeout: 1000 });
       return calls;
     };
     const calls = run('/login.html');

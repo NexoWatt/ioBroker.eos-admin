@@ -9,7 +9,7 @@
  * Aufgabe: Registriert den eigenen App-Worker bereits auf der Anmeldeseite und
  * prüft ihn bei Wiederaufnahme oder erneuter Netzverbindung auf Aktualisierung.
  * Daten und Wirkung: Nutzt nur den geprüften direkten Browserursprung und den
- * bestehenden Root-Scope. Keine Tokens, Auth-Freigabe, Kundendaten oder DOM-Änderung.
+ * bestehenden Root-Scope. Der iPhone-Hinweis berücksichtigt den Zugang zur Anlage.
  * Bei Änderungen: Direkten Einstieg, Proxy-/Frame-Grenze, Wiederaufnahme, Fehler und erhaltene App-Identität prüfen.
  * Sicherheitsgrenze: Kein Worker im gemeinsamen Admin-Proxy, in Frames oder auf
  * unsicheren Fernzugriffen. Ein laufender Browserauftrag und höchstens ein Timer;
@@ -20,9 +20,20 @@
 (function (): void {
   'use strict';
   const hostWindow = window as Window & { readonly NW_PWA_BOOTSTRAPPED?: true };
+  let directAccess = false;
+  try { directAccess = window.top === window.self && window.NW_RUNTIME?.isProxy === false; }
+  catch { /* Ein isolierter Frame erhält den Hinweis zur direkten Anlagenadresse. */ }
+  // Das Profil gehört zur direkt in Safari geöffneten HTTPS-Anlage. Der serverseitige
+  // Download prüft die Adresse selbst. Hier geht es nur um den angezeigten Einstieg.
+  const installLink = document.getElementById('eosIphoneInstall');
+  if (installLink && (!directAccess || window.location.protocol !== 'https:' || window.isSecureContext !== true)) {
+    installLink.removeAttribute('href');
+    installLink.textContent = 'Für die iPhone-Installation öffne die direkte HTTPS-Adresse deiner Anlage in Safari.';
+    const hint = document.getElementById('eosIphoneInstallHint');
+    if (hint) hint.hidden = true;
+  }
   try {
-    if (hostWindow.NW_PWA_BOOTSTRAPPED || window.top !== window.self
-      || window.NW_RUNTIME?.isProxy !== false || window.isSecureContext !== true
+    if (hostWindow.NW_PWA_BOOTSTRAPPED || !directAccess || window.isSecureContext !== true
       || !('serviceWorker' in navigator)) return;
     const page = new URL(window.location.href);
     const localHttp = page.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(page.hostname);
