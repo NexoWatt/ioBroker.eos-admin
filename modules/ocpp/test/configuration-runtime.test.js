@@ -154,6 +154,141 @@ function prepareAdapter(identity, protocol, responder) {
   return { adapter, calls, client };
 }
 
+function meteringStation(options = {}) {
+  const keys = {
+    MeterValuesSampledData: options.samples ?? 'Energy.Active.Import.Register,Current.Import',
+    MeterValueSampleInterval: options.interval ?? '60',
+    MeterValuesSampledDataMaxLength: options.capacity,
+  };
+  const station = prepareAdapter('cp', options.protocol || 'ocpp1.6', async (method, payload) => {
+    if (method === 'ChangeConfiguration') {
+      if (options.answer && options.answer !== 'Accepted') return { status: options.answer };
+      if (!options.ignoreChange) keys[payload.key] = payload.value;
+      return { status: 'Accepted' };
+    }
+    assert.equal(method, 'GetConfiguration');
+    assert.equal(payload.key.length, 1);
+    const [key] = payload.key;
+    return keys[key] === undefined ? {unknownKey: [key]} :
+      {configurationKey: [{key, value: keys[key], readonly: options.readonly === key}]};
+  });
+  const trigger = (state = {val: true, ack: false}) =>
+    station.adapter.onStateChange('ocpp21.0.cp.configuration.configureFiveSecondMetering', state);
+  const writes = () => station.calls.filter(call => call.method === 'ChangeConfiguration').map(call => call.payload);
+  const status = () => station.adapter.states.get('cp.configuration.status')?.val;
+  return {...station, keys, trigger, writes, status};
+}
+
+test('one explicit OCPP 1.6 command preserves selections, verifies the five-second period and leaves measurement age untouched', async () => {
+  const { adapter, keys, calls, trigger, writes, status } = meteringStation({capacity: '3'});
+  await trigger({val: true, ack: true});
+  await trigger({val: 'true', ack: false});
+  assert.equal(calls.length, 0);
+  await Promise.all([trigger(), trigger()]);
+  assert.deepEqual(writes(), [
+    {key: 'MeterValuesSampledData', value: 'Energy.Active.Import.Register,Current.Import,Power.Active.Import'},
+    {key: 'MeterValueSampleInterval', value: '5'},
+  ]);
+  assert.equal(status(), 'metering-verified');
+  assert.equal(adapter.states.get('cp.configuration.MeterValueSampleInterval').val, 5);
+  assert.equal(adapter.states.get('cp.configuration.MeterValuesSampledData').val, keys.MeterValuesSampledData);
+  assert.equal(adapter.runtimeIndex.get('cp').lastPowerAt, 0);
+  assert.equal(adapter.states.has('cp.measurements.powerW'), false);
+  assert.deepEqual(adapter.states.get('cp.configuration.configureFiveSecondMetering'), {val: false, ack: true});
+  const next = meteringStation({interval: '5', samples: keys.MeterValuesSampledData});
+  await next.trigger({val:true, ack:false, ts:next.adapter._startedAtMs - 1});
+  assert.equal(next.calls.length, 0); // A reconnect or process restart does not schedule another request.
+  await next.trigger();
+  assert.equal(next.calls.length, 2);
+  assert.deepEqual(next.writes(), []);
+  assert.equal(next.status(), 'metering-verified');
+});
+
+test('shorter intervals and the default energy register survive commissioning', async () => {
+  const station = meteringStation({interval: '2', samples: '', readonly: 'MeterValueSampleInterval'});
+  await station.trigger();
+  assert.deepEqual(station.writes(), [{key: 'MeterValuesSampledData', value: 'Energy.Active.Import.Register,Power.Active.Import'}]);
+  assert.equal(station.status(), 'metering-verified');
+});
+
+test('unsupported, full, read-only or malformed meter configuration is rejected before a write', async () => {
+  for (const options of [{capacity:'2'}, {readonly:'MeterValuesSampledData'}, {readonly:'MeterValueSampleInterval'}, {samples:'Power.Factor,,Frequency'}, {interval:''}]) {
+    const station = meteringStation(options);
+    await station.trigger();
+    assert.deepEqual(station.writes(), []);
+    assert.equal(station.status(), 'metering-error');
+  }
+  const missing = meteringStation();
+  delete missing.keys.MeterValueSampleInterval;
+  await missing.trigger();
+  assert.equal(missing.status(), 'metering-error');
+  assert.deepEqual(missing.writes(), []);
+});
+
+test('rejected, reboot-pending or unconfirmed sampling writes do not advance to changing the period', async () => {
+  for (const options of [{answer:'NotSupported'}, {answer:'Rejected'}, {answer:'RebootRequired'}, {ignoreChange:true}]) {
+    const station = meteringStation(options);
+    await station.trigger();
+    assert.equal(station.writes().length, 1);
+    assert.equal(station.status(), options.answer === 'RebootRequired' ? 'reboot-required' : 'metering-error');
+    assert.equal(station.keys.MeterValueSampleInterval, '60');
+    assert.equal(station.adapter.runtimeIndex.get('cp').lastPowerAt, 0);
+  }
+  const silent = meteringStation({samples:'Power.Active.Import', ignoreChange:true});
+  await silent.trigger();
+  assert.equal(silent.status(), 'metering-error');
+  assert.equal(silent.adapter.states.get('cp.configuration.MeterValueSampleInterval').val, 60);
+});
+
+test('commissioning observes the station maintenance policy, connectivity and protocol', async () => {
+  const charging = meteringStation();
+  charging.adapter.runtimeIndex.get('cp').statuses.set('1:1', 'Charging');
+  await charging.trigger();
+  assert.equal(charging.status(), 'busy-charging');
+  assert.equal(charging.calls.length, 0);
+  charging.adapter.config.allowConfigurationDuringCharging = true;
+  await charging.trigger();
+  assert.equal(charging.status(), 'metering-verified');
+  const disabled = meteringStation();
+  disabled.adapter.config.configurationWriteEnabled = false;
+  await disabled.trigger();
+  assert.equal(disabled.status(), 'write-disabled');
+  assert.equal(disabled.calls.length, 0);
+  const two = meteringStation({protocol:'ocpp2.1'});
+  await two.trigger();
+  assert.equal(two.status(), 'metering-error');
+  assert.equal(two.calls.length, 0);
+  const offline = meteringStation();
+  offline.adapter._unindexClient('cp', offline.client);
+  await offline.trigger();
+  assert.equal(offline.status(), 'offline');
+  assert.equal(offline.calls.length, 0);
+});
+
+test('a started charging transaction or a replacement connection cancels the unsent metering changes', async () => {
+  for (const replaceSocket of [false, true]) {
+    let adapter;
+    let replacementCalls = 0;
+    const station = prepareAdapter('cp', 'ocpp1.6', async (method, {key}) => {
+      assert.equal(method, 'GetConfiguration');
+      if (replaceSocket) {
+        adapter._indexClient('cp', 'ocpp1.6', {call: async () => { replacementCalls++; }}, 'cp');
+      } else {
+        adapter.runtimeIndex.get('cp').transactionActive = true;
+      }
+      return {configurationKey: [{key: key[0], readonly: false, value: '60'}]};
+    });
+    adapter = station.adapter;
+    await adapter.onStateChange('ocpp21.0.cp.configuration.configureFiveSecondMetering', {val:true, ack:false});
+    assert.equal(station.calls.length, 1);
+    assert.equal(replacementCalls, 0);
+    await adapter.runtimeIndex.get('cp').sessionPublication;
+    const status = adapter.states.get('cp.configuration.status')?.val;
+    if (replaceSocket) assert.equal(status, 'metering-error');
+    else assert.equal(status, 'busy-charging');
+  }
+});
+
 test('OCPP 1.6 configuration inventory stays flat and writable values use ChangeConfiguration', async () => {
   let heartbeat = '60';
   const { adapter, calls } = prepareAdapter('station16', 'ocpp1.6', async (method, payload) => {

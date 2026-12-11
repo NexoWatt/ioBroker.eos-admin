@@ -1946,8 +1946,9 @@ function nwRefreshDashboardStatus() {
   const values = window.latestState || state || {};
   const read = key => values[key]?.value;
   const now = Date.now();
-  const health = window.NexoWattLiveDisplay?.status(values, true, now, getFlowFreshMaxAgeMs());
-  const lp = nwEvcsFeatureFromConfig() ? window.NexoWattLpStatusPresenter?.read(read) : null;
+  const maxAge = getFlowFreshMaxAgeMs();
+  const health = window.NexoWattLiveDisplay?.status(values, true, now, maxAge);
+  const lp = nwEvcsFeatureFromConfig() ? window.NexoWattLpStatusPresenter?.read(read, maxAge) : null;
   nwRenderDashboardStatus(connection, health, lp, read('chargingManagement.audit.safetyStage') === 'EOS-SAFETY-STOP',
     read('para14a.communicationFallbackActive') === true, read, now);
 }
@@ -2028,10 +2029,11 @@ function updateDashboardShellUi(data) {
   setText('sideBatterySoc', Number.isFinite(soc) ? `${Math.round(soc)} %` : '-- %');
   const safety = String(d('chargingManagement.audit.safetyStage') || '').trim(), p14Fallback = d('para14a.communicationFallbackActive') === true;
   const now = window.__nwLiveFrameNow ?? Date.now();
-  const health = window.NexoWattLiveDisplay?.status(window.latestState || state || {}, connected, now, getFlowFreshMaxAgeMs());
+  const maxAge = getFlowFreshMaxAgeMs();
+  const health = window.NexoWattLiveDisplay?.status(window.latestState || state || {}, connected, now, maxAge);
   const safetyStop = connected && safety === 'EOS-SAFETY-STOP';
   let chargeModel = null;
-  try { chargeModel = window.NexoWattLpStatusPresenter?.render(d, connected && evcsAvailable); } catch (_eChargingStatus) {}
+  try { chargeModel = window.NexoWattLpStatusPresenter?.render(d, connected && evcsAvailable, maxAge); } catch (_eChargingStatus) {}
   nwRenderDashboardStatus(connection, health, chargeModel, safetyStop, p14Fallback, d, now);
 
   setText('sideConsumptionTotal', load === null ? '--' : formatFlowPower(Math.max(0, load)));

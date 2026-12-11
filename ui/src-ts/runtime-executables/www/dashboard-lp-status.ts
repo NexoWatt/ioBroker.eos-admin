@@ -125,8 +125,8 @@
 
   interface ChargingStatusPresenter {
     build(values: Record<string, unknown>): ChargingStatusModel;
-    read(getter: StateGetter): ChargingStatusModel;
-    render(getter: StateGetter, evcsAvailable: boolean): ChargingStatusModel;
+    read(getter: StateGetter, displayMaxAgeMs?: number): ChargingStatusModel;
+    render(getter: StateGetter, evcsAvailable: boolean, displayMaxAgeMs?: number): ChargingStatusModel;
   }
 
   type NexoWattDashboardWindow = Window & typeof globalThis & {
@@ -366,7 +366,7 @@
       && (state.ts === undefined || reportTime(state.ts, now) > 0));
   }
 
-  function collect(getter: StateGetter): { audit: AuditSnapshot; rows: ChargingRuntimeRow[] } {
+  function collect(getter: StateGetter, displayMaxAgeMs: number): { audit: AuditSnapshot; rows: ChargingRuntimeRow[] } {
     const now = Date.now(), auditKey = 'chargingManagement.audit.snapshotJson';
     const stateSnapshot = dashboardWindow.latestState || {};
     const candidate = usableState(stateSnapshot[auditKey], now) ? readAudit(getter(auditKey)) : null;
@@ -409,6 +409,8 @@
       const validWatts = typeof watts === 'number' && Number.isFinite(watts) && watts >= 0;
       const currentReport = !inventoryReported || currentInventory;
       const withinMeterValidity = raw.measuredPowerConfirmed === undefined || (raw.measuredPowerConfirmed === true &&
+        typeof raw.meterSampleAgeMs === 'number' && raw.meterSampleAgeMs >= 0 && auditTime > 0 &&
+        now - auditTime + raw.meterSampleAgeMs <= displayMaxAgeMs &&
         typeof raw.meterValidUntil === 'number' && Number.isSafeInteger(raw.meterValidUntil) && raw.meterValidUntil >= now);
       const hasMeterSample = currentReport && validWatts && withinMeterValidity &&
         (raw.measurementQuality === undefined || raw.measurementQuality === 'measured') &&
@@ -487,8 +489,8 @@
     return { audit, rows };
   }
 
-  function build(getter: StateGetter): ChargingStatusModel {
-    const { audit, rows } = collect(getter);
+  function build(getter: StateGetter, displayMaxAgeMs = 300000): ChargingStatusModel {
+    const { audit, rows } = collect(getter, displayMaxAgeMs);
     const safety = record(audit.safety) as AuditSafety | null;
     const safetyStage = string(audit.safetyStage || getter('chargingManagement.audit.safetyStage')).trim();
     const safetyInvalidReason = string(safety?.invalidReason || audit.safetyReason || getter('chargingManagement.control.failsafeDetails')).trim();
@@ -617,12 +619,12 @@
     return { items, total: items.length, chargingCount, errorCount, warningCount, waitingCount, globalSafety, paraFallbackActive, summary, systemText, overallLevel };
   }
 
-  function render(getter: StateGetter, evcsAvailable: boolean): ChargingStatusModel {
+  function render(getter: StateGetter, evcsAvailable: boolean, displayMaxAgeMs?: number): ChargingStatusModel {
     const block = document.getElementById('sideEvcsStatusBlock');
     const list = document.getElementById('sideEvcsStatusList');
     const summaryElement = document.getElementById('sideEvcsStatusSummary');
     const detailsLink = document.getElementById('sideEvcsStatusDetails') as HTMLAnchorElement | null;
-    const model = evcsAvailable ? build(getter) : {
+    const model = evcsAvailable ? build(getter, displayMaxAgeMs) : {
       items: [], total: 0, chargingCount: 0, errorCount: 0, warningCount: 0, waitingCount: 0,
       globalSafety: false, paraFallbackActive: false, summary: '', systemText: '', overallLevel: 'ok' as const,
     };

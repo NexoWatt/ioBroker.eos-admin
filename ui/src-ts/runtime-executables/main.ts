@@ -10242,7 +10242,7 @@ class NexoWattVis extends HostedAdapter {
   }
 
   _nwIsReadOnlyEvcsMirrorKey(key) {
-    return /^evcs\.\d+\.(powerW|energyTotalKwh|vehicleSoc|status|online|dataFresh|active|chargingState|vehicleConnected|chargeDemand|heartbeat|phaseFeedback|lock|rfidLast)$/.test(String(key || ''));
+    return key === 'evcs.totalPowerW' || /^evcs\.\d+\.(powerW|energyTotalKwh|vehicleSoc|status|online|dataFresh|active|chargingState|vehicleConnected|chargeDemand|heartbeat|phaseFeedback|lock|rfidLast)$/.test(String(key || ''));
   }
 
   _nwEvcsMirrorValue(binding, value) {
@@ -28105,6 +28105,11 @@ return res.json(out);
     this._ocppAutoDiscovery?.onStateChange(id, state);
     if (typeof id === 'string' && id.startsWith(this.namespace + '.')) {
       const key = id.slice(this.namespace.length + 1);
+      // The connector measurements own this sum. Only its current acknowledgement can feed a mapped consumer.
+      if (key === 'evcs.totalPowerW' && state) {
+        const sum = this.stateCache['evcs.totalPowerW'];
+        if (!sum || state.ack !== true || (state.q ?? 0) !== 0 || state.ts !== sum.ts || state.val !== sum.value) return;
+      }
       if (Object.hasOwn(this._nwDashboardHealth || {}, key)) this._nwObserveDashboardHealth(key, state);
       else if (this._nwIsFarmDisplayKey(key)) this._nwObserveFarmDisplay(key, state);
     }

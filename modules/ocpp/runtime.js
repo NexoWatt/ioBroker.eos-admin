@@ -54,6 +54,7 @@ const {
   interpretConfigurationRefreshResponse,
   interpretConfigurationWriteResponse,
 } = require('./ocpp/configuration');
+const { configureFiveSecondMetering } = require('./ocpp/metering-configuration');
 const triggerPayloadErrors = new Set([
   'FormationViolation', 'FormatViolation', 'PropertyConstraintViolation', 'TypeConstraintViolation',
   'OccurenceConstraintViolation', 'OccurrenceConstraintViolation',
@@ -181,6 +182,7 @@ class NexoWattOcppAdapter extends AdapterBase {
   _indexClient(identity, proto, client, rawIdentity) {
     const now = Date.now();
     const old = this.runtimeIndex.get(identity);
+    const interruptedMeteringSetup = old?.meteringConfigurationPending === true;
     const sameStation = old && old.proto === proto && old.rawIdentity === (rawIdentity || identity);
     if (old && old.client !== client) {
       this.log.warn(`Charging station identity ${rawIdentity || identity} connected again; the newer connection replaces the old runtime session.`);
@@ -283,6 +285,12 @@ class NexoWattOcppAdapter extends AdapterBase {
       await this.ensureStructure(identity);
       if (this.runtimeIndex.get(identity) !== entry) return;
       await this._setStateFreshAsync(`${identity}.info.sessionId`, entry.sessionId, true, 'control');
+      if (interruptedMeteringSetup && this.runtimeIndex.get(identity) === entry
+        && entry.meteringConfigurationPending === undefined && !entry.configurationPending && !entry.configurationRefreshInFlight) {
+        await this._recordConfigurationStatus(identity, {
+          status: 'metering-error', error: 'Verbindungswechsel während der Einrichtung. Stationseinstellungen erneut prüfen.',
+        });
+      }
       if (this.runtimeIndex.get(identity) === entry && entry.socketConnected && !entry.refreshGate) {
         const gate = this._telemetryRefreshGate(entry, true, Date.now());
         await this._setStateFreshAsync(`${identity}.health.refreshStatus`, gate, true, 'health');
@@ -1299,19 +1307,8 @@ class NexoWattOcppAdapter extends AdapterBase {
     for (const item of list) {
       const key = String(item && item.key || '').trim();
       if (!key) continue;
-      const parsed = inferOcpp16Value(item && item.value);
-      const stateKey = configurationStateKey16(key);
-      seenStateKeys.add(stateKey);
-      await this._upsertConfigurationState(identity, {
-        kind: 'ocpp16',
-        protocol: 'ocpp1.6',
-        canonicalKey: canonicalConfigurationKey16(key),
-        key,
-        readonly: !(item && item.readonly === false),
-        dataType: parsed.dataType,
-        stateType: parsed.type,
-        stateKey,
-      }, parsed.val, true);
+      seenStateKeys.add(configurationStateKey16(key));
+      await this._publishConfigurationKey16(identity, key, item);
     }
     await this._retireMissingConfigurationStates(identity, seenStateKeys, 'ocpp1.6');
     const unknown = Array.isArray(response && response.unknownKey) ? response.unknownKey.map(String) : [];
@@ -1333,6 +1330,57 @@ class NexoWattOcppAdapter extends AdapterBase {
       unknownKeysJson: unknown,
     });
     return list.length;
+  }
+
+  async _publishConfigurationKey16(identity, key, item) {
+    const parsed = inferOcpp16Value(item.value);
+    await this._upsertConfigurationState(identity, {
+      kind: 'ocpp16', protocol: 'ocpp1.6', canonicalKey: canonicalConfigurationKey16(key),
+      key, readonly: item.readonly !== false, dataType: parsed.dataType, stateType: parsed.type,
+      stateKey: configurationStateKey16(key),
+    }, parsed.val, true);
+  }
+
+  async _configureFiveSecondMetering(identity, requestedAt) {
+    const entry = this.runtimeIndex.get(identity);
+    if (entry?.meteringConfigurationPending) return;
+    const status = (value, error = '', extra = {}) => this._recordConfigurationStatus(identity, { status: value, error, ...extra });
+    if (!entry?.client || !entry.socketConnected) return status('offline', 'Ladestation ist getrennt');
+    if (Number.isFinite(requestedAt) && requestedAt < Math.max(this._startedAtMs, entry.connectedAt)) {
+      return status('metering-error', 'Auftrag stammt aus einer früheren Verbindung. Bei Bedarf erneut auslösen.');
+    }
+    if (entry.proto !== 'ocpp1.6') return status('metering-error', 'Dieser Auftrag erfordert OCPP 1.6');
+    if (this.config.configurationWriteEnabled === false) return status('write-disabled', 'Stationskonfiguration ist schreibgeschützt');
+    if (entry.smartChargingPending || entry.refreshInFlight || entry.configurationPending || entry.configurationRefreshInFlight) {
+      return status('busy', 'Stationsauftrag läuft bereits');
+    }
+    const chargingBlocked = () => this.config.allowConfigurationDuringCharging !== true
+      && (entry.transactionActive || [...entry.statuses.values()].some(isChargingState));
+    if (chargingBlocked()) return status('busy-charging', 'Stationskonfiguration ist während des Ladens gesperrt');
+    entry.meteringConfigurationPending = true;
+    entry.configurationPending++;
+    try {
+      await status('metering-checking');
+      await this._ensureEosLease(identity);
+      // Queue each RPC separately so that charging limits can take the next free slot.
+      const call = (method, payload) => this._queueOutboundControlOperation(identity, entry, () => {
+        if (this._shuttingDown || this.config.configurationWriteEnabled === false || chargingBlocked()) {
+          throw new Error('Stationskonfiguration wurde unterbrochen');
+        }
+        return this._callClient(identity, method, payload, { capture: false });
+      });
+      const result = await configureFiveSecondMetering(call, item => this._publishConfigurationKey16(identity, item.key, item));
+      if (this.runtimeIndex.get(identity) !== entry || !entry.socketConnected || this._shuttingDown) return;
+      if (result === 'reboot-required') entry.configurationRebootRequired = true;
+      await status(result, '', {rebootRequired: entry.configurationRebootRequired === true});
+    } catch (error) {
+      if (this.runtimeIndex.get(identity) === entry && entry.socketConnected && !this._shuttingDown) {
+        await status(chargingBlocked() ? 'busy-charging' : 'metering-error', String(error && error.message || error));
+      }
+    } finally {
+      entry.configurationPending--;
+      entry.meteringConfigurationPending = false;
+    }
   }
 
   async _refreshConfiguration(identity, options = {}) {
@@ -1527,6 +1575,7 @@ class NexoWattOcppAdapter extends AdapterBase {
   _queueConfigurationWrite(identity, relId, requestedValue) {
     const entry = this.runtimeIndex.get(identity);
     if (!entry || !entry.client) return Promise.reject(new Error('Charging station is not connected'));
+    if (entry.meteringConfigurationPending) return Promise.reject(new Error('Messintervall-Konfiguration läuft bereits'));
     const rel = this._stripNs(relId);
     const generation = (entry.configurationWriteGeneration.get(rel) || 0) + 1;
     entry.configurationWriteGeneration.set(rel, generation);
@@ -2855,6 +2904,10 @@ class NexoWattOcppAdapter extends AdapterBase {
       }
 
       const configurationStates = {
+        configureFiveSecondMetering: {
+          name: { en: 'Set five-second OCPP 1.6 charging measurements', de: 'OCPP-1.6-Lademessung alle fünf Sekunden einrichten' },
+          type: 'boolean', role: 'button', read: true, write: true, def: false,
+        },
         refresh: {
           name: { en: 'Read configuration from charging station', de: 'Konfiguration von der Ladestation lesen' },
           type: 'boolean', role: 'button', read: true, write: true, def: false,
@@ -3374,6 +3427,14 @@ class NexoWattOcppAdapter extends AdapterBase {
     const mReqStopTrigger = match([/^([^\.]+)\.control\.stopTrigger$/, /^([^\.]+)\.control\.requestStopTransaction\.trigger$/]);
     const mReqStopTxId = match([/^([^\.]+)\.control\.stopTransactionId$/, /^([^\.]+)\.control\.requestStopTransaction\.transactionId$/]);
     const rawConfigurationMatch = match(/^([^\.]+)\.configuration\.([^\.]+)$/);
+    if (rawConfigurationMatch?.[2] === 'configureFiveSecondMetering') {
+      try {
+        if (state.val === true) await this._configureFiveSecondMetering(rawConfigurationMatch[1], state.ts);
+      } finally {
+        await this._setStateFreshAsync(rel, false, true, 'configuration');
+      }
+      return;
+    }
     const mConfigurationRefresh = rawConfigurationMatch && rawConfigurationMatch[2] === 'refresh' ? rawConfigurationMatch : null;
     const mConfigurationValue = rawConfigurationMatch && !RESERVED_CONFIGURATION_KEYS.has(rawConfigurationMatch[2]) ? rawConfigurationMatch : null;
 

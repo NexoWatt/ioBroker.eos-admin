@@ -4,6 +4,7 @@ const crypto = require('node:crypto');
 
 const RESERVED_CONFIGURATION_KEYS = new Set([
   'refresh',
+  'configureFiveSecondMetering',
   'lastRefresh',
   'status',
   'error',

@@ -177,6 +177,12 @@
             /** @type {Record<string,string>} */ const leaseStates = { active: 'Aktiv', expired: 'Abgelaufen', unarmed: 'Noch nicht aktiviert' };
             row(fields, 'Letzte Nachricht', date(station.lastSeenMs)); row(fields, 'EOS-Prozessfreigabe', leaseStates[short(station.leaseState)] || (station.leaseArmed === false ? 'Noch nicht aktiviert' : 'Unbestätigt')); card.append(fields);
             if (namespace && /^[A-Za-z0-9_-]{1,128}$/.test(id)) {
+                if (station.protocol === 'ocpp1.6') {
+                    const meterSetup = document.createElement('a');
+                    meterSetup.href = '/system/#tab-objects/select/' + encodeURIComponent(`${namespace}.${id}.configuration.configureFiveSecondMetering`);
+                    meterSetup.textContent = '5-Sekunden-Messung in Datenpunkten einrichten';
+                    card.append(meterSetup);
+                }
                 const points = document.createElement('details'); const summary = document.createElement('summary'); summary.textContent = 'Wichtige Datenpunkte'; points.append(summary);
                 const suffixes = ['measurements.powerW', 'health.powerFresh', 'info.socketConnected', 'health.dataFresh', 'control.chargeLimit', 'control.chargeLimitStatus', 'control.eosLeaseState'];
                 if (station.protocol === 'ocpp1.6') suffixes.push('health.meterSampleProfile');

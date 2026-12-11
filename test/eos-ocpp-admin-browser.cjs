@@ -52,6 +52,8 @@ async function main() {
         assert.deepEqual(meterProfiles, ['eos-admin.0.ocpp.CP_16.health.meterSampleProfile']);
         const inletPoints = await page.$$eval('#stations code', nodes => nodes.map(node => node.textContent).filter(id => id.includes('reportedInletPowerW')));
         assert.deepEqual(inletPoints, ['eos-admin.0.ocpp.CP_16.measurements.reportedInletPowerW_c2']);
+        const meterSetupLinks = await page.$$eval('#stations a', links => links.map(link => link.getAttribute('href')));
+        assert.deepEqual(meterSetupLinks, ['/system/#tab-objects/select/eos-admin.0.ocpp.CP_16.configuration.configureFiveSecondMetering']);
         assert.match(await page.$eval('#stations', node => node.textContent), /Letzte Messung am Stationseingang \(Anschluss 2\)10\.547,58 W/);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
         await snapshot('ocpp-admin-desktop.png');

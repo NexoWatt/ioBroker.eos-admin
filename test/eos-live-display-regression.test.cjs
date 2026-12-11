@@ -34,6 +34,37 @@ test('a disconnected dashboard clears cached live charging cards until the next 
     }
     assert.deepEqual(available, [true, false, false, true]);
 });
+test('a current charging report cannot refresh expired inlet watts in the card or the energy flow', () => {
+    const f = fixture();
+    f.ctx.document.documentElement = { lang: 'de' };
+    vm.runInContext(fs.readFileSync(path.join(root, 'ui/www/dashboard-lp-status.js'), 'utf8'), f.ctx);
+    const presenter = f.ctx.window.NexoWattLpStatusPresenter;
+    const getter = key => f.ctx.state[key]?.value;
+    const meterKey = 'evcs.totalPowerW';
+    f.ctx.nwEvcsFeatureFromConfig = () => true;
+    f.ctx.flowExtras.meta.evcsAvailable = true;
+    const show = (age, watts) => {
+        const ts = f.now();
+        const charging = { safe: 'lp1', online: true, connected: true, cfgEnabled: true, statusFresh: true,
+            statusEffective: 'Charging', measurementQuality: 'measured', measuredPowerW: watts,
+            meterSampleAgeMs: age, measuredPowerConfirmed: true, meterValidUntil: ts - age + 300000 };
+        f.state({ ...valid, consumptionTotal: 13200, [meterKey]: watts,
+            'chargingManagement.audit.snapshotJson': JSON.stringify({ schemaVersion: 1, ts, wallboxes: [charging] }) });
+        f.ctx.state[meterKey].ts = ts - age;
+        f.flow();
+        return presenter.read(getter, f.ctx.getFlowFreshMaxAgeMs()).items[0];
+    };
+    assert.equal(show(30000, 10600).actualPowerW, 10600);
+    assert.equal(f.text('centerPower'), '2600 W');
+    const stale = show(31000, 10600);
+    assert.equal(stale.hasMeterSample, false);
+    assert.equal(stale.charging, true, 'the charger still confirms Charging');
+    assert.equal(f.text('c2Val'), '--');
+    assert.equal(f.text('centerPower'), '--');
+    f.ctx.updateEnergyWebExtras = () => null;
+    assert.equal(show(0, 0).hasMeterSample, true);
+    assert.equal(f.text('c2Val'), '0 W', 'a missing building contributor does not hide a measured EV zero');
+});
 test('actual flow keeps measured zero during export and never invents 100 W or indefinitely holds a previous load',()=>{
  const f=fixture();f.state({...valid,consumptionTotal:1200});f.flow();assert.equal(f.text('centerPower'),'1200 W');
  for(let i=0;i<40;i++){f.advance(10000);f.state(valid);f.flow();assert.equal(f.text('centerPower'),'0 W')}

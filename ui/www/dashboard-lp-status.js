@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/www/dashboard-lp-status.ts
- * Quell-Hash: sha256:4cb1e71653c383356544d25a63433082053385a88b7cac841993ca71a84a0115
+ * Quell-Hash: sha256:334ace4b40a7a67ce1706c60700f014674e0aa808cb653d1704cffd6e7c93c03
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -280,7 +280,7 @@
         return !state || ((state.ack === undefined || state.ack === true) && (state.q === undefined || state.q === 0)
             && (state.ts === undefined || reportTime(state.ts, now) > 0));
     }
-    function collect(getter) {
+    function collect(getter, displayMaxAgeMs) {
         const now = Date.now(), auditKey = 'chargingManagement.audit.snapshotJson';
         const stateSnapshot = dashboardWindow.latestState || {};
         const candidate = usableState(stateSnapshot[auditKey], now) ? readAudit(getter(auditKey)) : null;
@@ -329,6 +329,8 @@
             const validWatts = typeof watts === 'number' && Number.isFinite(watts) && watts >= 0;
             const currentReport = !inventoryReported || currentInventory;
             const withinMeterValidity = raw.measuredPowerConfirmed === undefined || (raw.measuredPowerConfirmed === true &&
+                typeof raw.meterSampleAgeMs === 'number' && raw.meterSampleAgeMs >= 0 && auditTime > 0 &&
+                now - auditTime + raw.meterSampleAgeMs <= displayMaxAgeMs &&
                 typeof raw.meterValidUntil === 'number' && Number.isSafeInteger(raw.meterValidUntil) && raw.meterValidUntil >= now);
             const hasMeterSample = currentReport && validWatts && withinMeterValidity &&
                 (raw.measurementQuality === undefined || raw.measurementQuality === 'measured') &&
@@ -405,8 +407,8 @@
         });
         return { audit, rows };
     }
-    function build(getter) {
-        const { audit, rows } = collect(getter);
+    function build(getter, displayMaxAgeMs = 300000) {
+        const { audit, rows } = collect(getter, displayMaxAgeMs);
         const safety = record(audit.safety);
         const safetyStage = string(audit.safetyStage || getter('chargingManagement.audit.safetyStage')).trim();
         const safetyInvalidReason = string(safety?.invalidReason || audit.safetyReason || getter('chargingManagement.control.failsafeDetails')).trim();
@@ -600,12 +602,12 @@
         }
         return { items, total: items.length, chargingCount, errorCount, warningCount, waitingCount, globalSafety, paraFallbackActive, summary, systemText, overallLevel };
     }
-    function render(getter, evcsAvailable) {
+    function render(getter, evcsAvailable, displayMaxAgeMs) {
         const block = document.getElementById('sideEvcsStatusBlock');
         const list = document.getElementById('sideEvcsStatusList');
         const summaryElement = document.getElementById('sideEvcsStatusSummary');
         const detailsLink = document.getElementById('sideEvcsStatusDetails');
-        const model = evcsAvailable ? build(getter) : {
+        const model = evcsAvailable ? build(getter, displayMaxAgeMs) : {
             items: [], total: 0, chargingCount: 0, errorCount: 0, warningCount: 0, waitingCount: 0,
             globalSafety: false, paraFallbackActive: false, summary: '', systemText: '', overallLevel: 'ok',
         };

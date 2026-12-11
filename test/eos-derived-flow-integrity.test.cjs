@@ -390,6 +390,31 @@ for (const [meter, namespace] of [
     });
 }
 
+test('five-second inlet samples survive delayed echoes of the local power sum', async t => {
+    const { createHarness } = require('../ui/test/unified/http-harness.cjs');
+    const h = await createHarness();
+    t.after(() => h.close());
+    const a = h.adapter;
+    const meter = 'eos-admin.0.ocpp.Garage.measurements.reportedInletPowerW_c1';
+    const total = 'evcs.totalPowerW';
+    const totalId = `${a.namespace}.${total}`;
+    a._nwLicenseMaxWallboxes = () => 1;
+    a.config.settingsConfig = { evcsCount: 1, evcsList: [{ powerId: meter }] };
+    await a.syncSettingsConfigToStates();
+    const latest = Date.now();
+    const sample = (val, ts) => ({ val, ts, q: 0, ack: true });
+    await a.onStateChange(meter, sample(10600, latest - 5000));
+    await a.onStateChange(meter, sample(10600, latest));
+    for (const echo of [sample(null, latest - 10000), sample(10600, latest - 5000)]) {
+        await a.onStateChange(totalId, echo);
+        assert.equal(a.stateCache[total].value, 10600);
+        assert.equal(a.stateCache[total].ts, latest);
+    }
+    await a.onStateChange(meter, null);
+    await a.onStateChange(totalId, sample(10600, latest));
+    assert.equal(a.stateCache[total].value, null, 'a persisted sum cannot resurrect a removed source');
+});
+
 test('two connectors mapped to one station meter contribute its observation only once', async t => {
     const { createHarness } = require('../ui/test/unified/http-harness.cjs');
     const h = await createHarness();

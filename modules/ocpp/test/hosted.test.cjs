@@ -353,6 +353,46 @@ test('hosted OCPP 1.6 exposes an actual inlet reading per reported connector wit
   assert.deepEqual(f.limits, []);
 });
 
+test('hosted OCPP 1.6 advances unchanged inlet watts on each five-second meter sample only', async t => {
+  const f = await startStation(t, 'ocpp1.6');
+  const settings = new Map([
+    ['MeterValueSampleInterval', '60'],
+    ['MeterValuesSampledData', 'Energy.Active.Import.Register,Power.Active.Import'],
+  ]);
+  const changes = [];
+  f.client.handle('GetConfiguration', ({ params }) => ({
+    configurationKey: params.key.map(key => ({ key, readonly: false, value: settings.get(key) })),
+  }));
+  f.client.handle('ChangeConfiguration', ({ params }) => {
+    changes.push(params);
+    settings.set(params.key, params.value);
+    return { status: 'Accepted' };
+  });
+  await f.write('cp.configuration.configureFiveSecondMetering', true);
+  await until(() => f.states.get('cp.configuration.status'), state => state?.val === 'metering-verified');
+  assert.deepEqual(changes, [{ key: 'MeterValueSampleInterval', value: '5' }]);
+  const id = 'cp.measurements.reportedInletPowerW_c1';
+  assert.equal(f.states.has(id), false);
+  const base = Date.now() - 15000;
+  const inlet = value => ({ measurand: 'Power.Active.Import', location: 'Inlet', unit: 'W', value });
+  const send = (offset, sample) => f.client.call('MeterValues', { connectorId: 1, meterValue: [{
+    timestamp: new Date(base + offset).toISOString(), sampledValue: [sample],
+  }] });
+  for (const offset of [0, 5000, 10000]) {
+    await send(offset, inlet('10547.58'));
+    const state = await until(() => f.states.get(id), value => value?.ts === base + offset);
+    assert.equal(state.val, 10547.58);
+    assert.equal(state.q, 0);
+    assert.equal(state.ack, true);
+  }
+  const latest = f.states.get(id);
+  await send(10000, inlet('0'));
+  await send(5000, inlet('700'));
+  await send(15000, { measurand: 'Voltage', phase: 'L1', unit: 'V', value: '232.28' });
+  await until(() => f.states.get('cp.measurements.voltageVL1'), state => state?.val === 232.28);
+  assert.deepEqual(f.states.get(id), latest);
+});
+
 test('a fresh EOS station accepts measured inlet and outlet power without waiting for another OCPP 1.6 boot', async t => {
   const f = await startStation(t, 'ocpp1.6', 'eos-admin.0.ocpp', { sendBoot: false });
   const base = Date.now() - 15000;
