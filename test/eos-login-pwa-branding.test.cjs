@@ -10,6 +10,7 @@ const hash = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
 const touchHash = '083e11ab28ec00b37d3d47776946c5fad4d79277fdc440cdbb20181a7f064f76';
 const originalHash = '952ceb9cef3f7f22a150dd8ea396285f70b9d8c19de8e7c1452bf2ff983ae6bd';
 const touchPath = '/apple-touch-icon-eos-v2.png';
+const dashboardIcon = '/assets/icons/nexowatt-192.png';
 function attrs(tag) { return Object.fromEntries([...tag.matchAll(/([a-z-]+)\s*=\s*["']([^"']*)["']/gi)].map(m => [m[1].toLowerCase(), m[2]])); }
 function tags(html, name) { return [...html.matchAll(new RegExp('<' + name + '\\b[^>]*>', 'gi'))].map(m => attrs(m[0])); }
 const touch = html => tags(html, 'link').filter(tag => tag.rel === 'apple-touch-icon');
@@ -45,15 +46,22 @@ test('standalone console touch-icon files reuse the original 180px branding with
   }
   for (const file of ['ui/www/assets/icons/nexowatt-1024.png', 'ui/www/apple-touch-icon.png']) assert.equal(hash(read(file)), originalHash, file);
 });
-test('all actual shared page heads declare the same versioned root iPhone icon without a query string', () => {
+test('customer dashboard pages and their manifest advertise the same original iPhone PNG', () => {
+  const manifest = JSON.parse(read('ui/www/manifest.webmanifest'));
+  const appIcon = manifest.icons.find(icon => icon.sizes === '192x192' && icon.purpose === 'any');
+  assert.ok(appIcon);
+  assert.equal(hash(read('ui/www' + dashboardIcon)), '7f93d65d9e1d795bf127e1af31d88d7468ccb70b026f98351d0abbc3f3bd4df6');
   for (const file of pages) {
     const html = read(file).toString(); const icons = touch(html); assert.equal(icons.length, 1, file);
-    assert.equal(icons[0].sizes, '180x180'); assert.equal(icons[0].type, 'image/png');
+    const customer = file.startsWith('ui/www/');
+    const metadata = tags(html, 'link').filter(t => t.rel === 'manifest');
+    assert.equal(metadata.length, 1);
     for (const page of ['/', '/login.html?returnTo=%2F', '/system/', '/static/login.html']) {
-      const resolved = new URL(icons[0].href, 'https://nexowatt.example:8188' + page);
-      assert.equal(resolved.href, 'https://nexowatt.example:8188' + touchPath);
+      const base = 'https://nexowatt.example:8188' + page;
+      const resolved = new URL(icons[0].href, base);
+      assert.equal(resolved.pathname, customer ? dashboardIcon : touchPath, file);
+      if (customer) assert.equal(resolved.href, new URL(appIcon.src, new URL(metadata[0].href, base)).href, file);
     }
-    assert.equal(tags(html, 'link').filter(t => t.rel === 'manifest').length, 1);
   }
   const trustIcons = touch(read('public/eos-tls/trust.html').toString());
   assert.equal(trustIcons.length, 1);
@@ -83,7 +91,7 @@ test('existing validated hosted-prefix HTML projection keeps anonymous logo and 
     { module, exports: module.exports, require, Buffer, URL });
   for (const prefix of ['/proxy/nexowatt-ui.0', '/office/proxy/nexowatt-ui.3']) {
     const html = module.exports.rewriteRuntimeProxyHtml(read('ui/www/login.html').toString(), prefix);
-    assert.equal(touch(html)[0].href, prefix + touchPath);
+    assert.equal(touch(html)[0].href, prefix + dashboardIcon);
     assert.equal(tags(html, 'img').find(t => t.class === 'nw-login-app-icon').src, prefix + '/assets/icons/nexowatt-192.png');
     assert.equal(tags(html, 'link').find(t => t.rel === 'manifest').href, prefix + '/manifest.webmanifest');
   }

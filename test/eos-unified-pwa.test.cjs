@@ -20,6 +20,7 @@ const root = path.resolve(__dirname, '..');
 const sourceLogoSha256 = '952ceb9cef3f7f22a150dd8ea396285f70b9d8c19de8e7c1452bf2ff983ae6bd';
 const touchLogoSha256 = '083e11ab28ec00b37d3d47776946c5fad4d79277fdc440cdbb20181a7f064f76';
 const touchPath = '/apple-touch-icon-eos-v2.png';
+const dashboardIcon = '/assets/icons/nexowatt-192.png';
 const sha256 = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
 const read = file => fs.readFileSync(path.join(root, file));
 const manifest = () => JSON.parse(read('ui/www/manifest.webmanifest'));
@@ -90,12 +91,15 @@ test('one root app identity and the exact uploaded icon are shared by dashboard,
         assert.equal(declarations.length, 1, `${file}: one manifest declaration`);
         const apple = links(html, 'apple-touch-icon');
         assert.equal(apple.length, 1, `${file}: one Apple icon declaration`);
-        assert.equal(apple[0].sizes, '180x180');
-        assert.equal(apple[0].type, 'image/png');
+        const customer = file.startsWith('ui/www/');
+        if (!customer) {
+            assert.equal(apple[0].sizes, '180x180');
+            assert.equal(apple[0].type, 'image/png');
+        }
         for (const page of ['/', '/system/', '/static/index.html', '/login.html']) {
             assert.equal(new URL(declarations[0].href, origin + page).href, rootManifest.href, `${file} from ${page}`);
             const iconUrl = new URL(apple[0].href, origin + page);
-            assert.equal(iconUrl.href, origin + touchPath, 'cache identity lives in the root path without a query string');
+            assert.equal(iconUrl.href, origin + (customer ? dashboardIcon : touchPath), file);
         }
     }
 });
@@ -208,14 +212,14 @@ test('actual owner mount serves install metadata publicly while root launch reta
     const anon = await request('/');
     assert.equal(anon.response.status, 303); assert.equal(anon.response.headers.get('location'), '/login.html?returnTo=%2F');
     const login = await request('/login.html'); assert.equal(login.response.status, 200); assert.match(login.bytes.toString(), /id="loginForm"/);
-    assert.equal(links(login.bytes.toString(), 'apple-touch-icon')[0].href, touchPath);
+    assert.equal(links(login.bytes.toString(), 'apple-touch-icon')[0].href, dashboardIcon);
     const activation = await request('/', true);
     assert.equal(activation.response.status, 302); assert.equal(activation.response.headers.get('location'), '/nexowatt/license');
     licensed = true;
     const dashboard = await request('/', true);
     assert.equal(dashboard.response.status, 200); assert.match(dashboard.response.headers.get('content-type'), /^text\/html/);
     assert.deepEqual(dashboard.bytes, read('ui/www/index.html'));
-    assert.equal(links(dashboard.bytes.toString(), 'apple-touch-icon')[0].href, touchPath);
+    assert.equal(links(dashboard.bytes.toString(), 'apple-touch-icon')[0].href, dashboardIcon);
     passwordRequired = true;
     const password = await request('/', true);
     assert.equal(password.response.status, 302); assert.equal(password.response.headers.get('location'), '/system/?passwordSetup');

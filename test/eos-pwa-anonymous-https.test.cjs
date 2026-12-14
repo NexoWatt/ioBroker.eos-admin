@@ -158,17 +158,16 @@ test('fresh anonymous HTTPS launch exposes actual login branding and PWA icons w
         assert.equal(loaded.headers.location, undefined); assert.match(loaded.headers['content-type'], /^image\/png/); pngSize(loaded.bytes);
     }
     const links = attributes(html, 'link'); const apple = links.find(link => link.rel === 'apple-touch-icon'); assert.ok(apple);
-    assert.equal(apple.href, '/apple-touch-icon-eos-v2.png');
+    assert.equal(apple.href, '/assets/icons/nexowatt-192.png');
     const icon = await request(apple.href, 'GET', false, { headers: { 'Sec-Fetch-Site': 'none', 'Sec-Fetch-Dest': 'image' } });
     assert.equal(icon.status, 200); assert.match(icon.headers['content-type'], /^image\/png/);
     assert.equal(icon.headers.location, undefined);
-    assert.equal(pngSize(icon.bytes), apple.sizes, 'declared touch dimensions match actual image');
-    assert.equal(pngSize(icon.bytes), '180x180', 'iPhone receives the dedicated existing180px icon');
-    for (const alias of ['/apple-touch-icon.png', '/apple-touch-icon-precomposed.png', '/apple-touch-icon-180x180.png', '/apple-touch-icon-180x180-precomposed.png', '/assets/icons/nexowatt-180.png?v=083e11ab28ec']) {
+    assert.equal(pngSize(icon.bytes), '192x192');
+    assert.deepEqual(icon.bytes, fs.readFileSync(path.join(root, 'ui/www/assets/icons/nexowatt-192.png')));
+    for (const alias of ['/apple-touch-icon-eos-v2.png', '/apple-touch-icon.png', '/apple-touch-icon-precomposed.png', '/apple-touch-icon-180x180.png', '/apple-touch-icon-180x180-precomposed.png', '/assets/icons/nexowatt-180.png?v=083e11ab28ec']) {
         const fallback = await request(alias); assert.equal(fallback.status, 200, alias); assert.match(fallback.headers['content-type'], /^image\/png/);
-        assert.deepEqual(fallback.bytes, icon.bytes);
+        assert.deepEqual(fallback.bytes, expectedIcon);
     }
-    assert.deepEqual(icon.bytes, fs.readFileSync(path.join(root, 'ui/www/assets/icons/nexowatt-180.png')));
     assert.ok(icon.headers.etag);
     const conditional = await request(apple.href, 'GET', false, { headers: { 'If-None-Match': icon.headers.etag } });
     assert.equal(conditional.status, 304);
@@ -178,6 +177,8 @@ test('fresh anonymous HTTPS launch exposes actual login branding and PWA icons w
     const manifestLink = links.find(link => link.rel === 'manifest'); assert.ok(manifestLink);
     const manifestResponse = await request(manifestLink.href); assert.equal(manifestResponse.status, 200); assert.match(manifestResponse.headers['content-type'], /^application\/manifest\+json/);
     const manifest = JSON.parse(manifestResponse.bytes); const manifestUrl = new URL(manifestLink.href, origin);
+    const homeIcon = manifest.icons.find(image => image.sizes === '192x192' && image.purpose === 'any');
+    assert.equal(new URL(homeIcon.src, manifestUrl).href, new URL(apple.href, origin).href);
     assert.equal(new URL(manifest.start_url, manifestUrl).href, origin + '/'); assert.equal(new URL(manifest.scope, manifestUrl).href, origin + '/');
     for (const image of manifest.icons) {
         const url = new URL(image.src, manifestUrl); assert.equal(url.origin, origin);

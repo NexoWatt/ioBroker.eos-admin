@@ -76,7 +76,7 @@ test('presentation routes retain origin, session, license and picker role bounda
   assert.match(dashboard.headers.get('Cache-Control'), /no-store/);
   const html = await dashboard.text();
   assert.match(html, /static\/dashboard-lp-status\.js/);
-  assert.match(html, /rel="apple-touch-icon"[^>]*href="\/apple-touch-icon-eos-v2\.png"/);
+  assert.match(html, /rel="apple-touch-icon"[^>]*href="\/assets\/icons\/nexowatt-192\.png"/);
   assert.equal((await read('/api/smarthome/dpsearch')).status, 403);
   assert.equal((await read('/api/object/tree')).status, 403);
   assert.equal(foreignReads, 0);
