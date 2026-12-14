@@ -1,0 +1,179 @@
+{
+  "version": "9.0.54",
+  "profiles": {
+    "node22": {
+      "runtime": "v22.24.0",
+      "fullNpmTest": {
+        "tests": 3412,
+        "pass": 3412,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "additionalRegression": {
+        "tests": 451,
+        "pass": 451,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "exit": {
+        "build": 0,
+        "typecheck": 0,
+        "lint": 0,
+        "tests": 0,
+        "docs": 0,
+        "emsrelease": 0,
+        "iphone": 0
+      },
+      "lintWarnings": 6,
+      "logs": [
+        {
+          "file": "node22-build.log",
+          "sha256": "53c35336e008c0fba4881f9996947f82f5f227de4f90598f86c84f4b2abd8785",
+          "bytes": 21196
+        },
+        {
+          "file": "node22-typecheck.log",
+          "sha256": "e5f56232f309d397a0420d84de25e85f4f41bd351fc08aeb59e99271de941487",
+          "bytes": 2976
+        },
+        {
+          "file": "node22-lint.log",
+          "sha256": "ef17400a2f25876fef2c33eec3914fef4ad2781b11d09104cbc87ed1eca504fe",
+          "bytes": 9662
+        },
+        {
+          "file": "node22-tests-final.log",
+          "sha256": "1b3d9a7224dd29898a395d62300fca7af3515318f1ad8b319423ee13dd4d6de1",
+          "bytes": 856553
+        },
+        {
+          "file": "node22-docs.log",
+          "sha256": "b03f9ad83fe2a3ad4ff5b0a835664baaca55f3e8169fdd3c645cb4063cad40d1",
+          "bytes": 204
+        },
+        {
+          "file": "node22-emsrelease.log",
+          "sha256": "114a0220a70e9b6250f7bf1976ad603c22d735d6021eb51cd0e938cdf4aa1327",
+          "bytes": 109707
+        },
+        {
+          "file": "node22-iphone.log",
+          "sha256": "d1457532b6a79c8f41d1c2e40dc01f2d984f47e170bc231c3bcf511df0d79779",
+          "bytes": 860
+        }
+      ],
+      "webclipRegression": {
+        "tests": 2,
+        "pass": 2,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      }
+    },
+    "node24": {
+      "runtime": "v24.24.0",
+      "fullNpmTest": {
+        "tests": 3412,
+        "pass": 3412,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "additionalRegression": {
+        "tests": 451,
+        "pass": 451,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "exit": {
+        "build": 0,
+        "typecheck": 0,
+        "lint": 0,
+        "tests": 0,
+        "docs": 0,
+        "emsrelease": 0,
+        "iphone": 0
+      },
+      "lintWarnings": 6,
+      "logs": [
+        {
+          "file": "node24-build.log",
+          "sha256": "22f41a2ab34fca0cd619ef3393ff992134407158228085528eef1a1096b5e03b",
+          "bytes": 21230
+        },
+        {
+          "file": "node24-typecheck.log",
+          "sha256": "c5c837c412e2ae43b2b16bc2a99ffc60ddc8a0c5faab831ece59e0b4cef65fa7",
+          "bytes": 2976
+        },
+        {
+          "file": "node24-lint.log",
+          "sha256": "ccb62365981b864781371ba534d0b612e662ebf99895fa1423a48e2f31205277",
+          "bytes": 9662
+        },
+        {
+          "file": "node24-tests-final.log",
+          "sha256": "dd506d83d003428cba0ac7ee7dfa2a0faf135772b62307f3272c8f2d7950b163",
+          "bytes": 367650
+        },
+        {
+          "file": "node24-docs.log",
+          "sha256": "230562944dce8d967129c68e6a07c7061558a518dcc859fd1d86c3cde61a87d3",
+          "bytes": 204
+        },
+        {
+          "file": "node24-emsrelease.log",
+          "sha256": "cc37dcb7c98dbed27ee9b1ef47e43a8a8c666671ca88f4a8997d601dae170dae",
+          "bytes": 46452
+        },
+        {
+          "file": "node24-iphone.log",
+          "sha256": "f4266fea1bf7edd5557bc31ba31f54070bce78c99097d5c6ce74a8342c2c9994",
+          "bytes": 559
+        }
+      ],
+      "webclipRegression": {
+        "tests": 2,
+        "pass": 2,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      }
+    }
+  },
+  "buildOutputs": [
+    1001,
+    1001
+  ],
+  "byteIdenticalBuildOutputs": 1000,
+  "buildDifferences": {
+    "ui/release-manifests/admin-bundle-components.json": {
+      "generatedAt": [
+        "2026-12-14T08:58:09.233Z",
+        "2026-12-14T08:57:58.551Z"
+      ]
+    }
+  },
+  "canonicalTestInputs": {
+    "testSnapshot": "verified",
+    "sealedFiles": 7068,
+    "identical": true,
+    "productDigest": "2d9bdd4c5c0b4e6f21113bde67ba000083d37b841cca82a32facef2d1cad751d",
+    "identicalSealSha256": "777a8de67f838abb2849ee8531c96cd58e1e82e9053daef86aafcf92a5376846",
+    "archiveFiles": 10358
+  },
+  "verifiedDependencyLockGraphs": {
+    "file": "profile-dependencies.json",
+    "sha256": "dcf8afa4d313972ac1c40498d809ca0d6c6ac076540ddcaff42c31fb9e365e53",
+    "bytes": 4813
+  }
+}

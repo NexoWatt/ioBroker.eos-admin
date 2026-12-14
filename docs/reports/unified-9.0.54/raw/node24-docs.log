@@ -1,0 +1,8 @@
+
+> nexowatt-eos-ui-internal@9.0.54 docs:check
+> node scripts/verify-code-documentation.cjs
+
+[code-docs] OK: 332 deutsche Modulbeschreibungen und Quellverknüpfungen synchron.
+real 0.79
+user 0.70
+sys 0.14

@@ -1,0 +1,97 @@
+{
+  "version": "9.0.54",
+  "node": "v24.22.1",
+  "platform": "win32",
+  "scope": "Shipped HTML, asset bytes, HTTP owner-route tests and VM/browser bootstrap behavior. Physical iPhone Safari share sheet and saved Home Screen icon remain unverified.",
+  "earlierAttempt": {
+    "mode": "parallel focused suites",
+    "failed": "actual owner mount serves install metadata publicly while root launch retains session, password and license gates",
+    "reason": "ERR_SCRIPT_EXECUTION_TIMEOUT in loadWeb, VM budget 5000 ms",
+    "results": {
+      "passed": 11,
+      "failed": 1
+    },
+    "followUp": "Re-ran sequentially using the original timeout."
+  },
+  "suites": [
+    {
+      "command": "node --test --test-concurrency=1 test/eos-login-pwa-branding.test.cjs test/eos-unified-pwa.test.cjs test/eos-unified-presentation.test.cjs",
+      "startedAt": "2026-12-14T08:54:12.482Z",
+      "exitCode": 0,
+      "stdout": [
+        "✔ login, settings and LIVE point iPhone users to native Safari sharing (6.2148ms)",
+        "✔ the customer guide returns to the dashboard for sharing and puts the legacy profile in an optional section (1.2866ms)",
+        "✔ adding a station from Safari uses the dedicated icon and preserves the station URL (5.5243ms)",
+        "✔ standalone console touch-icon files reuse the original 180px branding without changing the 1024px master (13.0305ms)",
+        "✔ customer dashboard pages and their manifest advertise the same original iPhone PNG (15.8379ms)",
+        "✔ login form has the supplied uncropped emblem before its heading, independent of the story wordmark (4.1872ms)",
+        "✔ actual console build rebasing keeps the new touch icon at the public EOS root and leaves scripts untouched (4.5899ms)",
+        "✔ existing validated hosted-prefix HTML projection keeps anonymous logo and installation links in that instance (305.8748ms)",
+        "✔ only canonical reads enter the presentation process (3.4235ms)",
+        "✔ presentation routes retain origin, session, license and picker role boundaries (252.3685ms)",
+        "(node:24200) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time",
+        "(Use `node --trace-warnings ...` to show where the warning was created)",
+        "✔ one root app identity and the exact uploaded icon are shared by dashboard, login and system console (31.6289ms)",
+        "✔ actual owner mount serves install metadata publicly while root launch retains session, password and license gates (3635.7389ms)",
+        "ℹ tests 12",
+        "ℹ suites 0",
+        "ℹ pass 12",
+        "ℹ fail 0",
+        "ℹ cancelled 0",
+        "ℹ skipped 0",
+        "ℹ todo 0",
+        "ℹ duration_ms 6633.5589"
+      ],
+      "stderr": []
+    },
+    {
+      "command": "node ui/scripts/verify-ui-pwa.cjs",
+      "startedAt": "2026-12-14T08:54:19.517Z",
+      "exitCode": 0,
+      "stdout": [
+        "[ui-pwa] PASS Safari sharing help requires direct HTTPS and works independently of worker availability",
+        "[ui-pwa] PASS Actual direct HTTPS login registers immediately before authentication",
+        "[ui-pwa] PASS Root, static login and foreign base/query cannot select another worker or scope",
+        "[ui-pwa] PASS Actual runtime proxy detection blocks root and nested Admin origins",
+        "[ui-pwa] PASS Frames and inaccessible top context never register",
+        "[ui-pwa] PASS Remote HTTP and insecure contexts are blocked despite supported APIs",
+        "[ui-pwa] PASS Loopback HTTP is limited to exact local hosts and a real secure context",
+        "[ui-pwa] PASS Missing runtime confirmation or Worker support leaves UI untouched",
+        "[ui-pwa] PASS Duplicate script execution does not duplicate registration or listeners",
+        "[ui-pwa] PASS Reopening the existing page updates its registration without replacing identity",
+        "[ui-pwa] PASS Visible resume updates, hidden pages cancel scheduled work",
+        "[ui-pwa] PASS Offline events do not start requests and online recovery updates once",
+        "[ui-pwa] PASS An initially offline or hidden login can register on its later resume",
+        "[ui-pwa] PASS Event bursts create only one bounded follow-up timer",
+        "[ui-pwa] PASS Pending registration cannot create parallel requests or timer growth",
+        "[ui-pwa] PASS Rejected registration does not block login and a later event can retry",
+        "[ui-pwa] PASS Synchronous browser API errors are caught without DOM or auth mutation",
+        "[ui-pwa] PASS Rejected update preserves registration and retries only on a later event",
+        "[ui-pwa] PASS Unresolved update remains a single browser operation across repeated resumes",
+        "[ui-pwa] PASS Page hide cancels only scheduled work and later pageshow remains functional",
+        "[ui-pwa] PASS Six actual HTML entries load the common bootstrap after the runtime boundary",
+        "[ui-pwa] PASS Installed app identity retains start URL, scope and actual PNG icon assets",
+        "[ui-pwa] PASS 22 groups: strict TS, actual bootstrap VM behavior, bounds, failure isolation and installed-app identity. Browser/device installation is not claimed."
+      ],
+      "stderr": []
+    },
+    {
+      "command": "node ui/scripts/verify-runtime-base.cjs",
+      "startedAt": "2026-12-14T08:54:21.156Z",
+      "exitCode": 0,
+      "stdout": [
+        "[runtime-base] PASS 20 groups: strict TS, prefix bounds, navigation, native Request/body/signal, 7 EventSource, 6 shared PWA entries with executed origin boundaries."
+      ],
+      "stderr": []
+    },
+    {
+      "command": "node ui/scripts/verify-code-documentation.cjs",
+      "startedAt": "2026-12-14T08:54:31.652Z",
+      "exitCode": 0,
+      "stdout": [
+        "[code-docs] OK: 332 deutsche Modulbeschreibungen und Quellverknüpfungen synchron."
+      ],
+      "stderr": []
+    }
+  ]
+}

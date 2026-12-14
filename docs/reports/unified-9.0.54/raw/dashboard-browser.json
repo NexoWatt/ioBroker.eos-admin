@@ -1,0 +1,446 @@
+{
+  "scope": "Chromium presentation smoke using shipped HTML, CSS, JavaScript renderers and helpers with deterministic snapshots; no auth, transport, backend or physical devices",
+  "browser": "Chrome/158.0.8127.88",
+  "node": "v24.22.1",
+  "runAt": "2026-12-14T08:52:30.247Z",
+  "results": [
+    {
+      "scenario": "coherent-balance-and-visible-tariff-desktop",
+      "result": "passed",
+      "values": {
+        "centerPower": "2.3 kW",
+        "pvVal": "2.5 kW",
+        "gridVal": "3.8 kW",
+        "restVal": "2.8 kW",
+        "c2Val": "6.8 kW",
+        "batterySocIn": "90 %",
+        "batteryFlowDirection": "Entladen",
+        "energyFlowQuality": "",
+        "emsStatusText": "Tarif Automatik günstig (0.200 €/kWh): Speicher lädt"
+      },
+      "geometry": {
+        "viewport": 1440,
+        "documentWidth": 1440,
+        "cardWidth": 770,
+        "cardLeft": 330,
+        "cardRight": 1100,
+        "statusWidth": 562.25,
+        "statusHeight": 17.546875,
+        "statusLeft": 362,
+        "statusRight": 924.25,
+        "statusHidden": false,
+        "statusDisplay": "block",
+        "cardScrollWidth": 769,
+        "cardClientWidth": 768
+      }
+    },
+    {
+      "scenario": "reported-incoherent-values-diagnosed-desktop",
+      "result": "passed",
+      "values": {
+        "centerPower": "2.3 kW",
+        "pvVal": "2.5 kW",
+        "gridVal": "3.8 kW",
+        "restVal": "2.8 kW",
+        "c2Val": "10.7 kW",
+        "batterySocIn": "90 %",
+        "batteryFlowDirection": "Entladen",
+        "energyFlowQuality": "Bilanzabweichung 3.9 kW – Messpunkte, Vorzeichen und Zeitstempel prüfen",
+        "emsStatusText": "Tarif Automatik günstig (0.200 €/kWh): Speicher lädt"
+      }
+    },
+    {
+      "scenario": "stale-ev-stays-unknown-desktop",
+      "result": "passed",
+      "values": {
+        "centerPower": "--",
+        "pvVal": "2.5 kW",
+        "gridVal": "3.8 kW",
+        "restVal": "2.8 kW",
+        "c2Val": "--",
+        "batterySocIn": "90 %",
+        "batteryFlowDirection": "Entladen",
+        "energyFlowQuality": "Für die Gebäudeaufteilung fehlt die aktuelle Leistung der Ladestation.",
+        "emsStatusText": "Tarif Automatik günstig (0.200 €/kWh): Speicher lädt"
+      }
+    },
+    {
+      "scenario": "invalid-quality-ev-stays-unknown-desktop",
+      "result": "passed",
+      "values": {
+        "centerPower": "--",
+        "pvVal": "2.5 kW",
+        "gridVal": "3.8 kW",
+        "restVal": "2.8 kW",
+        "c2Val": "--",
+        "batterySocIn": "90 %",
+        "batteryFlowDirection": "Entladen",
+        "energyFlowQuality": "Für die Gebäudeaufteilung fehlt die aktuelle Leistung der Ladestation.",
+        "emsStatusText": "Tarif Automatik günstig (0.200 €/kWh): Speicher lädt"
+      }
+    },
+    {
+      "scenario": "small-measured-load-below-display-threshold-desktop",
+      "result": "passed",
+      "values": {
+        "centerPower": "0.0 kW",
+        "pvVal": "0.0 kW",
+        "gridVal": "0.0 kW",
+        "restVal": "0.0 kW",
+        "c2Val": "0.0 kW",
+        "batterySocIn": "90 %",
+        "batteryFlowDirection": "",
+        "energyFlowQuality": "",
+        "emsStatusText": "Tarif Automatik aktiv – warte auf aktuellen Regelungsstatus"
+      }
+    },
+    {
+      "scenario": "flow-animation-matches-displayed-tenths-desktop",
+      "result": "passed"
+    },
+    {
+      "scenario": "confirmed-zero-and-tariff-awaiting-status-desktop",
+      "result": "passed",
+      "values": {
+        "centerPower": "0.0 kW",
+        "pvVal": "0.0 kW",
+        "gridVal": "0.0 kW",
+        "restVal": "0.0 kW",
+        "c2Val": "0.0 kW",
+        "batterySocIn": "0 %",
+        "batteryFlowDirection": "",
+        "energyFlowQuality": "",
+        "emsStatusText": "Tarif Automatik aktiv – warte auf aktuellen Regelungsstatus"
+      }
+    },
+    {
+      "scenario": "fresh-direct-meter-before-derived-frame-desktop",
+      "result": "passed",
+      "values": {
+        "centerPower": "1.2 kW",
+        "pvVal": "1.2 kW",
+        "gridVal": "0.0 kW",
+        "restVal": "0.0 kW",
+        "c2Val": "0.0 kW",
+        "batterySocIn": "90 %",
+        "batteryFlowDirection": "",
+        "energyFlowQuality": "",
+        "emsStatusText": "Tarif Automatik aktiv – warte auf aktuellen Regelungsstatus"
+      }
+    },
+    {
+      "scenario": "invalid-direct-meter-cannot-hide-loss-desktop",
+      "result": "passed",
+      "values": {
+        "centerPower": "--",
+        "pvVal": "1.2 kW",
+        "gridVal": "0.0 kW",
+        "restVal": "0.0 kW",
+        "c2Val": "0.0 kW",
+        "batterySocIn": "90 %",
+        "batteryFlowDirection": "",
+        "energyFlowQuality": "Gebäudeverbrauch nicht berechenbar. Es liegt keine gültige Netzmessung vor.",
+        "emsStatusText": "Tarif Automatik aktiv – warte auf aktuellen Regelungsstatus"
+      }
+    },
+    {
+      "scenario": "reported-signed-storage-and-visible-direction-desktop",
+      "result": "passed",
+      "values": {
+        "centerPower": "2.5 kW",
+        "pvVal": "1.2 kW",
+        "gridVal": "-0.5 kW",
+        "restVal": "1.8 kW",
+        "c2Val": "0.0 kW",
+        "batterySocIn": "90 %",
+        "batteryFlowDirection": "Entladen",
+        "energyFlowQuality": "",
+        "emsStatusText": "Tarif Automatik aktiv – warte auf aktuellen Regelungsstatus"
+      }
+    },
+    {
+      "scenario": "normalized-frame-overrides-opposite-legacy-signs-desktop",
+      "result": "passed",
+      "values": {
+        "centerPower": "2.5 kW",
+        "pvVal": "1.5 kW",
+        "gridVal": "-1.8 kW",
+        "restVal": "2.8 kW",
+        "c2Val": "0.0 kW",
+        "batterySocIn": "90 %",
+        "batteryFlowDirection": "Entladen",
+        "energyFlowQuality": "",
+        "emsStatusText": "Tarif Automatik aktiv – warte auf aktuellen Regelungsstatus"
+      }
+    },
+    {
+      "scenario": "negative-balance-keeps-load-unknown-desktop",
+      "result": "passed",
+      "values": {
+        "centerPower": "--",
+        "pvVal": "1.5 kW",
+        "gridVal": "-1.8 kW",
+        "restVal": "-2.8 kW",
+        "c2Val": "0.0 kW",
+        "batterySocIn": "90 %",
+        "batteryFlowDirection": "Laden",
+        "energyFlowQuality": "Gebäudeverbrauch nicht berechenbar. Die Energiebilanz ist negativ. Messpunkte, Vorzeichen und Zeitstempel prüfen.",
+        "emsStatusText": "Tarif Automatik aktiv – warte auf aktuellen Regelungsstatus"
+      }
+    },
+    {
+      "scenario": "missing-net-identified-without-legacy-substitution-desktop",
+      "result": "passed",
+      "values": {
+        "centerPower": "--",
+        "pvVal": "1.5 kW",
+        "gridVal": "--",
+        "restVal": "2.8 kW",
+        "c2Val": "0.0 kW",
+        "batterySocIn": "90 %",
+        "batteryFlowDirection": "Entladen",
+        "energyFlowQuality": "Gebäudeverbrauch nicht berechenbar. Es liegt keine gültige Netzmessung vor.",
+        "emsStatusText": "Tarif Automatik aktiv – warte auf aktuellen Regelungsstatus"
+      }
+    },
+    {
+      "scenario": "offline-removes-charging-claim-desktop",
+      "result": "passed",
+      "values": {
+        "centerPower": "--",
+        "pvVal": "--",
+        "gridVal": "--",
+        "restVal": "--",
+        "c2Val": "6.8 kW",
+        "batterySocIn": "-- %",
+        "batteryFlowDirection": "",
+        "energyFlowQuality": "",
+        "emsStatusText": "Tarif Automatik aktiv – Verbindung unterbrochen; Regelungsstatus nicht bestätigt"
+      }
+    },
+    {
+      "scenario": "coherent-balance-and-visible-tariff-mobile",
+      "result": "passed",
+      "values": {
+        "centerPower": "2.3 kW",
+        "pvVal": "2.5 kW",
+        "gridVal": "3.8 kW",
+        "restVal": "2.8 kW",
+        "c2Val": "6.8 kW",
+        "batterySocIn": "90 %",
+        "batteryFlowDirection": "Entladen",
+        "energyFlowQuality": "",
+        "emsStatusText": "Tarif Automatik günstig (0.200 €/kWh): Speicher lädt"
+      },
+      "geometry": {
+        "viewport": 390,
+        "documentWidth": 390,
+        "cardWidth": 374,
+        "cardLeft": 8,
+        "cardRight": 382,
+        "statusWidth": 322,
+        "statusHeight": 35.09375,
+        "statusLeft": 34,
+        "statusRight": 356,
+        "statusHidden": false,
+        "statusDisplay": "block",
+        "cardScrollWidth": 373,
+        "cardClientWidth": 372
+      }
+    },
+    {
+      "scenario": "reported-incoherent-values-diagnosed-mobile",
+      "result": "passed",
+      "values": {
+        "centerPower": "2.3 kW",
+        "pvVal": "2.5 kW",
+        "gridVal": "3.8 kW",
+        "restVal": "2.8 kW",
+        "c2Val": "10.7 kW",
+        "batterySocIn": "90 %",
+        "batteryFlowDirection": "Entladen",
+        "energyFlowQuality": "Bilanzabweichung 3.9 kW – Messpunkte, Vorzeichen und Zeitstempel prüfen",
+        "emsStatusText": "Tarif Automatik günstig (0.200 €/kWh): Speicher lädt"
+      }
+    },
+    {
+      "scenario": "stale-ev-stays-unknown-mobile",
+      "result": "passed",
+      "values": {
+        "centerPower": "--",
+        "pvVal": "2.5 kW",
+        "gridVal": "3.8 kW",
+        "restVal": "2.8 kW",
+        "c2Val": "--",
+        "batterySocIn": "90 %",
+        "batteryFlowDirection": "Entladen",
+        "energyFlowQuality": "Für die Gebäudeaufteilung fehlt die aktuelle Leistung der Ladestation.",
+        "emsStatusText": "Tarif Automatik günstig (0.200 €/kWh): Speicher lädt"
+      }
+    },
+    {
+      "scenario": "invalid-quality-ev-stays-unknown-mobile",
+      "result": "passed",
+      "values": {
+        "centerPower": "--",
+        "pvVal": "2.5 kW",
+        "gridVal": "3.8 kW",
+        "restVal": "2.8 kW",
+        "c2Val": "--",
+        "batterySocIn": "90 %",
+        "batteryFlowDirection": "Entladen",
+        "energyFlowQuality": "Für die Gebäudeaufteilung fehlt die aktuelle Leistung der Ladestation.",
+        "emsStatusText": "Tarif Automatik günstig (0.200 €/kWh): Speicher lädt"
+      }
+    },
+    {
+      "scenario": "small-measured-load-below-display-threshold-mobile",
+      "result": "passed",
+      "values": {
+        "centerPower": "0.0 kW",
+        "pvVal": "0.0 kW",
+        "gridVal": "0.0 kW",
+        "restVal": "0.0 kW",
+        "c2Val": "0.0 kW",
+        "batterySocIn": "90 %",
+        "batteryFlowDirection": "",
+        "energyFlowQuality": "",
+        "emsStatusText": "Tarif Automatik aktiv – warte auf aktuellen Regelungsstatus"
+      }
+    },
+    {
+      "scenario": "flow-animation-matches-displayed-tenths-mobile",
+      "result": "passed"
+    },
+    {
+      "scenario": "confirmed-zero-and-tariff-awaiting-status-mobile",
+      "result": "passed",
+      "values": {
+        "centerPower": "0.0 kW",
+        "pvVal": "0.0 kW",
+        "gridVal": "0.0 kW",
+        "restVal": "0.0 kW",
+        "c2Val": "0.0 kW",
+        "batterySocIn": "0 %",
+        "batteryFlowDirection": "",
+        "energyFlowQuality": "",
+        "emsStatusText": "Tarif Automatik aktiv – warte auf aktuellen Regelungsstatus"
+      }
+    },
+    {
+      "scenario": "fresh-direct-meter-before-derived-frame-mobile",
+      "result": "passed",
+      "values": {
+        "centerPower": "1.2 kW",
+        "pvVal": "1.2 kW",
+        "gridVal": "0.0 kW",
+        "restVal": "0.0 kW",
+        "c2Val": "0.0 kW",
+        "batterySocIn": "90 %",
+        "batteryFlowDirection": "",
+        "energyFlowQuality": "",
+        "emsStatusText": "Tarif Automatik aktiv – warte auf aktuellen Regelungsstatus"
+      }
+    },
+    {
+      "scenario": "invalid-direct-meter-cannot-hide-loss-mobile",
+      "result": "passed",
+      "values": {
+        "centerPower": "--",
+        "pvVal": "1.2 kW",
+        "gridVal": "0.0 kW",
+        "restVal": "0.0 kW",
+        "c2Val": "0.0 kW",
+        "batterySocIn": "90 %",
+        "batteryFlowDirection": "",
+        "energyFlowQuality": "Gebäudeverbrauch nicht berechenbar. Es liegt keine gültige Netzmessung vor.",
+        "emsStatusText": "Tarif Automatik aktiv – warte auf aktuellen Regelungsstatus"
+      }
+    },
+    {
+      "scenario": "reported-signed-storage-and-visible-direction-mobile",
+      "result": "passed",
+      "values": {
+        "centerPower": "2.5 kW",
+        "pvVal": "1.2 kW",
+        "gridVal": "-0.5 kW",
+        "restVal": "1.8 kW",
+        "c2Val": "0.0 kW",
+        "batterySocIn": "90 %",
+        "batteryFlowDirection": "Entladen",
+        "energyFlowQuality": "",
+        "emsStatusText": "Tarif Automatik aktiv – warte auf aktuellen Regelungsstatus"
+      }
+    },
+    {
+      "scenario": "normalized-frame-overrides-opposite-legacy-signs-mobile",
+      "result": "passed",
+      "values": {
+        "centerPower": "2.5 kW",
+        "pvVal": "1.5 kW",
+        "gridVal": "-1.8 kW",
+        "restVal": "2.8 kW",
+        "c2Val": "0.0 kW",
+        "batterySocIn": "90 %",
+        "batteryFlowDirection": "Entladen",
+        "energyFlowQuality": "",
+        "emsStatusText": "Tarif Automatik aktiv – warte auf aktuellen Regelungsstatus"
+      }
+    },
+    {
+      "scenario": "negative-balance-keeps-load-unknown-mobile",
+      "result": "passed",
+      "values": {
+        "centerPower": "--",
+        "pvVal": "1.5 kW",
+        "gridVal": "-1.8 kW",
+        "restVal": "-2.8 kW",
+        "c2Val": "0.0 kW",
+        "batterySocIn": "90 %",
+        "batteryFlowDirection": "Laden",
+        "energyFlowQuality": "Gebäudeverbrauch nicht berechenbar. Die Energiebilanz ist negativ. Messpunkte, Vorzeichen und Zeitstempel prüfen.",
+        "emsStatusText": "Tarif Automatik aktiv – warte auf aktuellen Regelungsstatus"
+      }
+    },
+    {
+      "scenario": "missing-net-identified-without-legacy-substitution-mobile",
+      "result": "passed",
+      "values": {
+        "centerPower": "--",
+        "pvVal": "1.5 kW",
+        "gridVal": "--",
+        "restVal": "2.8 kW",
+        "c2Val": "0.0 kW",
+        "batterySocIn": "90 %",
+        "batteryFlowDirection": "Entladen",
+        "energyFlowQuality": "Gebäudeverbrauch nicht berechenbar. Es liegt keine gültige Netzmessung vor.",
+        "emsStatusText": "Tarif Automatik aktiv – warte auf aktuellen Regelungsstatus"
+      }
+    },
+    {
+      "scenario": "offline-removes-charging-claim-mobile",
+      "result": "passed",
+      "values": {
+        "centerPower": "--",
+        "pvVal": "--",
+        "gridVal": "--",
+        "restVal": "--",
+        "c2Val": "6.8 kW",
+        "batterySocIn": "-- %",
+        "batteryFlowDirection": "",
+        "energyFlowQuality": "",
+        "emsStatusText": "Tarif Automatik aktiv – Verbindung unterbrochen; Regelungsstatus nicht bestätigt"
+      }
+    }
+  ],
+  "pageErrors": [],
+  "rejectedRequests": [],
+  "sourceHashes": {
+    "ui/www/power-measurements.js": "285743645833e8afa0f249ed86fdd159dda9cad948f42833cb868bbb32c6275e",
+    "ui/www/live-display.js": "1f8589ba0fe3928e5761561844f0232bcd3ded2b5a5df3f024937fe1b5c4fe06",
+    "ui/www/tariff-display.js": "1d3d1a3dddd95bbdb69031df0962c6c0f064145af591ca4147ea12683d9f649f",
+    "ui/www/app.js": "9891cfd9e50e53d81d24f184394d80380564b56f8e03a1e146c272bc0bd347c5",
+    "ui/www/index.html": "5479accce5e9b0402b2a3425664e562e4a57d143192aa444dbdfb0d6f6837655",
+    "ui/www/styles.css": "8bc70643fefeb00e967e2e8c64e33757b14ff3cb8d3503a5842a3544fb89a266"
+  }
+}

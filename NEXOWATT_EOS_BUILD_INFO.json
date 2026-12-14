@@ -1,16 +1,16 @@
 {
-  "version": "9.0.53",
+  "version": "9.0.54",
   "channel": "next",
   "baseFrontend": "Rebuilt from official Admin 8.3.5 sources plus reviewed EOS integration using React 19 and Vite; see source-bound frontend manifest.",
   "runtimeEntry": "vite-manifest",
   "releaseType": "unified-ems-control",
   "release": "unified-ems-control",
-  "label": "v9-0-53",
+  "label": "v9-0-54",
   "notes": [
-    "Test channel for household consumption, EV power and OCPP 1.6 metering and iPhone dashboard installation."
+    "Test channel for Safari Home Screen icons and the live energy flow display."
   ],
   "changes": [
-    "The energy flow retains current household and charge point readings and counts a duplicated charge point meter once. For OCPP 1.6, EOS requests five-second metering and checks the station response. The iPhone installation link adds the site dashboard with its EOS icon to the Home Screen."
+    "EOS supplies its green icon directly when adding the dashboard to the iPhone Home Screen from Safari. The live energy flow shows direction from 100 W."
   ],
   "brandingCacheVersion": 7110,
   "shellCacheVersion": 7110,
@@ -24,7 +24,7 @@
     "commit": "6f77eedf525813a7a61d79188d1ff05dffd05086"
   },
   "product": "NexoWatt EOS",
-  "status": "9.0.53 test build. See docs/reports/unified-9.0.53 for test results and pending field validation.",
+  "status": "9.0.54 test build. See docs/reports/unified-9.0.54 for test results and pending field validation.",
   "sourceComponents": {
     "admin": "8.0.2",
     "ui": "1.0.38",
@@ -34,5 +34,5 @@
     "backup": "1.0.10",
     "ocpp": "0.4.4 integrated hosted module, based on iobroker.ocpp21 0.4.3"
   },
-  "repositoryEntry": "nexowatt-eos-admin-repository-entry-v9-0-53.json"
+  "repositoryEntry": "nexowatt-eos-admin-repository-entry-v9-0-54.json"
 }

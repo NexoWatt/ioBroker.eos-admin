@@ -26,6 +26,6 @@ Parameter sind die Namen aus der Signatur, keine geratenen Datenverträge. Die A
 
 | Funktion / Methode | Parameter | Direkt sichtbare Aufrufe (Auszug) |
 | --- | --- | --- |
-| [`clearScheduled`](../../../../../src-ts/runtime-executables/www/pwa.ts#L55) | – | window.clearTimeout |
-| [`refresh`](../../../../../src-ts/runtime-executables/www/pwa.ts#L60) | – | Math.ceil, clearScheduled, operation, performance.now, window.setTimeout |
-| [`operation`](../../../../../src-ts/runtime-executables/www/pwa.ts#L69) | – | navigator.serviceWorker.register, registration.update |
+| [`clearScheduled`](../../../../../src-ts/runtime-executables/www/pwa.ts#L54) | – | window.clearTimeout |
+| [`refresh`](../../../../../src-ts/runtime-executables/www/pwa.ts#L59) | – | Math.ceil, clearScheduled, operation, performance.now, window.setTimeout |
+| [`operation`](../../../../../src-ts/runtime-executables/www/pwa.ts#L68) | – | navigator.serviceWorker.register, registration.update |

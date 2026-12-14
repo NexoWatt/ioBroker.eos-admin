@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "nexowatt-ui",
-    "version": "9.0.53",
+    "version": "9.0.54",
     "news": {
+      "9.0.54": {
+        "de": "Beim Teilen des Dashboards auf den iPhone-Home-Bildschirm stellt EOS das grüne Logo direkt für Safari bereit. Der Live-Energiefluss zeigt eine Flussrichtung ab 0,1 kW an.",
+        "en": "EOS supplies its green icon directly when adding the dashboard to the iPhone Home Screen from Safari. The live energy flow shows direction from 100 W."
+      },
       "9.0.53": {
         "de": "EOS hält gültige Messungen von Hauszähler und Wallbox im Energiefluss sichtbar und zählt eine doppelt zugeordnete Wallboxleistung einmal. Bei OCPP 1.6 fordert EOS den Fünf-Sekunden-Messtakt an und prüft die Antwort der Station. Der iPhone-Installationslink speichert das Dashboard der eigenen Anlage mit dem EOS-Logo.",
         "en": "The energy flow retains current household and charge point readings and counts a duplicated charge point meter once. For OCPP 1.6, EOS requests five-second metering and checks the station response. The iPhone installation link adds the site dashboard with its EOS icon to the Home Screen."
