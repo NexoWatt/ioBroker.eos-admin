@@ -23,13 +23,12 @@
   let directAccess = false;
   try { directAccess = window.top === window.self && window.NW_RUNTIME?.isProxy === false; }
   catch { /* Ein isolierter Frame erhält den Hinweis zur direkten Anlagenadresse. */ }
-  // Das Profil gehört zur direkt in Safari geöffneten HTTPS-Anlage. Der serverseitige
-  // Download prüft die Adresse selbst. Hier geht es nur um den angezeigten Einstieg.
-  const installLink = document.getElementById('eosIphoneInstall');
-  if (installLink && (!directAccess || window.location.protocol !== 'https:' || window.isSecureContext !== true)) {
-    installLink.removeAttribute('href');
-    installLink.textContent = 'Für die iPhone-Installation öffne die direkte HTTPS-Adresse deiner Anlage in Safari.';
-    const hint = document.getElementById('eosIphoneInstallHint');
+  // Ein Eintrag für die Anlage soll von deren eigenem HTTPS-Ursprung aus erstellt werden.
+  const homeHelp = document.getElementById('eosIphoneHomeHelp');
+  if (homeHelp && (!directAccess || window.location.protocol !== 'https:' || window.isSecureContext !== true)) {
+    homeHelp.removeAttribute('href');
+    homeHelp.textContent = 'Für ein Symbol auf dem iPhone-Home-Bildschirm öffne die direkte HTTPS-Adresse deiner Anlage in Safari.';
+    const hint = document.getElementById('eosIphoneHomeHint');
     if (hint) hint.hidden = true;
   }
   try {

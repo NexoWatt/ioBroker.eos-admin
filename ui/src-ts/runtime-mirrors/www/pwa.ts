@@ -24,7 +24,7 @@
  * - Der nächste Schritt ist pro Modul echte Typisierung statt pauschalem No-Check.
  * - Fachliche Kommentare markieren die Abschnitte, die später einzeln migriert werden.
  *
- * Original-Hash: fbb3c228a29d7558fb32a81b72e22afbe560fac32a06483503737a98e9967e77
+ * Original-Hash: 6c141c49100594fd7ee4c58b4b843cd536ce1263ea33cc4e31bdcaac089c55fb
  */
 
 /**
@@ -45,7 +45,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/www/pwa.ts
- * Quell-Hash: sha256:c199e7cd185bdad6645c8456b6156d21b1b58eece70cc28ead7c21d3cd698cd1
+ * Quell-Hash: sha256:dd312e01c6e2d3e6cd9e83e5234aa5cdc626460c55d6479abf6c6fa499d02a1d
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -80,13 +80,12 @@
         directAccess = window.top === window.self && window.NW_RUNTIME?.isProxy === false;
     }
     catch { /* Ein isolierter Frame erhält den Hinweis zur direkten Anlagenadresse. */ }
-    // Das Profil gehört zur direkt in Safari geöffneten HTTPS-Anlage. Der serverseitige
-    // Download prüft die Adresse selbst. Hier geht es nur um den angezeigten Einstieg.
-    const installLink = document.getElementById('eosIphoneInstall');
-    if (installLink && (!directAccess || window.location.protocol !== 'https:' || window.isSecureContext !== true)) {
-        installLink.removeAttribute('href');
-        installLink.textContent = 'Für die iPhone-Installation öffne die direkte HTTPS-Adresse deiner Anlage in Safari.';
-        const hint = document.getElementById('eosIphoneInstallHint');
+    // Ein Eintrag für die Anlage soll von deren eigenem HTTPS-Ursprung aus erstellt werden.
+    const homeHelp = document.getElementById('eosIphoneHomeHelp');
+    if (homeHelp && (!directAccess || window.location.protocol !== 'https:' || window.isSecureContext !== true)) {
+        homeHelp.removeAttribute('href');
+        homeHelp.textContent = 'Für ein Symbol auf dem iPhone-Home-Bildschirm öffne die direkte HTTPS-Adresse deiner Anlage in Safari.';
+        const hint = document.getElementById('eosIphoneHomeHint');
         if (hint)
             hint.hidden = true;
     }

@@ -88,14 +88,14 @@ let checks = 0;
 async function check(name, fn) { await fn(); checks += 1; console.log('[ui-pwa] PASS ' + name); }
 
 async function main() {
-  await check('iPhone installation requires direct HTTPS and works independently of worker availability', async () => {
+  await check('Safari sharing help requires direct HTTPS and works independently of worker availability', async () => {
     for (const [options, available] of [[{supported:false},true],[{origin:'http://localhost'},false],[{secure:false},false],
       [{pathname:'/office/proxy/nexowatt-ui.4/'},false],[{iframe:true},false],[{topThrows:true},false],[{runtime:false},false]]) {
-      const link = { href:'/ios/NexoWatt-EOS.mobileconfig', textContent:'Auf dem iPhone installieren',
+      const link = { href:'/security/trust/#iphone', textContent:'Hilfe zum iPhone-Home-Bildschirm',
         removeAttribute(name) { assert.equal(name,'href'); delete this.href; } };
       const hint = { hidden:false };
-      boot({...options,installElements:{eosIphoneInstall:link,eosIphoneInstallHint:hint}});
-      assert.equal(link.href, available ? '/ios/NexoWatt-EOS.mobileconfig' : undefined);
+      boot({...options,installElements:{eosIphoneHomeHelp:link,eosIphoneHomeHint:hint}});
+      assert.equal(link.href, available ? '/security/trust/#iphone' : undefined);
       assert.equal(hint.hidden, !available);
       if (!available) assert.match(link.textContent, /direkte HTTPS-Adresse/);
     }

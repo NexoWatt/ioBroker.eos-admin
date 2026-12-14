@@ -791,9 +791,18 @@ tests.integration(path.resolve(__dirname, '..'), {
                 const page = await request('/login.html');
                 assert.equal(page.status, 200);
                 const links = Array.from((await page.text()).matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi));
-                const install = links.find(link => link[2].replace(/<[^>]+>/g, '').trim() === 'Auf dem iPhone installieren');
-                assert.ok(install, 'installed login page must offer the iPhone download');
-                const href = /\bhref\s*=\s*["']([^"']+)["']/i.exec(install[1])?.[1];
+                assert.ok(!links.some(link => link[1].includes('.mobileconfig')), 'sharing from login must work without a profile');
+                const helpLink = links.find(link => link[2].includes('iPhone-Home-Bildschirm'));
+                assert.ok(helpLink, 'the login page must link to the iPhone customer guide');
+                const guideHref = /\bhref\s*=\s*["']([^"']+)["']/i.exec(helpLink[1])?.[1];
+                assert.equal(guideHref, '/security/trust/#iphone');
+                const guide = await request(new URL(guideHref, base).pathname);
+                assert.equal(guide.status, 200);
+                const guideText = await guide.text();
+                assert.match(guideText, /Teilen → Zum Home-Bildschirm → Hinzufügen/);
+                const optional = /<details>\s*<summary>Optionales Dashboard-Profil<\/summary>([\s\S]*?)<\/details>/.exec(guideText);
+                assert.ok(optional);
+                const href = /\bhref\s*=\s*["']([^"']+)["']/i.exec(optional[1])?.[1];
                 assert.equal(href, '/ios/NexoWatt-EOS.mobileconfig');
                 // This earlier onboarding test logs out its synthetic admin. Sign in again solely
                 // to pause the UI; the profile and its HEAD requests below never send that cookie.
