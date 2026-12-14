@@ -46,7 +46,7 @@ const { sessionEnergySources } = require('./ems/services/energy-origin-accountin
 const { installerRevision, assertInstallerRevision, provisionInstallerObjects, assertDeviceAppActivations, numericMeasurement, activeDeviceProfileReferences, awaitEmsTransition } = require('./lib/installer-lifecycle');
 const { buildFarmOverview } = require('./lib/storage-farm-overview');
 const { compareFarmPower } = require('./www/live-display');
-const { readFlowMeasurement, sumFlowMeasurements, consumerFlowSources, sumAdditionalConsumerPower, isSharedDeviceInput } = require('./lib/flow-measurement');
+const { readFlowMeasurement, sumFlowMeasurements, displayedEvcsPower, consumerFlowSources, sumAdditionalConsumerPower, isSharedDeviceInput } = require('./lib/flow-measurement');
 const liveFlowInputKeys = [
   'gridBuyPower', 'gridSellPower', 'gridPointPower', 'pvPower', 'productionTotal', 'consumptionTotal',
   'consumptionHeating', 'consumptionEvcs', 'storageChargePower', 'storageDischargePower', 'batteryPower', 'storageSoc',
@@ -76,7 +76,7 @@ const { buildStationDisplayPresentation } = require('./lib/station-display-prese
 const tariffProviderRegistry = require('./ems/services/tariff-provider-registry');
 const { normalizeEvcsEnergyTotalKwh } = require('./ems/services/evcs-unit-conversion');
 const { validateEvcsElectricalConfig } = require('./lib/evcs-electrical-limits');
-const { OcppAutoDiscovery, collectOcppStations, filterOcppDiscoverySources, planOcppDiscovery, prepareOcppDiscoveryExclusions, normalizeOcppDiscovery, ocppDiscoveryPatterns } = require('./lib/ocpp-auto-discovery');
+const { OcppAutoDiscovery, collectOcppStations, filterOcppDiscoverySources, planOcppDiscovery, prepareOcppDiscoveryExclusions, normalizeOcppDiscovery, ocppDiscoveryPatterns, ocppStationRoot } = require('./lib/ocpp-auto-discovery');
 const { beginChargingControlWrite, bindChargingPointIdentityBaseline, chargingPointLayoutChanged, configuredChargingPointRows, remapChargingPointDefaultModes, publicChargingControlIdentity, assertChargingControlIdentity } = require('./lib/charging-point-identity');
 const { remapChargingStationAssignments } = require('./lib/charging-station-identity');
 const { NotificationMail, validAddress } = require('./lib/notification-mail');
@@ -10069,12 +10069,31 @@ class NexoWattVis extends HostedAdapter {
     // Connectors can share one station-wide meter. Keep a slot with no meter
     // in the list so it cannot silently turn an incomplete sum into a measurement.
     const evcsPowerSources = new Set();
+    const previousMeters = this._nwEvcsDisplayMeters || [];
+    const displayMeters = [];
     this._nwEvcsPowerSumKeys = [];
     for (const wb of evcsList) {
       if (wb.powerId && evcsPowerSources.has(wb.powerId)) continue;
       if (wb.powerId) evcsPowerSources.add(wb.powerId);
-      this._nwEvcsPowerSumKeys.push(`evcs.${wb.index}.powerW`);
+      const powerKey = `evcs.${wb.index}.powerW`;
+      this._nwEvcsPowerSumKeys.push(powerKey);
+      const root = ocppStationRoot(wb.powerId);
+      const suffix = root && wb.powerId.slice(root.length);
+      if (root && root.startsWith(`${this.hostNamespace || this.namespace}.ocpp.`)
+          && (!wb.ocppDiscovery || wb.ocppDiscovery.stationRoot === root)
+          && /^(?:\.measurements\.(?:powerW|reportedInletPowerW_c[1-9]\d*)|\.connectors\.\d+_\d+\.powerW)$/.test(suffix)) {
+        wb.displayIdleId = root + '.health.availableIdleSinceMs';
+      }
+      displayMeters.push({ powerId: wb.powerId, powerKey, idleKey: wb.displayIdleId ? `evcsIdle.${wb.index}` : '' });
     }
+    this._nwEvcsDisplayMeters = displayMeters.some(meter => meter.idleKey) ? displayMeters : null;
+    for (const previous of previousMeters) {
+      if (!displayMeters.some(meter => meter.powerKey === previous.powerKey && meter.powerId === previous.powerId && meter.idleKey === previous.idleKey)) {
+        if (previous.idleKey) delete this.stateCache[previous.idleKey];
+        delete this.stateCache[previous.powerKey];
+      }
+    }
+    if (this._nwEvcsDisplayMeters || this.stateCache['evcs.displayPowerW']) this._nwUpdateEvcsDisplay();
     this._nwEvcsPowerMeterIds = evcsPowerSources;
     // Stationsgruppen (für DC-Stationen mit mehreren Ladepunkten)
     const sgRaw = Array.isArray(cfg.stationGroups) ? cfg.stationGroups : [];
@@ -10134,6 +10153,7 @@ class NexoWattVis extends HostedAdapter {
     const index = Math.max(1, Math.round(Number(wb.index) || 1));
     return [
       { configuredId: wb.powerId, key: `evcs.${index}.powerW` },
+      { configuredId: wb.displayIdleId, key: `evcsIdle.${index}` },
       { configuredId: wb.energyTotalId, key: `evcs.${index}.energyTotalKwh` },
       { configuredId: wb.statusId, key: `evcs.${index}.status` },
       { configuredId: wb.onlineId, key: `evcs.${index}.online` },
@@ -10264,6 +10284,26 @@ class NexoWattVis extends HostedAdapter {
   async _nwPublishEvcsInputBinding(binding, state, sourceId, reason = 'event') {
     if (!binding || !binding.key || !state || state.val === undefined) return false;
     const configuredId = String(binding.configuredId || sourceId || '').trim();
+    if (binding.key.startsWith('evcsIdle.')) {
+      const meter = this._nwEvcsDisplayMeters?.find(entry => entry.idleKey === binding.key);
+      if (!meter || configuredId !== ocppStationRoot(meter.powerId) + '.health.availableIdleSinceMs') return false;
+      const previous = this.stateCache[binding.key];
+      if (previous && state.ts > 0 && state.ts < previous.ts && previous.ts <= Date.now()) return false;
+      const ack = state.ack === true && state.from === 'system.adapter.' + (this.hostNamespace || this.namespace);
+      if (previous && previous.ts === state.ts && previous.value === state.val && previous.ack === ack && previous.q === state.q && previous.lc === state.lc) return false;
+      const boundary = state.val === 0 ? state.lc : state.val;
+      const ownerTime = ack && (state.q === undefined || state.q === 0) && Number.isSafeInteger(state.val) && state.val >= 0
+        && Number.isSafeInteger(state.ts) && state.ts <= Date.now() && Number.isSafeInteger(boundary) && boundary > 0 && boundary <= state.ts;
+      // Retain the last session boundary even when the proof goes missing or fails a quality check.
+      const cutoff = Math.max(previous?.cutoff || 0, ownerTime ? boundary : 0);
+      const priorIdle = ownerTime && state.val === 0
+        ? (previous?.ack === true && previous?.value > 0 && previous.value === previous.cutoff ? previous.value
+          : previous?.value === 0 && previous.lc === state.lc ? previous.priorIdle : 0)
+        : 0;
+      this.stateCache[binding.key] = { value: state.val, ts: state.ts, lc: state.lc, q: state.q, ack, cutoff, priorIdle };
+      this._nwUpdateEvcsDisplay();
+      return true;
+    }
     const ts = (typeof state.ts === 'number' && Number.isFinite(state.ts))
       ? state.ts
       : ((typeof state.lc === 'number' && Number.isFinite(state.lc)) ? state.lc : null);
@@ -13481,7 +13521,7 @@ async onReady() {
     const nwPublicStateKeyBlocked = (rawKey) => {
       const key = String(rawKey || '');
       const lower = key.toLowerCase();
-      if (!key) return true;
+      if (!key || lower.startsWith('evcsidle.')) return true;
       if (lower.startsWith('installer.') || lower.startsWith('diagnostics.') || lower.startsWith('license.')) return true;
       if (lower.startsWith('nvptopology.') || lower.startsWith('dynamicgrid.')) return true;
       // Stations-State enthält URL-Bearer-Tokens auch unter neutralen csvUrl-Feldern.
@@ -28160,7 +28200,7 @@ return res.json(out);
     if (!state) {
       for (const key of this._nwFlowInputKeys?.get(id) || []) this.updateValue(key, null, null, { q: 0x40 });
       for (const binding of this._nwEvcsInputBindingsBySourceId?.get(id) || []) {
-        if (/^evcs\.\d+\.powerW$/.test(binding.key)) {
+        if (/^evcs\.\d+\.powerW$/.test(binding.key) || binding.key.startsWith('evcsIdle.')) {
           await this._nwPublishEvcsInputBinding(binding, { val: null, ack: true, q: 0x40 }, id, 'removed');
         }
       }
@@ -34870,6 +34910,22 @@ return res.json(out);
     this._nwScheduleSseFlush();
   }
 
+  // Display-only synthesis. Never mirror into ioBroker, the controller or metering history.
+  _nwUpdateEvcsDisplay() {
+    const key = 'evcs.displayPowerW';
+    const now = Date.now();
+    const meters = this._nwEvcsDisplayMeters;
+    const display = meters && displayedEvcsPower(this.stateCache, meters, this.config?.datapoints?.consumptionEvcs || '', now, this._nwLiveInputMaxAgeMs());
+    const row = display || { value: null, ts: 0, source: meters ? 'aggregate' : 'inactive' };
+    const previous = this.stateCache[key];
+    if (previous?.ts === row.ts && previous.value === row.value && previous.source === row.source) return;
+    this.stateCache[key] = row;
+    this._nwSseSnapshotChunkCache = null;
+    if (!this.sseClients?.size) return;
+    (this._ssePendingPayload ??= Object.create(null))[key] = row;
+    this._nwScheduleSseFlush();
+  }
+
   updateValue(key, value, ts, opts = {}) {
     // Nach Beginn des Unloads keine Cache-Kaskaden, abgeleiteten Berechnungen oder
     // SSE-Batches mehr erzeugen. Laufende Hardware-/State-Schreibvorgänge werden durch
@@ -34917,6 +34973,10 @@ return res.json(out);
     // Allocate one patch per delivery batch, and none while no dashboard is listening.
     const payload = this.sseClients?.size ? (this._ssePendingPayload ??= Object.create(null)) : null;
     if (payload) payload[key] = authoritativeFarmRow || this.stateCache[key];
+
+    if (this._nwEvcsDisplayMeters && (key === 'consumptionEvcs' || /^evcs\.\d+\.powerW$/.test(key))) {
+      this._nwUpdateEvcsDisplay();
+    }
 
     // derived EVCS aggregates
     try {

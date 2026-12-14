@@ -100,6 +100,29 @@ window.__nwEmsCfg = {}; window.__nwTariffLiveOnline = true;
       await snapshot({...baseValues,'tarif.statusJson':tariffStatus()},{'evcs.totalPowerW':31000});
       values=await read();assert.equal(values.centerPower,'--');assert.equal(values.c2Val,'--');assert.match(values.energyFlowQuality,/fehlt die aktuelle Leistung der Ladestation/);
       results.push({scenario:`stale-ev-stays-unknown-${label}`,result:'passed',values});
+      const idleStation = { ...baseValues, consumptionTotal: 1400, gridPointPower: 1400,
+        'derived.core.pv.totalW': 0, batteryPower: 0, 'evcs.totalPowerW': 10600, 'evcs.displayPowerW': 0 };
+      const expiredMeter = { 'evcs.totalPowerW': 31000 };
+      await snapshot(idleStation, expiredMeter);
+      values = await read();
+      assert.equal(values.c2Val, '0.0 kW');
+      assert.equal(values.centerPower, '1.4 kW');
+      assert.equal(values.energyFlowQuality, '');
+      assert.equal((await readFlowLines()).ev.moving, false);
+      for (const [display, age] of [[null, expiredMeter], [0, { ...expiredMeter, 'evcs.displayPowerW': 31000 }]]) {
+        await snapshot({ ...idleStation, 'evcs.displayPowerW': display }, age);
+        values = await read();
+        assert.equal(values.c2Val, '--');
+        assert.equal(values.centerPower, '--');
+        assert.match(values.energyFlowQuality, /fehlt die aktuelle Leistung der Ladestation/);
+      }
+      await snapshot({ ...idleStation, consumptionTotal: 12000, gridPointPower: 12000,
+        'evcs.totalPowerW': 10600, 'evcs.displayPowerW': 10600 });
+      values = await read();
+      assert.equal(values.c2Val, '10.6 kW');
+      assert.equal(values.centerPower, '1.4 kW');
+      assert.equal((await readFlowLines()).ev.moving, true);
+      results.push({ scenario: `confirmed-idle-expiry-and-next-charge-${label}`, result: 'passed' });
       await snapshot({...baseValues,'tarif.statusJson':tariffStatus()},{},{'evcs.totalPowerW':64});
       values=await read();assert.equal(values.centerPower,'--');assert.equal(values.c2Val,'--');
       results.push({scenario:`invalid-quality-ev-stays-unknown-${label}`,result:'passed',values});

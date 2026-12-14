@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/www/app.ts
- * Quell-Hash: sha256:6353bff6f70a6c429f5c328a2e8014be6a8af9e8ddc2a5a044d32b95aeda4e75
+ * Quell-Hash: sha256:1bd97ca7406e1b3540e4786df7c5408cab478e64ca46d7ae4450489ea802faa2
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -2028,6 +2028,11 @@ function nwSetLiveOnline(isOnline) {
 function getEvcsPowerMeasurement() {
   // Gleiche Zeit-/Qualitätsprüfung wie Netz, PV und Speicher, auch bei expliziter Zuordnung.
   const d = key => getFreshFlowNumber(key);
+  const display = (typeof state === 'object' && state ? state : window.latestState)?.['evcs.displayPowerW'];
+  if (display && display.source !== 'inactive') {
+    const watts = d('evcs.displayPowerW');
+    return watts === null ? null : { watts, source: display.source === 'override' ? 'override' : 'aggregate' };
+  }
   return window.NexoWattPowerMeasurements?.selectEvcsPower({
     overrideConfigured: isMappedDatapoint('consumptionEvcs'),
     override: d('consumptionEvcs'), aggregate: d('evcs.totalPowerW'), legacy: d('evcsPower'),

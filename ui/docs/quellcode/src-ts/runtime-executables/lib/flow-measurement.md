@@ -37,3 +37,5 @@ Parameter sind die Namen aus der Signatur, keine geratenen Datenverträge. Die A
 | [`sumAdditionalConsumerPower`](../../../../../src-ts/runtime-executables/lib/flow-measurement.ts#L94) | sources, evSource, read | Math.abs, read, sources.values |
 | [`readFlowMeasurement`](../../../../../src-ts/runtime-executables/lib/flow-measurement.ts#L105) | cache, key, now, maxAgeMs | Number.isFinite, Object.getOwnPropertyDescriptor, finite, ownData |
 | [`sumFlowMeasurements`](../../../../../src-ts/runtime-executables/lib/flow-measurement.ts#L120) | cache, keys, now, maxAgeMs | Math.min, Number.isFinite, readFlowMeasurement |
+| [`displayedEvcsPower`](../../../../../src-ts/runtime-executables/lib/flow-measurement.ts#L138) | cache, meters, overrideId, now, maxAgeMs | Math.min, Number.isFinite, meters.find, observed |
+| [`observed`](../../../../../src-ts/runtime-executables/lib/flow-measurement.ts#L141) | meter, key, allowIdle | Number.isSafeInteger, ownData, readFlowMeasurement |

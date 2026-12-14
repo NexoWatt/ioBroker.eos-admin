@@ -26,7 +26,7 @@ export function isSharedDeviceInput(id: string, namespace: string): boolean {
     const relative = id.slice(namespace.length + 1);
     // OCPP creates flat, read-only measurement leaves at station and optional connector scope.
     return relative.startsWith('devices.')
-        || /^ocpp\.[^.]+\.(?:measurements|connectors\.\d+_\d+)\.[^.]+$/.test(relative);
+        || /^ocpp\.[^.]+\.(?:(?:measurements|connectors\.\d+_\d+)\.[^.]+|health\.availableIdleSinceMs)$/.test(relative);
 }
 function ownData(record: unknown, key: string): unknown {
     if (!record || typeof record !== 'object') return undefined;
@@ -128,4 +128,48 @@ export function sumFlowMeasurements(cache: unknown, keys: readonly string[], now
         oldest = Math.min(oldest, measurement.ts);
     }
     return Number.isFinite(total) ? { value: total, ts: oldest } : null;
+}
+
+interface DisplayMeter { powerKey: string; powerId: string; idleKey: string }
+
+/** LIVE only. An Available confirmation can bridge an idle meter that no longer samples.
+ * The receipt time confirms availability; its value dates the start of that idle period.
+ * On leaving Available, only observations from the new period are eligible. */
+export function displayedEvcsPower(cache: unknown, meters: readonly DisplayMeter[], overrideId: string,
+    now: number, maxAgeMs: number): (FlowMeasurement & { source: EvPowerSource }) | null {
+    if (!meters.length || meters.length > 1024) return null;
+    const observed = (meter: DisplayMeter | undefined, key: string, allowIdle: boolean): FlowMeasurement | null => {
+        const watts = readFlowMeasurement(cache, key, now, maxAgeMs);
+        if (!meter?.idleKey) return watts;
+        const proof = ownData(cache, meter.idleKey);
+        const since = ownData(proof, 'value');
+        const receipt = ownData(proof, 'ts');
+        const boundary = ownData(proof, 'cutoff');
+        const priorIdle = ownData(proof, 'priorIdle');
+        const quality = ownData(proof, 'q');
+        // A MeterValues report can revoke Available a few milliseconds AFTER its
+        // physical sample time. Accept that positive observation on either event order.
+        const contradictsPriorIdle = watts && watts.value > 0 && since === 0 && typeof priorIdle === 'number'
+            && priorIdle > 0 && watts.ts > priorIdle;
+        const eligible = watts && (contradictsPriorIdle || !(typeof boundary === 'number' && watts.ts < boundary)) ? watts : null;
+        const valid = ownData(proof, 'ack') === true && (quality === undefined || quality === 0)
+            && typeof since === 'number' && Number.isSafeInteger(since) && since >= 0
+            && typeof receipt === 'number' && Number.isSafeInteger(receipt) && receipt > 0 && receipt <= now && since <= receipt;
+        if (eligible || !valid) return eligible;
+        return allowIdle && since > 0 && typeof boundary === 'number' && since >= boundary && now - receipt <= maxAgeMs
+            ? { value: 0, ts: receipt } : null;
+    };
+    if (overrideId) {
+        const override = observed(meters.find(meter => meter.powerId === overrideId), 'consumptionEvcs', false);
+        if (override) return { ...override, source: 'override' };
+    }
+    let total = 0;
+    let oldest = now;
+    for (const meter of meters) {
+        const reading = observed(meter, meter.powerKey, true);
+        if (!reading) return null;
+        total += reading.value;
+        oldest = Math.min(oldest, reading.ts);
+    }
+    return Number.isFinite(total) ? { value: total, ts: oldest, source: 'aggregate' } : null;
 }

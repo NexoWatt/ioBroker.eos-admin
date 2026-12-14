@@ -2012,6 +2012,11 @@ function nwSetLiveOnline(isOnline) {
 function getEvcsPowerMeasurement() {
   // Gleiche Zeit-/Qualitätsprüfung wie Netz, PV und Speicher, auch bei expliziter Zuordnung.
   const d = key => getFreshFlowNumber(key);
+  const display = (typeof state === 'object' && state ? state : window.latestState)?.['evcs.displayPowerW'];
+  if (display && display.source !== 'inactive') {
+    const watts = d('evcs.displayPowerW');
+    return watts === null ? null : { watts, source: display.source === 'override' ? 'override' : 'aggregate' };
+  }
   return window.NexoWattPowerMeasurements?.selectEvcsPower({
     overrideConfigured: isMappedDatapoint('consumptionEvcs'),
     override: d('consumptionEvcs'), aggregate: d('evcs.totalPowerW'), legacy: d('evcsPower'),

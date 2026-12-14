@@ -71,6 +71,19 @@ const DEFAULT_EV_CHARGER_FRESHNESS_REFRESH_MS = 5000;
 const MIN_EV_CHARGER_FRESHNESS_REFRESH_MS = 1000;
 const MAX_EV_CHARGER_FRESHNESS_REFRESH_MS = 10000;
 
+/**
+ * Some polled serial/UDP drivers report a missed response without an error code.
+ * @param {string} code
+ * @param {unknown} syscall
+ * @param {string} message Lower-case driver diagnostic.
+ */
+function isPollResponseTimeout(code, syscall, message) {
+  if (syscall === 'connect' || message.includes('connect')) return false;
+  if (code) return code === 'ETIMEDOUT' || code === 'E_MODBUS_OPERATION_TIMEOUT';
+  return message === 'timed out' || message === 'timeout' || message === 'm-bus timeout' ||
+    message.includes('timeout waiting for response') || message.startsWith('udp timeout (');
+}
+
 class DeviceRuntime {
   constructor(adapter, deviceConfig, template, globalConfig) {
     this.adapter = adapter;
@@ -6987,9 +7000,15 @@ class DeviceRuntime {
     const doPoll = async (dps) => {
       if (!current()) return;
       const pollDps = Array.isArray(dps) ? dps : allDps;
+      const wasOk = this._connOk;
+      let values;
       try {
-        const wasOk = this._connOk;
-        const values = await startupDriver.readDatapoints(pollDps);
+        values = await startupDriver.readDatapoints(pollDps);
+      } catch (e) {
+        if (current()) await this._setError(e, 'pollRead');
+        return;
+      }
+      try {
         const readAt = alfen && !wasOk ? Date.now() : 0;
         if (!current()) return;
         const hasData = values && typeof values === 'object' && Object.entries(values).some(([id, value]) =>
@@ -7216,7 +7235,7 @@ class DeviceRuntime {
     ]).has(String(error?.code || ''));
   }
 
-  async _setError(e) {
+  async _setError(e, source = '') {
     const err = e || {};
     const code = (err && err.code) ? String(err.code) : '';
     let msg = (err && err.message) ? err.message : String(err);
@@ -7281,7 +7300,13 @@ class DeviceRuntime {
       if (this._connOk && isAlfenForError) this._forgetAlfenSessionCurrent();
       this._connOk = false;
     }
-    if (isTransport && !keepConnectionState) this._dashboardTransportFailed = true;
+    if (isTransport) {
+      // The control path above invalidates the connection on any transport error.
+      // A missed poll response alone leaves dashboard reachability to the sample's
+      // original heartbeat deadline. Only a new sample may clear a latched failure.
+      const responseTimeout = source === 'pollRead' && !isWriteOperation && isPollResponseTimeout(code, err.syscall, lower);
+      if (!responseTimeout) this._dashboardTransportFailed = true;
+    }
 
     const host = this.cfg?.connection?.host;
     const port = Number(this.cfg?.connection?.port || 502);

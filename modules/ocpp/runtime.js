@@ -401,8 +401,11 @@ class NexoWattOcppAdapter extends AdapterBase {
     const entry = this.runtimeIndex.get(identity);
     if (!entry) return;
     const now = Date.now();
+    const activityResumed = entry.telemetry && !this._connectionHealth(entry, now).online;
+    if (activityResumed) entry.availableSessionStart = now;
     entry.lastMessageAt = now;
     entry.lastAction = String(action || '');
+    if (activityResumed && entry.availableIdlePublished) return this._publishAvailableIdle(identity, entry, false);
   }
 
   _noteTransactionActivity(identity, client) {
@@ -430,6 +433,7 @@ class NexoWattOcppAdapter extends AdapterBase {
     if (!entry) return;
     const now = Date.now();
     entry.booted = true;
+    entry.availableSessionStart = now;
     entry.telemetryRegistered = true;
     entry.heartbeatIntervalSec = Math.max(10, Number(intervalSec) || entry.heartbeatIntervalSec || 300);
     // Boot is activity, not a Heartbeat.
@@ -446,6 +450,8 @@ class NexoWattOcppAdapter extends AdapterBase {
     this._deferStationTask(identity, 'configuration:clear-reboot-required', async () => {
       await this._recordConfigurationStatus(identity, { rebootRequired: false });
     });
+    if (entry.telemetry) for (const status of entry.telemetry.statuses.values()) status.availableAt = 0;
+    if (entry.availableIdlePublished) return this._publishAvailableIdle(identity, entry, false);
   }
 
   _noteHeartbeat(identity, timestamp) {
@@ -466,6 +472,26 @@ class NexoWattOcppAdapter extends AdapterBase {
       entry.telemetry = new StationTelemetry(entry.proto, declared, [...entry.connectors]);
     }
     return entry.telemetry;
+  }
+
+  _connectionHealth(entry, now) {
+    return deriveConnectionHealth({ now, socketConnected: entry.socketConnected, connectedAt: entry.connectedAt,
+      lastMessageAt: entry.lastMessageAt, lastHeartbeatAt: entry.lastHeartbeatAt, heartbeatIntervalSec: entry.heartbeatIntervalSec,
+      heartbeatTimeoutFactor: this.config.heartbeatTimeoutFactor, activityTimeoutSec: this.config.activityTimeoutSec });
+  }
+
+  async _publishAvailableIdle(identity, entry, online, refresh = false) {
+    if (this.runtimeIndex.get(identity) !== entry) return;
+    const since = online && entry.socketConnected && this.config.zeroPowerWhenIdle !== false
+      ? entry.telemetry?.availableIdleSinceMs(entry.availableSessionStart || entry.connectedAt) || 0 : 0;
+    if (entry.availableIdlePublished === since && !(since && refresh)) return;
+    entry.availableIdlePublished = since;
+    try {
+      await this._setStateFreshAsync(`${identity}.health.availableIdleSinceMs`, since, true, 'health');
+    } catch (error) {
+      if (entry.availableIdlePublished === since) entry.availableIdlePublished = undefined;
+      throw error;
+    }
   }
 
   async _publishStationTelemetry(identity, entry) {
@@ -543,8 +569,8 @@ class NexoWattOcppAdapter extends AdapterBase {
     if (snapshot.status) await write('info.status', snapshot.status, 'status');
     if (entry.lastPowerAt) await write('health.lastPowerValue', new Date(entry.lastPowerAt).toISOString());
     if (entry.lastSocAt) await write('health.lastSoc', new Date(entry.lastSocAt).toISOString());
-    const connection = deriveConnectionHealth({ now, socketConnected: entry.socketConnected, connectedAt: entry.connectedAt, lastMessageAt: entry.lastMessageAt,
-      lastHeartbeatAt: entry.lastHeartbeatAt, heartbeatIntervalSec: entry.heartbeatIntervalSec, heartbeatTimeoutFactor: this.config.heartbeatTimeoutFactor, activityTimeoutSec: this.config.activityTimeoutSec });
+    const connection = this._connectionHealth(entry, Date.now());
+    await this._publishAvailableIdle(identity, entry, connection.online);
     await write('health.dataFresh', connection.online && (usable || !!entry.safeZeroAt));
   }
 
@@ -585,6 +611,10 @@ class NexoWattOcppAdapter extends AdapterBase {
     }
     if (this.runtimeIndex.get(identity) !== entry || !entry.socketConnected) return;
     if (previousTime !== undefined && previousTime >= deviceTime) return;
+    if (watts > 0) {
+      this._getStationTelemetry(identity, entry).contradictAvailable(`c${connector}`, deviceTime);
+      if (entry.availableIdlePublished) await this._publishAvailableIdle(identity, entry, this._connectionHealth(entry, Date.now()).online);
+    }
     // Keep the device timestamp across watchdog cycles, reconnects and adapter
     // updates. This is a historical observation, not an EMS freshness signal.
     await this.setStateAsync(id, { val: watts, ack: true, ts: deviceTime, q: 0 });
@@ -607,14 +637,14 @@ class NexoWattOcppAdapter extends AdapterBase {
     await this._publishStationTelemetry(identity, entry);
   }
 
-  async _noteStatus(identity, evseId, connectorId, status, timestamp) {
+  async _noteStatus(identity, evseId, connectorId, status, timestamp, receivedAt, client) {
     const entry = this.runtimeIndex.get(identity);
-    if (!entry || !entry.client || !entry.socketConnected) return;
+    if (!entry || !entry.client || !entry.socketConnected || (client && entry.client !== client)) return;
     entry.lastStatusAt = Date.now();
     this._rememberDashboardStation(identity, entry);
     if (evseId > 0 && connectorId > 0) entry.connectors.add(`${evseId}:${connectorId}`);
     entry.statuses.set(`${evseId}:${connectorId}`, String(status || ''));
-    this._getStationTelemetry(identity, entry).status(evseId, connectorId, status, timestamp);
+    this._getStationTelemetry(identity, entry).status(evseId, connectorId, status, timestamp, entry.client === client ? receivedAt : undefined);
     await this._publishStationTelemetry(identity, entry);
   }
 
@@ -814,8 +844,7 @@ class NexoWattOcppAdapter extends AdapterBase {
       // activityFresh/health.online alive without pretending that a Heartbeat
       // was received.
       if (this.runtimeIndex.get(identity) === entry) {
-        entry.lastMessageAt = Date.now();
-        entry.lastAction = `${method}Response`;
+        await this._noteMessage(identity, `${method}Response`);
       }
       if (captureEnabled) {
         this._deferStationTask(identity, `capture-out:${method}Response`, () => this.captureOcppPayload(identity, entry.proto, 'out', `${method}Response`, response), { droppable: true });
@@ -2115,16 +2144,9 @@ class NexoWattOcppAdapter extends AdapterBase {
       for (const [identity, entry] of this.runtimeIndex.entries()) {
         await this.ensureStructure(identity);
         if (this.runtimeIndex.get(identity) !== entry) continue;
-        const connectionHealth = deriveConnectionHealth({
-          now,
-          socketConnected: entry.socketConnected,
-          connectedAt: entry.connectedAt,
-          lastMessageAt: entry.lastMessageAt,
-          lastHeartbeatAt: entry.lastHeartbeatAt,
-          heartbeatIntervalSec: entry.heartbeatIntervalSec,
-          heartbeatTimeoutFactor: this.config.heartbeatTimeoutFactor,
-          activityTimeoutSec: this.config.activityTimeoutSec,
-        });
+        const connectionHealth = this._connectionHealth(entry, now);
+        if (!connectionHealth.online) entry.availableSessionStart = now;
+        await this._publishAvailableIdle(identity, entry, connectionHealth.online, true);
         const lastActivityAt = connectionHealth.lastActivityAt;
         const messageAgeSec = entry.lastMessageAt ? Math.max(0, (now - entry.lastMessageAt) / 1000) : -1;
         const heartbeatAgeSec = entry.lastHeartbeatAt ? Math.max(0, (now - entry.lastHeartbeatAt) / 1000) : -1;
@@ -2882,6 +2904,7 @@ class NexoWattOcppAdapter extends AdapterBase {
         refreshRelatedDisconnects: ['number', 'value', 0],
         lastRepublish: ['string', 'value.time', ''],
         safeZeroApplied: ['boolean', 'indicator', false],
+        availableIdleSinceMs: ['number', 'value.time', 0],
         safeZeroReason: ['string', 'text', ''],
         lastDisconnectAt: ['string', 'value.time', ''],
         lastDisconnectCode: ['number', 'value', 0],
@@ -3146,6 +3169,7 @@ class NexoWattOcppAdapter extends AdapterBase {
       [`${identity}.measurements.socPercent`]: null,
       [`${identity}.vehicle.socPercent`]: null,
       [`${identity}.health.safeZeroApplied`]: false,
+      [`${identity}.health.availableIdleSinceMs`]: 0,
       [`${identity}.health.safeZeroReason`]: '',
       [`${identity}.health.messageAgeSec`]: -1,
       [`${identity}.health.activityAgeSec`]: -1,
@@ -3240,6 +3264,7 @@ class NexoWattOcppAdapter extends AdapterBase {
           if (!socketConnected) {
             await this._setDisconnectedHealth(id, 'socket-disconnected', entry);
           } else {
+            await this._setStateFreshAsync(`${id}.health.availableIdleSinceMs`, 0, true, 'health');
             for (const key of ['heartbeatAlive', 'meterFresh', 'powerFresh', 'exportPowerFresh', 'currentFresh', 'dataFresh', 'socFresh', 'safeZeroApplied']) {
               await this._setStateFreshAsync(`${id}.health.${key}`, false, true, 'health');
             }

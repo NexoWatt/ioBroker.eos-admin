@@ -85,6 +85,20 @@ Keine harten Echtzeitzusagen allein aus Mittelwerten ableiten. Messdauer, Häufi
 Perzentile/Maximum, Lastprofil, Geräteantworten und Messpunkt der Zeitkette festhalten.
 Die gemeinsame Prozessarchitektur ist dabei besonders zu berücksichtigen.
 
+### Wallbox im Leerlauf und Geräteerreichbarkeit
+
+Bei einer ungenutzten OCPP-Station die Anzeige vor, während und nach einem Ladevorgang vergleichen. Sind alle zugeordneten Anschlüsse nachweislich frei und ist die Station erreichbar, gehört die Ladeleistung mit **0,0 kW** in den Energiefluss. Bei 1,4 kW Gesamtverbrauch und ohne weitere separat abgezogene Verbraucher muss dann auch das Gebäude 1,4 kW zeigen. Ein zugeordneter Rohzähler wie `reportedInletPowerW_c1` kann währenddessen seine letzte Messung samt ursprünglichem Zeitstempel behalten.
+
+Im Stationsobjekt zeigt `health.availableIdleSinceMs` den Zeitpunkt der bestätigten Verfügbarkeit aller Anschlüsse. Der Wert `0` bedeutet, dass diese Bestätigung fehlt. Die Option `zeroPowerWhenIdle` muss für die Anzeige einer aus dem Leerlauf abgeleiteten Null aktiviert sein.
+
+Nach Ladebeginn die angezeigte Leistung und den Messzeitpunkt mit der neuen Zählerprobe vergleichen. Fehlt bei Ladeaktivität die aktuelle Leistung, bleibt die Aufteilung offen. Das gilt auch bei fehlender Rückmeldung eines weiteren Ladepunkts. Vorhandene Anlagenmessungen und die übrigen Verbraucher weiterhin separat prüfen.
+
+Erscheint „Geräte offline · Gerät 2“, den zweiten gespeicherten Eintrag unter **Devices → Geräte → Geräteliste** sowie dessen `info.lastError` und `aliases.v1.r.lastSeenMs` zur Störzeit prüfen. Beim Test eines einzelnen Lese-Timeouts bleibt der Fehler in der Gerätediagnose sichtbar. Für die rote Dashboardmeldung sind der Ablauf der Heartbeat-Frist seit der letzten tatsächlichen Rückmeldung oder ein ausdrücklich gemeldeter Verbindungsfehler maßgeblich.
+
+**Prüfvermerk vom 14.12.2026 zum Arbeitsstand auf Basis von 9.0.54.** Der Vergleich mit 9.0.53 reproduzierte in beiden Versionen die fehlende Gebäudeaufteilung, wenn die Wallbox im Leerlauf keine aktuelle Leistung mehr lieferte. Nach der Korrektur bestanden die 171 OCPP-Tests einschließlich lokalem WebSocket mit OCPP 1.6, die 53 gezielten Messwert- und Energieflusstests sowie 30 Chrome-Szenarien in Desktop- und Mobilansicht. Die 417 Geräte- und Dashboardtests bestanden unter Linux. Unter Windows scheiterten zwei Speedwire-Tests beim Belegen eines UDP-Ports auch im unveränderten Stand 9.0.54. Der Abgleich mit der physischen Kundenwallbox und dem zeitweise als offline gemeldeten Gerät steht aus.
+
+Die projektweite Typprüfung und das Linting liefen unter Ubuntu mit Node.js 24.24.0 erfolgreich durch. Das Linting meldete sechs bereits in 9.0.54 vorhandene Warnungen.
+
 ## Rückfall und Wiederherstellung
 
 1. Die neue integrierte Regelung kontrolliert stoppen, automatischen Neustart verhindern

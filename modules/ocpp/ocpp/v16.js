@@ -99,6 +99,7 @@ function registerHandlers(client, ctx) {
 
   handle('StatusNotification', ({ params }) => {
     const p = params || {};
+    const receivedAt = Date.now();
     const { evseId, connectorId } = map16Connector(p.connectorId);
     defer('StatusNotification', async () => {
       await ctx.states.upsertEvseState(id, evseId, connectorId, {
@@ -110,7 +111,7 @@ function registerHandlers(client, ctx) {
         vendorId: p.vendorId,
       });
       if (ctx.runtime && typeof ctx.runtime.noteStatus === 'function') {
-        await ctx.runtime.noteStatus(id, evseId, connectorId, p.status, p.timestamp);
+        await ctx.runtime.noteStatus(id, evseId, connectorId, p.status, p.timestamp, receivedAt, client);
       }
     });
     return {};

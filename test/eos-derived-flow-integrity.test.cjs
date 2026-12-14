@@ -507,6 +507,58 @@ test('two connectors mapped to one station meter contribute its observation only
     assert.equal(a.stateCache['evcs.2.powerW'].value, 11000, 'both rows can still observe the shared meter');
 });
 
+test('hosted OCPP idle confirmation reaches LIVE while the selected inlet meter retains its last physical sample', async t => {
+    const { createHarness } = require('../ui/test/unified/http-harness.cjs');
+    const h = await createHarness();
+    t.after(() => h.close());
+    const a = h.adapter;
+    const root = 'eos-admin.0.ocpp.Garage';
+    const meter = root + '.measurements.reportedInletPowerW_c1';
+    const idle = root + '.health.availableIdleSinceMs';
+    a._nwLicenseMaxWallboxes = () => 2;
+    a.config.settingsConfig = { evcsCount: 1, evcsList: [{ powerId: meter }] };
+    a.config.datapoints = { consumptionEvcs: meter };
+    await a.syncSettingsConfigToStates();
+    const stamp = Date.now() - 15000;
+    const owner = 'system.adapter.eos-admin.0';
+    const sample = (val, ts, lc = ts) => ({ val, ts, lc, ack: true, q: 0, from: owner });
+    const display = () => a.stateCache['evcs.displayPowerW'];
+    const publish = async (id, state) => {
+        h.states.set(id, state);
+        await a.onStateChange(id, state);
+    };
+    await publish(meter, sample(10600, stamp));
+    assert.equal(display().value, 10600);
+    await publish(idle, sample(stamp + 1000, stamp + 1400));
+    assert.deepEqual(display(), { value: 0, ts: stamp + 1400, source: 'aggregate' });
+    assert.equal(a.stateCache['evcs.totalPowerW'].value, 10600);
+    assert.equal(a.stateCache['evcs.1.powerW'].ts, stamp);
+    assert.equal(h.states.has(a.namespace + '.evcs.displayPowerW'), false, 'display never becomes a physical ioBroker measurement');
+    await publish(idle, sample(stamp + 1000, stamp + 5000, stamp + 1400));
+    assert.equal(display().ts, stamp + 5000, 'only a new owner confirmation renews the idle result');
+    await publish(idle, sample(0, stamp + 6000)); // new transaction, no physical sample yet
+    assert.equal(display().value, null);
+    await publish(meter, sample(7400, stamp + 5900));
+    assert.equal(display().value, 7400, 'a physical sample that revoked Available can precede its health publication');
+    await publish(meter, sample(8200, stamp + 7000));
+    assert.equal(display().value, 8200);
+    await publish(idle, sample(stamp + 8000, stamp + 8100));
+    await publish(meter, sample(9900, stamp + 9000));
+    assert.equal(display().value, 9900, 'a newer physical observation wins immediately');
+    await publish(idle, { ...sample(stamp + 11000, stamp + 12000), from: 'system.adapter.foreign.0' });
+    assert.equal(display().value, 9900);
+    a.config.settingsConfig.evcsCount = 2;
+    a.config.settingsConfig.evcsList.push({ powerId: 'meter.0.secondWallbox' });
+    await a.syncSettingsConfigToStates();
+    a.config.datapoints = {};
+    await publish(idle, sample(stamp + 11000, stamp + 13000));
+    assert.equal(display().value, null, 'even confirmed idle cannot account for another unobserved wallbox');
+    await publish('meter.0.secondWallbox', sample(3200, stamp + 12500));
+    assert.deepEqual(display(), { value: 3200, ts: stamp + 12500, source: 'aggregate' });
+    await a.onStateChange(idle, null);
+    assert.equal(display().value, null, 'removed evidence cannot resurrect a physical sample from the previous session');
+});
+
 test('measurement reader does not evaluate accessors or inherited cache records', () => {
     const fail = () => { throw new Error('must never invoke'); };
     for (const field of ['value', 'ts', 'q']) {

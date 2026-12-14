@@ -140,6 +140,7 @@ test('MIRA retries the meter after a TCP reset while keeping a genuine illegal o
   wpm.resetAt = 101;
   await assert.rejects(secured.driver.readDatapoints([meter]), error => {
     assert.ok(['ETIMEDOUT', 'ERR_SOCKET_CLOSED', 'EPIPE', 'ECONNRESET'].includes(error.code));
+    assert.equal(error.nexowattOperation, 'write', 'a failed login write is distinct from a missing meter response');
     assert.doesNotMatch(error.message, /abcd|1234/i);
     return true;
   });

@@ -38,6 +38,56 @@ async function meter(runtime) {
   await runtime._publishScopedMeter(station, 1, 1, { voltageVL1: { val: 232, category: 'realtime' } }, Date.now(), Date.now());
 }
 
+test('idle display evidence expires across an activity gap, boot, disconnect and replacement socket', async t => {
+  const start = Date.now();
+  t.mock.timers.enable({ apis: ['Date'], now: start });
+  const runtime = new Runtime({});
+  runtime.config.activeRefresh = false;
+  const first = connect(runtime);
+  const field = 'health.availableIdleSinceMs';
+  const status = (at = Date.now()) => runtime._noteStatus(station, 1, 1, 'Available', new Date(at).toISOString());
+  const available = () => read(runtime, field);
+  runtime._noteBoot(station, 10);
+  t.mock.timers.tick(100);
+  await status();
+  assert.equal(available(), start + 100);
+  t.mock.timers.tick(30_000);
+  runtime._noteMessage(station, 'Heartbeat');
+  await tick(runtime);
+  assert.equal(available(), start + 100);
+  t.mock.timers.tick(91_000);
+  await runtime._noteMessage(station, 'Heartbeat');
+  assert.equal(available(), 0, 'resuming before the watchdog runs must still revoke the previous idle status');
+  await tick(runtime);
+  await status(start + 300);
+  assert.equal(available(), 0);
+  await status();
+  assert.equal(available(), Date.now());
+  await runtime._noteBoot(station, 10);
+  await tick(runtime);
+  assert.equal(available(), 0);
+  t.mock.timers.tick(100);
+  await status();
+  assert.equal(available(), Date.now());
+  t.mock.timers.tick(91_000);
+  await tick(runtime);
+  assert.equal(available(), 0);
+  runtime._noteMessage(station, 'Heartbeat');
+  await tick(runtime);
+  assert.equal(available(), 0);
+  await status();
+  assert.equal(available(), Date.now());
+  await runtime._noteDisconnect(station, first.client);
+  runtime._unindexClient(station, first.client);
+  await runtime._setDisconnectedHealth(station, 'socket-disconnected', first.entry);
+  assert.equal(available(), 0);
+  t.mock.timers.tick(200);
+  connect(runtime);
+  await tick(runtime);
+  await status(Date.now() - 150);
+  assert.equal(available(), 0);
+});
+
 test('a registered station reconnects without Boot and resumes bounded MeterValues queries only after new meter traffic', async t => {
   t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
   const runtime = new Runtime({});

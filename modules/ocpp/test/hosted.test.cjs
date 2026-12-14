@@ -90,6 +90,50 @@ test('configured OCPP connector details publish measured outlet watts with their
   assert.equal(f.objects.get(id).common.write, false);
 });
 
+test('hosted OCPP 1.6 publishes current-session availability independently of the physical inlet meter', async t => {
+  const f = await startStation(t);
+  const idleKey = 'cp.health.availableIdleSinceMs';
+  const inletKey = 'cp.measurements.reportedInletPowerW_c1';
+  const status = (state, at) => f.client.call('StatusNotification', {
+    connectorId: 1, errorCode: 'NoError', status: state, timestamp: new Date(at).toISOString(),
+  });
+  const inlet = (at, watts) => f.client.call('MeterValues', { connectorId: 1, meterValue: [{
+    timestamp: new Date(at).toISOString(), sampledValue: [{ measurand: 'Power.Active.Import', location: 'Inlet', unit: 'W', value: String(watts) }],
+  }] });
+  const before = Date.now();
+  await inlet(before, 10547);
+  await until(() => f.states.get(inletKey), state => state?.val === 10547);
+  const idleAt = Date.now();
+  await status('Available', idleAt);
+  await until(() => f.states.get(idleKey), state => state?.val === idleAt);
+  assert.equal(f.states.get(inletKey).ts, before);
+  assert.equal(f.states.get(inletKey).val, 10547);
+  assert.equal(f.objects.get(idleKey).common.write, false);
+  const newer = Date.now();
+  await inlet(newer, 8600);
+  await until(() => f.states.get(inletKey), state => state?.val === 8600);
+  assert.equal(f.states.get(idleKey).val, 0);
+  await status('Available', idleAt);
+  await f.client.call('Heartbeat', {});
+  assert.equal(f.states.get(idleKey).val, 0);
+  await status('Available', Date.now());
+  await until(() => f.states.get(idleKey), state => state?.val > newer);
+  await f.client.close({ force: true });
+  await until(() => f.states.get(idleKey), state => state?.val === 0);
+});
+
+test('a live OCPP 1.6 Available frame without a timestamp confirms idle until the vehicle starts a transaction', async t => {
+  const f = await startStation(t);
+  const key = 'cp.health.availableIdleSinceMs';
+  const start = Date.now();
+  await f.client.call('StatusNotification', { connectorId: 1, errorCode: 'NoError', status: 'Available' });
+  const state = await until(() => f.states.get(key), value => value?.val >= start);
+  await f.client.call('Heartbeat', {});
+  assert.equal(f.states.get(key).val, state.val);
+  await f.client.call('StartTransaction', { connectorId: 1, idTag: 'test', meterStart: 1000, timestamp: new Date().toISOString() });
+  await until(() => f.states.get(key), value => value?.val === 0);
+});
+
 for (const protocol of ['ocpp2.0.1', 'ocpp2.1']) {
   test(`hosted ${protocol} keeps a new vehicle's power, SoC and transaction details when earlier events arrive late`, async t => {
     const f = await startStation(t, protocol);

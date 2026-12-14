@@ -89,6 +89,54 @@ test('before a device’s first packet, wait for the configured interval; transp
     assert.equal(runtime.getDashboardReachability(now+10002),'unknown');
 });
 
+test('poll response timeout keeps dashboard reachability within the original sample window and preserves transport diagnostics', async t => {
+    const {DeviceRuntime} = require('../modules/devices/lib/deviceRuntime');
+    const states = new Map();
+    const adapter = {
+        log: {info() {}, warn() {}, debug() {}, error() {}},
+        getStateAsync: async () => null,
+        setStateAsync: async (id, value) => states.set(id, value),
+    };
+    const dp = {id:'power', type:'number', rw:'ro', unit:'W'};
+    const runtime = new DeviceRuntime(adapter, {id:'meter',protocol:'modbusTcp',pollIntervalMs:250,heartbeatTimeoutMs:15000}, {datapoints:[dp]}, {});
+    runtime.dpById.set(dp.id, dp);
+    let readError;
+    runtime._createDriver = () => ({
+        async readDatapoints() {
+            if (readError) throw readError;
+            return {power:0};
+        },
+        async disconnect() {},
+    });
+    t.after(() => runtime.stop());
+    await runtime.start();
+    const seen = runtime._hbLastSeen;
+    assert.equal(runtime.getDashboardReachability(seen), 'online');
+    readError = Object.assign(new Error('FC3 read hard-timeout after 5000 ms'), {code:'E_MODBUS_OPERATION_TIMEOUT'});
+    await until(() => states.get('devices.meter.info.lastError')?.val?.includes(readError.message), 'missing read timeout diagnostic');
+    assert.equal(states.get('devices.meter.info.connection').val, false);
+    assert.equal(runtime._hbLastSeen, seen);
+    assert.equal(runtime.getDashboardReachability(seen + 15000), 'online');
+    assert.equal(runtime.getDashboardReachability(seen + 15001), 'offline');
+
+    readError = Object.assign(new Error('connection reset by peer'), {code:'ECONNRESET'});
+    await until(() => states.get('devices.meter.info.lastError')?.val?.includes(readError.message), 'missing socket failure diagnostic');
+    assert.equal(runtime.getDashboardReachability(), 'offline');
+    readError = Object.assign(new Error('Timed out'), {errno:'ETIMEDOUT'});
+    await until(() => states.get('devices.meter.info.lastError')?.val?.startsWith('Timed out'), 'missing subsequent timeout');
+    assert.equal(runtime.getDashboardReachability(), 'offline', 'a second error cannot clear a confirmed disconnect');
+    readError = undefined;
+    await until(() => runtime._hbLastSeen > seen && runtime.getDashboardReachability() === 'online', 'new sample did not restore reachability');
+    readError = Object.assign(new Error('connect ETIMEDOUT'), {code:'ETIMEDOUT', syscall:'connect'});
+    await until(() => states.get('devices.meter.info.lastError')?.val?.includes(readError.message), 'missing connect timeout');
+    assert.equal(runtime.getDashboardReachability(), 'offline', 'failed reconnect is immediately visible');
+    readError = undefined;
+    await until(() => runtime.getDashboardReachability() === 'online', 'missing recovery after reconnect');
+    const writeError = Object.assign(new Error('Timed out'), {code:'ETIMEDOUT', nexowattOperation:'write'});
+    await runtime._setError(writeError);
+    assert.equal(runtime.getDashboardReachability(), 'offline', 'write timeouts retain their existing handling');
+});
+
 test('real Devices worker reports HTTP meter offline then online, skips a disabled transport and drops evidence on stop',{timeout:60000},async t => {
     let connected=false;
     const server=createServer((req,res)=>{

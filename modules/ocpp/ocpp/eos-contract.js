@@ -55,6 +55,8 @@ class StationTelemetry {
     this.idle = new Set();
     /** @type {Map<string, number>} Last confirmed idle device time for this connection, per existing meter scope. */
     this.lastIdleTime = new Map();
+    /** @type {Map<string, number>} Newest contrary physical report per meter scope; never a measurement. */
+    this.availableConflictAt = new Map();
     /** @type {Map<string, Map<string, PhaseGroup>>} */
     this.phaseGroups = new Map();
   }
@@ -73,6 +75,34 @@ class StationTelemetry {
   allowsSharedMeter(evse, connector) {
     const key = scopeKey(this.protocol, evse, connector);
     return key === 'station' || (!!key && (this.scopes.size === 0 || (this.scopes.size === 1 && this.scopes.has(key))));
+  }
+  /** @param {string} scope @param {number} at */
+  contradictAvailable(scope, at) {
+    if (Number.isFinite(at) && at > (this.availableConflictAt.get(scope) || 0)) this.availableConflictAt.set(scope, at);
+  }
+  /** Source time of complete, explicit connector availability, or zero when unknown.
+   * @param {number} sessionStart Earliest trustworthy instant in the current continuously observed session. */
+  availableIdleSinceMs(sessionStart) {
+    if (this.inventoryMismatch || !this.ports.size || !sessionStart ||
+        (this.declared.size && this.ports.size !== this.declared.size)) return 0;
+    for (const tx of this.transactions.values()) if (tx.active) return 0;
+    const station = this.statuses.get('0:0') || this.statuses.get('1:0');
+    if (station && station.state !== 'Available') return 0;
+    let since = 0;
+    const confirmedScopes = new Set();
+    for (const port of this.ports) {
+      const status = this.statuses.get(port);
+      if (status?.state !== 'Available' || !status.availableAt || status.availableAt < sessionStart) return 0;
+      const [evse, connector] = port.split(':').map(Number);
+      const scope = scopeKey(this.protocol, evse, connector);
+      if (!this.idle.has(scope) || status.availableAt <= (this.availableConflictAt.get(port) || 0) ||
+          status.availableAt <= (this.availableConflictAt.get(scope) || 0) ||
+          status.availableAt <= (this.availableConflictAt.get('station') || 0)) return 0;
+      since = Math.max(since, status.availableAt);
+      confirmedScopes.add(scope);
+    }
+    // OCPP 2.x can report an EVSE before revealing any physical connector on it.
+    return confirmedScopes.size === this.scopes.size ? since : 0;
   }
   clearFlow(key) {
     for (const k of [key, 'station']) {
@@ -100,8 +130,9 @@ class StationTelemetry {
    * @param {number} connector
    * @param {string} value
    * @param {string} [timestamp] Station-reported time of this connector status.
+   * @param {number} [receivedAt] Receipt of an OCPP 1.6 frame on the current WebSocket, before deferred persistence.
    */
-  status(evse, connector, value, timestamp) {
+  status(evse, connector, value, timestamp, receivedAt) {
     const key = this.add(evse, connector);
     if (!key) return;
     const port = `${evse}:${connector}`;
@@ -109,7 +140,14 @@ class StationTelemetry {
     const reportedAt = Date.parse(timestamp ?? '');
     const previous = this.statuses.get(port);
     if (Number.isFinite(reportedAt) && previous?.at > reportedAt) return;
-    const at = Number.isFinite(reportedAt) ? Math.min(reportedAt, Date.now()) : undefined;
+    const received = Date.now();
+    const at = Number.isFinite(reportedAt) ? Math.min(reportedAt, received) : undefined;
+    // OCPP 1.6 permits an omitted timestamp. Only the original receipt on
+    // this socket can date such evidence, never queue processing or a replay.
+    let availableAt = reportedAt > 0 && reportedAt <= received ? reportedAt : 0;
+    if (this.protocol === 'ocpp1.6' && timestamp === undefined && typeof receivedAt === 'number' &&
+        Number.isSafeInteger(receivedAt) && receivedAt > 0 && receivedAt <= received) availableAt = receivedAt;
+    if (state !== 'Available') this.contradictAvailable(key === 'station' ? key : port, availableAt || received);
     // A station-level status is not evidence that each physical outlet is idle.
     if (key === 'station') { this.statuses.set(port, { state, at }); return; }
     const ports = [...this.ports].filter(p => scopeKey(this.protocol, ...p.split(':').map(Number)) === key);
@@ -129,7 +167,7 @@ class StationTelemetry {
         }
       }
     }
-    if (state === 'Available') this.statuses.set(port, { state, at });
+    if (state === 'Available') this.statuses.set(port, { state, at, availableAt });
     if (zero) this.confirmIdle(key, reportedAt);
     else { if (this.idle.delete(key)) this.clearFlow(key); }
     // Clear vehicle-specific history on confirmed disconnection, not a pause.
@@ -163,6 +201,8 @@ class StationTelemetry {
     const txId = evt.txId == null ? '' : String(evt.txId);
     const seq = evt.seqNo == null ? undefined : Number(evt.seqNo);
     const sourceAt = Date.parse(evt.ts);
+    const received = Date.now();
+    this.contradictAvailable(key, sourceAt > 0 && sourceAt <= received ? sourceAt : received);
     const active = evt.type !== 'Stop';
     // OCPP 2.x may omit chargingState. Only the same live transaction can
     // retain its earlier report of charging or a pause by the vehicle.
@@ -264,6 +304,7 @@ class StationTelemetry {
         category: item.category, location, derived: item.derived === true };
       if (!storeMeterValue(map, name, sample)) continue;
       if (FLOW.test(name) && Math.abs(item.val) > 1e-9) {
+        this.contradictAvailable(key, source);
         // A shared station meter can carry the load of the other occupied
         // outlet. Only a contradiction with every outlet idle revokes them.
         if (key !== 'station') this.idle.delete(key);

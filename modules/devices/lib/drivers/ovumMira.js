@@ -84,6 +84,7 @@ class OvumMiraDriver extends ModbusDriver {
       // Never propagate a library exception that may contain a request dump.
       const safe = rejectLogin('MIRA: Übertragung der Anmeldung fehlgeschlagen.');
       if (isTransportError(error)) {
+        safe.nexowattOperation = 'write';
         safe.code = ['ETIMEDOUT', 'ECONNRESET', 'EPIPE', 'ERR_SOCKET_CLOSED'].includes(error?.code)
           ? error.code : 'ERR_SOCKET_CLOSED';
       }
