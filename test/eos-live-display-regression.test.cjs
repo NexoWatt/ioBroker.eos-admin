@@ -3,8 +3,8 @@
 const test=require('node:test'), assert=require('node:assert/strict');
 const fs=require('node:fs'), path=require('node:path'), vm=require('node:vm'), ts=require('typescript');
 const root=path.join(__dirname,'..');
-const app=fs.readFileSync(path.join(root,'ui/src-ts/runtime-executables/www/app.ts'),'utf8');
-const ast=ts.createSourceFile('app.ts',app,ts.ScriptTarget.Latest,true);
+const app=fs.readFileSync(path.join(root,'ui/www/app.js'),'utf8');
+const ast=ts.createSourceFile('app.js',app,ts.ScriptTarget.Latest,true,ts.ScriptKind.JS);
 const functions=new Map(ast.statements.filter(ts.isFunctionDeclaration).map(n=>[n.name.text,n.getText(ast)]));
 const helper=ts.transpileModule(fs.readFileSync(path.join(root,'ui/src-ts/runtime-executables/www/live-display.ts'),'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.None}}).outputText;
 function fixture(){
@@ -18,7 +18,7 @@ function fixture(){
   setText:(id,v)=>element(id).textContent=v,nwApplyCustomerFeatureVisibility(){},nwLatestStateTimestamp:()=>now,nwFormatDashboardTimestamp:String,updateEmsControlUi(){}});
  vm.runInContext(helper,ctx);
  vm.runInContext(ts.transpileModule(fs.readFileSync(path.join(root,'ui/src-ts/runtime-executables/www/power-measurements.ts'),'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.None}}).outputText,ctx);
- for(const name of ['coerceNumber','isMappedDatapoint','getGridImportExport','getStateAgeMs','getFlowFreshMaxAgeMs','getFreshFlowNumber','getEvcsPowerW','getStableFlowNumber','getConfiguredDatapointId','getBalanceDerivedBatteryFlow','getNormalizedBatteryFlow','getCanonicalPvPowerW','getLiveMeasurementView','getEvcsPowerMeasurement','computeDerived','updateEnergyWeb','updateDashboardShellUi','nwDashboardAlarmChanged','nwRefreshDashboardStatus','nwRenderDashboardStatus','nwSetLiveOnline'])vm.runInContext(functions.get(name),ctx);
+ for(const name of ['coerceNumber','isMappedDatapoint','getGridImportExport','getStateAgeMs','getFlowFreshMaxAgeMs','getFreshFlowNumber','getEvcsPowerW','getStableFlowNumber','getConfiguredDatapointId','getBalanceDerivedBatteryFlow','getNormalizedBatteryFlow','getCanonicalPvPowerW','getLiveMeasurementView','getEvcsPowerMeasurement','computeDerived','flowDisplayWatts','setEnergyFlowLine','updateEnergyWeb','updateDashboardShellUi','nwDashboardAlarmChanged','nwRefreshDashboardStatus','nwRenderDashboardStatus','nwSetLiveOnline'])vm.runInContext(functions.get(name),ctx);
  function state(values){ctx.state=Object.fromEntries(Object.entries(values).map(([k,value])=>[k,{value,ts:now}]));ctx.window.latestState=ctx.state;}
  return {ctx,element,state,now:()=>now,advance:ms=>now+=ms,flow(){ctx.updateEnergyWeb()},side(){ctx.updateDashboardShellUi({})},text:id=>element(id).textContent};
 }
@@ -173,14 +173,41 @@ test('visible dashboard ages measurements even without a new SSE event; hidden a
  f.ctx.document.visibilityState='visible';f.ctx.document.getElementById=()=>null;f.ctx.refreshLiveMeasurementAge();assert.equal(calls,1);
 });
 
-test('real flow does not suppress 80 W or retain separately smoothed previous powers',()=>{
+test('real 80 W measurement is retained for the balance while the diagram stays at zero',()=>{
  const f=fixture();
+ f.ctx.FLOW_UI_STABILITY={decimals:1};f.ctx.nxTryTsDashboardFormat=()=>null;
+ vm.runInContext(functions.get('formatFlowPower'), f.ctx);
  f.ctx.stabilizeFlowAbs=()=>{throw Error('numeric display must not smooth independently')};
  f.ctx.stabilizeFlowSigned=f.ctx.stabilizeFlowAbs;
- f.state({...valid,'derived.core.pv.totalW':80,consumptionTotal:80,gridPointPower:0});f.flow();
- assert.equal(f.text('centerPower'),'80 W');assert.equal(f.text('pvVal'),'80 W');
+ f.state({...valid,'derived.core.pv.totalW':80,consumptionTotal:80,gridPointPower:0});f.flow();f.side();
+ assert.equal(f.ctx.getLiveMeasurementView().pv,80);assert.equal(f.ctx.getLiveMeasurementView().load,80);
+ for (const id of ['centerPower','pvVal','sidePvPower','sideBuildingPower','sideConsumptionTotal']) assert.equal(f.text(id),'0.0 kW',id);
  f.state({...valid,'derived.core.pv.totalW':0,consumptionTotal:0,gridPointPower:0});f.flow();
- assert.equal(f.text('centerPower'),'0 W');assert.equal(f.text('pvVal'),'0 W');
+ assert.equal(f.ctx.getLiveMeasurementView().load,0);assert.equal(f.text('centerPower'),'0.0 kW');
+});
+test('extra producers, consumers and generators follow the same threshold without rounding the balance inputs', () => {
+    const f = fixture();
+    f.ctx.FLOW_UI_STABILITY = { decimals: 1 };
+    f.ctx.nxTryTsDashboardFormat = () => null;
+    for (const name of ['formatFlowPower', 'isHeatingRodFlowItem', 'resolveHeatingRodFlowPower', 'updateEnergyWebExtras']) {
+        vm.runInContext(functions.get(name), f.ctx);
+    }
+    const extra = (name, stateKey) => ({stateKey, valId: name, nodeId: name + 'Node', lineId: name + 'Line'});
+    const pv = extra('roof', 'producer1Power');
+    const consumer = extra('pump', 'consumer1Power');
+    const generator = {...extra('generator'), role: 'generator', devices: [{idx: 1}]};
+    f.ctx.flowExtras = {meta: {evcsAvailable: false}, producers: [pv], consumers: [consumer], special: [generator]};
+    for (const [watts, expectedText, active] of [[150, '0.2 kW', true], [99.9, '0.0 kW', false], [100, '0.1 kW', true]]) {
+        const values = {producer1Power: watts, consumer1Power: -watts, 'generator.devices.g1.powerW': watts};
+        const sum = f.ctx.updateEnergyWebExtras(key => values[key]);
+        assert.equal(sum, watts);
+        assert.equal(f.ctx.window.__nwFlowExtraProductionW, watts * 2);
+        for (const item of [pv, consumer, generator]) {
+            assert.equal(f.text(item.valId), expectedText);
+            assert.equal(f.element(item.lineId).classList.contains('is-flowing'), active);
+            assert.equal(f.element(item.lineId).classList.contains('rev'), active && item === consumer);
+        }
+    }
 });
 test('EV freshness, offline, bad-quality and future timestamp use the same measured-data contract as the rest of the flow',()=>{
  const f=fixture();f.ctx.nwEvcsFeatureFromConfig=()=>true;f.ctx.flowExtras.meta.evcsAvailable=true;

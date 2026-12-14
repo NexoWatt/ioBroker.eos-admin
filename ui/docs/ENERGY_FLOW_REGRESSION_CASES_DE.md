@@ -49,6 +49,14 @@ Bei 13,2 kW Gesamtverbrauch und 10,6 kW Wallboxleistung bleiben 2,6 kW für das 
 
 Die lokale Prüfung vom 11.12.2026 umfasst die automatisierten Messwert- und OCPP-Regressionen unter Node.js 22.24.0 und 24.22.1 sowie die Auslieferungsansicht in Chromium mit simulierten Zählerdaten. Für den Feldabgleich während einer Ladung Gesamtverbrauch, Wallboxleistung und Gebäuderest über mehrere Aktualisierungen mit den Zeitstempeln der zugeordneten Zähler vergleichen. Dieser Feldabgleich steht noch aus.
 
+## Ab wann sich die Linien im LIVE-Energiefluss bewegen
+
+Die Linien bewegen sich ab einer gemessenen Leistung von 100 W in der jeweiligen Richtung. Bei 30 W Speicherentladung zeigt der Speicher im Diagramm 0,0 kW, die Linie ruht und der Richtungstext bleibt leer. Ab 100 W zeigt er 0,1 kW und „Entladen“. Beim Laden gilt dieselbe Grenze. Netz und Speicher verwenden für die Linie den Nettofluss. Auch die Linien der PV-Anlage, der Ladestation und der optionalen Verbraucher und Erzeuger verwenden diese Grenze.
+
+Die Zahlen wechseln in Schritten von 0,1 kW. Eine fehlende oder veraltete Messung erscheint als `--` mit ruhender Linie. Die Bilanz verwendet jeden gültigen Messwert in Watt, auch unterhalb der Anzeigegrenze.
+
+Am 14.12.2026 bestätigte der Chromium-Test in Desktop- und Mobilansicht den gemeldeten Fall mit simulierten 15 W PV, 30 W Speicherentladung und 480 W Netzbezug. Nur die Netzlinie bewegte sich. Weitere Testfälle prüfen 99,9 W, genau 100 W, einen Richtungswechsel und den Ausfall eines Messwerts. [Browsertest](../../test/eos-energyflow-browser-smoke.cjs) · [Prüfung der Rohwerte und Zusatzgeräte](../../test/eos-live-display-regression.test.cjs)
+
 ## Nächster Migrationsschritt
 
 Nach diesen Regressionen kann in einer späteren Version der produktive Speicher-/Netzresolver schrittweise nach TypeScript überführt werden. Vorher müssen diese Testfälle grün bleiben.

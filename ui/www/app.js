@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/www/app.ts
- * Quell-Hash: sha256:71fe6caaa5dae1694acdfe3c1dbafac62ed21500d26edab404dc9ecb3c5100ef
+ * Quell-Hash: sha256:6353bff6f70a6c429f5c328a2e8014be6a8af9e8ddc2a5a044d32b95aeda4e75
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -634,6 +634,16 @@ function formatPowerSigned(v){
   if (units.power === 'kW') return sign + (abs/1000).toFixed(2) + ' kW';
   return sign + abs.toFixed(0) + ' W';
 }
+/** Ab 100 W zeigt der Energiefluss Leistung in Zehntel-kW an. Für die Bilanz gelten die Rohwerte.
+ * @param {number} watts
+ * @returns {number}
+ */
+function flowDisplayWatts(watts) {
+  const magnitude = Math.abs(watts);
+  if (magnitude < 100) return 0;
+  return Math.sign(watts) * Math.round(magnitude / 100) * 100;
+}
+
 /**
  * Code-Teil: formatFlowPower
  * Zweck: Formatiert Daten für Anzeige oder Logs.
@@ -642,12 +652,11 @@ function formatPowerSigned(v){
  */
 function formatFlowPower(v, decimals){
   const d = (decimals === undefined || decimals === null || isNaN(decimals)) ? FLOW_UI_STABILITY.decimals : Number(decimals);
-  const ts = nxTryTsDashboardFormat('formatDashboardFlowPower', v, d);
+  if ((typeof v !== 'number' && !(typeof v === 'string' && v.trim())) || !Number.isFinite(Number(v))) return '--';
+  const watts = d === 1 ? flowDisplayWatts(Number(v)) : Number(v);
+  const ts = nxTryTsDashboardFormat('formatDashboardFlowPower', watts, d);
   if (ts !== null) return ts;
-  // Energy-flow monitor: always show power values in kW (input is expected in W)
-  if (v === undefined || v === null || isNaN(v)) return '--';
-  const n = Number(v);
-  return (n / 1000).toFixed(d) + ' kW';
+  return (watts / 1000).toFixed(d) + ' kW';
 }
 /**
  * Code-Teil: formatNum
@@ -2067,7 +2076,7 @@ function updateDashboardShellUi(data) {
   }
   setText('sideGridBuyPower', buy === null ? '--' : formatFlowPower(Math.max(0, buy)));
   setText('sideGridSellPower', sell === null ? '--' : formatFlowPower(Math.max(0, sell)));
-  setText('sideBatteryPower', batterySigned === null ? '--' : (batterySigned < 0 ? '-' : '') + formatFlowPower(Math.abs(batterySigned)));
+  setText('sideBatteryPower', batterySigned === null ? '--' : formatFlowPower(batterySigned));
   if (evcsAvailable) setText('sideEvcsPower', evcsPower === null ? '--' : formatFlowPower(Math.abs(evcsPower)));
 
   const ts = nwLatestStateTimestamp([
@@ -2808,47 +2817,13 @@ function updateEnergyWebExtras(d, deductedEvSource){
   let consumersComplete = true;
   let producersSum = 0;
   let producersComplete = true;
-  /**
-   * Code-Teil: show
-   * Zweck: Kapselt einen lokalen Verarbeitungsschritt, damit Aufrufer nicht direkt in Detaildaten eingreifen.
-   * Zusammenhang: Teil von Kunden-LIVE-Frontend: Dashboard, Energiefluss, Schnellsteuerung; Aufrufstellen und abhängige States/APIs beim Ändern mitprüfen.
-   * TypeScript: Parameter, Rückgabewert und verwendete Config-/State-Objekte später explizit typisieren.
-   */
-  const show = (id, abs) => {
-    const el = document.getElementById(id);
-    if (!el) return;
-    const a = Math.max(0, Number(abs) || 0);
-    // ähnliche Skala wie Hauptlinien, aber etwas feiner für kleine Verbraucher
-    const v = Math.min(1, a / 2000);
-    el.style.opacity = (a > 1) ? String(0.15 + 0.85 * v) : '0.15';
-  };
-  /**
-   * Code-Teil: Arrow-Funktion `setRev`
-   * Zweck: schreibt Werte in ioBroker-States, DOM-Felder oder lokale Laufzeitstrukturen.
-   * Zusammenhang: Hängt an DOM-IDs, /api/state, /config und den vom Backend veröffentlichten States; Änderungen müssen mit main.js/ems/* abgestimmt bleiben.
-   * TypeScript-Hinweis: Beim TypeScript-Umbau Parameter, Rückgabewert und verwendete State-/Config-Struktur explizit typisieren.
-   */
-  /**
-   * Code-Teil: setRev
-   * Zweck: Setzt Werte im DOM, Cache, State oder in der Konfiguration.
-   * Zusammenhang: Teil von Kunden-LIVE-Frontend: Dashboard, Energiefluss, Schnellsteuerung; Aufrufstellen und abhängige States/APIs beim Ändern mitprüfen.
-   * TypeScript: Parameter, Rückgabewert und verwendete Config-/State-Objekte später explizit typisieren.
-   */
-  const setRev = (id, rev) => {
-    const el = document.getElementById(id);
-    if (!el) return;
-    el.classList.toggle('rev', !!rev);
-  };
-  /**
-   * Code-Teil: setNodeActive
-   * Zweck: Setzt Werte im DOM, Cache, State oder in der Konfiguration.
-   * Zusammenhang: Teil von Kunden-LIVE-Frontend: Dashboard, Energiefluss, Schnellsteuerung; Aufrufstellen und abhängige States/APIs beim Ändern mitprüfen.
-   * TypeScript: Parameter, Rückgabewert und verwendete Config-/State-Objekte später explizit typisieren.
-   */
-  const setNodeActive = (nodeId, active) => {
-    const el = document.getElementById(nodeId);
-    if (!el) return;
-    el.style.opacity = active ? '1' : '0.45';
+  /** @param {{valId: string, lineId: string, nodeId: string}} item @param {number|null} watts @param {boolean} reverse */
+  const renderExtra = (item, watts, reverse) => {
+    const displayW = watts === null ? 0 : flowDisplayWatts(Math.abs(watts));
+    setText(item.valId, watts === null ? '--' : formatFlowPower(displayW));
+    setEnergyFlowLine(item.lineId, displayW, reverse, true);
+    const node = document.getElementById(item.nodeId);
+    if (node) node.style.opacity = displayW > 0 ? '1' : '0.45';
   };
 
   // Produzenten
@@ -2858,12 +2833,7 @@ function updateEnergyWebExtras(d, deductedEvSource){
       const abs = raw === null ? 0 : Math.abs(raw);
       if (raw === null) producersComplete = false;
       else producersSum += abs;
-      setText(it.valId, raw === null ? '--' : formatFlowPower(abs));
-      show(it.lineId, abs);
-      // Erzeugung soll optisch immer "zum Gebäude" laufen (keine Richtungsumschaltung).
-      // Das verhindert Flackern durch Vorzeichen-Schwankungen um 0W oder uneinheitliche Vorzeichenkonventionen.
-      setRev(it.lineId, false);
-      setNodeActive(it.nodeId, abs > 0);
+      renderExtra(it, raw, false);
     }
   }
 
@@ -2903,11 +2873,7 @@ if (flowExtras && Array.isArray(flowExtras.special)) {
     const abs = raw === null ? 0 : Math.abs(raw);
     if (raw === null) producersComplete = false;
     else producersSum += abs;
-    setText(it.valId, raw === null ? '--' : formatFlowPower(abs));
-    show(it.lineId, abs);
-    // BHKW/Generator: Erzeugung immer zum Gebäude (keine Richtungsumschaltung)
-    setRev(it.lineId, false);
-    setNodeActive(it.nodeId, abs > 0);
+    renderExtra(it, raw, false);
   }
 }
 
@@ -2927,11 +2893,7 @@ if (flowExtras && Array.isArray(flowExtras.special)) {
           if (!valid) consumersComplete = false;
           consumersSum += abs;
         }
-        setText(it.valId, valid ? formatFlowPower(abs) : '--');
-        show(it.lineId, abs);
-        // Heizstab ist immer Verbraucher: Richtung stabil Gebäude -> Heizstab.
-        setRev(it.lineId, false);
-        setNodeActive(it.nodeId, abs > 0);
+        renderExtra(it, valid ? rodPower.valueW : null, false);
         continue;
       }
 
@@ -2943,10 +2905,7 @@ if (flowExtras && Array.isArray(flowExtras.special)) {
         if (!valid) consumersComplete = false;
         consumersSum += abs;
       }
-      setText(it.valId, valid ? formatFlowPower(abs) : '--');
-      show(it.lineId, abs);
-      setRev(it.lineId, val < 0);
-      setNodeActive(it.nodeId, abs > 0);
+      renderExtra(it, valid ? val : null, val < 0);
     }
   }
 
@@ -8870,6 +8829,20 @@ function updateThermalConsumerUi(){
 
 
 // ---- Energy Web update ----
+/** Verknüpft Aktivität und Richtung der SVG-Linie mit der angezeigten Leistung.
+ * @param {string} id @param {number} displayW @param {boolean} reverse @param {boolean} [extra]
+ */
+function setEnergyFlowLine(id, displayW, reverse, extra = false) {
+  const line = document.getElementById(id);
+  if (!line) return;
+  const magnitude = Math.abs(displayW);
+  const active = magnitude > 0;
+  line.classList.toggle('is-flowing', active);
+  line.classList.toggle('rev', active && reverse);
+  const intensity = extra ? Math.min(1, magnitude / 2000) : 1;
+  line.style.opacity = active ? String(0.15 + 0.85 * intensity) : '0.15';
+}
+
 /**
  * Code-Teil: updateEnergyWeb
  * Zweck: Aktualisiert Runtime-Zustand, UI oder veröffentlichte Daten.
@@ -8937,25 +8910,16 @@ function updateEnergyWeb() {
   // PV: immer Richtung Gebäude (keine Richtungsumschaltung); Wert = |pv|
   // Hintergrund: Einige Zähler/Adapter liefern Vorzeichen-Schwankungen um 0W oder invertierte Vorzeichen.
   // Für die VIS soll die Erzeugung optisch immer "zum Gebäude" laufen.
-  const pvValNum = Math.abs(pv);
-  const pvRev = false;
+  const pvDisplayW = flowDisplayWatts(Math.abs(pv));
 
   // Ein Netz-Zweig zeigt den Nettofluss am Anschlusspunkt, auch bei zwei Split-Werten.
-  const gridSigned = buy - sell;
-  let gridShowVal = Math.abs(gridSigned);
-  let gridRev = gridSigned < 0; // rev = vom Gebäude weg
-  let gridSellMode = gridSigned < 0;
-// removed stray block
-// removed stray block
-// removed stray block
-// removed stray block
+  const gridKnown = measurements.buy !== null && measurements.sell !== null;
+  const gridDisplayW = gridKnown ? flowDisplayWatts(buy - sell) : 0;
 
   // Auch bei gleichzeitigen Split-Werten zeigt ein Zweig den Nettofluss.
-  const batSigned = batDischarge - batCharge;
-  let batShowVal = Math.abs(batSigned);
-  let batRev = batSigned < 0;
-  const evSigned = evAvail ? c2 : 0;
-  const evShowVal = Math.abs(evSigned);
+  const batteryKnown = measurements.charge !== null && measurements.discharge !== null;
+  const batteryDisplayW = batteryKnown ? flowDisplayWatts(batDischarge - batCharge) : 0;
+  const evDisplayW = flowDisplayWatts(c2);
 
 // ---------- Ausgabe ----------
   /**
@@ -8972,16 +8936,15 @@ function updateEnergyWeb() {
    */
   const T = (id, t) => { const el=document.getElementById(id); if (el) el.textContent=t; };
 
-  T('pvVal', measurements.pv === null ? '--' : formatFlowPower(pvValNum));
+  T('pvVal', measurements.pv === null ? '--' : formatFlowPower(pvDisplayW));
   // grid text: +Bezug, -Einspeisung
-  T('gridVal', measurements.buy === null ? '--' : gridShowVal ? (gridSellMode ? ('-'+formatFlowPower(gridShowVal)) : formatFlowPower(gridShowVal)) : formatFlowPower(0));
+  T('gridVal', gridKnown ? formatFlowPower(gridDisplayW) : '--');
   // EV & Batterie Texte
-  T('c2Val', evcsPowerW === null ? '--' : formatFlowPower(evShowVal));
-  T('restVal', measurements.charge === null || measurements.discharge === null ? '--' : batShowVal ? (batRev ? ('-'+formatFlowPower(batShowVal)) : formatFlowPower(batShowVal)) : formatFlowPower(0));
-  const hasBatteryDirection = measurements.charge !== null && measurements.discharge !== null;
-  const grossBoth = batCharge > 0 && batDischarge > 0;
-  const direction = !hasBatteryDirection || !batShowVal ? (grossBoth ? 'Netto 0' : '')
-    : batRev ? (grossBoth ? 'Netto laden' : 'Laden') : (grossBoth ? 'Netto entladen' : 'Entladen');
+  T('c2Val', evcsPowerW === null ? '--' : formatFlowPower(Math.abs(evDisplayW)));
+  T('restVal', batteryKnown ? formatFlowPower(batteryDisplayW) : '--');
+  const grossBoth = flowDisplayWatts(batCharge) > 0 && flowDisplayWatts(batDischarge) > 0;
+  const direction = batteryDisplayW === 0 ? (grossBoth ? 'Netto 0' : '')
+    : batteryDisplayW < 0 ? (grossBoth ? 'Netto laden' : 'Laden') : (grossBoth ? 'Netto entladen' : 'Entladen');
   T('batteryFlowDirection', direction);
   const buildingText = loadDisplay === null ? '--' : formatFlowPower(loadDisplay);
   T('centerPower', buildingText);
@@ -9004,52 +8967,19 @@ function updateEnergyWeb() {
   if (soc === null || measurements.charge === null) T('tFull', 'Voll --');
   if (soc === null || measurements.discharge === null) T('tEmpty', 'Leer --');
 
-  // Sichtbarkeit
-  /**
-   * Code-Teil: Arrow-Funktion `show`
-   * Zweck: steuert sichtbare UI-Zustände, Dialoge, Menüs oder Panels.
-   * Zusammenhang: Hängt an DOM-IDs, /api/state, /config und den vom Backend veröffentlichten States; Änderungen müssen mit main.js/ems/* abgestimmt bleiben.
-   * TypeScript-Hinweis: Beim TypeScript-Umbau Parameter, Rückgabewert und verwendete State-/Config-Struktur explizit typisieren.
-   */
-  /**
-   * Code-Teil: show
-   * Zweck: Kapselt einen lokalen Verarbeitungsschritt, damit Aufrufer nicht direkt in Detaildaten eingreifen.
-   * Zusammenhang: Teil von Kunden-LIVE-Frontend: Dashboard, Energiefluss, Schnellsteuerung; Aufrufstellen und abhängige States/APIs beim Ändern mitprüfen.
-   * TypeScript: Parameter, Rückgabewert und verwendete Config-/State-Objekte später explizit typisieren.
-   */
-  const show = (id, on)=>{ const el=document.getElementById(id); if(el) el.style.opacity = on ? 1 : 0.15; };
   const evcsNode = document.getElementById('nodeEvcs');
   if (evcsNode) evcsNode.style.display = evAvail ? '' : 'none';
   const evcsLine = document.getElementById('lineC2');
   if (evcsLine) evcsLine.style.display = evAvail ? '' : 'none';
-  show('linePV', pvValNum>0);
-  show('lineGrid', gridShowVal>0);
-  show('lineC2', evAvail && evcsPowerW !== null && evShowVal>0);
-  show('lineRest', batShowVal>0);
-
-  // Richtung
-  /**
-   * Code-Teil: Arrow-Funktion `toggleRev`
-   * Zweck: steuert sichtbare UI-Zustände, Dialoge, Menüs oder Panels.
-   * Zusammenhang: Hängt an DOM-IDs, /api/state, /config und den vom Backend veröffentlichten States; Änderungen müssen mit main.js/ems/* abgestimmt bleiben.
-   * TypeScript-Hinweis: Beim TypeScript-Umbau Parameter, Rückgabewert und verwendete State-/Config-Struktur explizit typisieren.
-   */
-  /**
-   * Code-Teil: toggleRev
-   * Zweck: Kapselt einen lokalen Verarbeitungsschritt, damit Aufrufer nicht direkt in Detaildaten eingreifen.
-   * Zusammenhang: Teil von Kunden-LIVE-Frontend: Dashboard, Energiefluss, Schnellsteuerung; Aufrufstellen und abhängige States/APIs beim Ändern mitprüfen.
-   * TypeScript: Parameter, Rückgabewert und verwendete Config-/State-Objekte später explizit typisieren.
-   */
-  const toggleRev = (id, on)=>{ const el=document.getElementById(id); if (el) el.classList.toggle('rev', !!on); };
-  toggleRev('linePV', pvRev);
-  toggleRev('lineGrid', gridRev);
-  toggleRev('lineC2', evShowVal>0 ? (evSigned < 0) : false);
-  toggleRev('lineRest', !batRev);
+  setEnergyFlowLine('linePV', pvDisplayW, false);
+  setEnergyFlowLine('lineGrid', gridDisplayW, gridDisplayW < 0);
+  setEnergyFlowLine('lineC2', evDisplayW, evDisplayW < 0);
+  setEnergyFlowLine('lineRest', batteryDisplayW, batteryDisplayW > 0);
 
   // Grid Farbe (Einspeisung grün)
   const lg = document.getElementById('lineGrid');
   if (lg) {
-    if (gridSellMode) lg.classList.add('sell'); else lg.classList.remove('sell');
+    lg.classList.toggle('sell', gridDisplayW < 0);
   }
   // Optimierung (Tarife / Peak / §14a) UI
   try { updateEmsControlUi(); } catch(_e) {}

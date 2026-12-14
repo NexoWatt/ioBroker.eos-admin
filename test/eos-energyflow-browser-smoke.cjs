@@ -1,5 +1,5 @@
 /** Copyright (c) 2026 NexoWatt. Confidential and proprietary.
- * Chromium smoke: shipped dashboard HTML/CSS and actual energy/tariff render sources.
+ * Chromium smoke: shipped dashboard HTML/CSS/JS and energy/tariff render functions.
  * Bootstrap/auth/API/device communication are replaced by deterministic local snapshots.
  * This is a browser presentation test, not an EOS or hardware integration acceptance.
  */
@@ -14,16 +14,15 @@ const ts = require('typescript');
 const puppeteer = require('puppeteer');
 const root = path.resolve(__dirname, '..');
 const www = path.join(root, 'ui/www');
-const sourceRoot = path.join(root, 'ui/src-ts/runtime-executables/www');
-const names = ['coerceNumber','isMappedDatapoint','getGridImportExport','getStateAgeMs','getFlowFreshMaxAgeMs','getFreshFlowNumber','getStableFlowNumber','getConfiguredDatapointId','getBalanceDerivedBatteryFlow','getNormalizedBatteryFlow','getCanonicalPvPowerW','getLiveMeasurementView','getEvcsPowerMeasurement','getEvcsPowerW','updateEnergyWebExtras','updateEnergyWeb','updateEmsControlUi','nwRenderDashboardStatus','nwSetLiveOnline','formatPower','formatFlowPower','formatPricePerKwh','nxTryTsDashboardFormat','setText'];
+const names = ['coerceNumber','isMappedDatapoint','getGridImportExport','getStateAgeMs','getFlowFreshMaxAgeMs','getFreshFlowNumber','getStableFlowNumber','getConfiguredDatapointId','getBalanceDerivedBatteryFlow','getNormalizedBatteryFlow','getCanonicalPvPowerW','getLiveMeasurementView','getEvcsPowerMeasurement','getEvcsPowerW','flowDisplayWatts','setEnergyFlowLine','updateEnergyWebExtras','updateEnergyWeb','updateEmsControlUi','nwRenderDashboardStatus','nwSetLiveOnline','formatPower','formatFlowPower','formatPricePerKwh','nxTryTsDashboardFormat','setText'];
 async function main() {
   const temp = await fs.mkdtemp(path.join(os.tmpdir(), 'eos-flow-browser-'));
   const shots = process.env.EOS_BROWSER_SCREENSHOTS ? path.resolve(process.env.EOS_BROWSER_SCREENSHOTS) : null;
   let server, browser;
   const pageErrors = [], rejectedRequests = [], results = [], sourceHashes = {};
   try {
-    const app = await fs.readFile(path.join(sourceRoot, 'app.ts'), 'utf8');
-    const ast = ts.createSourceFile('app.ts',app,ts.ScriptTarget.Latest,true);
+    const app = await fs.readFile(path.join(www, 'app.js'), 'utf8');
+    const ast = ts.createSourceFile('app.js',app,ts.ScriptTarget.Latest,true,ts.ScriptKind.JS);
     const functions = new Map(ast.statements.filter(ts.isFunctionDeclaration).map(n=>[n.name?.text,n.getText(ast)]));
     for(const name of names) assert.ok(functions.has(name), `actual renderer function missing: ${name}`);
     let script = `let state = {}; const units = {power:'kW'}; const FLOW_UI_STABILITY = {decimals:1}; let nxLiveDashboardTsFormat = null;
@@ -33,14 +32,14 @@ window.__nwCfg = {datapoints:{gridPointPower:'fixture.grid',batteryPower:'fixtur
 window.__nwEmsCfg = {}; window.__nwTariffLiveOnline = true;
 `;
     for(const name of ['power-measurements','live-display','tariff-display']) {
-      const relative = `ui/src-ts/runtime-executables/www/${name}.ts`;
+      const relative = `ui/www/${name}.js`;
       const text = await fs.readFile(path.join(root,relative),'utf8');
       sourceHashes[relative] = crypto.createHash('sha256').update(text).digest('hex');
-      script += ts.transpileModule(text,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.None}}).outputText + '\n';
+      script += text + '\n';
     }
     script += names.map(name=>functions.get(name)).join('\n');
     script += `\nwindow.fixtureSnapshot = function(values, age={}, quality={}) { const now=Date.now(); state=Object.fromEntries(Object.entries(values).map(([key,value])=>[key,{value,ts:now-(age[key]||0),...(quality[key]===undefined?{}:{q:quality[key]})}])); window.latestState=state; window.__nwTariffLiveOnline=true; updateEnergyWeb(); updateEmsControlUi(); return now; };`;
-    sourceHashes['ui/src-ts/runtime-executables/www/app.ts'] = crypto.createHash('sha256').update(app).digest('hex');
+    sourceHashes['ui/www/app.js'] = crypto.createHash('sha256').update(app).digest('hex');
     let html=await fs.readFile(path.join(www,'index.html'),'utf8');
     sourceHashes['ui/www/index.html']=crypto.createHash('sha256').update(html).digest('hex');
     sourceHashes['ui/www/styles.css']=crypto.createHash('sha256').update(await fs.readFile(path.join(www,'styles.css'))).digest('hex');
@@ -70,6 +69,16 @@ window.__nwEmsCfg = {}; window.__nwTariffLiveOnline = true;
     const snapshot=(values,age={},quality={})=>page.evaluate((v,a,q)=>window.fixtureSnapshot(v,a,q),values,age,quality);
     const read=()=>page.evaluate(()=>Object.fromEntries(['centerPower','pvVal','gridVal','restVal','c2Val','batterySocIn','batteryFlowDirection','energyFlowQuality','emsStatusText'].map(id=>[id,document.getElementById(id).textContent])));
     const baseValues={'derived.core.pv.totalW':2500,consumptionTotal:9100,gridPointPower:3800,batteryPower:2800,storageSoc:90,'evcs.totalPowerW':6800,'settings.dynamicTariff':true,'settings.tariffMode':2};
+    const readFlowLines = () => page.evaluate(() => {
+      const branches = { pv: 'linePV', grid: 'lineGrid', battery: 'lineRest', ev: 'lineC2' };
+      return Object.fromEntries(Object.entries(branches).map(([role, id]) => {
+        const line = document.getElementById(id);
+        const style = getComputedStyle(line);
+        const visible = style.display !== 'none' && style.visibility === 'visible' && Number(style.opacity) > 0;
+        const moving = visible && line.getAnimations().some(animation => animation.playState === 'running');
+        return [role, {moving, direction: style.animationDirection}];
+      }));
+    });
     function tariffStatus(){return JSON.stringify({ts:Date.now(),active:true,intent:{snapshotFresh:true},effective:{statusText:'Tarif Automatik günstig (0.200 €/kWh): Speicher lädt',detailStatusText:'Prüfbeispiel: Readback bestätigt'}});}
     for(const [label,width,height] of [['desktop',1440,1000],['mobile',390,844]]) {
       await page.setViewport({width,height,deviceScaleFactor:1});
@@ -95,8 +104,50 @@ window.__nwEmsCfg = {}; window.__nwTariffLiveOnline = true;
       values=await read();assert.equal(values.centerPower,'--');assert.equal(values.c2Val,'--');
       results.push({scenario:`invalid-quality-ev-stays-unknown-${label}`,result:'passed',values});
       await snapshot({...baseValues,'derived.core.pv.totalW':80,consumptionTotal:80,gridPointPower:0,batteryPower:0,'evcs.totalPowerW':0});
-      values=await read();assert.equal(values.centerPower,'0.1 kW');assert.equal(values.pvVal,'0.1 kW');assert.equal(values.energyFlowQuality,'');
-      results.push({scenario:`real-small-load-not-suppressed-${label}`,result:'passed',values});
+      values=await read();assert.equal(values.centerPower,'0.0 kW');assert.equal(values.pvVal,'0.0 kW');assert.equal(values.energyFlowQuality,'');
+      results.push({scenario:`small-measured-load-below-display-threshold-${label}`,result:'passed',values});
+      await snapshot({...baseValues, 'derived.core.pv.totalW': 15, batteryPower: 30, gridPointPower: 480,
+        consumptionTotal: 525, 'evcs.totalPowerW': 0});
+      const mixed = await readFlowLines();
+      assert.equal(mixed.grid.moving, true);
+      assert.equal(mixed.pv.moving, false);
+      assert.equal(mixed.battery.moving, false);
+      assert.equal(mixed.ev.moving, false);
+      for (const [watts, expected, direction] of [
+        [100, '0.1 kW', 'Entladen'], [99.9, '0.0 kW', ''], [-99.9, '0.0 kW', ''],
+        [30, '0.0 kW', ''], [49, '0.0 kW', ''], [-50, '0.0 kW', ''], [0, '0.0 kW', ''],
+        [-100, '0.1 kW', 'Laden'], [149, '0.1 kW', 'Entladen'], [-149, '0.1 kW', 'Laden'], [150, '0.2 kW', 'Entladen'],
+        [-150, '0.2 kW', 'Laden'],
+      ]) {
+        await snapshot({...baseValues, 'derived.core.pv.totalW': Math.abs(watts),
+          'derived.core.grid.netW': watts, 'derived.core.storage.netW': watts, 'evcs.totalPowerW': Math.abs(watts),
+          'settings.flowInvertEv': watts < 0});
+        const labels = await read();
+        const lines = await readFlowLines();
+        const active = expected !== '0.0 kW';
+        const signed = active && watts < 0 ? '-' + expected : expected;
+        assert.equal(labels.pvVal, expected);
+        assert.equal(labels.c2Val, expected);
+        assert.equal(labels.gridVal, signed);
+        assert.equal(labels.restVal, signed);
+        assert.equal(labels.batteryFlowDirection, direction);
+        for (const [branch, line] of Object.entries(lines)) {
+          assert.equal(line.moving, active, `${label}: ${branch} at ${watts} W (display ${expected})`);
+        }
+        if (active) {
+          assert.equal(lines.battery.direction, watts < 0 ? 'normal' : 'reverse');
+          assert.equal(lines.grid.direction, watts < 0 ? 'reverse' : 'normal');
+          assert.equal(lines.ev.direction, watts < 0 ? 'reverse' : 'normal');
+          assert.equal(lines.pv.direction, 'normal');
+        }
+      }
+      await snapshot({...baseValues, 'derived.core.pv.totalW': null, 'derived.core.storage.netW': null,
+        'derived.core.grid.netW': null, 'evcs.totalPowerW': null});
+      const missing = await read();
+      const idleLines = await readFlowLines();
+      for (const id of ['pvVal', 'gridVal', 'restVal', 'c2Val']) assert.equal(missing[id], '--', id);
+      for (const [branch, line] of Object.entries(idleLines)) assert.equal(line.moving, false, branch);
+      results.push({scenario:`flow-animation-matches-displayed-tenths-${label}`,result:'passed'});
       await snapshot({...baseValues,'derived.core.pv.totalW':0,consumptionTotal:0,gridPointPower:0,batteryPower:0,storageSoc:0,'evcs.totalPowerW':0});
       values=await read();assert.equal(values.centerPower,'0.0 kW');assert.equal(values.batterySocIn,'0 %');assert.match(values.emsStatusText,/Warte|warten/i);
       results.push({scenario:`confirmed-zero-and-tariff-awaiting-status-${label}`,result:'passed',values});
@@ -137,7 +188,7 @@ window.__nwEmsCfg = {}; window.__nwTariffLiveOnline = true;
       results.push({scenario:`offline-removes-charging-claim-${label}`,result:'passed',values});
     }
     assert.deepEqual(pageErrors,[]);assert.deepEqual(rejectedRequests,[]);
-    console.log(JSON.stringify({scope:'Chromium presentation smoke using shipped HTML/CSS and actual canonical renderer/helper sources; deterministic snapshots; no auth, transport, backend or physical devices',browser:await browser.version(),node:process.version,runAt:new Date().toISOString(),results,pageErrors,rejectedRequests,sourceHashes},null,2));
+    console.log(JSON.stringify({scope:'Chromium presentation smoke using shipped HTML, CSS, JavaScript renderers and helpers with deterministic snapshots; no auth, transport, backend or physical devices',browser:await browser.version(),node:process.version,runAt:new Date().toISOString(),results,pageErrors,rejectedRequests,sourceHashes},null,2));
   } finally {if(browser)await browser.close();if(server)await new Promise(resolve=>server.close(resolve));await fs.rm(temp,{recursive:true,force:true});}
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});

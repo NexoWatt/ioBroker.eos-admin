@@ -367,6 +367,12 @@ body {
   opacity:0;
 }
 
+/* Leitungen ruhen auch vor der ersten gültigen Messung. */
+.web .flow:not(.is-flowing){
+  animation:none;
+  opacity:.15;
+}
+
 .web .node.extra .ring{ stroke-width:3.2; }
 .web .node.extra text.val{ font-size:12px; font-weight:800; }
 .web .node.extra text.lbl{ font-size:10px; opacity:.9; }
