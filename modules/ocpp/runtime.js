@@ -643,8 +643,11 @@ class NexoWattOcppAdapter extends AdapterBase {
     entry.lastStatusAt = Date.now();
     this._rememberDashboardStation(identity, entry);
     if (evseId > 0 && connectorId > 0) entry.connectors.add(`${evseId}:${connectorId}`);
-    entry.statuses.set(`${evseId}:${connectorId}`, String(status || ''));
-    this._getStationTelemetry(identity, entry).status(evseId, connectorId, status, timestamp, entry.client === client ? receivedAt : undefined);
+    const telemetry = this._getStationTelemetry(identity, entry);
+    telemetry.status(evseId, connectorId, status, timestamp, entry.client === client ? receivedAt : undefined);
+    const port = `${evseId}:${connectorId}`;
+    const accepted = telemetry.statuses.get(port);
+    if (accepted) entry.statuses.set(port, accepted.state);
     await this._publishStationTelemetry(identity, entry);
   }
 
@@ -3293,6 +3296,7 @@ class NexoWattOcppAdapter extends AdapterBase {
           await this._setStateFreshAsync(`${id}.info.stateIdentity`, id, true, 'static');
         },
         upsertEvseState: async (id, evseId, connectorId, patch) => {
+          if (this.runtimeIndex.get(id)?.telemetry?.isOlderStatus(evseId, connectorId, Date.parse(patch.timestamp))) return;
           await this.ensureStructure(id, evseId, connectorId);
           const base = await this.ensureConnectorStructure(id, evseId, connectorId);
           if (patch.errorCode !== undefined) await this._setStateFreshAsync(`${id}.info.errorCode`, patch.errorCode, true, 'status');

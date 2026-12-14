@@ -122,6 +122,67 @@ test('hosted OCPP 1.6 publishes current-session availability independently of th
   await until(() => f.states.get(idleKey), state => state?.val === 0);
 });
 
+test('buffered OCPP 1.6 messages before an undated Available cannot reopen its previous charge', async t => {
+  const f = await startStation(t, 'ocpp1.6', undefined, { connectorDetails: true });
+  const read = key => f.states.get('cp.' + key)?.val;
+  const idleKey = 'health.availableIdleSinceMs';
+  await f.client.call('StatusNotification', { connectorId: 1, errorCode: 'NoError', status: 'Available' });
+  const idleAt = await until(() => read(idleKey), value => value > 0);
+  const old = new Date(idleAt - 3000).toISOString();
+  await f.client.call('MeterValues', { connectorId: 1, meterValue: [{ timestamp: old, sampledValue: [
+    { measurand: 'Power.Active.Import', location: 'Outlet', unit: 'W', value: '10600' },
+  ] }] });
+  await f.client.call('StatusNotification', { connectorId: 1, timestamp: old, errorCode: 'NoError', status: 'Charging' });
+  await f.client.call('FirmwareStatusNotification', { status: 'Downloaded' });
+  await until(() => read('info.firmwareStatus'), value => value === 'Downloaded');
+  assert.equal(read(idleKey), idleAt);
+  assert.equal(read('connectors.1_1.status'), 'Available');
+  assert.equal(read('info.status'), 'Available');
+  assert.equal(read('measurements.powerW'), 0);
+  const current = new Date().toISOString();
+  await f.client.call('StatusNotification', { connectorId: 1, timestamp: current, errorCode: 'NoError', status: 'Charging' });
+  await until(() => read(idleKey), value => value === 0);
+  assert.equal(read('connectors.1_1.status'), 'Charging');
+  assert.equal(read('measurements.powerW'), null);
+});
+
+for (const protocol of ['ocpp2.0.1', 'ocpp2.1']) {
+  test(`hosted ${protocol} station and EVSE status cannot confirm a physical outlet`, async t => {
+    const f = await startStation(t, protocol, undefined, { connectorDetails: true });
+    const read = key => f.states.get('cp.' + key)?.val;
+    const status = (evseId, connectorId, connectorStatus) => f.client.call('StatusNotification', {
+      evseId, connectorId, connectorStatus, timestamp: new Date().toISOString(),
+    });
+    const flush = async marker => {
+      await f.client.call('FirmwareStatusNotification', { status: marker });
+      await until(() => read('info.firmwareStatus'), value => value === marker);
+    };
+    const idle = 'health.availableIdleSinceMs';
+    await status(0, 0, 'Available');
+    await flush('Downloaded');
+    assert.equal(read('info.connectorCount'), 0);
+    assert.equal(read(idle), 0);
+    await status(1, 1, 'Available');
+    await until(() => read(idle), value => value > 0);
+    await status(2, 0, 'Available');
+    await flush('Installing');
+    assert.equal(read('info.connectorCount'), 1);
+    assert.equal(read(idle), 0, 'the second EVSE has no known physical outlet yet');
+    await status(2, 2, 'Occupied');
+    await status(0, 0, 'Available');
+    await status(2, 0, 'Available');
+    await flush('Installed');
+    assert.equal(read('info.connectorCount'), 2);
+    assert.equal(read('connectors.2_2.status'), 'Occupied');
+    assert.equal(read(idle), 0);
+    await status(2, 2, 'Available');
+    await until(() => read(idle), value => value > 0);
+    await status(2, 0, 'Unavailable');
+    await until(() => read(idle), value => value === 0);
+    assert.equal(read('connectors.2_2.status'), 'Available');
+  });
+}
+
 test('a live OCPP 1.6 Available frame without a timestamp confirms idle until the vehicle starts a transaction', async t => {
   const f = await startStation(t);
   const key = 'cp.health.availableIdleSinceMs';

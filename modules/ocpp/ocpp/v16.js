@@ -106,7 +106,7 @@ function registerHandlers(client, ctx) {
         status: p.status,
         errorCode: p.errorCode,
         info: p.info,
-        timestamp: p.timestamp || new Date().toISOString(),
+        timestamp: p.timestamp ?? new Date(receivedAt).toISOString(),
         vendorErrorCode: p.vendorErrorCode,
         vendorId: p.vendorId,
       });

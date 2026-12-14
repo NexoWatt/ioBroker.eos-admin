@@ -86,7 +86,7 @@ class StationTelemetry {
     if (this.inventoryMismatch || !this.ports.size || !sessionStart ||
         (this.declared.size && this.ports.size !== this.declared.size)) return 0;
     for (const tx of this.transactions.values()) if (tx.active) return 0;
-    const station = this.statuses.get('0:0') || this.statuses.get('1:0');
+    const station = this.statuses.get(this.protocol === 'ocpp1.6' ? '1:0' : '0:0');
     if (station && station.state !== 'Available') return 0;
     let since = 0;
     const confirmedScopes = new Set();
@@ -95,6 +95,8 @@ class StationTelemetry {
       if (status?.state !== 'Available' || !status.availableAt || status.availableAt < sessionStart) return 0;
       const [evse, connector] = port.split(':').map(Number);
       const scope = scopeKey(this.protocol, evse, connector);
+      const evseStatus = this.protocol !== 'ocpp1.6' && this.statuses.get(`${evse}:0`);
+      if (evseStatus && evseStatus.state !== 'Available') return 0;
       if (!this.idle.has(scope) || status.availableAt <= (this.availableConflictAt.get(port) || 0) ||
           status.availableAt <= (this.availableConflictAt.get(scope) || 0) ||
           status.availableAt <= (this.availableConflictAt.get('station') || 0)) return 0;
@@ -125,6 +127,9 @@ class StationTelemetry {
     }
     this.lastIdleTime.set('station', stationAt);
   }
+  isOlderStatus(evse, connector, observedAt) {
+    return Number.isFinite(observedAt) && this.statuses.get(`${evse}:${connector}`)?.at > observedAt;
+  }
   /**
    * @param {number} evse
    * @param {number} connector
@@ -138,18 +143,18 @@ class StationTelemetry {
     const port = `${evse}:${connector}`;
     const state = String(value || '');
     const reportedAt = Date.parse(timestamp ?? '');
-    const previous = this.statuses.get(port);
-    if (Number.isFinite(reportedAt) && previous?.at > reportedAt) return;
     const received = Date.now();
-    const at = Number.isFinite(reportedAt) ? Math.min(reportedAt, received) : undefined;
     // OCPP 1.6 permits an omitted timestamp. Only the original receipt on
-    // this socket can date such evidence, never queue processing or a replay.
-    let availableAt = reportedAt > 0 && reportedAt <= received ? reportedAt : 0;
+    // this socket dates that status and its cutoff for delayed meter samples.
+    let observedAt = reportedAt;
     if (this.protocol === 'ocpp1.6' && timestamp === undefined && typeof receivedAt === 'number' &&
-        Number.isSafeInteger(receivedAt) && receivedAt > 0 && receivedAt <= received) availableAt = receivedAt;
-    if (state !== 'Available') this.contradictAvailable(key === 'station' ? key : port, availableAt || received);
-    // A station-level status is not evidence that each physical outlet is idle.
-    if (key === 'station') { this.statuses.set(port, { state, at }); return; }
+        Number.isSafeInteger(receivedAt) && receivedAt > 0 && receivedAt <= received) observedAt = receivedAt;
+    if (this.isOlderStatus(evse, connector, observedAt)) return;
+    const at = Number.isFinite(observedAt) ? Math.min(observedAt, received) : undefined;
+    const availableAt = observedAt > 0 && observedAt <= received ? observedAt : 0;
+    if (state !== 'Available') this.contradictAvailable(connector === 0 ? key : port, availableAt || received);
+    // Station and EVSE-wide reports cannot individually confirm the physical connectors.
+    if (key === 'station' || connector === 0) { this.statuses.set(port, { state, at }); return; }
     const ports = [...this.ports].filter(p => scopeKey(this.protocol, ...p.split(':').map(Number)) === key);
     const zero = ports.length && ports.every(p => statusImpliesZero(this.protocol, p === port ? state : this.statuses.get(p)?.state));
     // A buffered idle notification still describes its connector at its own
@@ -157,18 +162,18 @@ class StationTelemetry {
     // Keep an actual fault visible even when its timestamp cannot justify a
     // zero. For Available wait until newer flow evidence has been ruled out.
     if (state !== 'Available') this.statuses.set(port, { state, at });
-    if (zero && Number.isFinite(reportedAt)) {
+    if (zero && Number.isFinite(observedAt)) {
       const tx = this.transactions.get(key);
-      if (tx?.active && tx.state === 'Charging' && tx.sourceAt > reportedAt) return;
+      if (tx?.active && tx.state === 'Charging' && tx.sourceAt > observedAt) return;
       const scopes = this.scopes.size === 1 ? [key, 'station'] : [key];
       for (const scope of scopes) {
         for (const [name, sample] of this.samples.get(scope) || []) {
-          if (FLOW.test(name) && sample.val !== 0 && sample.sourceAt > reportedAt) return;
+          if (FLOW.test(name) && sample.val !== 0 && sample.sourceAt > observedAt) return;
         }
       }
     }
     if (state === 'Available') this.statuses.set(port, { state, at, availableAt });
-    if (zero) this.confirmIdle(key, reportedAt);
+    if (zero) this.confirmIdle(key, observedAt);
     else { if (this.idle.delete(key)) this.clearFlow(key); }
     // Clear vehicle-specific history on confirmed disconnection, not a pause.
     if (String(value).toLowerCase() === 'available') {

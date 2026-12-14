@@ -93,15 +93,17 @@ function registerV2Handlers(client, ctx, protocol) {
 
   handle('StatusNotification', ({ params }) => {
     const p = params || {};
-    const evseId = Math.max(0, Number(p.evseId) || 1);
-    const connectorId = Math.max(0, Number(p.connectorId) || 1);
+    const { evseId, connectorId } = p;
+    // Zero identifies the station or an entire EVSE, never physical outlet 1.
+    if (!Number.isSafeInteger(evseId) || evseId < 0 || !Number.isSafeInteger(connectorId) ||
+        connectorId < 0 || (evseId === 0 && connectorId > 0)) return {};
     defer('StatusNotification', async () => {
       await ctx.states.upsertEvseState(id, evseId, connectorId, {
         status: p.connectorStatus,
         timestamp: p.timestamp || new Date().toISOString(),
       });
       if (ctx.runtime && typeof ctx.runtime.noteStatus === 'function') {
-        await ctx.runtime.noteStatus(id, evseId, connectorId, p.connectorStatus, p.timestamp);
+        await ctx.runtime.noteStatus(id, evseId, connectorId, p.connectorStatus, p.timestamp, undefined, client);
       }
     });
     return {};
