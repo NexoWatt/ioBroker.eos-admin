@@ -2,10 +2,10 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.5.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
-  "serialNumber": "urn:uuid:87332741-d75d-4898-b83e-006db04d9e0d",
+  "serialNumber": "urn:uuid:09491cb2-b1cb-4d45-b859-e2b462aaf15d",
   "version": 2,
   "metadata": {
-    "timestamp": "2026-12-14T08:50:39.293Z",
+    "timestamp": "2026-12-14T11:10:57.664Z",
     "lifecycles": [
       {
         "phase": "pre-build"
@@ -19,14 +19,14 @@
       }
     ],
     "component": {
-      "bom-ref": "iobroker.eos-admin@9.0.54",
+      "bom-ref": "iobroker.eos-admin@9.0.55",
       "type": "library",
       "name": "iobroker.eos-admin",
-      "version": "9.0.54",
+      "version": "9.0.55",
       "scope": "required",
       "author": "NexoWatt",
       "description": "NexoWatt EOS: licensed local energy management, dashboard and ioBroker system administration in one adapter.",
-      "purl": "pkg:npm/iobroker.eos-admin@9.0.54",
+      "purl": "pkg:npm/iobroker.eos-admin@9.0.55",
       "properties": [],
       "externalReferences": []
     }
@@ -11922,10 +11922,10 @@
       ]
     },
     {
-      "bom-ref": "nexowatt:vendored:webserver@3.4.0+nexowatt.9.0.54",
+      "bom-ref": "nexowatt:vendored:webserver@3.4.0+nexowatt.9.0.55",
       "type": "library",
       "name": "@iobroker/webserver",
-      "version": "3.4.0+nexowatt.9.0.54",
+      "version": "3.4.0+nexowatt.9.0.55",
       "scope": "required",
       "description": "Locally vendored @iobroker/webserver 3.4.0 with two reviewed certificate-material logging replacements; not an unmodified registry release.",
       "licenses": [
@@ -12002,9 +12002,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "nexowatt:integrated:devices@9.0.54",
+      "bom-ref": "nexowatt:integrated:devices@9.0.55",
       "name": "NexoWatt EOS integrated devices",
-      "version": "9.0.54",
+      "version": "9.0.55",
       "scope": "required",
       "licenses": [
         {
@@ -12016,7 +12016,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "c9973080d97495b110ccd7b0f4fb3bc285055b414e2eb46a97629b7ab7ff99c2"
+          "content": "05f2dc4e7cc59b0711db89ed17d1bca2cffe1063b01290e33dafa418656e2fd6"
         }
       ],
       "pedigree": {
@@ -12046,9 +12046,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "nexowatt:integrated:eebus@9.0.54",
+      "bom-ref": "nexowatt:integrated:eebus@9.0.55",
       "name": "NexoWatt EOS integrated eebus",
-      "version": "9.0.54",
+      "version": "9.0.55",
       "scope": "required",
       "licenses": [
         {
@@ -12090,9 +12090,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "nexowatt:integrated:backup@9.0.54",
+      "bom-ref": "nexowatt:integrated:backup@9.0.55",
       "name": "NexoWatt EOS integrated backup",
-      "version": "9.0.54",
+      "version": "9.0.55",
       "scope": "required",
       "licenses": [
         {
@@ -12141,9 +12141,9 @@
     },
     {
       "type": "library",
-      "bom-ref": "nexowatt:integrated:ocpp@9.0.54",
+      "bom-ref": "nexowatt:integrated:ocpp@9.0.55",
       "name": "NexoWatt EOS integrated ocpp",
-      "version": "9.0.54",
+      "version": "9.0.55",
       "scope": "required",
       "licenses": [
         {
@@ -12155,7 +12155,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "099d331bcdfccd27518dfec99c3f65c728c809fd0f45c32bdd0ca6d0931b5ada"
+          "content": "459f5472aa1405c9f1986926303345bbe326e88a04f949f82b16d7fd9debd130"
         }
       ],
       "pedigree": {
@@ -12221,7 +12221,7 @@
   ],
   "dependencies": [
     {
-      "ref": "iobroker.eos-admin@9.0.54",
+      "ref": "iobroker.eos-admin@9.0.55",
       "dependsOn": [
         "@iobroker/adapter-core@3.4.3",
         "@iobroker/plugin-docker@1.2.1",
@@ -12258,11 +12258,11 @@
         "tar-fs@3.1.3",
         "ws@8.23.1",
         "ocpp-rpc@2.2.1",
-        "nexowatt:vendored:webserver@3.4.0+nexowatt.9.0.54",
-        "nexowatt:integrated:devices@9.0.54",
-        "nexowatt:integrated:eebus@9.0.54",
-        "nexowatt:integrated:backup@9.0.54",
-        "nexowatt:integrated:ocpp@9.0.54",
+        "nexowatt:vendored:webserver@3.4.0+nexowatt.9.0.55",
+        "nexowatt:integrated:devices@9.0.55",
+        "nexowatt:integrated:eebus@9.0.55",
+        "nexowatt:integrated:backup@9.0.55",
+        "nexowatt:integrated:ocpp@9.0.55",
         "nexowatt:browser:jquery@3.8.0"
       ]
     },
@@ -14844,7 +14844,7 @@
       "dependsOn": []
     },
     {
-      "ref": "nexowatt:vendored:webserver@3.4.0+nexowatt.9.0.54",
+      "ref": "nexowatt:vendored:webserver@3.4.0+nexowatt.9.0.55",
       "dependsOn": [
         "@node-oauth/oauth2-server@5.3.1",
         "jsonwebtoken@9.0.3",
@@ -14852,7 +14852,7 @@
       ]
     },
     {
-      "ref": "nexowatt:integrated:devices@9.0.54",
+      "ref": "nexowatt:integrated:devices@9.0.55",
       "dependsOn": [
         "axios@1.20.0",
         "modbus-serial@8.0.25",
@@ -14861,14 +14861,14 @@
       ]
     },
     {
-      "ref": "nexowatt:integrated:eebus@9.0.54",
+      "ref": "nexowatt:integrated:eebus@9.0.55",
       "dependsOn": [
         "ws@8.23.1",
         "bonjour-service@1.4.4"
       ]
     },
     {
-      "ref": "nexowatt:integrated:backup@9.0.54",
+      "ref": "nexowatt:integrated:backup@9.0.55",
       "dependsOn": [
         "tar-fs@3.1.3",
         "cron-parser@5.10.6",
@@ -14880,7 +14880,7 @@
       ]
     },
     {
-      "ref": "nexowatt:integrated:ocpp@9.0.54",
+      "ref": "nexowatt:integrated:ocpp@9.0.55",
       "dependsOn": [
         "ocpp-rpc@2.2.1"
       ]

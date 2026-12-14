@@ -1,0 +1,27 @@
+TAP version 13
+# (node:228492) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a configured HTTPS proxy keeps per-site WebClip identifiers across app restarts
+ok 1 - a configured HTTPS proxy keeps per-site WebClip identifiers across app restarts
+  ---
+  duration_ms: 91.538601
+  type: 'test'
+  ...
+# Subtest: fresh anonymous HTTPS launch exposes actual login branding and PWA icons while configuration remains protected
+ok 2 - fresh anonymous HTTPS launch exposes actual login branding and PWA icons while configuration remains protected
+  ---
+  duration_ms: 2567.916112
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3028.547614
+real 3.09
+user 3.21
+sys 0.41

@@ -1,0 +1,30 @@
+{
+  "release": "9.0.55",
+  "test": "test/eos-ems-process-isolation.test.cjs",
+  "case": "an EMS crash blocks manual starts until its accepted write completes, then recovers automatically",
+  "scope": "Synthetic relay and local OS child processes. Each total duration includes setup. Customer equipment was not measured.",
+  "unchangedAssertionWindowMs": 8000,
+  "initialAttempts": [
+    {
+      "runtime": "Linux Node 22.24.0", "mode": "first npm test run",
+      "result": "timeout waiting for ready and an actual OFF write", "testDurationMs": 17580.65,
+      "observedAtDeadline": {"newGeneration": 2, "emsReady": true, "lastRecordedRelayWrite": true}
+    },
+    {
+      "runtime": "Linux Node 22.24.0", "mode": "focused case while npm test was running",
+      "result": "timeout at the same assertion", "testDurationMs": 21191.58,
+      "observedAtDeadline": {"newGeneration": 2, "emsReady": false, "processState": "starting"}
+    }
+  ],
+  "followUp": [
+    {"version": "9.0.54", "runtime": "Linux Node 22.24.0", "mode": "same focused test", "result": "passed", "testRunnerDurationMs": 10656.95},
+    {"version": "9.0.55", "runtime": "Linux Node 22.24.0", "mode": "same focused test", "result": "passed", "testRunnerDurationMs": 11879.30},
+    {"version": "9.0.55", "runtime": "Linux Node 22.24.0", "mode": "regular npm test repeated without concurrent quality jobs", "result": "passed", "testDurationMs": 14742.10},
+    {"version": "9.0.55", "runtime": "Linux Node 24.24.0", "mode": "regular npm test", "result": "passed", "testDurationMs": 13153.63},
+    {
+      "version": "9.0.55", "runtime": "Windows Node 24.22.1", "mode": "unchanged criterion with timestamp observer", "result": "passed",
+      "crashToReadyMs": 5678, "readyToConfirmedOffMs": 937, "acceptedOnCompletionToConfirmedOffMs": 6544
+    }
+  ],
+  "instrumentation": "An early scratch shell harness also returned exit 127 for its time command. That invocation is excluded from successful release checks. The final matrix records the repeat runs against the same inputs."
+}

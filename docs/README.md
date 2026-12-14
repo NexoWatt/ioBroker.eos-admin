@@ -2,6 +2,7 @@
 
 | Thema | Einstieg |
 | --- | --- |
+| Wallbox im Leerlauf, Hausverbrauch und Geräteerreichbarkeit prüfen | [Anleitung für 9.0.55](start/START_HIER_9.0.55.md) · [Prüfbericht](reports/unified-9.0.55/PRUEFBERICHT.md) |
 | Dashboard auf dem iPhone sichern und Energiefluss ab 100 W prüfen | [Anleitung für 9.0.54](start/START_HIER_9.0.54.md) · [Prüfbericht](reports/unified-9.0.54/PRUEFBERICHT.md) |
 | Hausverbrauch und Wallboxmessung im selben Messintervall vergleichen | [Anleitung für 9.0.53](start/START_HIER_9.0.53.md) · [Prüfbericht](reports/unified-9.0.53/PRUEFBERICHT.md) |
 | Ladepunktzuordnung und Ladeleistung bei laufender Speicherfarm prüfen | [Anleitung für 9.0.52](start/START_HIER_9.0.52.md) · [Prüfbericht](reports/unified-9.0.52/PRUEFBERICHT.md) |

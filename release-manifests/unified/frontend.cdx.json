@@ -2,10 +2,10 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.5.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
-  "serialNumber": "urn:uuid:3c0fbdbb-5122-438f-a010-c52b1304f158",
+  "serialNumber": "urn:uuid:8f9af4b7-bc7c-4785-a12b-f62f6e048e70",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-14T08:50:53.458Z",
+    "timestamp": "2026-12-14T11:11:22.884Z",
     "lifecycles": [
       {
         "phase": "pre-build"
@@ -19,12 +19,12 @@
       }
     ],
     "component": {
-      "bom-ref": "src-rx@9.0.54",
+      "bom-ref": "src-rx@9.0.55",
       "type": "library",
       "name": "src-rx",
-      "version": "9.0.54",
+      "version": "9.0.55",
       "scope": "required",
-      "purl": "pkg:npm/src-rx@9.0.54",
+      "purl": "pkg:npm/src-rx@9.0.55",
       "properties": [
         {
           "name": "cdx:npm:package:private",
@@ -17193,7 +17193,7 @@
   ],
   "dependencies": [
     {
-      "ref": "src-rx@9.0.54",
+      "ref": "src-rx@9.0.55",
       "dependsOn": [
         "@iobroker/ai-gui@0.0.4",
         "@iobroker/dm-gui-components@10.0.23",

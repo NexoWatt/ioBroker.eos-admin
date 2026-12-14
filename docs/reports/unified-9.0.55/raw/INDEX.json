@@ -1,0 +1,201 @@
+{
+  "version": "9.0.55",
+  "results": {
+    "node22-tests-final": {
+      "tests": 3423,
+      "pass": 3423,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0
+    },
+    "node24-tests-final": {
+      "tests": 3423,
+      "pass": 3423,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0
+    }
+  },
+  "files": [
+    {
+      "file": "build-comparison.json",
+      "deliveredSha256": "90a1e3b5bc5a554be9775566408c66ac495052aefc5c015a27380d2d878f25ea",
+      "bytes": 2554
+    },
+    {
+      "file": "dashboard-browser.json",
+      "deliveredSha256": "e3c8845cc83e323cd958293dbb2f04090d2eee73c9b2b7482aabd47ad6dd92a5",
+      "bytes": 15805
+    },
+    {
+      "file": "ems-recovery-timing.json",
+      "deliveredSha256": "f8b32ee113ac5ffc9d09e4dc80d9aca37ec1e14b122d074bd2f27ba05dc08a60",
+      "bytes": 2042
+    },
+    {
+      "file": "iphone-sharing-checks.json",
+      "deliveredSha256": "a55e962abdde3201a47d1f538e9e82810b98fbba5ab0e86d6b3b5ee28291f097",
+      "bytes": 5475
+    },
+    {
+      "file": "linux-matrix-summary.json",
+      "deliveredSha256": "ca680a3dca2acfa4cab927efc94109192676132896cc64d3fddc7b4c20656ab9",
+      "bytes": 4772
+    },
+    {
+      "file": "node-security-profiles.json",
+      "deliveredSha256": "84126d8620b2aa2c3b1f28f5367298da709ecaf1f5b837f83d625f525c66c59e",
+      "bytes": 932
+    },
+    {
+      "file": "node22-build.log",
+      "deliveredSha256": "068eb6ac5e9acd6bdd2e947672d982a5ff1a5ee6d54584a30350de307e324cda",
+      "bytes": 21232
+    },
+    {
+      "file": "node22-docs.log",
+      "deliveredSha256": "913d96876005acb7eacd9cc98b43e069e1454db74cb128db2238d8df7251b64e",
+      "bytes": 204
+    },
+    {
+      "file": "node22-emsrelease.log",
+      "deliveredSha256": "673d97d40d13485cfb157d0e881fbd1dc5f885b18f05eb6594590770bd914843",
+      "bytes": 113645
+    },
+    {
+      "file": "node22-iphone.log",
+      "deliveredSha256": "b2ec38a98891c4308f3d0fc66b06974905c3432a50676c93643be982013ac4cd",
+      "bytes": 861
+    },
+    {
+      "file": "node22-lint.log",
+      "deliveredSha256": "d4809eef14eee348f3f60e6862adcf29433b18426e353d29d5cbea28a2780e03",
+      "bytes": 9662
+    },
+    {
+      "file": "node22-tests-final.log",
+      "deliveredSha256": "cde56d7309d72f60e9608bfe4242b9306fa386dfa8fb013f28fe6d7c7557ef52",
+      "bytes": 860888
+    },
+    {
+      "file": "node22-typecheck.log",
+      "deliveredSha256": "de2f9105672519dca3df8450dbedd370d3af968ad73aaf9663660cbe052899ba",
+      "bytes": 2976
+    },
+    {
+      "file": "node22-version.log",
+      "deliveredSha256": "b36f7c4d8fb16d88a0a85cf2795a20c609a2f0db7a037dbe37caf5e02fff801e",
+      "bytes": 9
+    },
+    {
+      "file": "node24-build.log",
+      "deliveredSha256": "b55d93fccca8333bd46b1738e59f3532c62f268a6e30f2d5ff766f16656dc01f",
+      "bytes": 21214
+    },
+    {
+      "file": "node24-docs.log",
+      "deliveredSha256": "3c1ad76f91674edf8de25ca4ca57766e05b5bf561d131f0b3ba0264406b5e660",
+      "bytes": 204
+    },
+    {
+      "file": "node24-emsrelease.log",
+      "deliveredSha256": "497a40ccff0eafea43be88e2ec9cd51ec4a07593d761fb9978ca2a3e9f730a74",
+      "bytes": 47928
+    },
+    {
+      "file": "node24-iphone.log",
+      "deliveredSha256": "17fa18ccc95c7a11ed09b2082bc8bbec09b09cf97725543e8c172c3f57e76bdc",
+      "bytes": 559
+    },
+    {
+      "file": "node24-lint.log",
+      "deliveredSha256": "8948a76c1b05384de2389780e091ff607fbb5dd08bbae786f0645a3b3f5bc0dc",
+      "bytes": 9662
+    },
+    {
+      "file": "node24-tests-final.log",
+      "deliveredSha256": "d7bff2561384bfdd33df2b788dcd7e9abfb72826e05a23d2a4c95c62a4e9a36d",
+      "bytes": 368582
+    },
+    {
+      "file": "node24-typecheck.log",
+      "deliveredSha256": "d0f75b844d4916afdd3f62481c139d6f11cf1d43958bb36e499c2ce8c8a6381f",
+      "bytes": 2976
+    },
+    {
+      "file": "node24-version.log",
+      "deliveredSha256": "b97641592daa193e7ff61a44969dabe6aeff702ee4a0e12ca0c53760af079466",
+      "bytes": 9
+    },
+    {
+      "file": "npm-audit-assessment.json",
+      "deliveredSha256": "f20c50706563fd38ef37d3ff64ffea384fb1880c61ba2c2ba5e654a202ef4774",
+      "bytes": 2716
+    },
+    {
+      "file": "npm-audit-scopes.json",
+      "deliveredSha256": "824a741825cff265af3abdac8afb42364ea2698f682ccac5e200df7995cea110",
+      "bytes": 6346
+    },
+    {
+      "file": "npm-build-audit.json",
+      "deliveredSha256": "a91f14c388038ddea3aa34206037ea33bdd3948be615551916a9fdb3d76873ca",
+      "bytes": 11679
+    },
+    {
+      "file": "npm-frontend-audit.json",
+      "deliveredSha256": "c2d9c7f65ba194a3b36b6090ac61c8e45374f2d638747f471da8501c315f638a",
+      "bytes": 365
+    },
+    {
+      "file": "npm-installer-audit.json",
+      "deliveredSha256": "b80ad31f867286cc37d26ba1b0cd4cc06567c87a508473739f06dc5f7346f8a0",
+      "bytes": 364
+    },
+    {
+      "file": "npm-runtime-audit.json",
+      "deliveredSha256": "9a38535e223aa382d0eca300ff5e8f53897b15bf06adc1c92ea32fddcfa551b6",
+      "bytes": 1620
+    },
+    {
+      "file": "npm-ui-audit.json",
+      "deliveredSha256": "1d2b6ece836dca0d5543c7bf0d58c67ad67765fc683af63a8202b86824d26ca6",
+      "bytes": 8167
+    },
+    {
+      "file": "npm-ui-runtime-audit.json",
+      "deliveredSha256": "35785e539c5ed11c79d6cd9eba93d1cb0e50ad9f0ad1fb7724060a93293c8e10",
+      "bytes": 364
+    },
+    {
+      "file": "official-advisories.json",
+      "deliveredSha256": "09d1745283f8f5e8ccaec154c9b8c879054802f5497f35ff924586cec2b7161d",
+      "bytes": 2651
+    },
+    {
+      "file": "profile-dependencies.json",
+      "deliveredSha256": "8ca9ef7f32094eb28a3d7eec29225bfef91a5686247626f548ce3c6b3182ba21",
+      "bytes": 4813
+    },
+    {
+      "file": "registry-check.json",
+      "deliveredSha256": "b8b2491d5b264692f9bca2acdd054fbb26dfcda148fa31bf83b4b7fa79b6b268",
+      "bytes": 602
+    },
+    {
+      "file": "sbom-check.json",
+      "deliveredSha256": "04167835db84c8807fdbff74fc023cf07e519c243641b1c605f1034c22ebb50f",
+      "bytes": 2926
+    },
+    {
+      "file": "test-inputs-verified.json",
+      "deliveredSha256": "11e906e384ea4112369d54bb5003cdbc094e4df62c8feffeedfdd73d381a0991",
+      "bytes": 282
+    },
+    {
+      "file": "windows-targeted.log",
+      "deliveredSha256": "7f7f96939fb4ca92a11c949d749216334de34e5643bf213f68e5ce3cbf9c8baa",
+      "bytes": 5987
+    }
+  ]
+}

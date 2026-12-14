@@ -1,7 +1,7 @@
 {
   "name": "iobroker.eos-admin",
   "description": "NexoWatt EOS: licensed local energy management, dashboard and ioBroker system administration in one adapter.",
-  "version": "9.0.54",
+  "version": "9.0.55",
   "contributors": [
     "bluefox <dogafox@gmail.com>",
     "apollon77",
@@ -293,7 +293,9 @@
     "docs/start/START_HIER_9.0.53.md",
     "docs/reports/unified-9.0.53/",
     "docs/start/START_HIER_9.0.54.md",
-    "docs/reports/unified-9.0.54/"
+    "docs/reports/unified-9.0.54/",
+    "docs/start/START_HIER_9.0.55.md",
+    "docs/reports/unified-9.0.55/"
   ],
   "scripts": {
     "start": "cd src-admin && npm run start",
@@ -332,7 +334,7 @@
   },
   "nexowattReleasePolicy": {
     "distTag": "next",
-    "purpose": "NexoWatt EOS 9.0.54 test build for the iPhone Home Screen and live energy flow"
+    "purpose": "NexoWatt EOS 9.0.55 test build for OCPP idle measurements and device reachability"
   },
   "publisher": "NexoWatt",
   "nexowattUpstream": {

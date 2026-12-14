@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "nexowatt-ui",
-    "version": "9.0.54",
+    "version": "9.0.55",
     "news": {
+      "9.0.55": {
+        "de": "Bei bestätigtem Wallbox-Leerlauf zeigt der Energiefluss 0,0 kW und berechnet den Hausverbrauch weiter. Einzelne verspätete Leseantworten berücksichtigt der Gerätestatus innerhalb der gültigen Messfrist.",
+        "en": "The dashboard accounts for confirmed idle charge points when calculating household load. Device reachability tolerates a missed poll reply within the original sample window."
+      },
       "9.0.54": {
         "de": "Beim Teilen des Dashboards auf den iPhone-Home-Bildschirm stellt EOS das grüne Logo direkt für Safari bereit. Der Live-Energiefluss zeigt eine Flussrichtung ab 0,1 kW an.",
         "en": "EOS supplies its green icon directly when adding the dashboard to the iPhone Home Screen from Safari. The live energy flow shows direction from 100 W."

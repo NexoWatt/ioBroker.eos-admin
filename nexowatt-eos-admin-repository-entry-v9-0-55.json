@@ -1,0 +1,135 @@
+{
+  "eos-admin": {
+    "name": "eos-admin",
+    "version": "9.0.55",
+    "title": "NexoWatt EOS Admin",
+    "titleLang": {
+      "en": "NexoWatt EOS",
+      "de": "NexoWatt EOS",
+      "ru": "NexoWatt EOS",
+      "pt": "NexoWatt EOS",
+      "pl": "NexoWatt EOS",
+      "fr": "NexoWatt EOS",
+      "nl": "NexoWatt EOS",
+      "it": "NexoWatt EOS",
+      "es": "NexoWatt EOS",
+      "uk": "NexoWatt EOS",
+      "zh-cn": "NexoWatt EOS"
+    },
+    "desc": {
+      "en": "NexoWatt EOS: licensed local energy management, dashboard and ioBroker system administration in one adapter.",
+      "de": "NexoWatt EOS: lizenzierte lokale Energieverwaltung, Dashboard und ioBroker-Systemverwaltung in einem Adapter."
+    },
+    "news": {
+      "9.0.55": {
+        "de": "Bei bestätigtem Wallbox-Leerlauf zeigt der Energiefluss 0,0 kW und berechnet den Hausverbrauch weiter. Einzelne verspätete Leseantworten berücksichtigt der Gerätestatus innerhalb der gültigen Messfrist.",
+        "en": "The dashboard accounts for confirmed idle charge points when calculating household load. Device reachability tolerates a missed poll reply within the original sample window."
+      },
+      "9.0.54": {
+        "de": "Beim Teilen des Dashboards auf den iPhone-Home-Bildschirm stellt EOS das grüne Logo direkt für Safari bereit. Der Live-Energiefluss zeigt eine Flussrichtung ab 0,1 kW an.",
+        "en": "EOS supplies its green icon directly when adding the dashboard to the iPhone Home Screen from Safari. The live energy flow shows direction from 100 W."
+      },
+      "9.0.53": {
+        "de": "EOS hält gültige Messungen von Hauszähler und Wallbox im Energiefluss sichtbar und zählt eine doppelt zugeordnete Wallboxleistung einmal. Bei OCPP 1.6 fordert EOS den Fünf-Sekunden-Messtakt an und prüft die Antwort der Station. Der iPhone-Installationslink speichert das Dashboard der eigenen Anlage mit dem EOS-Logo.",
+        "en": "The energy flow retains current household and charge point readings and counts a duplicated charge point meter once. For OCPP 1.6, EOS requests five-second metering and checks the station response. The iPhone installation link adds the site dashboard with its EOS icon to the Home Screen."
+      },
+      "9.0.52": {
+        "de": "Beim Speichern der Ladepunktzuordnung im App-Center bleibt die Zuordnung der laufenden Speicherfarm erhalten. OCPP 1.6 ordnet verspätete Meldungen ihrem Ladevorgang zu. Das EMS verwendet den gewählten Leistungszähler und seine Einheit.",
+        "en": "The App Center preserves device ownership when saving a charge point alongside an active storage farm. OCPP 1.6 keeps delayed transaction messages with their original session. The EMS respects the selected power meter and its unit."
+      },
+      "9.0.51": {
+        "de": "EOS übernimmt Strom, Leistung und Gerätestatus für Ladepunkte und weitere EMS-Komponenten zuverlässiger. Die integrierten Treiber prüfen Messrahmen, Einheiten und Rückmeldungen nach einer neuen Verbindung.",
+        "en": "EOS improves current, power and status reporting for charge points and other EMS components. Integrated drivers validate meter frames, units and readings after reconnecting."
+      },
+      "9.0.50": {
+        "en": "Charging diagnostics show measured power and setpoints separately. OCPP 1.6 stations provide an incoming meter profile and report inlet power separately where available.",
+        "de": "Die Ladeanzeige unterscheidet Ist- und Sollleistung. Für OCPP 1.6 zeigt die Diagnose die empfangenen Messgrößen und eine verfügbare Eingangsleistung getrennt an."
+      },
+      "9.0.49": {
+        "en": "OCPP charging power distinguishes a confirmed idle state from a charging session waiting for a valid measurement.",
+        "de": "Bei OCPP unterscheidet die Ladeleistungsmessung zwischen bestätigtem Stillstand und einem Ladevorgang, für den noch eine gültige Messung fehlt."
+      },
+      "9.0.48": {
+        "en": "Device profiles now select the supported Modbus login procedure. OVUM MIRA uses the saved code for the configured unit after an update or reconnect.",
+        "de": "Das Geräteprofil wählt das unterstützte Modbus-Anmeldeverfahren. OVUM MIRA verwendet nach einem Update oder einer neuen Verbindung den gespeicherten Code der eingerichteten Unit."
+      },
+      "9.0.47": {
+        "en": "The MIRA device editor shows whether a Modbus login code has been saved. Existing heat pump meter assignments are recognized after takeover when the device, slot and power source match.",
+        "de": "Der MIRA-Geräteeditor zeigt, ob ein Modbus-Login-Code gespeichert ist. Bei einer Übernahme erkennt EOS bestehende Wärmepumpenzuordnungen, wenn Gerät, Verbraucherplatz und Leistungsdatenpunkt übereinstimmen."
+      },
+      "9.0.46": {
+        "en": "EOS keeps active sessions open and signs out after 60 idle minutes. This update also improves OVUM MIRA commissioning, OCPP connection reporting and building load diagnostics.",
+        "de": "EOS bleibt während der Bedienung angemeldet und meldet nach 60 Minuten ohne Eingabe ab. Das Update verbessert die Einrichtung der OVUM MIRA, die OCPP-Verbindungsanzeige und die Diagnose des Gebäudeverbrauchs."
+      },
+      "9.0.45": {
+        "en": "Set up operating strategies step by step. Record charging sessions across meter gaps and check wallbox units, storage readings and heating stage feedback.",
+        "de": "Betriebsstrategien schrittweise einrichten. Ladevorgänge bei Messlücken weiter erfassen und Wallbox-Einheiten, Speicherwerte sowie Heizstufen prüfen."
+      },
+      "9.0.44": {
+        "en": "Keep the update status visible across an EOS restart. Preserve EMS settings and energy balances, and validate control feedback and meter data.",
+        "de": "Updateanzeige über den EOS-Neustart erhalten. EMS-Einstellungen und Energie-Wertkonto bewahren sowie Messwerte und Geräterückmeldungen prüfen."
+      },
+      "9.0.43": {
+        "en": "Coordinate staged heating and PV charging under zero export. Allow PV-only charging power above a configured grid allowance.",
+        "de": "Heizstufen und PV-Laden bei Nulleinspeisung koordinieren. Zusätzliche Ladeleistung oberhalb des Netzanteils auf PV begrenzen."
+      },
+      "9.0.42": {
+        "en": "Configure the storage farm minimum state of charge and save MultiUse self-consumption limits from 0 to 100 percent.",
+        "de": "Eigenverbrauch mit MultiUse von 0 bis 100 Prozent speichern und den Mindest-SoC der Speicherfarm separat einstellen."
+      },
+      "9.0.41": {
+        "en": "Preserve the effective storage reserve on unrelated installer saves. Correct farm dispatch, OCPP metering, meter data quality and handling of revoked permissions.",
+        "de": "Eigenverbrauchsgrenze beim Speichern anderer Einstellungen erhalten. Speicherverteilung, OCPP-Messungen, Zählermesswerte und Prüfung entzogener Bedienrechte korrigiert."
+      },
+      "9.0.40": {
+        "en": "Preserve saved settings and reconcile confirmed device state on restart. Check charging preferences and process permissions during updates. Correct kiosk sign-in for settings and reduce repeated work in the live display and charging control.",
+        "de": "Gespeicherte Einstellungen und bestätigten Gerätezustand beim Wiederanlauf berücksichtigen. Ladeziele und Prozessfreigaben beim Update vergleichen. Kioskanmeldung für Einstellungen korrigiert und wiederholte Arbeit in Liveanzeige und Laderegelung reduziert."
+      },
+      "9.0.39": {
+        "de": "EOS erhält Modus und Ladeziel derselben Wallbox und berücksichtigt feste Leistungsgrenzen beim Ladestart. Im Energiefluss zählen gemessene OCPP-Leistung und gemeinsame Stationszähler mit ihrer Messzeit. Im Ladeprotokoll sind Anforderung und Istleistung unterscheidbar. Die EMS-Diagnose steht nach der Bestandsübernahme auch im Admin bereit.",
+        "en": "EOS preserves the charging mode and departure target for the same connector and accounts for fixed power limits when scheduling. The energy flow uses timestamped OCPP measurements and counts shared meters once. The charging log distinguishes requested and measured power. Admin shows EMS diagnostics after migration."
+      },
+      "9.0.38": {
+        "de": "Die Bestandsübernahme lässt sich im Admin starten oder erneut prüfen. Auch bei bereits beendeten Altadaptern prüft EOS Konfiguration und Historienanbindung.",
+        "en": "Administrators can start or recheck migration. EOS checks the configuration and history connection even when the legacy adapters have already stopped."
+      },
+      "9.0.37": {
+        "de": "Das Dashboard benennt offene Betriebszustände. Die Speicherfarm zeigt die aktuelle Reglerentscheidung und meldet Leistungsabweichungen über 200 W je beauftragtem Speicher.",
+        "en": "The dashboard identifies pending operating states. The storage farm shows the current control decision and reports power deviations above 200 W per dispatched storage unit."
+      },
+      "9.0.36": {
+        "de": "EOS übernimmt eine bestätigte, bereits deaktivierte Alt-UI automatisch. Die Startdiagnose und der Wiederanlauf der Module wurden überarbeitet.",
+        "en": "EOS automatically migrates a verified legacy UI that was already disabled. Module startup diagnostics and recovery have been revised."
+      }
+    },
+    "meta": "https://unpkg.com/iobroker.eos-admin@9.0.55/io-package.json",
+    "icon": "https://unpkg.com/iobroker.eos-admin@9.0.55/admin/admin.png",
+    "extIcon": "https://unpkg.com/iobroker.eos-admin@9.0.55/admin/admin.svg",
+    "type": "general",
+    "mode": "daemon",
+    "platform": "Javascript/Node.js",
+    "connectionType": "local",
+    "dataSource": "push",
+    "adminUI": {
+      "config": "json"
+    },
+    "license": "SEE LICENSE IN LICENSE",
+    "licenseInformation": {
+      "type": "paid",
+      "link": "https://unpkg.com/iobroker.eos-admin@9.0.55/LICENSE"
+    },
+    "dependencies": [
+      {
+        "js-controller": ">=7.2.5"
+      }
+    ],
+    "stopBeforeUpdate": true,
+    "dontDelete": false,
+    "nondeletable": false,
+    "readme": "https://unpkg.com/iobroker.eos-admin@9.0.55/README.md",
+    "packetName": "iobroker.eos-admin",
+    "npmPackage": "iobroker.eos-admin",
+    "allowAdapterUpdate": true,
+    "allowAdapterDelete": false
+  }
+}
