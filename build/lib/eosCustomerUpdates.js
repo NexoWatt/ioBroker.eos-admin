@@ -344,9 +344,25 @@ class EosCustomerUpdates {
             return this.view();
         });
     }
+    /** A system transaction must never overlap an EOS activation or an outstanding EOS plan. */
+    async permitsSystemMaintenance() {
+        await this.ready;
+        this.expirePreparedPlan();
+        if (this.initializationFailed || this.stopped || this.operation || this.activeStarted || this.plan) {
+            return false;
+        }
+        const instances = await this.options.readHostInstances();
+        return (instances.length === 1 &&
+            instances[0]?.namespace === this.options.namespace &&
+            instances[0].enabled === true &&
+            !this.stopped &&
+            !this.operation &&
+            !this.activeStarted &&
+            !this.plan);
+    }
     prepare(version, authorize) {
         return this.exclusive(async () => {
-            if (this.activeStarted) {
+            if (this.activeStarted || this.options.systemUpdateBusy?.()) {
                 throw (0, eosCustomerUpdateTransport_1.updateError)('BUSY');
             }
             if (!(0, eosCustomerUpdateTransport_1.stableVersion)(version) ||
@@ -441,6 +457,9 @@ class EosCustomerUpdates {
     }
     start(planId, authorize) {
         return this.exclusive(async () => {
+            if (this.options.systemUpdateBusy?.()) {
+                throw (0, eosCustomerUpdateTransport_1.updateError)('BUSY');
+            }
             const plan = this.plan;
             if (!plan ||
                 this.state !== 'prepared' ||

@@ -510,10 +510,17 @@ function meterRecords(supplied, protocol, scoped, allowInlet, allowShared, recei
   return records.filter(record => record.readings.length).sort((a, b) => a.time - b.time);
 }
 
-async function applyMeterValues(ctx, identity, evseId, connectorId, meterValueArray, protocol, phaseEvent) {
+/** @param {object} [sourceClient] Original RPC client that sent this meter frame. */
+async function applyMeterValues(ctx, identity, evseId, connectorId, meterValueArray, protocol, phaseEvent, sourceClient) {
   if (!ctx || (!ctx.setStateFreshAsync && !ctx.setStateChangedAsync) || !ctx.states) return;
   const id = identity;
   const scoped = typeof ctx.runtime?.publishScopedMeter === 'function';
+  // The station identity survives a socket replacement. Keep the sender from
+  // the handler across queueing and asynchronous ioBroker object creation.
+  const reportingClient = sourceClient ?? ctx.runtime?.getClient?.(id);
+  const sessionCurrent = () => typeof ctx.runtime?.getClient !== 'function'
+    || (!!reportingClient && ctx.runtime.getClient(id) === reportingClient);
+  if (!sessionCurrent()) return;
   const receiveTime = Date.now();
   const maxAge = Math.max(15, Number(ctx.config?.telemetryMaxAgeSec) || 90) * 1000;
   let phaseReport = ctx.runtime?.getMeterPhaseReport?.(id, evseId, connectorId, phaseEvent?.txId);
@@ -526,10 +533,9 @@ async function applyMeterValues(ctx, identity, evseId, connectorId, meterValueAr
   /** @type {{ time: number, watts: number | undefined } | undefined} */
   const reportedInlet = protocol === 'ocpp1.6' && connectorId > 0 && ctx.runtime?.publishReportedInletPower
     ? { time: -Infinity, watts: undefined } : undefined;
-  const reportingClient = reportedInlet && ctx.runtime.getClient?.(id);
   const arr = meterRecords(supplied, protocol, scoped, evseId === 0 || connectorId === 0, allowShared, receiveTime, maxAge, phaseReport, phaseCandidates, reportedInlet);
   const publishReportedInlet = async () => {
-    if (reportedInlet?.watts !== undefined && ctx.runtime.getClient?.(id) === reportingClient) {
+    if (reportedInlet?.watts !== undefined && sessionCurrent()) {
       await ctx.runtime.publishReportedInletPower(id, connectorId, reportedInlet.watts, reportedInlet.time,
         arr.length ? undefined : receiveTime);
     }
@@ -547,6 +553,7 @@ async function applyMeterValues(ctx, identity, evseId, connectorId, meterValueAr
     const original = ctx;
     const prefix = `${id}.measurements.`;
     ctx = { ...original, setStateFreshAsync: async (stateId, val, ack, category) => {
+      if (!sessionCurrent()) return;
       if (stateId.startsWith(prefix) && isManaged(stateId.slice(prefix.length))) {
         values[stateId.slice(prefix.length)] = { val, category, sourceAt, deviceTime, location: sampleLocation, derived: derivedValue }; return;
       }
@@ -726,6 +733,7 @@ async function applyMeterValues(ctx, identity, evseId, connectorId, meterValueAr
     await _writeState(ctx, `${id}.transactions.numberPhases`, n, 'status');
   }
 
+  if (!sessionCurrent()) return;
   if (scoped && validSampleCount > 0) {
     await ctx.runtime.publishScopedMeter(id, evseId, connectorId, values, receiveTime, Math.min(latestTsMs, receiveTime), phaseCandidates);
     await publishReportedInlet();

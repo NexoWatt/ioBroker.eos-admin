@@ -435,6 +435,41 @@ test('a station reconnect and heartbeat delivered during asynchronous mapping ar
     }
 });
 
+test('a process restart waits for a new station session without authorizing the last 2804 W', async t => {
+    const now = 1795600000000;
+    t.mock.timers.enable({ apis: ['Date'], now });
+    const h = fixture(t, { station: 'eos-admin.0.ocpp.Garage', actualPowerW: 2804, userMode: 'minpv' });
+    atomic(h);
+    const socket = h.station + '.info.socketConnected';
+    const reason = h.station + '.health.staleReason';
+    h.source(socket, false, now - 1000);
+    h.source(reason, 'adapter-restarted-awaiting-station', now - 900);
+    assert.equal((await h.tick()).targetPowerW, 0);
+    assert.equal(h.diagnostic('online'), false);
+    assert.equal(h.diagnostic('onlineSource'), 'ocpp-reconnecting');
+    assert.equal(h.writes.some(w => w.key.endsWith('.ocppLeaseUntil') || (w.key.endsWith('.setW') && w.value > 0)), false);
+    for (const [value, age, metadata] of [
+        ['socket-disconnected', 100, {}], ['adapter-restarted-awaiting-station', 900, { q: 64 }],
+        ['adapter-restarted-awaiting-station', 900, { ack: false }], ['adapter-restarted-awaiting-station', 2000, {}],
+    ]) {
+        h.source(reason, value, now - age, metadata);
+        await h.tick();
+        assert.equal(h.diagnostic('onlineSource'), 'ocpp-socket-unconfirmed');
+    }
+    h.source(reason, 'adapter-restarted-awaiting-station', now - 900);
+    t.mock.timers.tick(61000);
+    h.source('eos-admin.0.ocpp.info.runtimeAlive', true);
+    h.refreshBudget();
+    assert.equal((await h.tick()).targetPowerW, 0);
+    assert.equal(h.diagnostic('onlineSource'), 'ocpp-socket-unconfirmed');
+    h.source(socket, true);
+    h.source(h.station + '.info.sessionId', 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee');
+    h.source(h.station + '.measurements.powerW', 4200);
+    h.source(h.station + '.health.dataFresh', true);
+    await h.tick();
+    assert.equal(h.diagnostic('online'), true);
+});
+
 test('live Admin parent never replaces missing, stale, future, bad-quality or unacknowledged OCPP worker heartbeat', async t => {
     for (const variant of ['false', 'missing', 'stale', 'future', 'quality', 'ack', 'timestamp']) {
         const h = fixture(t, { station: 'eos-admin.0.ocpp.CP_01' }); atomic(h);

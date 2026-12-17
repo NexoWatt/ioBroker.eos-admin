@@ -325,6 +325,7 @@ class StationTelemetry {
    */
   snapshot(now, ttl, socTtl, allowIdleZero = true) {
     const scopes = [...this.scopes];
+    const soleOutlet = scopes.length === 1 && this.ports.size === 1 ? scopes[0] : undefined;
     /** @param {string} scope @param {string} name */
     const onlineSample = (scope, name) => {
       const v = this.samples.get(scope)?.get(name);
@@ -342,7 +343,15 @@ class StationTelemetry {
       if (this.inventoryMismatch) continue;
       const direct = onlineSample('station', name);
       if (name === 'socPercent' && scopes.length > 1) continue;
-      if (direct) { result[name] = {...direct, source: 'station-meter'}; continue; }
+      if (direct) {
+        // A station can alternate between scope zero and its only outlet.
+        // Compare complete measurements, never the synthetic idle zero below.
+        const outlet = name === 'powerW' && soleOutlet && !this.idle.has(soleOutlet)
+          ? onlineSample(soleOutlet, name) : undefined;
+        result[name] = outlet?.category === 'realtime' && outlet.sourceAt > direct.sourceAt && outlet.deviceTime > direct.deviceTime
+          ? { ...outlet, source: 'single-outlet' } : { ...direct, source: 'station-meter' };
+        continue;
+      }
       if (!scopes.length) continue;
       // Without phase topology a multi-port maximum phase current cannot be derived from per-port maxima.
       if (scopes.length > 1 && /^(?:currentA|currentExportA)$/.test(name)) continue;

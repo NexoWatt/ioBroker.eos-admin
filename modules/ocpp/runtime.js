@@ -640,6 +640,7 @@ class NexoWattOcppAdapter extends AdapterBase {
     }
     // Keep the device timestamp across watchdog cycles, reconnects and adapter
     // updates. This is a historical observation, not an EMS freshness signal.
+    if (this.runtimeIndex.get(identity) !== entry || !entry.socketConnected) return;
     await this.setStateAsync(id, { val: watts, ack: true, ts: deviceTime, q: 0 });
     if (this.runtimeIndex.get(identity) !== entry || !entry.socketConnected) return;
     sourceTimes.set(connector, deviceTime);
@@ -3344,38 +3345,45 @@ class NexoWattOcppAdapter extends AdapterBase {
         rememberTransactionMeterStart: (id, txId, startWh) => this._rememberTransactionMeterStart(id, txId, startWh),
         completeSupersededTransaction: (id, event) => this._finishTransactionMeter(id, event, true),
         pushTransactionEvent: async (id, evt) => {
+          const entry = this.runtimeIndex.get(id);
+          const current = () => !!entry?.socketConnected && !!entry.client && this.runtimeIndex.get(id) === entry;
+          if (!current()) return;
+          const write = (key, value, ack, category) => {
+            if (current()) return this._setStateFreshAsync(key, value, ack, category);
+          };
           await this.ensureStructure(id, evt.evseId || 1, evt.connectorId || 1);
+          if (!current()) return;
           const base = `${id}.transactions`;
-          if (evt.type !== undefined) await this._setStateFreshAsync(`${base}.lastType`, evt.type, true, 'transaction');
-          if (evt.txId !== undefined) await this._setStateFreshAsync(`${base}.lastId`, String(evt.txId), true, 'transaction');
-          if (evt.evseId !== undefined) await this._setStateFreshAsync(`${base}.lastEvseId`, Number(evt.evseId), true, 'transaction');
-          if (evt.connectorId !== undefined) await this._setStateFreshAsync(`${base}.lastConnectorId`, Number(evt.connectorId), true, 'transaction');
+          if (evt.type !== undefined) await write(`${base}.lastType`, evt.type, true, 'transaction');
+          if (evt.txId !== undefined) await write(`${base}.lastId`, String(evt.txId), true, 'transaction');
+          if (evt.evseId !== undefined) await write(`${base}.lastEvseId`, Number(evt.evseId), true, 'transaction');
+          if (evt.connectorId !== undefined) await write(`${base}.lastConnectorId`, Number(evt.connectorId), true, 'transaction');
           if (evt.idTag !== undefined) {
-            await this._setStateFreshAsync(`${base}.lastIdTag`, evt.idTag, true, 'transaction');
-            await this._setStateFreshAsync(`${id}.transactions.idTag`, evt.idTag, true, 'transaction');
-            await this._setStateFreshAsync(`${id}.info.rfid`, evt.idTag, true, 'status');
+            await write(`${base}.lastIdTag`, evt.idTag, true, 'transaction');
+            await write(`${id}.transactions.idTag`, evt.idTag, true, 'transaction');
+            await write(`${id}.info.rfid`, evt.idTag, true, 'status');
           }
           if (evt.idTokenType !== undefined) {
-            await this._setStateFreshAsync(`${id}.transactions.idTagType`, String(evt.idTokenType), true, 'transaction');
-            await this._setStateFreshAsync(`${id}.info.rfidType`, String(evt.idTokenType), true, 'status');
+            await write(`${id}.transactions.idTagType`, String(evt.idTokenType), true, 'transaction');
+            await write(`${id}.info.rfidType`, String(evt.idTokenType), true, 'status');
           }
-          if (evt.meterStart !== undefined && Number.isFinite(Number(evt.meterStart))) {
+          if (current() && evt.meterStart !== undefined && Number.isFinite(Number(evt.meterStart))) {
             const wh = Number(evt.meterStart);
             this._rememberTransactionMeterStart(id, evt.txId, wh);
-            await this._setStateFreshAsync(`${base}.lastMeterStartWh`, wh, true, 'counter');
-            await this._setStateFreshAsync(`${base}.lastMeterStartKWh`, wh / 1000, true, 'counter');
-            await this._setStateFreshAsync(`${id}.transactions.transactionStartMeter`, wh, true, 'counter');
-            await this._setStateFreshAsync(`${id}.transactions.transactionStartMeter_kWh`, wh / 1000, true, 'counter');
+            await write(`${base}.lastMeterStartWh`, wh, true, 'counter');
+            await write(`${base}.lastMeterStartKWh`, wh / 1000, true, 'counter');
+            await write(`${id}.transactions.transactionStartMeter`, wh, true, 'counter');
+            await write(`${id}.transactions.transactionStartMeter_kWh`, wh / 1000, true, 'counter');
           }
-          if (evt.type === 'Stop') await this._finishTransactionMeter(id, evt);
+          if (current() && evt.type === 'Stop') await this._finishTransactionMeter(id, evt);
           if (evt.reason !== undefined) {
-            await this._setStateFreshAsync(`${base}.lastReason`, evt.reason, true, 'transaction');
-            if (evt.type === 'Stop') await this._setStateFreshAsync(`${id}.health.lastTransactionStopReason`, String(evt.reason || ''), true, 'health');
+            await write(`${base}.lastReason`, evt.reason, true, 'transaction');
+            if (evt.type === 'Stop') await write(`${id}.health.lastTransactionStopReason`, String(evt.reason || ''), true, 'health');
           }
-          if (evt.ts !== undefined) await this._setStateFreshAsync(`${base}.lastTimestamp`, evt.ts, true, 'transaction');
-          if (evt.triggerReason !== undefined) await this._setStateFreshAsync(`${id}.transactions.triggerReason`, String(evt.triggerReason || ''), true, 'transaction');
-          if (evt.seqNo !== undefined && Number.isFinite(Number(evt.seqNo))) await this._setStateFreshAsync(`${id}.transactions.seqNo`, Number(evt.seqNo), true, 'transaction');
-          await this._noteTransaction(id, evt);
+          if (evt.ts !== undefined) await write(`${base}.lastTimestamp`, evt.ts, true, 'transaction');
+          if (evt.triggerReason !== undefined) await write(`${id}.transactions.triggerReason`, String(evt.triggerReason || ''), true, 'transaction');
+          if (evt.seqNo !== undefined && Number.isFinite(Number(evt.seqNo))) await write(`${id}.transactions.seqNo`, Number(evt.seqNo), true, 'transaction');
+          if (current()) await this._noteTransaction(id, evt);
         },
         setRfid: async (id, token, tokenType) => {
           await this.ensureStructure(id);
@@ -3745,7 +3753,7 @@ class NexoWattOcppAdapter extends AdapterBase {
     }
   }
 
-  async onUnload(cb) {
+  async onUnload(cb, { publishHealth = true } = {}) {
     this._shuttingDown = true;
     if (this._eosLeaseTimer) {
       clearInterval(this._eosLeaseTimer);
@@ -3755,7 +3763,7 @@ class NexoWattOcppAdapter extends AdapterBase {
       clearInterval(this._watchdogTimer);
       this._watchdogTimer = null;
     }
-    const identities = [...this.runtimeIndex.keys()];
+    const identities = publishHealth ? [...this.runtimeIndex.keys()] : [];
     try {
       if (this.server) await this.server.close();
       for (const identity of identities) {

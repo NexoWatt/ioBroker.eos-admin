@@ -63,6 +63,7 @@ export interface EosCustomerUpdatesOptions {
     encryptSnapshot: (plain: string) => string;
     decryptSnapshot: (cipher: string) => string;
     readHostInstances: () => Promise<Array<{ namespace: string; enabled: boolean }>>;
+    systemUpdateBusy?: () => boolean;
     /** Dependency injection for isolated tests; no HTTP/configuration field controls the transport. */
     fetchResource?: UpdateFetch;
 }
@@ -439,9 +440,28 @@ export class EosCustomerUpdates {
         });
     }
 
+    /** A system transaction must never overlap an EOS activation or an outstanding EOS plan. */
+    async permitsSystemMaintenance(): Promise<boolean> {
+        await this.ready;
+        this.expirePreparedPlan();
+        if (this.initializationFailed || this.stopped || this.operation || this.activeStarted || this.plan) {
+            return false;
+        }
+        const instances = await this.options.readHostInstances();
+        return (
+            instances.length === 1 &&
+            instances[0]?.namespace === this.options.namespace &&
+            instances[0].enabled === true &&
+            !this.stopped &&
+            !this.operation &&
+            !this.activeStarted &&
+            !this.plan
+        );
+    }
+
     prepare(version: string, authorize: Authorize): Promise<EosUpdateStatus> {
         return this.exclusive(async () => {
-            if (this.activeStarted) {
+            if (this.activeStarted || this.options.systemUpdateBusy?.()) {
                 throw updateError('BUSY');
             }
             if (
@@ -543,6 +563,9 @@ export class EosCustomerUpdates {
 
     start(planId: string, authorize: Authorize): Promise<EosUpdateStatus> {
         return this.exclusive(async () => {
+            if (this.options.systemUpdateBusy?.()) {
+                throw updateError('BUSY');
+            }
             const plan = this.plan;
             if (
                 !plan ||

@@ -17,6 +17,8 @@
     "forceConsistentCasingInFileNames": true
   },
   "files": [
+    "src/lib/eosAptInventory.ts",
+    "src/lib/eosSystemUpdates.ts",
     "src/lib/eosCustomerUpdateTransport.ts",
     "src/lib/eosCustomerUpdates.ts",
     "src/lib/eosCustomerUpdateWorker.ts",

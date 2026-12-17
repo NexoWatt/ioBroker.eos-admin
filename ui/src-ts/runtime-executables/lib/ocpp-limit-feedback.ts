@@ -45,6 +45,15 @@ export function ocppConnectionConfirmed(value: unknown, now: number): boolean {
     return state(value, now, Infinity)?.val === true;
 }
 
+/** Diagnostic only. Only the startup reset may mark a station as reconnecting.
+ * A later disconnect or a missing/invalid signal ends that indication. */
+export function ocppAwaitingReconnect(connection: unknown, reason: unknown, now: number): boolean {
+    const socket = state(connection, now, 60000);
+    const reset = state(reason, now, 60000);
+    return socket?.val === false && reset?.val === 'adapter-restarted-awaiting-station'
+        && timestamp(reset) >= timestamp(socket);
+}
+
 /** 0.4.0 interprets the input as chargeLimitType. 0.4.2 and 0.4.3 always take watts. */
 export function legacyOcppUnitIsWatt(value: unknown, now: number): boolean {
     return state(value, now, Infinity)?.val === 'W';

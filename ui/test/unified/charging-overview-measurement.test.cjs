@@ -1,8 +1,10 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { buildOverviewContract } = require('../../ems/services/admin-overview-publisher');
-const { buildChargingAuditSnapshot } = require('../../ems/services/charging-management-audit');
+const { buildOverviewContract, normalizeAuditEvent } = require('../../ems/services/admin-overview-publisher');
+const {
+    buildChargingAuditSnapshot, buildChargingAuditEvents, chargingAuditEventSignature,
+} = require('../../ems/services/charging-management-audit');
 const { makeHarness } = require('../../scripts/verify-rc60-universal-auto-wallbox');
 
 const now = 1800000000000;
@@ -22,6 +24,108 @@ function overview(wallboxes, { expected = wallboxes.length, ts = now, legacy = f
     };
     return buildOverviewContract({ stateCache }, now);
 }
+
+test('a local offline point takes precedence over a global ok without declaring the EMS offline', () => {
+    const disconnected = point('a', null, { name: 'Garage', online: false, applyStatus: 'skipped', actualPowerW: 0 });
+    const stateCache = {};
+    function diagnostic(wallboxes, extra = {}) {
+        const snapshot = buildChargingAuditSnapshot({ ts: now, status: 'ok', gridImportLimitEffW: 22000, wallboxes, ...extra });
+        stateCache['chargingManagement.audit.snapshotJson'] = { value: JSON.stringify(snapshot) };
+        return buildOverviewContract({ stateCache }, now);
+    }
+    const result = diagnostic([disconnected]);
+    assert.equal(result.ems.online, true);
+    assert.equal(result.status, 'warning');
+    assert.match(result.headline, /1 Ladepunkt offline/);
+    assert.match(result.reason, /Garage.*offline/i);
+    assert.match(result.currentDecisions[0].reason, /Garage.*offline.*nicht gesendet/i);
+    assert.match(result.currentDecisions[0].details, /Ist unbekannt/);
+    assert.equal(result.charging.faultCount, 1);
+    assert.equal(result.binding, 'none');
+    const mixed = diagnostic([disconnected, point('b', 2804)]);
+    assert.match(mixed.headline, /1 Ladepunkt offline/);
+    assert.equal(mixed.charging.activeCount, 1);
+    assert.equal(mixed.charging.knownMeasuredW, 2804);
+    assert.equal(mixed.charging.displayActualW, null);
+    stateCache['ems.core.lastTickEnd'] = { value: now };
+    const expired = diagnostic([disconnected], { ts: now - 120000 });
+    assert.match(expired.headline, /Ladepunktdiagnose veraltet/);
+    assert.doesNotMatch(expired.currentDecisions[0].reason, /offline|nicht gesendet/i);
+    const emergency = diagnostic([disconnected], { safetyStop: true, safetyReason: 'Sicherheitsstopp' });
+    assert.equal(emergency.status, 'error');
+    assert.match(emergency.headline, /Safety/);
+    assert.match(emergency.reason, /Sicherheitsstopp/);
+    const recovered = diagnostic([point('a', 2804)]);
+    assert.equal(recovered.charging.faultCount, 0);
+    assert.equal(recovered.status, 'ok');
+    assert.match(recovered.headline, /1 Ladepunkt aktiv/);
+});
+
+test('a bounded OCPP restart waits for connection while real disconnects and device faults stay visible', () => {
+    function connection(onlineSource, extra = {}) {
+        return buildChargingAuditSnapshot({
+            ts: now, status: 'ok', gridImportLimitEffW: 22000,
+            wallboxes: [point('a', null, { online: false, onlineSource, applyStatus: 'skipped', ...extra })],
+        });
+    }
+    const pending = connection('ocpp-reconnecting');
+    const diagnostic = overview(pending.wallboxes, { legacy: true });
+    assert.equal(pending.activeLimiter, 'none');
+    assert.equal(pending.problemCount, 0);
+    assert.equal(diagnostic.status, 'info');
+    assert.match(diagnostic.headline, /verbindet sich erneut/);
+    assert.match(diagnostic.reason, /Neustart.*Verbindung/);
+    assert.equal(diagnostic.charging.faultCount, 0);
+    assert.equal(diagnostic.charging.waitingCount, 1);
+    assert.equal(diagnostic.charging.displayActualW, null);
+    assert.equal(diagnostic.charging.informationalState, 'ocpp-reconnecting');
+    assert.equal(buildChargingAuditEvents(null, pending).find(event => event.type === 'wallbox').severity, 'info');
+    const fault = connection('ocpp-reconnecting', { faultActive: true });
+    assert.equal(fault.problemCount, 1);
+    assert.equal(overview(fault.wallboxes, { legacy: true }).status, 'error');
+    for (const [source, expected] of [
+        ['ocpp-socket-unconfirmed', /OCPP-Verbindung nicht bestätigt/],
+        ['ocpp-worker-not-alive', /OCPP-Prozess/],
+        ['ocpp-adapter-not-alive', /OCPP-Adapter/],
+        ['online-dp', /Verbindungsdatenpunkt/],
+    ]) {
+        const disconnected = connection(source);
+        const result = overview(disconnected.wallboxes, { legacy: true });
+        assert.equal(result.charging.faultCount, 1);
+        assert.equal(result.charging.waitingCount, 0);
+        assert.match(result.reason, expected);
+        const event = buildChargingAuditEvents(pending, disconnected).find(entry => entry.type === 'wallbox');
+        assert.equal(event.severity, 'error');
+        assert.match(event.message, expected);
+    }
+    assert.doesNotMatch(JSON.stringify(connection('untrusted-free-form-source')), /untrusted-free-form-source/);
+});
+
+test('audit distinguishes loss of measurement, genuine zero and recovery from control substitutes', () => {
+    const snapshot = (watts, extra = {}) => buildChargingAuditSnapshot({
+        ts: now, wallboxes: [point('a', watts, { actualPowerW: watts ?? 0, ...extra })],
+    });
+    const active = snapshot(2804, { targetW: 4200 });
+    const offline = snapshot(null, { online: false, targetW: 0, applyStatus: 'skipped' });
+    const transition = (from, to) => buildChargingAuditEvents(from, to).find(event => event.type === 'wallbox');
+    const lost = transition(active, offline);
+    assert.match(lost.message, /Soll 4200→0 W.*Ist 2804 W→unbekannt.*offline/);
+    assert.equal(lost.actualPowerW, 0);
+    assert.equal(normalizeAuditEvent(lost).actualW, undefined);
+    assert.match(transition(offline, active).message, /Ist unbekannt→2804 W/);
+    const stopped = transition(active, snapshot(0));
+    assert.match(stopped.message, /Ist 2804 W→0 W/);
+    assert.equal(normalizeAuditEvent(stopped).actualW, 0);
+    const unverifiedZero = snapshot(0, { meterPowerFresh: false });
+    assert.notEqual(chargingAuditEventSignature(snapshot(0)), chargingAuditEventSignature(unverifiedZero));
+    assert.match(transition(snapshot(0), unverifiedZero).message, /Ist 0 W→unbekannt/);
+    assert.match(transition(unverifiedZero, snapshot(0)).message, /Ist unbekannt→0 W/);
+    for (const extra of [{ meterPowerFresh: false }, { meterStale: true }, { meterSampleAgeMs: 90001 }, { online: false }]) {
+        const event = transition(active, snapshot(0, extra));
+        assert.match(event.message, /Ist 2804 W→unbekannt/);
+        assert.equal(normalizeAuditEvent(event).actualW, undefined);
+    }
+});
 
 test('Charging without a meter stays charging and shows an unknown actual beside the 11 kW target', () => {
     const result = overview([point('a', null)]);

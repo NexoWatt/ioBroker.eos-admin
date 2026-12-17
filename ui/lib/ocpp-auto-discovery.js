@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/lib/ocpp-auto-discovery.ts
- * Quell-Hash: sha256:79eb2cf537bca99632c2dcd8bc85fc6bc63a944943b9b44c2012050fb55d9d06
+ * Quell-Hash: sha256:82df58a5916a8860194dd9986c7915d63eb4e95232e0c24c11db9eb731731c9c
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -29,6 +29,7 @@ exports.ocppNamespace = ocppNamespace;
 exports.ocppDiscoveryPatterns = ocppDiscoveryPatterns;
 exports.collectOcppStations = collectOcppStations;
 exports.filterOcppDiscoverySources = filterOcppDiscoverySources;
+exports.ocppRecoveryInputs = ocppRecoveryInputs;
 exports.prepareOcppDiscoveryExclusions = prepareOcppDiscoveryExclusions;
 exports.normalizeOcppDiscovery = normalizeOcppDiscovery;
 exports.isStationMeterAlias = isStationMeterAlias;
@@ -197,6 +198,27 @@ function selectedPowerId(row) {
 }
 function rootsOf(row) {
     return [...new Set([...ID_FIELDS.map(key => ocppStationRoot(key === 'powerId' ? selectedPowerId(row) : row[key])), ocppStationRoot(record(row.ocppDiscovery).stationRoot)].filter(Boolean))];
+}
+/** Re-read the same connection evidence as the charging module. A station can
+ * be registered before its child process publishes the first heartbeat. */
+function ocppRecoveryInputs(rows, hostNamespace) {
+    const ids = new Set();
+    if (!Array.isArray(rows))
+        return ids;
+    for (const row of rows.slice(0, MAX_ROWS)) {
+        const roots = rootsOf(record(row));
+        const root = roots[0];
+        if (!root || roots.length !== 1 || !ocppRootInScope(root, hostNamespace))
+            continue;
+        const ns = ocppNamespace(root);
+        ids.add(ns + '.info.runtimeAlive');
+        if (ns.startsWith('ocpp21.'))
+            ids.add(ns + '.info.eosHostedRuntime');
+        for (const suffix of ['info.socketConnected', 'info.sessionId', 'info.eosControlLeaseSupported',
+            'health.staleReason', 'health.dataFresh'])
+            ids.add(root + '.' + suffix);
+    }
+    return ids;
 }
 /** An explicit EMS removal suppresses registration, never the OCPP connection.
  * This small persisted list survives restart. Only an explicit row re-import

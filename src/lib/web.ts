@@ -23,6 +23,7 @@ import type { AdminAdapterConfig } from '../types';
 import { hasEosUrlCredentials, isEosSameOriginRequest, safeEosLoginPrefix } from './eosRequestSecurity';
 import { NexoWattStableUpdateManager } from './eosAutoUpdate';
 import { EosCustomerUpdates } from './eosCustomerUpdates';
+import { EosSystemUpdates } from './eosSystemUpdates';
 import { registerEosCustomerUpdateRoutes } from './eosCustomerUpdateHttp';
 import { readEosUpdateConfiguration } from './eosUpdateSnapshot';
 import { registerLicenseRoutes } from './eosLicenseHttp';
@@ -355,6 +356,7 @@ export async function createEosServer(
 export default class Web {
     private nexowattStableUpdateManager?: NexoWattStableUpdateManager;
     private eosCustomerUpdates?: EosCustomerUpdates;
+    private eosSystemUpdates?: EosSystemUpdates;
     server: {
         app: null | Express;
         server: null | (Server & { __server: { app: null | Express; server: null | Server } });
@@ -529,6 +531,7 @@ export default class Web {
 
         this.nexowattStableUpdateManager?.stop();
         this.eosCustomerUpdates?.stop();
+        this.eosSystemUpdates?.stop();
         this.detachCookieNamespace?.();
         this.detachCookieNamespace = undefined;
         this.instanceProxy.close();
@@ -2198,7 +2201,31 @@ export default class Web {
         );
         app.get('/license.html', (_req: Request, res: Response) => res.redirect('/nexowatt/license'));
         try {
+            this.eosSystemUpdates = new EosSystemUpdates({
+                permitted: async () => {
+                    if (!(await this.eosCustomerUpdates?.permitsSystemMaintenance())) {
+                        return false;
+                    }
+                    const phase = this.adapter.eosMigration?.status().phase;
+                    return (
+                        !this.closed &&
+                        !!this.moduleHost &&
+                        !this.moduleHost.mutation &&
+                        !this.moduleHost.configurationSavePromise &&
+                        this.runtimeControl?.view('ems')?.busy !== true &&
+                        (!phase || ['DISABLED', 'NOT_NEEDED', 'COMMITTED'].includes(phase))
+                    );
+                },
+                log: event => {
+                    if (event === 'SUBMITTED' || event === 'SUCCESS') {
+                        this.adapter.log.info(`EOS_SYSTEM_UPDATE_${event}`);
+                    } else {
+                        this.adapter.log.warn(`EOS_SYSTEM_UPDATE_${event}`);
+                    }
+                },
+            });
             this.eosCustomerUpdates = new EosCustomerUpdates({
+                systemUpdateBusy: () => this.eosSystemUpdates?.busy === true,
                 namespace: this.adapter.namespace,
                 currentVersion: this.adapter.version ?? '',
                 nodeVersion: process.versions.node,
@@ -2267,6 +2294,7 @@ export default class Web {
         }
         const unavailableUpdate = (): Promise<never> => Promise.reject(new Error('UPDATE_UNAVAILABLE'));
         registerEosCustomerUpdateRoutes(app, {
+            system: this.eosSystemUpdates,
             service: this.eosCustomerUpdates ?? {
                 status: unavailableUpdate,
                 check: unavailableUpdate,

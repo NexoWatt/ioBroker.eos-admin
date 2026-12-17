@@ -458,6 +458,12 @@ interface MainSafeHttpResponse {
 
 /** 1.0.37: Runtime fachlich mit kanonischer Quelle abgeglichen; sämtliche vorhandenen Typverträge bleiben erhalten. */
 const utils = require('@iobroker/adapter-core');
+const { ocppRecoveryInputs, ocppStationRoot } = require('./lib/ocpp-auto-discovery');
+const { isSharedDeviceInput } = require('./lib/flow-measurement');
+const liveFlowInputKeys = [
+  'gridBuyPower', 'gridSellPower', 'gridPointPower', 'pvPower', 'productionTotal', 'consumptionTotal',
+  'consumptionHeating', 'consumptionEvcs', 'storageChargePower', 'storageDischargePower', 'batteryPower', 'storageSoc',
+];
 const express = require('express');
 const { safeHttpFailure, safeConfigurationFailure, createPublicHttpError } = require('./lib/http-error-boundary');
 const { authenticateIoBrokerUser, readAccountSecurity: nwReadAccountSecurity } = require('./lib/iobroker-user-auth');
@@ -27929,7 +27935,7 @@ return res.json(out);
     const add = (id, key = '') => {
       const sid = (typeof id === 'string') ? id.trim() : '';
       if (!sid) return;
-      if (this._nwIsOwnStateId(sid)) return;
+      if (this._nwIsOwnStateId(sid) && !isSharedDeviceInput(sid, this.namespace)) return;
 
       let entry = byId.get(sid);
       if (!entry) {
@@ -27941,10 +27947,21 @@ return res.json(out);
       if (k) entry.keys.add(k);
     };
 
+    const stationInputs = new Map([
+      ['status', '.info.status'], ['online', '.info.socketConnected'],
+      ['chargingState', '.transactions.chargingState'], ['active', '.transactions.transactionActive'],
+      ['dataFresh', '.health.dataFresh'], ['heartbeat', '.health.lastSeenMs'],
+    ]);
     const addEvcsBinding = (binding) => {
       if (!binding || !binding.configuredId || !binding.key) return;
       const sid = String(binding.configuredId).trim();
-      if (!sid || this._nwIsOwnStateId(sid)) return;
+      if (!sid) return;
+      if (this._nwIsOwnStateId(sid) && !isSharedDeviceInput(sid, this.namespace)) {
+        const field = /^evcs\.\d+\.(\w+)$/.exec(binding.key)?.[1];
+        const suffix = stationInputs.get(field);
+        const root = ocppStationRoot(sid);
+        if (!suffix || !root.startsWith(this.namespace + '.ocpp.') || sid !== root + suffix) return;
+      }
       let entry = byId.get(sid);
       if (!entry) {
         entry = { id: sid, keys: new Set(), evcsBindings: new Map() };
@@ -27956,20 +27973,7 @@ return res.json(out);
 
     try {
       const dps = (this.config && this.config.datapoints) || {};
-      const flowKeys = [
-        'gridBuyPower',
-        'gridSellPower',
-        'gridPointPower',
-        'pvPower',
-        'productionTotal',
-        'consumptionTotal',
-        'consumptionEvcs',
-        'storageChargePower',
-        'storageDischargePower',
-        'batteryPower',
-        'storageSoc'
-      ];
-      for (const key of flowKeys) add(dps[key], key);
+      for (const key of liveFlowInputKeys) add(dps[key], key);
     } catch (_e) {}
 
     try {
@@ -28018,10 +28022,20 @@ return res.json(out);
       }
     } catch (_e) {}
 
+    // The energy meter alone cannot restore a lost process or socket event.
+    // Use the existing bounded poll, even for an automatically inferred online ID.
+    const owner = this.hostNamespace || this.namespace;
+    for (const rows of [this.evcsList, this.config?.chargingManagement?.wallboxes]) {
+      for (const id of ocppRecoveryInputs(rows, owner)) {
+        if (!byId.has(id)) byId.set(id, { id, keys: new Set(), emsOnly: true });
+        byId.get(id).ocppEvidence = true;
+      }
+    }
     this._nwLiveCoreRefreshPlan = Array.from(byId.values()).map((entry) => ({
       id: entry.id,
       keys: Array.from(entry.keys),
       evcsBindings: entry.evcsBindings ? Array.from(entry.evcsBindings.values()) : [],
+      ...(entry.ocppEvidence ? { ocppEvidence: true, emsOnly: entry.emsOnly === true } : {}),
     }));
 
     return this._nwLiveCoreRefreshPlan;
@@ -28041,6 +28055,7 @@ return res.json(out);
 
     if (!Array.isArray(plan) || !plan.length) return;
 
+    const flowInputs = this._nwFlowInputKeys;
     this._nwLiveCoreRefreshRunning = true;
     try {
       const now = Date.now();
@@ -28063,25 +28078,32 @@ return res.json(out);
         const beforeFlow = keys.map(key => this.stateCache[key]);
         const beforeEvcs = evcsBindings.map(binding => this.stateCache[binding.key]);
         const beforeEms = emsDp?.cacheByObjectId?.get(entry.id);
+        const generation = entry.ocppEvidence && emsDp?._cacheStateGenerations?.get(entry.id);
+        if (entry.emsOnly && !generation) return;
+        const events = generation?.events;
         let st = null;
         try {
           st = await this.getForeignStateAsync(entry.id);
         } catch (_e) {
           return;
         }
-        if (!st || st.val === undefined) return;
+        if (this._nwFlowInputKeys !== flowInputs || this._nwShuttingDown) return;
+        if (generation && (this.emsEngine?.dp !== emsDp ||
+            emsDp._cacheStateGenerations.get(entry.id) !== generation || generation.events !== events)) return;
+        if (!st || st.val === undefined) {
+          if (generation && st === null) emsDp.handleStateChange(entry.id, null, true);
+          return;
+        }
 
-        const ts = (typeof st.ts === 'number' && Number.isFinite(st.ts))
-          ? st.ts
-          : ((typeof st.lc === 'number' && Number.isFinite(st.lc)) ? st.lc : now);
+        const ts = Number.isFinite(st.ts) && st.ts > 0 ? st.ts : null;
 
         if (emsDp) {
           try {
             const prev = (emsDp.cacheByObjectId && typeof emsDp.cacheByObjectId.get === 'function')
               ? emsDp.cacheByObjectId.get(entry.id)
               : null;
-            const sameRaw = !!(prev && prev.ts === ts && Object.is(prev.val, st.val));
-            if (!sameRaw && (prev ?? null) === (beforeEms ?? null)) emsDp.handleStateChange(entry.id, st);
+            const sameRaw = !!(prev && prev.ts === ts && Object.is(prev.val, st.val) && prev.q === st.q && prev.ack === (st.ack === true));
+            if (!sameRaw && (prev ?? null) === (beforeEms ?? null)) emsDp.handleStateChange(entry.id, st, !!generation);
           } catch (_e) {}
         }
 
@@ -28096,12 +28118,12 @@ return res.json(out);
         }
 
         for (const [index, key] of keys.entries()) {
-          if (!key || handledEvcsKeys.has(key) || this.stateCache[key] !== beforeFlow[index]) continue;
-          const scaled = this._nwScaleMappedValue(key, entry.id, st.val);
+          if (!key || handledEvcsKeys.has(key) || this._nwFlowInputKeys !== flowInputs || this.stateCache[key] !== beforeFlow[index]) continue;
+          const scaled = this._nwScaleMappedValue(key, entry.id, st.val, st.ack);
           const prev = (this.stateCache && this.stateCache[key]) ? this.stateCache[key] : null;
-          const sameScaled = !!(prev && prev.ts === ts && Object.is(prev.value, scaled));
+          const sameScaled = !!(prev && prev.ts === ts && Object.is(prev.value, scaled) && prev.q === st.q && prev.ack === st.ack);
           if (sameScaled) continue;
-          this.updateValue(key, scaled, ts);
+          this.updateValue(key, scaled, ts, { q: st.q, ack: st.ack, sourceId: entry.id });
         }
       };
 
@@ -28109,6 +28131,9 @@ return res.json(out);
       for (let i = 0; i < plan.length; i += concurrency) {
         const slice = plan.slice(i, i + concurrency);
         await Promise.all(slice.map((entry) => applyState(entry)));
+      }
+      if (this._derivedFlow?.reviewAt && Date.now() >= this._derivedFlow.reviewAt) {
+        this.scheduleDerivedFlowUpdate('measurement-expiry');
       }
     } finally {
       this._nwLiveCoreRefreshRunning = false;

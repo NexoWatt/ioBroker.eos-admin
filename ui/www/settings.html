@@ -155,6 +155,33 @@
               <button type="button" class="btn" id="eosUpdateStart" disabled>Jetzt aktualisieren</button>
             </div>
           </dialog>
+          <section id="eosUpdateSystem" data-nw-admin-link hidden aria-labelledby="eosUpdateSystemTitle">
+            <h3 class="nw-settings-section-title" id="eosUpdateSystemTitle">Linux, Node.js und npm</h3>
+            <p>EOS prüft die lokale APT-Paketliste von Debian oder Raspberry Pi OS. Du entscheidest anschließend, ob du die angezeigten Pakete installierst.</p>
+            <div id="eosUpdateSystemResult" hidden>
+              <dl class="nw-update-values">
+                <div><dt>Node.js</dt><dd id="eosUpdateSystemNode"></dd></div>
+                <div><dt>npm</dt><dd id="eosUpdateSystemNpm"></dd></div>
+                <div><dt>Stand der APT-Paketliste</dt><dd id="eosUpdateSystemIndex"></dd></div>
+              </dl>
+              <p id="eosUpdateSystemSource"></p>
+              <p class="nw-settings-note nw-settings-note--warn" id="eosUpdateSystemReboot" hidden>Linux meldet einen ausstehenden Neustart. Plane dafür ein Wartungsfenster ein.</p>
+              <div id="eosUpdateSystemPackages" role="region" aria-label="Pakete mit installierter und angebotener Version" tabindex="0" hidden></div>
+            </div>
+            <p id="eosUpdateSystemStatus" role="status" aria-live="polite"></p>
+            <div class="nw-update-actions">
+              <button type="button" class="btn" id="eosUpdateSystemCheck">Systemupdates prüfen</button>
+              <button type="button" class="btn" id="eosUpdateSystemReview" hidden>Installation prüfen …</button>
+            </div>
+            <div class="nw-settings-note nw-settings-note--warn" id="eosUpdateSystemConfirm" role="group" aria-labelledby="eosUpdateSystemQuestion" hidden>
+              <strong id="eosUpdateSystemQuestion"></strong>
+              <p>Dienste können neu starten. Dabei können EOS und die Anlagenregelung ausfallen. Starte die Installation nur im Wartungsfenster mit aktueller Systemsicherung und abgesicherter Anlage.</p>
+              <div class="nw-update-actions">
+                <button type="button" class="btn" id="eosUpdateSystemCancel">Abbrechen</button>
+                <button type="button" class="btn" id="eosUpdateSystemStart" disabled>Jetzt installieren</button>
+              </div>
+            </div>
+          </section>
         </div>
       </section>
 

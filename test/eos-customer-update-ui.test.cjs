@@ -238,3 +238,87 @@ test('hidden document stops polling until visibility returns and an in-flight ac
     gate.resolve(response(responseView('current', { availableVersion: null }))); await flush();
     assert.equal(x.get('eosUpdateCheck').disabled, false); assert.equal(x.gear.children.length, 0);
 });
+
+const systemPlan = 'd'.repeat(48);
+const systemSession = { authenticated: true, role: 'admin', mustChangePassword: false, kiosk: false, csrfToken: csrf };
+function systemView(extra = {}) {
+    return { state: 'ready', reason: null, checkedAt: Date.now(), indexAt: Date.now() - 600000,
+        nodeVersion: '24.22.1', npmVersion: '11.19.1', npmSource: 'bundled', rebootRequired: true,
+        packages: [{ name: 'libssl3:arm64', installed: '3.0.17-1~deb12u1', version: '3.0.17-1~deb12u2', security: true },
+            { name: 'nodejs', installed: '24.22.1-1nodesource1', version: '24.24.0-1nodesource1', security: false }],
+        planId: systemPlan, expiresAt: Date.now() + 120000, ...extra };
+}
+const systemCalls = x => x.calls.filter(call => call.path.includes('/system/'));
+const systemHandler = (view = systemView(), session = systemSession) => call => {
+    if (call.path === '/api/auth/status') return response(session);
+    if (call.path === '/api/eos-update/system/check') return response(view);
+};
+test('a replaced Node.js executable prompts a maintenance restart and cannot start another update', async t => {
+    const x = fixture(t, systemHandler()); await ready(x);
+    x.handle(systemHandler(systemView({ state: 'blocked', reason: 'NODE_RESTART', packages: [], planId: null })));
+    await x.click('eosUpdateSystemCheck');
+    assert.match(x.get('eosUpdateSystemStatus').textContent, /ioBroker im Wartungsfenster neu starten/);
+    assert.equal(x.get('eosUpdateSystemReview').hidden, true);
+});
+test('system updates require an admin, exact APT review and explicit confirmation with a fresh CSRF token', async t => {
+    const x = fixture(t, systemHandler()); await ready(x);
+    assert.equal(systemCalls(x).length, 0);
+    await x.click('eosUpdateSystemCheck');
+    assert.deepEqual(systemCalls(x)[0].body, {});
+    assert.equal(systemCalls(x)[0].headers['X-NW-CSRF'], csrf);
+    assert.match(x.get('eosUpdateSystemPackages').textContent, /libssl3:arm64 .*deb12u1 → .*deb12u2 .*Sicherheitsquelle/);
+    assert.match(x.get('eosUpdateSystemPackages').textContent, /nodejs .*weiteres APT-Update/);
+    assert.equal(x.get('eosUpdateSystemReboot').hidden, false);
+    assert.match(x.get('eosUpdateSystemSource').textContent, /gemeinsam/);
+    await x.click('eosUpdateSystemStart', true);
+    await x.click('eosUpdateSystemReview'); await x.click('eosUpdateSystemCancel'); await x.click('eosUpdateSystemStart', true);
+    assert.equal(systemCalls(x).length, 1);
+    await x.click('eosUpdateSystemReview');
+    const gate = deferred();
+    x.handle(call => call.path === '/api/auth/status' ? response({ ...systemSession, csrfToken: 'b'.repeat(64) }) : gate.promise);
+    x.get('eosUpdateSystemStart').click(true); x.get('eosUpdateSystemStart').click(true);
+    await x.click('eosUpdatePrepare', true);
+    assert.equal(x.calls.some(call => call.path === '/api/eos-update/prepare'), false);
+    const calls = systemCalls(x); assert.equal(calls.length, 2);
+    assert.equal(calls[1].path, '/api/eos-update/system/start'); assert.equal(calls[1].method, 'POST');
+    assert.deepEqual(calls[1].body, { planId: systemPlan, confirm: true });
+    assert.equal(calls[1].headers['X-NW-CSRF'], 'b'.repeat(64));
+    gate.resolve(response(systemView({ state: 'submitted', planId: null, expiresAt: null }))); await flush();
+    assert.match(x.get('eosUpdateSystemStatus').textContent, /übergeben.*erneut prüfen/);
+    assert.equal(x.get('eosUpdateSystemStart').disabled, true);
+});
+test('system plan cannot survive malformed metadata, a block, stale packages, role loss or missing authorization', async t => {
+    const x = fixture(t, systemHandler()); await ready(x);
+    for (const session of [{ role: 'customer' }, { role: 'installer' }, { kiosk: true }, { authenticated: false }, { mustChangePassword: true }, { csrfToken: 'bad' }]) {
+        x.handle(systemHandler(systemView(), { ...systemSession, ...session })); await x.click('eosUpdateSystemCheck', true);
+        assert.equal(systemCalls(x).length, 0);
+    }
+    for (const change of [{ state: 'blocked', reason: 'INDEX_STALE' }, { state: 'blocked', reason: 'NO_INSTALLER' },
+        { packages: [{ ...systemView().packages[0], name: '<img>' }] }, { packages: [] }, { planId: 'abc' },
+        { expiresAt: x.clock.now - 1 }, { nodeVersion: '../etc' }, { state: 'current', packages: [] }]) {
+        x.handle(systemHandler(systemView(change))); await x.click('eosUpdateSystemCheck'); await x.click('eosUpdateSystemReview', true);
+        assert.equal(x.get('eosUpdateSystemStart').disabled, true);
+        await x.click('eosUpdateSystemStart', true);
+    }
+    x.handle(systemHandler()); await x.click('eosUpdateSystemCheck'); await x.click('eosUpdateSystemReview');
+    x.handle(systemHandler(systemView(), { ...systemSession, role: 'installer' })); await x.click('eosUpdateSystemStart');
+    assert.equal(systemCalls(x).some(call => call.path.endsWith('/start')), false);
+    assert.match(x.get('eosUpdateSystemStatus').textContent, /Administrator/);
+});
+test('lost host replies, pagehide and changes during review do not retry an installation or retain the plan', async t => {
+    const x = fixture(t, systemHandler()); await ready(x);
+    await x.click('eosUpdateSystemCheck'); await x.click('eosUpdateSystemReview');
+    x.handle(call => { if (call.path.endsWith('/system/start')) throw new Error('lost'); return systemHandler()(call); });
+    await x.click('eosUpdateSystemStart'); await x.click('eosUpdateSystemStart', true);
+    assert.match(x.get('eosUpdateSystemStatus').textContent, /Keine sichere Rückmeldung/);
+    await x.refresh(); x.window.dispatch('online'); await flush();
+    assert.equal(systemCalls(x).length, 2);
+    await x.click('eosUpdateSystemCheck'); await x.click('eosUpdateSystemReview');
+    x.clock.now += 130000; await x.click('eosUpdateSystemStart', true);
+    assert.match(x.get('eosUpdateSystemStatus').textContent, /abgelaufen/);
+    const gate = deferred(); x.handle(call => call.path.endsWith('/system/check') ? gate.promise : systemHandler()(call));
+    await x.click('eosUpdateSystemCheck'); x.window.dispatch('pagehide');
+    assert.equal(systemCalls(x).at(-1).signal.aborted, true); assert.equal(x.timers.size, 0);
+    gate.resolve(response(systemView())); await flush(); assert.equal(x.get('eosUpdateSystemResult').hidden, true);
+    assert.equal(systemCalls(x).filter(call => call.path.endsWith('/start')).length, 1);
+});

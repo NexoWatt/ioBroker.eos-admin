@@ -552,8 +552,70 @@ for (const protocol of ['ocpp1.6','ocpp2.0.1','ocpp2.1']) {
     assert.equal(f.module.getStatus().stations.length, 1);
     await f.module.stop();
     assert.equal(f.states.get('info.runtimeAlive').val, false);
+    // Let the socket close handler finish, including rejected host calls.
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(f.logs.filter(({ message }) =>
+      /EOS_OCPP_DISCONNECT_PUBLICATION_FAILED|invalidate charging limit on disconnect|persist disconnect diagnostics/.test(message)), []);
+    assert.deepEqual(f.limits, [4200, 0]);
   });
 }
+test('hosted OCPP 1.6 keeps a 4200 W profile separate from inlet, station and newer single-outlet measurements', async t => {
+  const f = await startStation(t);
+  await f.write('cp.control.chargeLimit', 4200);
+  const base = Date.now() - 15000;
+  const send = (connectorId, location, offset, watts) => f.client.call('MeterValues', {
+    connectorId, meterValue: [{ timestamp: new Date(base + offset).toISOString(),
+      sampledValue: [{ measurand: 'Power.Active.Import', location, unit: 'W', value: String(watts) }] }],
+  });
+  const power = () => f.states.get('cp.measurements.powerW');
+  const inlet = () => f.states.get('cp.measurements.reportedInletPowerW_c1');
+  await send(0, 'Inlet', 0, 2804);
+  await until(power, state => state?.val === 2804);
+  await send(1, 'Inlet', 5000, 4137);
+  await until(inlet, state => state?.val === 4137);
+  assert.equal(inlet().ts, base + 5000);
+  assert.equal(power().val, 2804);
+  await send(1, 'Outlet', 10000, 4096);
+  await until(power, state => state?.val === 4096);
+  assert.equal(power().ts, base + 10000);
+  assert.equal(inlet().val, 4137);
+  assert.equal(inlet().ts, base + 5000);
+  assert.equal(JSON.parse(f.states.get('cp.control.chargeLimitStatus').val).appliedW, 4200);
+  assert.deepEqual(f.limits, [4200]);
+});
+
+test('a station disconnect while the OCPP host is active still invalidates the applied profile', async t => {
+  const f = await startStation(t);
+  await f.write('cp.control.chargeLimit', 4200);
+  assert.equal(JSON.parse(f.states.get('cp.control.chargeLimitStatus').val).valid, true);
+  await f.client.close({ force: true });
+  await until(() => f.states.get('cp.health.staleReason'), state => state?.val === 'socket-disconnected');
+  assert.equal(f.states.get('cp.health.online').val, false);
+  assert.equal(JSON.parse(f.states.get('cp.control.chargeLimitStatus').val).valid, false);
+  assert.equal(f.states.get('info.runtimeAlive').val, true);
+  assert.deepEqual(f.limits, [4200]);
+});
+test('the replacement OCPP worker clears the previous session before reconnect and never replays its profile', async t => {
+  const f = await startStation(t);
+  await f.write('cp.control.chargeLimit', 4200);
+  const previousSession = f.states.get('cp.info.sessionId').val;
+  await f.module.stop();
+  const replacement = createHostedModule({ ...f, config: { enabled: true, port: f.port, activeRefresh: false } });
+  t.after(() => replacement.stop());
+  await replacement.start();
+  assert.equal(f.states.get('cp.health.online').val, false);
+  assert.equal(f.states.get('cp.health.staleReason').val, 'adapter-restarted-awaiting-station');
+  assert.equal(JSON.parse(f.states.get('cp.control.chargeLimitStatus').val).valid, false);
+  const client = new RPCClient({ endpoint: `ws://127.0.0.1:${f.port}`, identity: 'cp', protocols: ['ocpp1.6'], reconnect: false });
+  t.after(() => client.close({ force: true }));
+  client.handle('SetChargingProfile', () => { f.limits.push('replayed'); return { status: 'Accepted' }; });
+  await client.connect();
+  await client.call('BootNotification', { chargePointVendor: 'Test', chargePointModel: 'Loopback' });
+  await until(() => f.states.get('cp.info.sessionId'), state => state?.val && state.val !== previousSession);
+  await until(() => f.states.get('cp.health.online'), state => state?.val === true);
+  assert.equal(JSON.parse(f.states.get('cp.control.chargeLimitStatus').val).valid, false);
+  assert.deepEqual(f.limits, [4200]);
+});
 for (const [protocol, namespace] of [['ocpp1.6', 'ocpp21.2'], ['ocpp2.0.1', 'eos-admin.0.ocpp']]) {
   test(`hosted ${protocol} keeps measured 11 kW and its device timestamp alongside later energy`, async t => {
     const f = await startStation(t, protocol, namespace);

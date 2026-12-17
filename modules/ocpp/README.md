@@ -4,6 +4,10 @@ Dieses Modul ist seit NexoWatt EOS 9.0.24 Teil der gemeinsamen Installation. Es 
 
 ## Online-Status nach Wiederverbindung
 
+Beim Stoppen des integrierten OCPP-Moduls entzieht EOS dem bisherigen Prozess die Schreibberechtigung. Der Server beendet seine Verbindungen ohne weitere Stationsmeldungen oder Stellbefehle. Die neue Laufzeit setzt beim Start den gespeicherten Online-Status und die Bestätigung des Ladeprofils zurück, bevor sie Verbindungen annimmt. Trennt sich die Wallbox bei laufendem Modul, meldet EOS sie weiterhin als offline und erklärt die bisherige Limitbestätigung für ungültig.
+
+Die [lokalen WebSocket-Tests](test/hosted.test.cjs) unterscheiden das Stoppen mit verbundenen Stationen, einen echten Verbindungsabbruch und den Neustart mit gespeichertem Profil. Vor Ort bei einer beaufsichtigten Wiederverbindung die neue `info.sessionId`, `health.online` und `control.chargeLimitStatus` gemeinsam prüfen. Die Bestätigung muss zur neuen Sitzung gehören.
+
 Meldet ein Anschluss den Ladestart und fehlt die aktuelle Wirkleistung, zieht EOS bei aktiver Messwertabfrage die nächste `MeterValues`-Anfrage vor. Der reguläre Verbindungscheck läuft standardmäßig alle fünf Sekunden. Eine gültige Leistung oder eine Ladepause beendet den Bedarf für die vorgezogene Anfrage. Laufende Stellbefehle und Konfigurationsaufträge haben Vorrang. Abstände zwischen Anfragen, Sperrzeiten nach Fehlern und die Registrierung der Station gelten weiterhin. Die Wallbox bestimmt, wann sie tatsächlich Messwerte sendet.
 
 Der Verbindungscheck und eingehende Messungen aktualisieren den Messstatus in einer gemeinsamen Reihenfolge pro Sitzung. Ein zeitgleich begonnener Check konnte zuvor die erste Leistungsmessung wieder als veraltet einstufen oder den vorherigen Leerlauf melden. Nach einem unterbrochenen Schreibvorgang darf der Check den fehlenden Wert erst nach erfolgreicher Veröffentlichung als aktuell melden.

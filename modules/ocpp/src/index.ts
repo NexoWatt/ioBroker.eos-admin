@@ -306,7 +306,9 @@ export function createHostedModule(options: HostedOptions): HostedModule {
         stopping = (async () => {
             try {
                 if (current) {
-                    await current.onUnload(() => undefined);
+                    // This generation no longer owns station states. The next
+                    // authorised worker resets them before accepting connections.
+                    await current.onUnload(() => undefined, { publishHealth: false });
                 }
                 try {
                     await call('unsubscribeStatesAsync', ['*'], false);

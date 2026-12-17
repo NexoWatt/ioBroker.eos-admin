@@ -11,6 +11,7 @@ function map16Connector(connectorId) {
 function registerHandlers(client, ctx) {
   const id = client.stateIdentity || client.identity;
   const protocol = 'ocpp1.6';
+  const sessionCurrent = () => typeof ctx.runtime?.getClient !== 'function' || ctx.runtime.getClient(id) === client;
   const auto = createAutoResponder(protocol, { vendorId: 'NexoWatt' });
   const reportMeterProfile = createMeterProfileReporter();
 
@@ -122,10 +123,11 @@ function registerHandlers(client, ctx) {
     const { evseId, connectorId } = map16Connector(p.connectorId);
     const receivedAt = Date.now();
     defer('MeterValues', async () => {
+      if (!sessionCurrent()) return;
       const mismatch = p.transactionId != null && connectorId > 0 &&
           ctx.runtime?.acceptsTransactionEvent?.(id, { type: 'Meter', txId: p.transactionId, evseId, connectorId }) === false;
-      if (!mismatch) await applyMeterValues(ctx, id, evseId, connectorId, p.meterValue, protocol);
-      if (typeof ctx.runtime?.getClient === 'function' && ctx.runtime.getClient(id) !== client) return;
+      if (!mismatch) await applyMeterValues(ctx, id, evseId, connectorId, p.meterValue, protocol, undefined, client);
+      if (!sessionCurrent()) return;
       const maxAgeMs = Math.max(15, Number(ctx.config?.telemetryMaxAgeSec) || 90) * 1000;
       await reportMeterProfile(p.meterValue, connectorId === 0, mismatch, receivedAt, maxAgeMs,
         value => write(`${id}.health.meterSampleProfile`, value, 'health'))
@@ -156,6 +158,7 @@ function registerHandlers(client, ctx) {
       startedAt: ts,
     });
     defer('StartTransaction', async () => {
+      if (!sessionCurrent()) return;
       const event = {
         type: 'Start', txId, evseId: 1, connectorId, idTag: p.idTag,
         meterStart: Number.isFinite(meterStart) ? meterStart : undefined,
@@ -168,15 +171,16 @@ function registerHandlers(client, ctx) {
       client._lastConnectorId = connectorId;
       client._lastTransactionId = txId;
       await ctx.states.pushTransactionEvent(id, event);
-      if (Number.isFinite(meterStart)) {
+      if (sessionCurrent() && Number.isFinite(meterStart)) {
         let base;
         if (ctx.states && typeof ctx.states.ensureConnectorStructure === 'function') {
           base = await ctx.states.ensureConnectorStructure(id, 1, connectorId);
         } else {
           base = connectorBase(1, connectorId);
         }
-        if (base) {
+        if (base && sessionCurrent()) {
           await write(`${base}.energyWh`, meterStart, 'counter');
+          if (!sessionCurrent()) return;
           await write(`${base}.energyKWh`, meterStart / 1000, 'counter');
         }
       }
@@ -200,6 +204,7 @@ function registerHandlers(client, ctx) {
     }
 
     defer('StopTransaction', async () => {
+      if (!sessionCurrent()) return;
       const txId = p.transactionId ?? client._lastTransactionId;
       const txMeta = p.transactionId != null ? namedTransaction : takeTransaction(txId);
       const connectorId = txMeta?.connectorId ?? client._lastConnectorId ?? 1;
@@ -213,7 +218,8 @@ function registerHandlers(client, ctx) {
         await ctx.states.completeSupersededTransaction?.(id, event);
         return;
       }
-      if (Array.isArray(p.transactionData)) await applyMeterValues(ctx, id, 1, connectorId, p.transactionData, protocol);
+      if (Array.isArray(p.transactionData)) await applyMeterValues(ctx, id, 1, connectorId, p.transactionData, protocol, undefined, client);
+      if (!sessionCurrent()) return;
       await ctx.states.pushTransactionEvent(id, event);
     });
     return { idTagInfo: { status: 'Accepted' } };

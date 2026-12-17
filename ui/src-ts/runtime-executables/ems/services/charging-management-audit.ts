@@ -53,7 +53,7 @@ function compactChargingAuditText(value: unknown, maxLen = 240): string {
  */
 function isChargingAuditInformationalLimiter(value: unknown): boolean {
     const limiter = String(value || 'none').trim().toLowerCase();
-    return ['none', 'no-vehicle', 'no-charge-demand', 'pv-surplus', 'grid-monitor', 'export-monitor'].includes(limiter);
+    return ['none', 'no-vehicle', 'no-charge-demand', 'pv-surplus', 'grid-monitor', 'export-monitor', 'ocpp-reconnecting'].includes(limiter);
 }
 
 /** True only when a limiter is currently reducing or blocking a request. */
@@ -69,6 +69,7 @@ function deriveChargingAuditLimiter(entry: AnyRecord = {}, global: AnyRecord = {
     if (global.safetyStop === true || global.safetyValid === false || global.safetyEmergencyStop === true) return 'eos-safety-stop';
     if (entry.faultActive === true || reason.includes('FAULT')) return 'fault';
     if (entry.unavailableActive === true || reason.includes('UNAVAILABLE')) return 'unavailable';
+    if (entry.online === false && entry.onlineSource === 'ocpp-reconnecting') return 'ocpp-reconnecting';
     if (entry.online === false || reason.includes('OFFLINE')) return 'offline';
     if (entry.enabled === false || reason === 'DISABLED' || reason.includes('CONTROL_DISABLED')) return 'disabled';
     if (entry.meterStale === true || reason.includes('STALE_METER') || reason.includes('STALE-METER')) return 'stale-meter-failsafe';
@@ -110,6 +111,20 @@ function deriveChargingAuditGlobalLimiter(input: AnyRecord = {}, wallboxes: AnyR
         if (perLp.includes(limiter)) return limiter;
     }
     return 'none';
+}
+
+/** Do not copy raw data point IDs or free-form device errors into the public overview. */
+function chargingConnectionDetail(source: unknown): string {
+    switch (source) {
+        case 'ocpp-reconnecting': return 'Nach dem Neustart wartet EOS auf die Verbindung zur Ladestation.';
+        case 'ocpp-worker-not-alive': return 'OCPP-Prozess nicht als aktiv bestätigt';
+        case 'ocpp-adapter-not-alive': return 'OCPP-Adapter nicht als aktiv bestätigt';
+        case 'ocpp-socket-unconfirmed': return 'OCPP-Verbindung nicht bestätigt';
+        case 'online-dp': return 'Verbindungsdatenpunkt meldet offline';
+        case 'fresh-connector-status':
+        case 'status-fallback-after-unknown-online-dp': return 'Anschlussstatus meldet offline';
+        default: return '';
+    }
 }
 
 function buildChargingAuditSnapshot(input: AnyRecord = {}): AnyRecord {
@@ -218,6 +233,11 @@ function buildChargingAuditSnapshot(input: AnyRecord = {}): AnyRecord {
             setpointKey: compactChargingAuditText(row.executorSetpointKey || row.setpointKey || row.setWKey || row.setAKey || '', 220),
             allocationRank: Math.max(0, Math.round(finiteChargingAuditNumber(row.allocationRank, 0))),
         };
+        const detail = row.online === false ? chargingConnectionDetail(row.onlineSource) : '';
+        if (detail) {
+            record.onlineSource = row.onlineSource;
+            record.connectionDetail = detail;
+        }
         record.limiter = deriveChargingAuditLimiter(record, globalBase);
         return record;
     });
@@ -304,9 +324,21 @@ function buildChargingAuditSnapshot(input: AnyRecord = {}): AnyRecord {
         : (safetyStageByLimiter[snapshot.activeLimiter] || 'NORMAL');
     snapshot.safetyActive = snapshot.safetyStage !== 'NORMAL';
     snapshot.limitActive = isChargingAuditActiveLimiter(snapshot.activeLimiter);
-    snapshot.problemCount = wallboxes.filter((row: AnyRecord) => !['none', 'no-vehicle', 'no-charge-demand', 'pv-surplus'].includes(row.limiter)).length
+    snapshot.problemCount = wallboxes.filter((row: AnyRecord) => isChargingAuditActiveLimiter(row.limiter)).length
         + (snapshot.safety.valid === false || snapshot.safety.emergencyStop ? 1 : 0);
     return snapshot;
+}
+
+/** Only a sample confirmed at the time of this decision can be described as "Ist".
+ * The numeric actualPowerW remains the controller's value, including any fallback. */
+function auditMeasuredWatts(row: Readonly<Record<string, unknown>>, timestamp: unknown): number | null {
+    const watts = row.measuredPowerW;
+    const validUntil = row.meterValidUntil;
+    return row.online === true && row.meterStale !== true && row.measurementQuality === 'measured'
+        && row.measuredPowerConfirmed === true && typeof watts === 'number' && Number.isFinite(watts) && watts >= 0
+        && typeof timestamp === 'number' && Number.isSafeInteger(timestamp) && timestamp > 0
+        && typeof validUntil === 'number' && Number.isSafeInteger(validUntil) && validUntil >= timestamp
+        ? watts : null;
 }
 
 function chargingAuditEventSignature(snapshot: AnyRecord | null): string {
@@ -318,9 +350,11 @@ function chargingAuditEventSignature(snapshot: AnyRecord | null): string {
         row.vehicleDemandReason,
         row.statusEffective,
         row.online ? 1 : 0,
+        row.onlineSource,
         row.connected ? 1 : 0,
         row.vehicleDemandConfirmed ? 1 : 0,
         row.measurementQuality,
+        auditMeasuredWatts(row, snapshot.ts) !== null ? 1 : 0,
         row.measuredPowerW === null ? '' : Math.round(row.measuredPowerW / 100),
         row.goalEnabled, row.goalFinishTs, row.goalTargetSocPct, row.goalVehicleSocPct, row.goalTariffOverrideReason,
         Math.round(Number(row.actualPowerW || 0) / 100) * 100,
@@ -399,8 +433,10 @@ function buildChargingAuditEvents(previousSnapshot: AnyRecord | null, snapshot: 
     }
     for (const row of Array.isArray(snapshot.wallboxes) ? snapshot.wallboxes : []) {
         const previous = previousBySafe.get(String(row.safe)) || null;
-        const changed = !previous || [
-            'mode', 'userMode', 'vehicleDemandReason', 'statusEffective', 'online', 'enabled', 'connected', 'vehicleDemandConfirmed', 'charging',
+        const previousW = previous ? auditMeasuredWatts(previous, previousSnapshot?.ts) : null;
+        const measuredW = auditMeasuredWatts(row, snapshot.ts);
+        const changed = !previous || previousW !== measuredW || [
+            'mode', 'userMode', 'vehicleDemandReason', 'statusEffective', 'online', 'onlineSource', 'enabled', 'connected', 'vehicleDemandConfirmed', 'charging',
             'actualPowerW', 'requestedPowerW', 'targetPowerW', 'targetCurrentA',
             'measuredPowerW', 'measurementQuality', 'goalEnabled', 'goalFinishTs', 'goalVehicleSocPct', 'goalTargetSocPct', 'goalTariffOverrideReason',
             'reservedPowerW', 'pvShareW', 'storageShareW', 'limiter', 'reason',
@@ -409,14 +445,21 @@ function buildChargingAuditEvents(previousSnapshot: AnyRecord | null, snapshot: 
         if (!changed) continue;
         const severity = ['eos-safety-stop', 'fault', 'write-error', 'offline', 'unavailable', 'stale-meter-failsafe', 'no-setpoint'].includes(row.limiter)
             ? 'error'
-            : (row.limiter !== 'none' && !['no-vehicle', 'no-charge-demand', 'pv-surplus'].includes(row.limiter) ? 'warn' : 'info');
+            : (isChargingAuditActiveLimiter(row.limiter) ? 'warn' : 'info');
         const deltas: string[] = [];
         if (previous) {
             if (previous.targetPowerW !== row.targetPowerW) deltas.push(`Soll ${previous.targetPowerW}→${row.targetPowerW} W`);
-            if (previous.actualPowerW !== row.actualPowerW) deltas.push(`Ist ${previous.actualPowerW}→${row.actualPowerW} W`);
+            if (previousW !== measuredW) {
+                const before = previousW === null ? 'unbekannt' : `${previousW} W`;
+                const after = measuredW === null ? 'unbekannt' : `${measuredW} W`;
+                deltas.push(`Ist ${before}→${after}`);
+            } else if (measuredW === null && previous.limiter !== row.limiter && row.limiter === 'offline') {
+                deltas.push('Ist unbekannt');
+            }
             if (previous.limiter !== row.limiter) deltas.push(`Limit ${previous.limiter}→${row.limiter}`);
             if (previous.applyStatus !== row.applyStatus) deltas.push(`Write ${previous.applyStatus || '—'}→${row.applyStatus || '—'}`);
         }
+        if (row.connectionDetail && ['offline', 'ocpp-reconnecting'].includes(row.limiter)) deltas.push(row.connectionDetail);
         events.push({
             ts: now,
             type: 'wallbox',
@@ -430,6 +473,7 @@ function buildChargingAuditEvents(previousSnapshot: AnyRecord | null, snapshot: 
             vehicleDemandReason: row.vehicleDemandReason,
             statusEffective: row.statusEffective,
             actualPowerW: row.actualPowerW,
+            displayActualW: measuredW,
             measuredPowerW: row.measuredPowerW,
             measurementQuality: row.measurementQuality,
             meterSampleAgeMs: row.meterSampleAgeMs,

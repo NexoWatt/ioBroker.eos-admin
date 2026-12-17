@@ -24,7 +24,7 @@
  * - Der nächste Schritt ist pro Modul echte Typisierung statt pauschalem No-Check.
  * - Fachliche Kommentare markieren die Abschnitte, die später einzeln migriert werden.
  *
- * Original-Hash: fd4b5682d27b49a45d2d23c8ca4016e49a546240a1b7ef93f8b63beacae29f15
+ * Original-Hash: 6d99fe8196ce8b7572277bc266ac451e36f54a84725c969e585fb3698b19425a
  */
 
 /**
@@ -45,7 +45,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/ems/services/charging-management-audit.ts
- * Quell-Hash: sha256:c0ececf63a472d400c9406d181d5484d0c64a8c43a7c65592676d53a9549a714
+ * Quell-Hash: sha256:ef36c0e254be94512db5e50819670d7cd1d258d7fcd092d06763ea39ec0ea7e1
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -112,7 +112,7 @@ function compactChargingAuditText(value, maxLen = 240) {
  */
 function isChargingAuditInformationalLimiter(value) {
     const limiter = String(value || 'none').trim().toLowerCase();
-    return ['none', 'no-vehicle', 'no-charge-demand', 'pv-surplus', 'grid-monitor', 'export-monitor'].includes(limiter);
+    return ['none', 'no-vehicle', 'no-charge-demand', 'pv-surplus', 'grid-monitor', 'export-monitor', 'ocpp-reconnecting'].includes(limiter);
 }
 /** True only when a limiter is currently reducing or blocking a request. */
 function isChargingAuditActiveLimiter(value) {
@@ -139,6 +139,8 @@ function deriveChargingAuditLimiter(entry = {}, global = {}) {
         return 'fault';
     if (entry.unavailableActive === true || reason.includes('UNAVAILABLE'))
         return 'unavailable';
+    if (entry.online === false && entry.onlineSource === 'ocpp-reconnecting')
+        return 'ocpp-reconnecting';
     if (entry.online === false || reason.includes('OFFLINE'))
         return 'offline';
     if (entry.enabled === false || reason === 'DISABLED' || reason.includes('CONTROL_DISABLED'))
@@ -220,6 +222,19 @@ function deriveChargingAuditGlobalLimiter(input = {}, wallboxes = []) {
     }
     return 'none';
 }
+/** Do not copy raw data point IDs or free-form device errors into the public overview. */
+function chargingConnectionDetail(source) {
+    switch (source) {
+        case 'ocpp-reconnecting': return 'Nach dem Neustart wartet EOS auf die Verbindung zur Ladestation.';
+        case 'ocpp-worker-not-alive': return 'OCPP-Prozess nicht als aktiv bestätigt';
+        case 'ocpp-adapter-not-alive': return 'OCPP-Adapter nicht als aktiv bestätigt';
+        case 'ocpp-socket-unconfirmed': return 'OCPP-Verbindung nicht bestätigt';
+        case 'online-dp': return 'Verbindungsdatenpunkt meldet offline';
+        case 'fresh-connector-status':
+        case 'status-fallback-after-unknown-online-dp': return 'Anschlussstatus meldet offline';
+        default: return '';
+    }
+}
 /**
  * Code-Teil: buildChargingAuditSnapshot
  *
@@ -252,6 +267,7 @@ function buildChargingAuditSnapshot(input = {}) {
             runtimeBySafe.set(safe, row);
     }
     const safes = Array.from(new Set([...debugBySafe.keys(), ...runtimeBySafe.keys()])).sort();
+    const meterGroups = new Map();
     const safetyEnvelope = input.safetyEnvelope && typeof input.safetyEnvelope === 'object' ? input.safetyEnvelope : {};
     const globalBase = {
         safetyStop: input.safetyStop === true,
@@ -268,6 +284,9 @@ function buildChargingAuditSnapshot(input = {}) {
         const targetW = Math.max(0, finiteChargingAuditNumber(row.targetW, 0));
         const targetA = Math.max(0, finiteChargingAuditNumber(row.targetA, 0));
         const actualW = Math.max(0, finiteChargingAuditNumber(row.actualPowerW, finiteChargingAuditNumber(row.powerEffectiveW, 0)));
+        const meterId = typeof rt.actualPowerWId === 'string' ? rt.actualPowerWId.trim() : '';
+        if (meterId && !meterGroups.has(meterId))
+            meterGroups.set(meterId, meterGroups.size + 1);
         const record = {
             safe,
             name: compactChargingAuditText(row.name || safe, 120),
@@ -286,6 +305,7 @@ function buildChargingAuditSnapshot(input = {}) {
             charging: row.charging === true,
             meterStale: row.meterStale === true || row.staleAny === true,
             statusClass: compactChargingAuditText(row.statusClass || '', 80),
+            statusFresh: rt.statusFresh === true,
             statusEffective: compactChargingAuditText(row.statusEffective || '', 120),
             faultActive: row.faultActive === true,
             faultReason: compactChargingAuditText(row.faultReason || '', 180),
@@ -294,6 +314,24 @@ function buildChargingAuditSnapshot(input = {}) {
             minimumPowerW: Math.max(0, finiteChargingAuditNumber(row.minPW, finiteChargingAuditNumber(row.minPowerW, 0))),
             phaseCount: Math.max(1, Math.min(3, finiteChargingAuditNumber(row.phases, finiteChargingAuditNumber(row.phaseCount, 1)))),
             actualPowerW: Math.round(actualW),
+            // The regulator may hold a previous value or assume zero. Only the
+            // independently timestamped meter sample belongs in the measured column.
+            measuredPowerW: Number.isFinite(rt.measuredPowerW) ? Math.round(rt.measuredPowerW) : null,
+            // These read-only fields retain native provenance and identify shared
+            // station meters within this snapshot without exposing their object IDs.
+            meterGroup: meterGroups.get(meterId) ?? null,
+            measuredPowerConfirmed: Number.isFinite(rt.measuredPowerW) && !!meterId
+                && (rt.meterPowerFresh === undefined || rt.meterPowerFresh === true),
+            meterValidUntil: Number.isFinite(rt.meterSampleAgeMs) && rt.meterSampleAgeMs >= 0
+                && Number.isFinite(rt.meterStaleTimeoutMs) && rt.meterStaleTimeoutMs > 0
+                ? ts - rt.meterSampleAgeMs + rt.meterStaleTimeoutMs : null,
+            measurementQuality: Number.isFinite(rt.measuredPowerW) ? 'measured' : (Number.isFinite(rt.meterSampleAgeMs) ? 'stale' : 'missing'),
+            meterSampleAgeMs: Number.isFinite(rt.meterSampleAgeMs) ? rt.meterSampleAgeMs : null,
+            goalEnabled: typeof rt.goalEnabled === 'boolean' ? rt.goalEnabled : null,
+            goalFinishTs: Number.isSafeInteger(rt.goalFinishTs) && rt.goalFinishTs > 0 ? rt.goalFinishTs : null,
+            goalVehicleSocPct: Number.isFinite(rt.goalVehicleSocPct) ? rt.goalVehicleSocPct : null,
+            goalTargetSocPct: Number.isFinite(rt.goalTargetSocPct) ? rt.goalTargetSocPct : null,
+            goalTariffOverrideReason: compactChargingAuditText(rt.goalTariffOverrideReason, 80),
             requestedPowerW: Math.max(0, Math.round(requestedW || 0)),
             requestedCurrentA: Math.max(0, Math.round((requestedA || 0) * 10) / 10),
             targetPowerW: Math.round(targetW),
@@ -318,11 +356,20 @@ function buildChargingAuditSnapshot(input = {}) {
             setpointKey: compactChargingAuditText(row.executorSetpointKey || row.setpointKey || row.setWKey || row.setAKey || '', 220),
             allocationRank: Math.max(0, Math.round(finiteChargingAuditNumber(row.allocationRank, 0))),
         };
+        const detail = row.online === false ? chargingConnectionDetail(row.onlineSource) : '';
+        if (detail) {
+            record.onlineSource = row.onlineSource;
+            record.connectionDetail = detail;
+        }
         record.limiter = deriveChargingAuditLimiter(record, globalBase);
         return record;
     });
+    const measuredTotalW = wallboxes.length && wallboxes.every(point => point.measuredPowerW !== null)
+        ? wallboxes.reduce((sum, point) => sum + point.measuredPowerW, 0) : null;
     const snapshot = {
         schemaVersion: 1,
+        measuredPowerW: measuredTotalW,
+        measurementQuality: measuredTotalW === null ? 'incomplete' : 'measured',
         ts,
         context: compactChargingAuditText(input.context || 'normal', 80),
         mode: compactChargingAuditText(input.mode || '', 64),
@@ -399,9 +446,20 @@ function buildChargingAuditSnapshot(input = {}) {
         : (safetyStageByLimiter[snapshot.activeLimiter] || 'NORMAL');
     snapshot.safetyActive = snapshot.safetyStage !== 'NORMAL';
     snapshot.limitActive = isChargingAuditActiveLimiter(snapshot.activeLimiter);
-    snapshot.problemCount = wallboxes.filter((row) => !['none', 'no-vehicle', 'no-charge-demand', 'pv-surplus'].includes(row.limiter)).length
+    snapshot.problemCount = wallboxes.filter((row) => isChargingAuditActiveLimiter(row.limiter)).length
         + (snapshot.safety.valid === false || snapshot.safety.emergencyStop ? 1 : 0);
     return snapshot;
+}
+/** Only a sample confirmed at the time of this decision can be described as "Ist".
+ * The numeric actualPowerW remains the controller's value, including any fallback. */
+function auditMeasuredWatts(row, timestamp) {
+    const watts = row.measuredPowerW;
+    const validUntil = row.meterValidUntil;
+    return row.online === true && row.meterStale !== true && row.measurementQuality === 'measured'
+        && row.measuredPowerConfirmed === true && typeof watts === 'number' && Number.isFinite(watts) && watts >= 0
+        && typeof timestamp === 'number' && Number.isSafeInteger(timestamp) && timestamp > 0
+        && typeof validUntil === 'number' && Number.isSafeInteger(validUntil) && validUntil >= timestamp
+        ? watts : null;
 }
 /**
  * Code-Teil: chargingAuditEventSignature
@@ -424,8 +482,13 @@ function chargingAuditEventSignature(snapshot) {
         row.vehicleDemandReason,
         row.statusEffective,
         row.online ? 1 : 0,
+        row.onlineSource,
         row.connected ? 1 : 0,
         row.vehicleDemandConfirmed ? 1 : 0,
+        row.measurementQuality,
+        auditMeasuredWatts(row, snapshot.ts) !== null ? 1 : 0,
+        row.measuredPowerW === null ? '' : Math.round(row.measuredPowerW / 100),
+        row.goalEnabled, row.goalFinishTs, row.goalTargetSocPct, row.goalVehicleSocPct, row.goalTariffOverrideReason,
         Math.round(Number(row.actualPowerW || 0) / 100) * 100,
         Math.round(Number(row.requestedPowerW || 0) / 50) * 50,
         Math.round(Number(row.targetPowerW || 0) / 50) * 50,
@@ -495,6 +558,8 @@ function buildChargingAuditEvents(previousSnapshot, snapshot, options = {}) {
             name: 'Lademanagement',
             mode: snapshot.mode,
             actualPowerW: snapshot.actualPowerW,
+            measuredPowerW: snapshot.measuredPowerW,
+            measurementQuality: snapshot.measurementQuality,
             requestedPowerW: snapshot.targetPowerW,
             targetPowerW: snapshot.targetPowerW,
             targetCurrentA: 0,
@@ -511,9 +576,12 @@ function buildChargingAuditEvents(previousSnapshot, snapshot, options = {}) {
     }
     for (const row of Array.isArray(snapshot.wallboxes) ? snapshot.wallboxes : []) {
         const previous = previousBySafe.get(String(row.safe)) || null;
-        const changed = !previous || [
-            'mode', 'userMode', 'vehicleDemandReason', 'statusEffective', 'online', 'enabled', 'connected', 'vehicleDemandConfirmed', 'charging',
+        const previousW = previous ? auditMeasuredWatts(previous, previousSnapshot?.ts) : null;
+        const measuredW = auditMeasuredWatts(row, snapshot.ts);
+        const changed = !previous || previousW !== measuredW || [
+            'mode', 'userMode', 'vehicleDemandReason', 'statusEffective', 'online', 'onlineSource', 'enabled', 'connected', 'vehicleDemandConfirmed', 'charging',
             'actualPowerW', 'requestedPowerW', 'targetPowerW', 'targetCurrentA',
+            'measuredPowerW', 'measurementQuality', 'goalEnabled', 'goalFinishTs', 'goalVehicleSocPct', 'goalTargetSocPct', 'goalTariffOverrideReason',
             'reservedPowerW', 'pvShareW', 'storageShareW', 'limiter', 'reason',
             'applyStatus', 'safetyBinding', 'safetyReason', 'stationRemainingW',
         ].some((key) => previous[key] !== row[key]);
@@ -521,18 +589,26 @@ function buildChargingAuditEvents(previousSnapshot, snapshot, options = {}) {
             continue;
         const severity = ['eos-safety-stop', 'fault', 'write-error', 'offline', 'unavailable', 'stale-meter-failsafe', 'no-setpoint'].includes(row.limiter)
             ? 'error'
-            : (row.limiter !== 'none' && !['no-vehicle', 'no-charge-demand', 'pv-surplus'].includes(row.limiter) ? 'warn' : 'info');
+            : (isChargingAuditActiveLimiter(row.limiter) ? 'warn' : 'info');
         const deltas = [];
         if (previous) {
             if (previous.targetPowerW !== row.targetPowerW)
                 deltas.push(`Soll ${previous.targetPowerW}→${row.targetPowerW} W`);
-            if (previous.actualPowerW !== row.actualPowerW)
-                deltas.push(`Ist ${previous.actualPowerW}→${row.actualPowerW} W`);
+            if (previousW !== measuredW) {
+                const before = previousW === null ? 'unbekannt' : `${previousW} W`;
+                const after = measuredW === null ? 'unbekannt' : `${measuredW} W`;
+                deltas.push(`Ist ${before}→${after}`);
+            }
+            else if (measuredW === null && previous.limiter !== row.limiter && row.limiter === 'offline') {
+                deltas.push('Ist unbekannt');
+            }
             if (previous.limiter !== row.limiter)
                 deltas.push(`Limit ${previous.limiter}→${row.limiter}`);
             if (previous.applyStatus !== row.applyStatus)
                 deltas.push(`Write ${previous.applyStatus || '—'}→${row.applyStatus || '—'}`);
         }
+        if (row.connectionDetail && ['offline', 'ocpp-reconnecting'].includes(row.limiter))
+            deltas.push(row.connectionDetail);
         events.push({
             ts: now,
             type: 'wallbox',
@@ -546,6 +622,15 @@ function buildChargingAuditEvents(previousSnapshot, snapshot, options = {}) {
             vehicleDemandReason: row.vehicleDemandReason,
             statusEffective: row.statusEffective,
             actualPowerW: row.actualPowerW,
+            displayActualW: measuredW,
+            measuredPowerW: row.measuredPowerW,
+            measurementQuality: row.measurementQuality,
+            meterSampleAgeMs: row.meterSampleAgeMs,
+            goalEnabled: row.goalEnabled,
+            goalFinishTs: row.goalFinishTs,
+            goalVehicleSocPct: row.goalVehicleSocPct,
+            goalTargetSocPct: row.goalTargetSocPct,
+            goalTariffOverrideReason: row.goalTariffOverrideReason,
             requestedPowerW: row.requestedPowerW,
             targetPowerW: row.targetPowerW,
             targetCurrentA: row.targetCurrentA,
@@ -573,6 +658,8 @@ function buildChargingAuditEvents(previousSnapshot, snapshot, options = {}) {
             name: 'Lademanagement',
             mode: snapshot.mode,
             actualPowerW: snapshot.actualPowerW,
+            measuredPowerW: snapshot.measuredPowerW,
+            measurementQuality: snapshot.measurementQuality,
             requestedPowerW: snapshot.targetPowerW,
             targetPowerW: snapshot.targetPowerW,
             targetCurrentA: 0,
@@ -601,7 +688,49 @@ function buildChargingAuditEvents(previousSnapshot, snapshot, options = {}) {
  * welcher konkrete Code-Abschnitt später typisiert, getestet und übernommen werden muss.
  */
 class ChargingManagementAuditStore {
+    /** One shared read-only mapping per station. The charging tick only inspects the cache. */
+    nativePowerFresh(registry, id, sampleTs, now, maxAgeMs) {
+        if (!registry)
+            return null;
+        const key = `cm.meterFresh.${id}`;
+        const existing = this.nativeMeters.get(id);
+        if (existing?.ready && existing.registry === registry && sampleTs !== null && sampleTs > 0) {
+            try {
+                const flag = registry.getRaw(key);
+                const ts = registry.getVerifiedMeasurementTimestampMs?.(key, now);
+                if (typeof flag === 'boolean' && typeof ts === 'number' && ts >= sampleTs && ts <= now && now - ts <= maxAgeMs)
+                    return flag;
+            }
+            catch {
+                // An unavailable diagnostic cache leaves the reading unconfirmed; retry below.
+            }
+        }
+        if (existing && existing.retryAt > now)
+            return null;
+        const binding = { registry, ready: false, retryAt: Infinity };
+        this.nativeMeters.set(id, binding);
+        Promise.resolve().then(() => registry.upsert({ key, objectId: id, dataType: 'boolean', direction: 'in' }))
+            .then(() => {
+            if (this.nativeMeters.get(id) === binding)
+                binding.ready = true;
+            else if (!this.nativeMeters.has(id))
+                registry.remove?.(key);
+        }).catch(() => {
+            // The independent diagnostic remains unavailable until a later registration succeeds.
+            binding.ready = false;
+        }).finally(() => { binding.retryAt = Date.now() + 30000; });
+        return null;
+    }
+    retainNativeMeters(active) {
+        for (const [id, binding] of this.nativeMeters) {
+            if (active.has(id))
+                continue;
+            this.nativeMeters.delete(id);
+            binding.registry.remove?.(`cm.meterFresh.${id}`);
+        }
+    }
     constructor(adapter, queueState, flushQueue) {
+        this.nativeMeters = new Map();
         this.events = [];
         this.snapshot = null;
         this.lastSignature = '';

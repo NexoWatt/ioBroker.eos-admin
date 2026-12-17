@@ -178,6 +178,24 @@ function rootsOf(row: Dict): string[] {
     return [...new Set([...ID_FIELDS.map(key => ocppStationRoot(key === 'powerId' ? selectedPowerId(row) : row[key])), ocppStationRoot(record(row.ocppDiscovery).stationRoot)].filter(Boolean))];
 }
 
+/** Re-read the same connection evidence as the charging module. A station can
+ * be registered before its child process publishes the first heartbeat. */
+export function ocppRecoveryInputs(rows: unknown, hostNamespace: unknown): Set<string> {
+    const ids = new Set<string>();
+    if (!Array.isArray(rows)) return ids;
+    for (const row of rows.slice(0, MAX_ROWS)) {
+        const roots = rootsOf(record(row));
+        const root = roots[0];
+        if (!root || roots.length !== 1 || !ocppRootInScope(root, hostNamespace)) continue;
+        const ns = ocppNamespace(root);
+        ids.add(ns + '.info.runtimeAlive');
+        if (ns.startsWith('ocpp21.')) ids.add(ns + '.info.eosHostedRuntime');
+        for (const suffix of ['info.socketConnected', 'info.sessionId', 'info.eosControlLeaseSupported',
+            'health.staleReason', 'health.dataFresh']) ids.add(root + '.' + suffix);
+    }
+    return ids;
+}
+
 /** An explicit EMS removal suppresses registration, never the OCPP connection.
  * This small persisted list survives restart. Only an explicit row re-import
  * removes its entry; automatic scans do not modify the user's removal choice. */

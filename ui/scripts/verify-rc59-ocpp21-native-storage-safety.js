@@ -261,7 +261,10 @@ function makeTickHarness() {
   assert(!discoveryBlock.includes("'alias.0.nexowatt.ocpp.*'"));
   assert(!discoveryBlock.includes("'alias.0.ocpp21.*'"));
   assert(mainSource.includes("discoveryContract: 'nexowatt-ocpp21-0.4-native'"));
-  assert(uiSource.includes('Alias paths of the same station are always migrated to the direct native'));
+  // Only equivalent station meters may migrate. Connector and Inlet meters must retain their scope.
+  assert(uiSource.includes('if (!currentStation || currentStation !== replacementStation) return false;'));
+  assert(uiSource.includes("if (field === 'powerId') return /^(?:power|(?:measurements\\.)?powerw|metervalues\\.power_active_import)$/.test(suffix);"));
+  assert(uiSource.includes('if (!cur.trim() || _isKnownLegacyNexoWattOcppMapping(k, cur, val)) out[k] = val;'));
   assert(uiSource.includes('Fremde Ladepunkte wurden nicht überschrieben'));
   assert(uiSource.includes('function _ocppStationIdentityFromRow(row)'));
   assert(uiSource.includes('function _isEmptyEvcsMappingRow(row)'));

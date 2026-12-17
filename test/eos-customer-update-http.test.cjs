@@ -18,7 +18,7 @@ const defer = () => { let resolve; const promise = new Promise(r => { resolve = 
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 const status = { installedVersion: '9.0.20', availableVersion: '9.0.21', checkedAt: 1000, source: 'npm-latest', state: 'available', canStart: false, reason: null };
 
-async function fixture(t, timeout = 20000) {
+async function fixture(t, timeout = 20000, system) {
     const token = 'a'.repeat(40); let role = 'customer'; let active = true; let first = false; let accessGate = null;
     const calls = []; const adapter = {}; const app = express();
     const session = await installIdleSession(adapter, { token, user: 'operator' });
@@ -33,7 +33,7 @@ async function fixture(t, timeout = 20000) {
         async prepare(version, authorize) { calls.push(['prepare', version]); if (!await authorize()) throw new Error('EOS_UPDATE_SESSION'); return { ...status, state: 'prepared', canStart: true, planId: 'a'.repeat(36), expiresAt: 2000 }; },
         async start(planId, authorize) { calls.push(['start', planId]); if (!await authorize()) throw new Error('EOS_UPDATE_SESSION'); return { ...status, state: 'installing', jobId: 'b'.repeat(36) }; },
     };
-    registerEosCustomerUpdateRoutes(app, { service, requestAllowed: req => authority.requestAllowed(req), csrfAllowed: req => authority.csrfAllowed(req),
+    registerEosCustomerUpdateRoutes(app, { service, system, requestAllowed: req => authority.requestAllowed(req), csrfAllowed: req => authority.csrfAllowed(req),
         access: async req => { if (accessGate) await accessGate.promise; return authority.status(req); }, responseTimeoutMs: timeout });
     const server = app.listen(0, '127.0.0.1'); await new Promise(resolve => server.once('listening', resolve));
     t.after(async () => { if (accessGate) accessGate.resolve(); server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); });
@@ -53,7 +53,7 @@ async function fixture(t, timeout = 20000) {
         });
         return { promise, abort: () => req.destroy(new Error('TEST_CLIENT_CLOSED')) };
     }
-    return { service, calls, adapter, request: (action, options) => open(action, options).promise, open,
+    return { service, calls, adapter, authority, request: (action, options) => open(action, options).promise, open,
         revoke: () => { active = false; }, role: value => { role = value; }, first: value => { first = value; }, holdAccess: gate => { accessGate = gate; } };
 }
 
@@ -68,6 +68,126 @@ test('actual UnifiedSessions permits the explicit customer update capability wit
         }
     }
     assert.equal(f.calls.length, 12);
+});
+
+const systemPlan = { planId: '0123456789ab'.repeat(4), confirm: true };
+const systemActions = [['system/check', {}], ['system/start', systemPlan]];
+
+test('only an admin with a current same-origin session and CSRF can check and confirm system maintenance', async t => {
+    const calls = [];
+    const system = {
+        async check(authorize, signal) {
+            assert.equal(await authorize(), true); assert.equal(signal.aborted, false);
+            calls.push('check'); return { planId: systemPlan.planId };
+        },
+        async start(planId, authorize, signal) {
+            assert.equal(await authorize(), true); assert.equal(signal.aborted, false);
+            calls.push(['start', planId]); return { state: 'submitted' };
+        },
+    };
+    const f = await fixture(t, 20000, system);
+    for (const [action, body] of systemActions) {
+        for (const role of ['installer', 'customer', 'enduser', 'operator', 'none']) {
+            f.role(role); assert.equal((await f.request(action, { body })).status, 403, role);
+        }
+        f.role('admin');
+        for (const headers of [{ cookie: '' }, { origin: 'https://foreign.invalid' }, { 'x-nw-csrf': '' }, { 'x-nw-csrf': 'f'.repeat(64) }]) {
+            assert.equal((await f.request(action, { body, headers })).status, 403);
+        }
+        f.first(true); assert.equal((await f.request(action, { body })).status, 403); f.first(false);
+        const response = await f.request(action, { body });
+        assert.equal(response.status, 200); assert.equal(response.headers['cache-control'], 'no-store');
+    }
+    assert.deepEqual(calls, ['check', ['start', systemPlan.planId]]);
+    assert.deepEqual(f.calls, []);
+});
+
+test('system maintenance rejects package input, query parameters, missing confirmation and malformed plans', async t => {
+    let effects = 0;
+    const run = async () => { effects++; return {}; };
+    const f = await fixture(t, 20000, { check: run, start: run });
+    f.role('admin');
+    for (const [action, body] of systemActions) {
+        assert.equal((await f.request(action + '?package=nodejs', { body })).status, 400);
+        for (const extra of [{ command: 'reboot' }, { host: 'another' }, { packages: ['nodejs'] }, { version: '1.0' }]) {
+            assert.equal((await f.request(action, { body: { ...body, ...extra } })).status, 400);
+        }
+        assert.equal((await f.request(action, { raw: '{' })).status, 400);
+        assert.equal((await f.request(action, { raw: JSON.stringify({ data: 'x'.repeat(1024) }) })).status, 413);
+    }
+    for (const body of [{}, { planId: systemPlan.planId }, { ...systemPlan, confirm: false }, { ...systemPlan, confirm: 'true' },
+        ...[null, 123, '../x', 'a'.repeat(47), 'b'.repeat(49), 'g'.repeat(48), 'A'.repeat(48)].map(planId => ({ ...systemPlan, planId }))]) {
+        assert.equal((await f.request('system/start', { body })).status, 400);
+    }
+    assert.equal(effects, 0); assert.deepEqual(f.calls, []);
+});
+
+test('system plans stay bound to the same admin session and recheck it before dispatch', async t => {
+    let owner;
+    let beforeDispatch = () => {};
+    let effects = 0;
+    const system = {
+        async check(_authorize, _signal, binding) {
+            assert.match(binding, /^[a-f0-9]{64}$/); owner = binding;
+            return { planId: systemPlan.planId };
+        },
+        async start(_planId, authorize, _signal, binding) {
+            if (owner !== binding) throw new Error('EOS_UPDATE_PLAN_CHANGED');
+            beforeDispatch();
+            if (!await authorize()) throw new Error('EOS_UPDATE_SESSION');
+            effects++;
+            return { state: 'submitted' };
+        },
+    };
+    const f = await fixture(t, 20000, system); const other = await fixture(t, 20000, system);
+    f.role('admin'); other.role('admin');
+    const checked = await f.request('system/check');
+    assert.equal(checked.status, 200); assert.equal(checked.text.includes(owner), false);
+    assert.equal((await other.request('system/start', { body: systemPlan })).status, 409);
+    assert.equal((await f.request('system/start', { body: systemPlan })).status, 200);
+    const read = f.authority.status.bind(f.authority);
+    beforeDispatch = () => {
+        f.authority.status = async req => ({ ...await read(req), sessionKey: 'b'.repeat(48) });
+    };
+    const changed = await f.request('system/start', { body: systemPlan });
+    assert.equal(changed.status, 403); assert.deepEqual(changed.json(), { error: 'EOS_UPDATE_SESSION' });
+    assert.equal(effects, 1);
+});
+
+test('system service absence, internal errors and loss of admin authority never fall back to adapter actions', async t => {
+    const f = await fixture(t); f.role('admin');
+    for (const [action, body] of systemActions) {
+        assert.equal((await f.request(action, { body })).status, 503);
+    }
+    assert.deepEqual(f.calls, []);
+    const g = await fixture(t, 20000, {
+        async check() { throw new Error('PRIVATE_HOST_PATH'); },
+        async start(_planId, authorize) {
+            g.role('installer');
+            if (!await authorize()) throw new Error('EOS_UPDATE_SESSION');
+            return { state: 'submitted' };
+        },
+    });
+    g.role('admin');
+    const failed = await g.request('system/check');
+    assert.equal(failed.status, 503); assert.deepEqual(failed.json(), { error: 'UPDATE_UNAVAILABLE' });
+    const revoked = await g.request('system/start', { body: systemPlan });
+    assert.equal(revoked.status, 403); assert.deepEqual(revoked.json(), { error: 'EOS_UPDATE_SESSION' });
+    assert.deepEqual(g.calls, []);
+});
+
+test('system confirmation loses authority and receives an abort signal at the HTTP deadline', async t => {
+    const ended = defer();
+    const f = await fixture(t, 100, {
+        async start(_planId, authorize, signal) {
+            await new Promise(resolve => signal.addEventListener('abort', resolve, { once: true }));
+            ended.resolve(await authorize());
+            return {};
+        },
+    });
+    f.role('admin');
+    assert.equal((await f.request('system/start', { body: systemPlan })).status, 504);
+    assert.equal(await Promise.race([ended.promise, delay(500).then(() => 'no abort')]), false);
 });
 
 test('anonymous, cross-origin, CSRF, initial-password and unapproved roles never reach update actions', async t => {

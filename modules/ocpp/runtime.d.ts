@@ -12,7 +12,7 @@ export interface OcppRuntime extends EventEmitter {
   runtimeIndex: Map<string, RuntimeEntry>;
   _eosLeases: Map<string, { armed: boolean; active: boolean; stopRequired: boolean; untilMs: number }>;
   onReady(): Promise<void>;
-  onUnload(callback: () => void): Promise<void>;
+  onUnload(callback: () => void, options?: { publishHealth: boolean }): Promise<void>;
   onStateChange(id: string, state: unknown): Promise<void>;
 }
 export function createOcppRuntime(Base: new (options?: unknown) => object): new (options?: unknown) => OcppRuntime;

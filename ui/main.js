@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/main.ts
- * Quell-Hash: sha256:bbf31066404974a56e9254e2f62d994fea771b1c79ca2b5fa679046a2ac93880
+ * Quell-Hash: sha256:6ffc53b75a07cde68c5726b0be88e2f4050cdb4eb32cb8ff13ef98898bc6ca61
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -92,7 +92,7 @@ const { buildStationDisplayPresentation } = require('./lib/station-display-prese
 const tariffProviderRegistry = require('./ems/services/tariff-provider-registry');
 const { normalizeEvcsEnergyTotalKwh } = require('./ems/services/evcs-unit-conversion');
 const { validateEvcsElectricalConfig } = require('./lib/evcs-electrical-limits');
-const { OcppAutoDiscovery, collectOcppStations, filterOcppDiscoverySources, planOcppDiscovery, prepareOcppDiscoveryExclusions, normalizeOcppDiscovery, ocppDiscoveryPatterns, ocppStationRoot } = require('./lib/ocpp-auto-discovery');
+const { OcppAutoDiscovery, collectOcppStations, filterOcppDiscoverySources, planOcppDiscovery, prepareOcppDiscoveryExclusions, normalizeOcppDiscovery, ocppDiscoveryPatterns, ocppStationRoot, ocppRecoveryInputs } = require('./lib/ocpp-auto-discovery');
 const { beginChargingControlWrite, bindChargingPointIdentityBaseline, chargingPointLayoutChanged, configuredChargingPointRows, remapChargingPointDefaultModes, publicChargingControlIdentity, assertChargingControlIdentity } = require('./lib/charging-point-identity');
 const { remapChargingStationAssignments } = require('./lib/charging-station-identity');
 const { NotificationMail, validAddress } = require('./lib/notification-mail');
@@ -27703,10 +27703,20 @@ return res.json(out);
       }
     } catch (_e) {}
 
+    // The energy meter alone cannot restore a lost process or socket event.
+    // Use the existing bounded poll, even for an automatically inferred online ID.
+    const owner = this.hostNamespace || this.namespace;
+    for (const rows of [this.evcsList, this.config?.chargingManagement?.wallboxes]) {
+      for (const id of ocppRecoveryInputs(rows, owner)) {
+        if (!byId.has(id)) byId.set(id, { id, keys: new Set(), emsOnly: true });
+        byId.get(id).ocppEvidence = true;
+      }
+    }
     this._nwLiveCoreRefreshPlan = Array.from(byId.values()).map((entry) => ({
       id: entry.id,
       keys: Array.from(entry.keys),
       evcsBindings: entry.evcsBindings ? Array.from(entry.evcsBindings.values()) : [],
+      ...(entry.ocppEvidence ? { ocppEvidence: true, emsOnly: entry.emsOnly === true } : {}),
     }));
 
     return this._nwLiveCoreRefreshPlan;
@@ -27749,13 +27759,22 @@ return res.json(out);
         const beforeFlow = keys.map(key => this.stateCache[key]);
         const beforeEvcs = evcsBindings.map(binding => this.stateCache[binding.key]);
         const beforeEms = emsDp?.cacheByObjectId?.get(entry.id);
+        const generation = entry.ocppEvidence && emsDp?._cacheStateGenerations?.get(entry.id);
+        if (entry.emsOnly && !generation) return;
+        const events = generation?.events;
         let st = null;
         try {
           st = await this.getForeignStateAsync(entry.id);
         } catch (_e) {
           return;
         }
-        if (!st || st.val === undefined || this._nwFlowInputKeys !== flowInputs) return;
+        if (this._nwFlowInputKeys !== flowInputs || this._nwShuttingDown) return;
+        if (generation && (this.emsEngine?.dp !== emsDp ||
+            emsDp._cacheStateGenerations.get(entry.id) !== generation || generation.events !== events)) return;
+        if (!st || st.val === undefined) {
+          if (generation && st === null) emsDp.handleStateChange(entry.id, null, true);
+          return;
+        }
 
         const ts = Number.isFinite(st.ts) && st.ts > 0 ? st.ts : null;
 
@@ -27765,7 +27784,7 @@ return res.json(out);
               ? emsDp.cacheByObjectId.get(entry.id)
               : null;
             const sameRaw = !!(prev && prev.ts === ts && Object.is(prev.val, st.val) && prev.q === st.q && prev.ack === (st.ack === true));
-            if (!sameRaw && (prev ?? null) === (beforeEms ?? null)) emsDp.handleStateChange(entry.id, st);
+            if (!sameRaw && (prev ?? null) === (beforeEms ?? null)) emsDp.handleStateChange(entry.id, st, !!generation);
           } catch (_e) {}
         }
 

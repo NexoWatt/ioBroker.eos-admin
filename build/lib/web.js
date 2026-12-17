@@ -59,6 +59,7 @@ const eosRolePolicy_1 = require("./eosRolePolicy");
 const eosRequestSecurity_1 = require("./eosRequestSecurity");
 const eosAutoUpdate_1 = require("./eosAutoUpdate");
 const eosCustomerUpdates_1 = require("./eosCustomerUpdates");
+const eosSystemUpdates_1 = require("./eosSystemUpdates");
 const eosCustomerUpdateHttp_1 = require("./eosCustomerUpdateHttp");
 const eosUpdateSnapshot_1 = require("./eosUpdateSnapshot");
 const eosLicenseHttp_1 = require("./eosLicenseHttp");
@@ -333,6 +334,7 @@ async function createEosServer(app, adapter, settings, managedTls) {
 class Web {
     nexowattStableUpdateManager;
     eosCustomerUpdates;
+    eosSystemUpdates;
     server = {
         app: null,
         server: null,
@@ -474,6 +476,7 @@ class Web {
         }
         this.nexowattStableUpdateManager?.stop();
         this.eosCustomerUpdates?.stop();
+        this.eosSystemUpdates?.stop();
         this.detachCookieNamespace?.();
         this.detachCookieNamespace = undefined;
         this.instanceProxy.close();
@@ -1946,7 +1949,30 @@ class Web {
         });
         app.get('/license.html', (_req, res) => res.redirect('/nexowatt/license'));
         try {
+            this.eosSystemUpdates = new eosSystemUpdates_1.EosSystemUpdates({
+                permitted: async () => {
+                    if (!(await this.eosCustomerUpdates?.permitsSystemMaintenance())) {
+                        return false;
+                    }
+                    const phase = this.adapter.eosMigration?.status().phase;
+                    return (!this.closed &&
+                        !!this.moduleHost &&
+                        !this.moduleHost.mutation &&
+                        !this.moduleHost.configurationSavePromise &&
+                        this.runtimeControl?.view('ems')?.busy !== true &&
+                        (!phase || ['DISABLED', 'NOT_NEEDED', 'COMMITTED'].includes(phase)));
+                },
+                log: event => {
+                    if (event === 'SUBMITTED' || event === 'SUCCESS') {
+                        this.adapter.log.info(`EOS_SYSTEM_UPDATE_${event}`);
+                    }
+                    else {
+                        this.adapter.log.warn(`EOS_SYSTEM_UPDATE_${event}`);
+                    }
+                },
+            });
             this.eosCustomerUpdates = new eosCustomerUpdates_1.EosCustomerUpdates({
+                systemUpdateBusy: () => this.eosSystemUpdates?.busy === true,
                 namespace: this.adapter.namespace,
                 currentVersion: this.adapter.version ?? '',
                 nodeVersion: process.versions.node,
@@ -2011,6 +2037,7 @@ class Web {
         }
         const unavailableUpdate = () => Promise.reject(new Error('UPDATE_UNAVAILABLE'));
         (0, eosCustomerUpdateHttp_1.registerEosCustomerUpdateRoutes)(app, {
+            system: this.eosSystemUpdates,
             service: this.eosCustomerUpdates ?? {
                 status: unavailableUpdate,
                 check: unavailableUpdate,

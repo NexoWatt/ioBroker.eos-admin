@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/ems/modules/charging-management.ts
- * Quell-Hash: sha256:7c31087805f3813977c18297301977abda314ef2e246edaae6310872336ce641
+ * Quell-Hash: sha256:c40ba57434d07d864e009748ae7eca1ec741e680f65e791245d9bf513e95aa18
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -38,7 +38,7 @@ const { BaseModule } = require('./base');
 const { tariffPriceNumber, verifiedTariffAgeMs } = require('../../lib/tariff-price');
 const { EMS_CONTROL_FIELDS, checkedEmsControlState } = require('../../lib/ems-control-values');
 const { readFlowMeasurement } = require('../../lib/flow-measurement');
-const { resolveOcppLimitFeedback, resolveOcppRuntimeAlive, ocppConnectionConfirmed, ocppAliveSince, legacyOcppUnitIsWatt, ocppLeaseCapability, OcppControlLeases } = require('../../lib/ocpp-limit-feedback');
+const { resolveOcppLimitFeedback, resolveOcppRuntimeAlive, ocppConnectionConfirmed, ocppAwaitingReconnect, ocppAliveSince, legacyOcppUnitIsWatt, ocppLeaseCapability, OcppControlLeases } = require('../../lib/ocpp-limit-feedback');
 const { ocppStationRoot, ocppRootInScope, ocppNamespace, isStationMeterAlias } = require('../../lib/ocpp-auto-discovery');
 const { resolveCurrentNvpSnapshot } = require('../services/measurement-freshness');
 const { confirmedZeroExportPvW, measuredFlexibleLoadW, requestZeroExportProbe, requestZeroExportHold, zeroExportEvcsPauseUntil, noteZeroExportEvcsCommand, readZeroExportMode, isZeroExportGrantValid } = require('../services/zero-export-pv-coordinator');
@@ -6872,6 +6872,10 @@ class ChargingManagementModule extends BaseModule {
                 if (chargingStateId) await this.dp.upsert({ key: `cm.wb.${safe}.chargingStateRaw`, objectId: chargingStateId, dataType: 'mixed', direction: 'in' });
                 if (transactionActiveId) await this.dp.upsert({ key: `cm.wb.${safe}.transactionActiveRaw`, objectId: transactionActiveId, dataType: 'mixed', direction: 'in' });
                 if (ocppContext.runtimeAliveId) await this.dp.upsert({ key: `cm.wb.${safe}.ocppRuntimeAliveRaw`, objectId: ocppContext.runtimeAliveId, dataType: 'mixed', direction: 'in' });
+                if (ocppContext.runtimeAliveId && onlineId === ocppContext.socketConnectedId) {
+                    await this.dp.upsert({ key: `cm.wb.${safe}.ocppConnectionReason`,
+                        objectId: `${ocppContext.nativeDeviceRoot}.health.staleReason`, dataType: 'mixed', direction: 'in' });
+                }
                 if (ocppAdapterAliveId) await this.dp.upsert({ key: `cm.wb.${safe}.ocppAdapterAliveRaw`, objectId: ocppAdapterAliveId, dataType: 'mixed', direction: 'in' });
                 if (externalOcppPowerInput) {
                     await this.dp.upsert({ key: `cm.wb.${safe}.externalOcppUnit`, objectId: `${ocppContext.nativeDeviceRoot}.control.chargeLimitType`, dataType: 'mixed', direction: 'in' });
@@ -7263,9 +7267,11 @@ class ChargingManagementModule extends BaseModule {
 
             if (hostedRuntime.hosted && !hostedRuntime.alive) {
                 online = false; onlineSource = 'ocpp-worker-not-alive';
-            }
-            if (hostedRuntime.hosted && !ocppConnectionConfirmed(feedbackState('onlineRaw'), observedAt)) {
-                online = false; onlineSource = 'ocpp-socket-unconfirmed';
+            } else if (hostedRuntime.hosted && !ocppConnectionConfirmed(feedbackState('onlineRaw'), observedAt)) {
+                online = false;
+                onlineSource = onlineId === ocppContext.socketConnectedId
+                    && ocppAwaitingReconnect(feedbackState('onlineRaw'), feedbackState('ocppConnectionReason'), observedAt)
+                    ? 'ocpp-reconnecting' : 'ocpp-socket-unconfirmed';
             }
             let controlAvailable = !!(enabled && online && !operationalBlocked);
             const previousCommandW = this._lastCmdTargetW.get(safe);

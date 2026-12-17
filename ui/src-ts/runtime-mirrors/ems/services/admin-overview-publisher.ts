@@ -24,7 +24,7 @@
  * - Der nächste Schritt ist pro Modul echte Typisierung statt pauschalem No-Check.
  * - Fachliche Kommentare markieren die Abschnitte, die später einzeln migriert werden.
  *
- * Original-Hash: 01506ba4f2b9b1afa90f4ed68ea381f2c8d3a1a542769984bc177ffae848ddfd
+ * Original-Hash: 5a3f1d2e3b290cc9cddf6ecfcdb46188bdd01f7164f8c0f577483e066305520a
  */
 
 /**
@@ -45,7 +45,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/ems/services/admin-overview-publisher.ts
- * Quell-Hash: sha256:357d37b8b985a5c58402839994ebdbeddce3344d6ae8f5ff91a2412593aa9c3a
+ * Quell-Hash: sha256:4808757774bcb82c274a197dad074c3c669f6674a3981786ce9d009b7796802e
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -351,7 +351,7 @@ function normalizeLimiter(value) {
  */
 function isInformationalLimiter(value) {
     const limiter = normalizeLimiter(value);
-    return ['none', 'no-charge-demand', 'no-vehicle', 'pv-surplus', 'grid-monitor', 'import-monitor', 'grid-import-monitor', 'export-monitor', 'grid-export-monitor'].includes(limiter);
+    return ['none', 'no-charge-demand', 'no-vehicle', 'pv-surplus', 'ocpp-reconnecting', 'grid-monitor', 'import-monitor', 'grid-import-monitor', 'export-monitor', 'grid-export-monitor'].includes(limiter);
 }
 /**
  * Code-Teil: activeLimiterForDisplay
@@ -406,6 +406,7 @@ function humanizeLimiter(value) {
         'no-setpoint': 'Keine sichere Sollwertfreigabe',
         'write-error': 'Schreibfehler',
         'fault': 'Gerätestörung',
+        'ocpp-reconnecting': 'Ladepunkt verbindet sich erneut',
         'offline': 'Ladepunkt offline',
         'unavailable': 'Ladepunkt nicht verfügbar',
     };
@@ -435,6 +436,25 @@ function statusFromAudit(audit, paraFallback, storageWriteOk, forecastFresh) {
     return 'ok';
 }
 /**
+ * Code-Teil: chargingActualText
+ *
+ * Zweck:
+ * Automatisch markierter Funktion-Abschnitt aus der ursprünglichen JavaScript-Datei.
+ * Dieser Kommentar dient als Orientierung für die schrittweise TypeScript-Migration.
+ *
+ * Zusammenhang:
+ * Die produktive Logik liegt aktuell noch in der JS-Datei. Dieser TS-Spiegel zeigt,
+ * welcher konkrete Code-Abschnitt später typisiert, getestet und übernommen werden muss.
+ */
+function chargingActualText(reading) {
+    if (reading.displayActualW === null)
+        return reading.knownMeasuredW === null
+            ? 'unbekannt' : `unbekannt (gemessener Teilwert ${reading.knownMeasuredW} W)`;
+    if (reading.displayActualW === 0 && reading.actualPowerQuality === 'idle')
+        return '0 W (Stillstand bestätigt)';
+    return `${reading.displayActualW} W`;
+}
+/**
  * Code-Teil: compactWallbox
  *
  * Zweck:
@@ -445,22 +465,93 @@ function statusFromAudit(audit, paraFallback, storageWriteOk, forecastFresh) {
  * Die produktive Logik liegt aktuell noch in der JS-Datei. Dieser TS-Spiegel zeigt,
  * welcher konkrete Code-Abschnitt später typisiert, getestet und übernommen werden muss.
  */
-function compactWallbox(row) {
+function compactWallbox(row, fresh, now, snapshotAgeMs) {
+    const online = fresh && row?.online === true;
+    const status = online && row.statusFresh === true ? text(row.statusEffective, '').toLowerCase() : '';
+    const watts = row?.measuredPowerW;
+    // Old snapshots could call a native idle zero "measured". Only a snapshot
+    // carrying the physical provenance can certify it as a zero-watt sample.
+    // The shortest supported wallbox meter timeout is five seconds. Older snapshots
+    // carry sample age but no timeout or physical-zero provenance.
+    const legacyPositive = row?.measuredPowerConfirmed === undefined && watts > 0
+        && typeof row?.meterSampleAgeMs === 'number' && row.meterSampleAgeMs >= 0 && row.meterSampleAgeMs + snapshotAgeMs <= 5000;
+    const measured = online && row.measurementQuality === 'measured' && row.meterStale !== true
+        && typeof watts === 'number' && Number.isFinite(watts) && watts >= 0
+        && (legacyPositive || (row.measuredPowerConfirmed === true && Number.isSafeInteger(row.meterValidUntil) && row.meterValidUntil >= now));
+    const idle = (status === 'available' || status === 'idle') && row.charging !== true;
+    const waiting = ['preparing', 'suspendedev', 'suspendedevse', 'evconnected'].includes(status);
+    const charging = online && (status === 'charging' || (!idle && !waiting && row.charging === true));
     return {
         id: text(row && (row.safe || row.id), '', 80),
         name: text(row && (row.name || row.safe || row.id), 'Ladepunkt', 100),
         mode: text(row && (row.userMode || row.mode), '', 40),
         online: row && row.online === true,
         connected: row && row.connected === true,
-        charging: row && row.charging === true,
+        charging, waiting: online && !charging && !idle && (waiting || (row.connected === true && row.limiter === 'no-charge-demand')),
+        displayActualW: measured ? watts : (idle ? 0 : null),
+        actualPowerQuality: measured ? 'measured' : (idle ? 'idle' : 'incomplete'),
+        meterGroup: typeof row?.meterGroup === 'number' && Number.isSafeInteger(row.meterGroup) && row.meterGroup > 0 ? row.meterGroup : null,
         actualW: Math.max(0, Math.round(finite(row && row.actualPowerW, 0))),
         targetW: Math.max(0, Math.round(finite(row && row.targetPowerW, 0))),
         requestedW: Math.max(0, Math.round(finite(row && row.requestedPowerW, 0))),
         limiter: normalizeLimiter(row && row.limiter),
         limiterText: humanizeLimiter(row && row.limiter),
+        connectionDetail: text(row?.connectionDetail, '', 100),
         reason: text(row && (row.safetyReason || row.reason || row.vehicleDemandReason), '', 180),
         applyStatus: text(row && row.applyStatus, '', 80),
     };
+}
+/**
+ * Code-Teil: chargingReading
+ *
+ * Zweck:
+ * Automatisch markierter Funktion-Abschnitt aus der ursprünglichen JavaScript-Datei.
+ * Dieser Kommentar dient als Orientierung für die schrittweise TypeScript-Migration.
+ *
+ * Zusammenhang:
+ * Die produktive Logik liegt aktuell noch in der JS-Datei. Dieser TS-Spiegel zeigt,
+ * welcher konkrete Code-Abschnitt später typisiert, getestet und übernommen werden muss.
+ */
+function chargingReading(points, expected) {
+    let complete = expected > 0 && points.length === expected;
+    let idle = false;
+    const ids = new Set();
+    const meters = new Map();
+    let ungroupedW = null;
+    for (const point of points) {
+        if (!point.id || ids.has(point.id))
+            return { displayActualW: null, actualPowerQuality: 'incomplete', knownMeasuredW: null };
+        if (point.displayActualW === null)
+            complete = false;
+        ids.add(point.id);
+        if (point.actualPowerQuality === 'idle')
+            idle = true;
+        if (point.actualPowerQuality !== 'measured' || point.displayActualW === null)
+            continue;
+        const meter = point.meterGroup;
+        if (meter === null) {
+            if (points.length > 1)
+                complete = false;
+            ungroupedW = Math.max(ungroupedW ?? 0, point.displayActualW);
+            continue;
+        }
+        if (meters.has(meter) && meters.get(meter) !== point.displayActualW) {
+            complete = false;
+            meters.set(meter, null);
+        }
+        else {
+            meters.set(meter, point.displayActualW);
+        }
+    }
+    let knownMeasuredW = null;
+    for (const watts of meters.values())
+        if (watts !== null)
+            knownMeasuredW = (knownMeasuredW ?? 0) + watts;
+    // Older ports may share a station meter. Their largest reading is known, their sum is not.
+    if (ungroupedW !== null)
+        knownMeasuredW = Math.max(knownMeasuredW ?? 0, ungroupedW);
+    return { displayActualW: complete ? knownMeasuredW ?? 0 : null,
+        actualPowerQuality: complete ? (idle ? 'idle' : 'measured') : 'incomplete', knownMeasuredW };
 }
 /**
  * Code-Teil: buildOverviewContract
@@ -475,8 +566,13 @@ function compactWallbox(row) {
  */
 function buildOverviewContract(adapter, now = Date.now()) {
     const audit = parseJson(stateValue(adapter, 'chargingManagement.audit.snapshotJson', '{}'), {});
-    const auditWallboxes = Array.isArray(audit && audit.wallboxes) ? audit.wallboxes.map(compactWallbox) : [];
+    const publisherHealth = adapter?._nwAdminOverviewPublisherHealth ?? {};
+    const tickFreshThresholdMs = Math.max(10000, Math.round(finite(publisherHealth.tickFreshThresholdMs, DEFAULT_TICK_FRESH_THRESHOLD_MS)));
+    const auditFresh = Number.isSafeInteger(audit?.ts) && audit.ts > 0 && audit.ts <= now && now - audit.ts <= tickFreshThresholdMs;
+    const auditWallboxes = Array.isArray(audit?.wallboxes)
+        ? audit.wallboxes.map((row) => compactWallbox(row, auditFresh, now, auditFresh ? now - audit.ts : Infinity)) : [];
     const configuredWallboxCount = Math.max(0, Math.round(finite(firstValue(adapter, ['chargingManagement.wallboxCount'], auditWallboxes.length), auditWallboxes.length)));
+    const reading = chargingReading(auditWallboxes, configuredWallboxCount);
     const chargingActualW = Math.max(0, Math.round(finite(firstValue(adapter, [
         'chargingManagement.summary.totalPowerW',
         'chargingManagement.control.actualW',
@@ -489,9 +585,34 @@ function buildOverviewContract(adapter, now = Date.now()) {
         'chargingManagement.summary.totalReservedPowerW',
         'chargingManagement.control.usedW',
     ], audit && audit.reservedPowerW), finite(audit && audit.reservedPowerW, 0))));
-    const chargingActiveCount = auditWallboxes.filter((row) => row.charging || row.actualW >= 100).length;
-    const chargingFaultCount = auditWallboxes.filter((row) => ['fault', 'write-error', 'stale-meter-failsafe', 'offline', 'unavailable'].includes(row.limiter)).length;
-    const chargingWaitingCount = auditWallboxes.filter((row) => row.connected && !row.charging && !['fault', 'write-error', 'offline', 'unavailable'].includes(row.limiter)).length;
+    const chargingActiveCount = auditWallboxes.filter(row => row.charging).length;
+    const reconnecting = auditWallboxes.filter(row => row.limiter === 'ocpp-reconnecting' && !row.online);
+    const chargingFaults = auditWallboxes.filter(row => ['fault', 'write-error', 'stale-meter-failsafe', 'offline', 'unavailable'].includes(row.limiter));
+    const chargingFaultCount = chargingFaults.length;
+    // A local failure does not set the global limiter. Name it separately without
+    // declaring a grid restriction, a physical stop or the entire EMS offline.
+    const faultState = chargingFaults.every(row => row.limiter === 'offline') ? 'offline' : 'gestört';
+    const pendingCount = auditFresh ? reconnecting.length : 0;
+    const staleConnection = !auditFresh && (chargingFaultCount > 0 || reconnecting.length > 0);
+    let connectionTitle = '';
+    let connectionReason = '';
+    if (staleConnection) {
+        connectionTitle = 'Ladepunktdiagnose veraltet';
+        connectionReason = 'Der letzte Verbindungsstatus der Ladepunkte ist nicht mehr aktuell.';
+    }
+    else if (chargingFaultCount > 0) {
+        connectionTitle = `${chargingFaultCount} Ladepunkt${chargingFaultCount === 1 ? '' : 'e'} ${faultState}`;
+        connectionReason = chargingFaults.slice(0, 2).map(row => {
+            const cause = row.limiter === 'offline' ? row.connectionDetail : '';
+            const skipped = row.applyStatus === 'skipped' ? 'Sollwert nicht gesendet' : '';
+            return [row.name, row.limiterText, cause, skipped].filter(Boolean).join(' · ');
+        }).join(' / ');
+    }
+    else if (pendingCount > 0) {
+        connectionTitle = pendingCount === 1 ? '1 Ladepunkt verbindet sich erneut' : `${pendingCount} Ladepunkte verbinden sich erneut`;
+        connectionReason = reconnecting.slice(0, 2).map(row => `${row.name} · ${row.connectionDetail || row.limiterText}`).join(' / ');
+    }
+    const chargingWaitingCount = pendingCount + auditWallboxes.filter(row => row.waiting && !['fault', 'write-error', 'offline', 'unavailable'].includes(row.limiter)).length;
     const budgetTotalW = Math.max(0, Math.round(finite(firstValue(adapter, [
         'ems.budget.totalBudgetW',
         'chargingManagement.control.budgetW',
@@ -609,10 +730,6 @@ function buildOverviewContract(adapter, now = Date.now()) {
     const peakActive = !['', 'off', 'inactive', 'disabled', 'idle', 'none'].includes(peakStatus.toLowerCase());
     const controlStatus = text(firstValue(adapter, ['chargingManagement.control.status'], audit && audit.status), '', 160);
     const controlMode = text(firstValue(adapter, ['chargingManagement.control.mode'], audit && audit.mode), '', 60);
-    const publisherHealth = adapter && adapter._nwAdminOverviewPublisherHealth && typeof adapter._nwAdminOverviewPublisherHealth === 'object'
-        ? adapter._nwAdminOverviewPublisherHealth
-        : {};
-    const tickFreshThresholdMs = Math.max(10000, Math.round(finite(publisherHealth.tickFreshThresholdMs, DEFAULT_TICK_FRESH_THRESHOLD_MS)));
     const schedulerFreshThresholdMs = Math.max(8000, Math.round(finite(publisherHealth.schedulerFreshThresholdMs, DEFAULT_SCHEDULER_FRESH_THRESHOLD_MS)));
     const adapterOnline = bool(firstValue(adapter, ['info.connection'], true), true);
     const schedulerHealth = adapter && adapter._nwEmsSchedulerHealth && typeof adapter._nwEmsSchedulerHealth === 'object'
@@ -684,7 +801,7 @@ function buildOverviewContract(adapter, now = Date.now()) {
     // A single unavailable charge point is a local partial fault. It remains
     // visible in the charge-point tile but must not label the complete EMS as
     // offline while NVP monitoring and the remaining devices continue safely.
-    chargingFaultCount > 0 ? 'warning' : 'ok', gridHardActive ? 'error' : (gridSoftActive || exportLimitExceeded ? 'warning' : 'ok'));
+    chargingFaultCount > 0 || staleConnection ? 'warning' : (pendingCount > 0 ? 'info' : 'ok'), gridHardActive ? 'error' : (gridSoftActive || exportLimitExceeded ? 'warning' : 'ok'));
     let binding = centralBudgetBinding !== 'none' ? centralBudgetBinding : auditLimiter;
     if (binding === 'none' && gridHardActive)
         binding = 'grid-hard';
@@ -725,6 +842,8 @@ function buildOverviewContract(adapter, now = Date.now()) {
         headline = 'Export-Limit überschritten – Diagnosemodus';
     else if (auditLimiter !== 'none')
         headline = `${humanizeLimiter(auditLimiter)} begrenzt aktuell die Regelung`;
+    else if (connectionTitle)
+        headline = connectionTitle;
     else if (chargingActiveCount > 0)
         headline = `${chargingActiveCount} Ladepunkt${chargingActiveCount === 1 ? '' : 'e'} aktiv`;
     else if (chargingWaitingCount > 0 && chargingInformationalState === 'no-charge-demand')
@@ -761,10 +880,13 @@ function buildOverviewContract(adapter, now = Date.now()) {
         overviewReason = 'Noch kein Regeltick veröffentlicht; optionale EMS-Module dürfen deaktiviert sein.';
     }
     else if (status === 'error') {
-        overviewReason = safetyReason || lastTickError || (audit && (audit.safetyReason || audit.status));
+        overviewReason = safetyReason || lastTickError || audit?.safetyReason || connectionReason || audit?.status;
     }
     else if (binding !== 'none') {
         overviewReason = humanizeLimiter(binding);
+    }
+    else if (connectionReason) {
+        overviewReason = connectionReason;
     }
     else if (gridMonitoring) {
         overviewReason = `NVP-Bezug wird dauerhaft überwacht und liegt aktuell unter Soft- und Hardlimit. ${exportLimitEnabled ? 'Die Einspeisung wird über das konfigurierte Export-Limit überwacht.' : 'Die Einspeisung wird ohne aktiviertes Export-Limit nicht begrenzt.'}`;
@@ -877,11 +999,12 @@ function buildOverviewContract(adapter, now = Date.now()) {
             waitingCount: chargingWaitingCount,
             faultCount: chargingFaultCount,
             actualW: chargingActualW,
+            ...reading,
             targetW: chargingTargetW,
             reservedW: chargingReservedW,
             limiter: auditLimiter,
             limiterText: humanizeLimiter(auditLimiter),
-            informationalState: chargingInformationalState !== 'none'
+            informationalState: pendingCount > 0 ? 'ocpp-reconnecting' : chargingInformationalState !== 'none'
                 ? chargingInformationalState
                 : (isInformationalLimiter(auditLimiterRaw) && auditLimiterRaw !== 'none' ? auditLimiterRaw : 'none'),
             status: controlStatus,
@@ -944,12 +1067,12 @@ function buildOverviewContract(adapter, now = Date.now()) {
         currentDecisions: [
             {
                 subsystem: 'charging',
-                severity: chargingFaultCount > 0 ? 'error' : (chargingWaitingCount > 0 ? 'info' : 'ok'),
+                severity: staleConnection ? 'warning' : (chargingFaultCount > 0 ? 'error' : (chargingWaitingCount > 0 ? 'info' : 'ok')),
                 title: configuredWallboxCount || auditWallboxes.length
                     ? `${chargingActiveCount} lädt · ${chargingWaitingCount} wartet · ${chargingFaultCount} gestört`
                     : 'Keine aktiven Ladepunkte',
-                reason: text((audit && (audit.safetyReason || audit.status)) || humanizeLimiter(auditLimiter), '', 180),
-                details: `Ist ${chargingActualW} W · Soll ${chargingTargetW} W · reserviert ${chargingReservedW} W`,
+                reason: text(connectionReason || audit?.safetyReason || audit?.status || humanizeLimiter(auditLimiter), '', 180),
+                details: `Ist ${chargingActualText(reading)} · Soll ${chargingTargetW} W · reserviert ${chargingReservedW} W`,
             },
             ...(storageAvailable ? [{
                     subsystem: 'storage',
@@ -1008,7 +1131,7 @@ function eventSignature(contract) {
 function overviewEvent(contract, now) {
     const messageParts = [];
     if (contract.charging.available)
-        messageParts.push(`EVCS Ist ${contract.charging.actualW} W / Soll ${contract.charging.targetW} W`);
+        messageParts.push(`EVCS Ist ${chargingActualText(contract.charging)} / Soll ${contract.charging.targetW} W`);
     if (contract.storage.available)
         messageParts.push(`Speicher Ist ${contract.storage.actualW} W / Soll ${contract.storage.targetW} W`);
     if (contract.budget.totalW > 0)
@@ -1021,7 +1144,7 @@ function overviewEvent(contract, now) {
         title: contract.headline,
         message: messageParts.join(' · ') || contract.ems.status || 'EMS-Zustand aktualisiert',
         reason: contract.budget.bindingText,
-        actualW: contract.charging.actualW,
+        actualW: contract.charging.displayActualW ?? undefined,
         targetW: contract.charging.targetW,
     };
 }
@@ -1063,7 +1186,10 @@ function normalizeAuditEvent(event) {
         reason: informational
             ? (eventLimiter === 'no-charge-demand' ? 'Keine aktive Begrenzung' : humanizeLimiter(eventLimiter))
             : text(event.reason || event.limiter, '', 160),
-        actualW: nullableNumber(event.actualPowerW) ?? undefined,
+        actualW: event.type === 'wallbox'
+            ? (typeof event.displayActualW === 'number' && Number.isFinite(event.displayActualW) && event.displayActualW >= 0
+                && !['offline', 'ocpp-reconnecting'].includes(eventLimiter) ? event.displayActualW : undefined)
+            : nullableNumber(event.actualPowerW) ?? undefined,
         targetW: nullableNumber(event.targetPowerW) ?? undefined,
     };
 }
@@ -1103,6 +1229,7 @@ class AdminOverviewPublisher {
         this.cycleWriteErrors = 0;
         this.cycleLastError = '';
         this.adapter = adapter;
+        this.publishToHost = typeof adapter.publishAdminOverviewJson === 'function' && adapter.hostNamespace !== adapter.namespace;
         this.intervalMs = Math.max(1000, Math.round(finite(options.intervalMs, DEFAULT_PUBLISH_INTERVAL_MS)));
         this.heartbeatIntervalMs = Math.max(500, Math.round(finite(options.heartbeatIntervalMs, DEFAULT_HEARTBEAT_INTERVAL_MS)));
         this.readTimeoutMs = Math.max(20, Math.round(finite(options.readTimeoutMs, DEFAULT_STATE_READ_TIMEOUT_MS)));
@@ -1397,9 +1524,6 @@ class AdminOverviewPublisher {
     async readState(id) {
         return this.runOperation('read', `state:${id}`, this.readTimeoutMs, async () => this.adapter.getStateAsync(id));
     }
-    async writeState(id, value) {
-        return this.runOperation('write', `state:${id}`, this.writeTimeoutMs, async () => (this.adapter.setStateAsync(id, { val: value, ack: true })));
-    }
     async ensureObject(id, object) {
         const result = await this.runOperation('write', `object:${id}`, this.objectTimeoutMs, async () => this.adapter.setObjectNotExistsAsync(id, object));
         if (!result.ok)
@@ -1643,12 +1767,20 @@ class AdminOverviewPublisher {
         const signature = typeof value === 'string' ? value : JSON.stringify(value);
         if (!force && this.lastValues.get(id) === signature)
             return true;
-        const write = await this.writeState(id, value);
+        const localWrite = this.runOperation('write', `state:${id}`, this.writeTimeoutMs, () => this.adapter.setStateAsync(id, { val: value, ack: true }));
+        const hostWrite = this.publishToHost && (id === 'info.adminOverview.summaryJson' || id === 'info.adminOverview.eventsJson')
+            ? this.runOperation('write', `admin:${id}`, this.writeTimeoutMs, () => this.adapter.publishAdminOverviewJson(id, value))
+            : null;
+        const write = await localWrite;
         // Cache the signature only after a confirmed write. A timed-out write must
         // be retried later instead of being mistaken for an already published value.
-        if (write.ok)
+        const hostResult = hostWrite ? await hostWrite : null;
+        const confirmed = write.ok && !write.reused && (!hostResult || (hostResult.ok && !hostResult.reused));
+        if (confirmed)
             this.lastValues.set(id, signature);
-        return write.ok;
+        else
+            this.lastValues.delete(id);
+        return confirmed;
     }
 }
 module.exports = {

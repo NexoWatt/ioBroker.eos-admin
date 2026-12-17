@@ -24,7 +24,7 @@
  * - Der nächste Schritt ist pro Modul echte Typisierung statt pauschalem No-Check.
  * - Fachliche Kommentare markieren die Abschnitte, die später einzeln migriert werden.
  *
- * Original-Hash: 040d65275f1f532f459366abaabae2445e4454a80e5bb8b5f87d37fa229faea7
+ * Original-Hash: 501c2cbf176db9e35045d53a68b5c32d81fb73e2a56e1a6377b2030b73e01a92
  */
 
 /**
@@ -45,7 +45,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/www/eos-updates.ts
- * Quell-Hash: sha256:22fb1bb8da65618c4b3c033c2c297b606907999368326e0b0dd1d34cda0216f9
+ * Quell-Hash: sha256:321fa8b66f86d4d186612b705819960b3ce3d7b25c73ef680841ffb08701a34d
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -61,7 +61,7 @@
 "use strict";
 /**
  * NexoWatt Quellcode-Erklärung (DE)
- * Aufgabe: Zeigt verfügbare EOS-Versionen und führt angemeldete Kunden durch Vorbereitung und bestätigten Update-Start.
+ * Aufgabe: Zeigt EOS-Versionen und separat für Administratoren manuell bestätigte APT-Updates.
  * Daten und Wirkung: Liest ausschließlich die begrenzte EOS-Update-API; ein Start benötigt eine aktuelle Sitzung, CSRF und den serverseitig geprüften Plan. Ein unbestätigter Start wird nie automatisch wiederholt.
  * Bei Änderungen: Verbindungsabbruch, abgelaufene Sitzung, verworfene Pläne und bestätigte Zielversion getrennt testen; niemals Browserwerte als Installationsfreigabe behandeln.
  */
@@ -134,7 +134,7 @@
         return view;
     }
 /**
- * Code-Teil: request
+ * Code-Teil: requestData
  *
  * Zweck:
  * Automatisch markierter Funktion-Abschnitt aus der ursprünglichen JavaScript-Datei.
@@ -144,14 +144,15 @@
  * Die produktive Logik liegt aktuell noch in der JS-Datei. Dieser TS-Spiegel zeigt,
  * welcher konkrete Code-Abschnitt später typisiert, getestet und übernommen werden muss.
  */
-    async function request(action, signal, body, dispatched) {
-        const options = { cache: 'no-store', credentials: 'same-origin', signal };
+    async function requestData(action, signal, body, dispatched) {
+        const options = { cache: 'no-store', credentials: 'same-origin', redirect: 'error', signal };
         if (body) {
             const response = await fetch('/api/auth/status', { ...options });
             if (!response.ok)
                 throw new Error('UPDATE_AUTH');
             const access = await response.json();
             if (!record(access) || access.authenticated !== true || access.mustChangePassword === true
+                || (action.startsWith('system/') && (access.role !== 'admin' || access.kiosk === true || access.mustChangePassword !== false))
                 || typeof access.csrfToken !== 'string' || !/^[a-f0-9]{64}$/.test(access.csrfToken))
                 throw new Error('UPDATE_AUTH');
             options.method = 'POST';
@@ -168,7 +169,278 @@
             throw new Error('UPDATE_CONFLICT');
         if (!response.ok)
             throw new Error('UPDATE_UNAVAILABLE');
-        return decode(await response.json());
+        return response.json();
+    }
+    const systemReasons = {
+        UNSUPPORTED: 'Die Systemprüfung benötigt einen unterstützten Linux-Host mit APT.',
+        INDEX_STALE: 'Die Paketliste ist veraltet oder ihr Stand ist unklar. Bitte auf dem Host aktualisieren und erneut prüfen.',
+        NO_INSTALLER: 'PackageKit ist auf diesem Host nicht verfügbar oder für das EOS-Dienstkonto nicht freigegeben. Bitte die Pakete am Host installieren.',
+        NODE_INCOMPATIBLE: 'Die angebotene Node.js-Version passt nicht zur freigegebenen EOS-Laufzeit. Bitte am Host prüfen.',
+        NODE_RESTART: 'Node.js wurde auf dem Host ersetzt. EOS verwendet noch die bisherige Programmdatei. Bitte ioBroker im Wartungsfenster neu starten und danach erneut prüfen.',
+        EXTERNAL_RUNTIME: 'Die Laufzeit lässt sich nicht sicher über APT aktualisieren. Bitte die Installationsquelle prüfen.',
+        MANUAL_REVIEW: 'Die Paketänderungen müssen vor der Installation auf dem Host geprüft werden.',
+        BUSY: 'Die Systemwartung ist momentan gesperrt. Bitte laufende Updates, Instanzen und Konfigurationsänderungen prüfen.',
+        CHECK_FAILED: 'Die Systemprüfung ist fehlgeschlagen. Bitte die Paketverwaltung am Host prüfen.',
+        INSTALL_FAILED: 'Der Host meldet einen Fehler. Bitte den Installationsstand am Host prüfen.',
+        RECHECK: 'Der Prüfstand hat sich geändert. Bitte erneut prüfen.',
+    };
+    const npmSources = {
+        bundled: 'npm ist in Node.js enthalten. Beide lassen sich nur gemeinsam über das Paket „nodejs“ aktualisieren.',
+        separate: 'APT verwaltet npm als eigenes Paket.',
+        external: 'npm wird außerhalb von APT verwaltet. Bitte separat prüfen.',
+        unknown: 'Die Installationsquelle von npm konnte nicht ermittelt werden.',
+    };
+/**
+ * Code-Teil: decodeSystem
+ *
+ * Zweck:
+ * Automatisch markierter Funktion-Abschnitt aus der ursprünglichen JavaScript-Datei.
+ * Dieser Kommentar dient als Orientierung für die schrittweise TypeScript-Migration.
+ *
+ * Zusammenhang:
+ * Die produktive Logik liegt aktuell noch in der JS-Datei. Dieser TS-Spiegel zeigt,
+ * welcher konkrete Code-Abschnitt später typisiert, getestet und übernommen werden muss.
+ */
+    function decodeSystem(data, starting) {
+        if (!record(data) || typeof data.state !== 'string'
+            || !(starting ? ['submitted', 'unconfirmed', 'blocked'] : ['ready', 'current', 'blocked']).includes(data.state)
+            || !epoch(data.checkedAt) || (data.indexAt !== null && !epoch(data.indexAt))
+            || !safeVersion(data.nodeVersion) || (data.npmVersion !== null && !safeVersion(data.npmVersion))
+            || typeof data.npmSource !== 'string' || !Object.hasOwn(npmSources, data.npmSource)
+            || typeof data.rebootRequired !== 'boolean' || !Array.isArray(data.packages) || data.packages.length > 1000
+            || (data.reason !== null && (typeof data.reason !== 'string' || !Object.hasOwn(systemReasons, data.reason)))) {
+            throw new Error('UPDATE_RESPONSE');
+        }
+        const lines = data.packages.map((pkg) => {
+            const version = /^[a-zA-Z0-9.+:~-]{1,256}$/;
+            if (!record(pkg) || typeof pkg.name !== 'string' || !/^[a-z0-9][a-z0-9.+-]{0,127}(?::[a-z0-9-]{1,32})?$/.test(pkg.name)
+                || typeof pkg.installed !== 'string' || !version.test(pkg.installed)
+                || typeof pkg.version !== 'string' || !version.test(pkg.version) || typeof pkg.security !== 'boolean') {
+                throw new Error('UPDATE_RESPONSE');
+            }
+            return `${pkg.name} · ${pkg.installed} → ${pkg.version} · ${pkg.security ? 'Sicherheitsquelle' : 'weiteres APT-Update'}`;
+        });
+        const checkedAt = epoch(data.checkedAt);
+        const indexAt = epoch(data.indexAt);
+        const expiresAt = epoch(data.expiresAt);
+        const planId = typeof data.planId === 'string' && /^[a-f0-9]{48}$/.test(data.planId) ? data.planId : null;
+        if ((data.state === 'ready' && (!planId || !expiresAt || !indexAt || !lines.length || data.reason !== null))
+            || (data.state === 'current' && (lines.length || data.reason !== null)))
+            throw new Error('UPDATE_RESPONSE');
+        return {
+            state: data.state, node: data.nodeVersion, npm: data.npmVersion || 'Unbekannt', source: npmSources[data.npmSource],
+            reboot: data.rebootRequired, checkedAt, indexAt, lines, reason: data.reason ? systemReasons[data.reason] : null,
+            plan: data.state === 'ready' && planId && expiresAt ? { planId, expiresAt } : null,
+        };
+    }
+    /** auth.ts blendet den Bereich rollenabhängig ein. Der Server prüft jede Aktion erneut. */
+    function bindSystemUpdates(eosBusy, refresh) {
+/**
+ * Code-Teil: element
+ *
+ * Zweck:
+ * Automatisch markierter Arrow-Funktion-Abschnitt aus der ursprünglichen JavaScript-Datei.
+ * Dieser Kommentar dient als Orientierung für die schrittweise TypeScript-Migration.
+ *
+ * Zusammenhang:
+ * Die produktive Logik liegt aktuell noch in der JS-Datei. Dieser TS-Spiegel zeigt,
+ * welcher konkrete Code-Abschnitt später typisiert, getestet und übernommen werden muss.
+ */
+        const element = (id) => document.getElementById('eosUpdateSystem' + id);
+        const panel = element(''), result = element('Result'), status = element('Status'), confirm = element('Confirm');
+        const check = element('Check'), review = element('Review'), start = element('Start'), cancel = element('Cancel');
+        const node = element('Node'), npm = element('Npm'), index = element('Index'), source = element('Source');
+        const reboot = element('Reboot'), packages = element('Packages'), question = element('Question');
+        if (!panel || !result || !status || !confirm || !node || !npm || !index || !source || !reboot || !packages || !question
+            || !(check instanceof HTMLButtonElement) || !(review instanceof HTMLButtonElement)
+            || !(start instanceof HTMLButtonElement) || !(cancel instanceof HTMLButtonElement))
+            return;
+        const elements = { panel, result, status, confirm, check, review, start, node, npm, index, source, reboot, packages, question };
+        let plan = null;
+        let running = null;
+        let timeout = null;
+/**
+ * Code-Teil: message
+ *
+ * Zweck:
+ * Automatisch markierter Funktion-Abschnitt aus der ursprünglichen JavaScript-Datei.
+ * Dieser Kommentar dient als Orientierung für die schrittweise TypeScript-Migration.
+ *
+ * Zusammenhang:
+ * Die produktive Logik liegt aktuell noch in der JS-Datei. Dieser TS-Spiegel zeigt,
+ * welcher konkrete Code-Abschnitt später typisiert, getestet und übernommen werden muss.
+ */
+        function message(text, error = false) {
+            elements.status.textContent = text;
+            elements.status.dataset.error = String(error);
+        }
+/**
+ * Code-Teil: render
+ *
+ * Zweck:
+ * Automatisch markierter Funktion-Abschnitt aus der ursprünglichen JavaScript-Datei.
+ * Dieser Kommentar dient als Orientierung für die schrittweise TypeScript-Migration.
+ *
+ * Zusammenhang:
+ * Die produktive Logik liegt aktuell noch in der JS-Datei. Dieser TS-Spiegel zeigt,
+ * welcher konkrete Code-Abschnitt später typisiert, getestet und übernommen werden muss.
+ */
+        function render() {
+            if (plan && plan.expiresAt <= Date.now()) {
+                plan = null;
+                message('Die Bestätigung ist abgelaufen. Bitte erneut prüfen.', true);
+            }
+            const locked = !!running || eosBusy() || !!elements.panel.hidden;
+            if (!plan || locked)
+                elements.confirm.hidden = true;
+            elements.check.disabled = !!running || eosBusy();
+            elements.review.hidden = !plan || !elements.confirm.hidden;
+            elements.review.disabled = locked;
+            elements.start.disabled = locked || !plan || !!elements.confirm.hidden;
+        }
+/**
+ * Code-Teil: show
+ *
+ * Zweck:
+ * Automatisch markierter Funktion-Abschnitt aus der ursprünglichen JavaScript-Datei.
+ * Dieser Kommentar dient als Orientierung für die schrittweise TypeScript-Migration.
+ *
+ * Zusammenhang:
+ * Die produktive Logik liegt aktuell noch in der JS-Datei. Dieser TS-Spiegel zeigt,
+ * welcher konkrete Code-Abschnitt später typisiert, getestet und übernommen werden muss.
+ */
+        function show(view) {
+            plan = view.plan;
+            elements.result.hidden = false;
+            elements.node.textContent = view.node;
+            elements.npm.textContent = view.npm;
+            elements.index.textContent = view.indexAt ? new Date(view.indexAt).toLocaleString('de-DE') : 'Unbekannt';
+            elements.source.textContent = (view.checkedAt ? `Geprüft am ${new Date(view.checkedAt).toLocaleString('de-DE')}. ` : '') + (view.source || '');
+            elements.reboot.hidden = !view.reboot;
+            elements.packages.textContent = view.lines.join('\n');
+            elements.packages.hidden = !view.lines.length;
+            elements.question.textContent = view.lines.length === 1 ? 'Das angezeigte Paket installieren?' : `Alle ${view.lines.length} angezeigten Pakete installieren?`;
+            if (view.state === 'submitted')
+                message('Auftrag an den Host übergeben. Nach Abschluss erneut prüfen, ob alle Pakete installiert sind.');
+            else if (view.state === 'unconfirmed')
+                message('Der Host hat den Abschluss nicht bestätigt. Bitte vor einem weiteren Auftrag den Installationsstand am Host prüfen.', true);
+            else if (view.state === 'blocked')
+                message(view.reason || 'Installation gesperrt. Bitte den Host prüfen.', true);
+            else if (view.state === 'current')
+                message('Die lokale APT-Paketliste enthält keine ausstehenden Updates.');
+            else
+                message('Bitte die Paketliste vor der Installation prüfen. Auch Updates aus anderen APT-Quellen können enthalten sein.');
+        }
+/**
+ * Code-Teil: run
+ *
+ * Zweck:
+ * Automatisch markierter Funktion-Abschnitt aus der ursprünglichen JavaScript-Datei.
+ * Dieser Kommentar dient als Orientierung für die schrittweise TypeScript-Migration.
+ *
+ * Zusammenhang:
+ * Die produktive Logik liegt aktuell noch in der JS-Datei. Dieser TS-Spiegel zeigt,
+ * welcher konkrete Code-Abschnitt später typisiert, getestet und übernommen werden muss.
+ */
+        async function run(starting) {
+            render();
+            if (running || eosBusy() || elements.panel.hidden || (starting && (!plan || elements.confirm.hidden)))
+                return;
+            const body = starting && plan ? { planId: plan.planId, confirm: true } : {};
+            plan = null;
+            const controller = new AbortController();
+            running = controller;
+            timeout = setTimeout(() => controller.abort(), 20000);
+            let dispatched = false;
+            elements.result.hidden = true;
+            message(starting ? 'Installationsauftrag wird übermittelt …' : 'Die lokale APT-Paketliste wird geprüft …');
+            refresh();
+            try {
+                const data = await requestData(starting ? 'system/start' : 'system/check', controller.signal, body, () => { dispatched = true; });
+                if (running === controller && !elements.panel.hidden)
+                    show(decodeSystem(data, starting));
+            }
+            catch (error) {
+                if (running !== controller)
+                    return;
+                if (error instanceof Error && error.message === 'UPDATE_CONFLICT')
+                    message('Der Auftrag ist gesperrt oder abgelaufen. Bitte erneut prüfen.', true);
+                else if (starting && dispatched)
+                    message('Keine sichere Rückmeldung. Bitte den Installationsstand am Host prüfen. EOS wiederholt den Auftrag nicht.', true);
+                else if (error instanceof Error && error.message === 'UPDATE_AUTH')
+                    message('Bitte erneut als Administrator anmelden.', true);
+                else
+                    message('Die Systemprüfung ist nicht verfügbar. Bitte später erneut prüfen.', true);
+            }
+            finally {
+                if (running === controller) {
+                    if (timeout !== null)
+                        clearTimeout(timeout);
+                    timeout = null;
+                    running = null;
+                    refresh();
+                }
+            }
+        }
+        check.addEventListener('click', () => { void run(false); });
+        review.addEventListener('click', () => {
+            render();
+            if (plan && !review.disabled) {
+                confirm.hidden = false;
+                render();
+            }
+        });
+        cancel.addEventListener('click', () => { confirm.hidden = true; render(); });
+        start.addEventListener('click', () => { void run(true); });
+/**
+ * Code-Teil: clear
+ *
+ * Zweck:
+ * Automatisch markierter Arrow-Funktion-Abschnitt aus der ursprünglichen JavaScript-Datei.
+ * Dieser Kommentar dient als Orientierung für die schrittweise TypeScript-Migration.
+ *
+ * Zusammenhang:
+ * Die produktive Logik liegt aktuell noch in der JS-Datei. Dieser TS-Spiegel zeigt,
+ * welcher konkrete Code-Abschnitt später typisiert, getestet und übernommen werden muss.
+ */
+        const clear = () => {
+            running?.abort();
+            running = null;
+            if (timeout !== null)
+                clearTimeout(timeout);
+            timeout = null;
+            plan = null;
+            result.hidden = true;
+            packages.textContent = '';
+            message('');
+            render();
+        };
+        // Rollenentzug durch den gemeinsamen Anmeldedienst verwirft auch die offene Bestätigung.
+        if (typeof MutationObserver !== 'undefined') {
+            const observer = new MutationObserver(() => { if (panel.hidden) {
+                clear();
+                refresh();
+            } });
+/**
+ * Code-Teil: observe
+ *
+ * Zweck:
+ * Automatisch markierter Arrow-Funktion-Abschnitt aus der ursprünglichen JavaScript-Datei.
+ * Dieser Kommentar dient als Orientierung für die schrittweise TypeScript-Migration.
+ *
+ * Zusammenhang:
+ * Die produktive Logik liegt aktuell noch in der JS-Datei. Dieser TS-Spiegel zeigt,
+ * welcher konkrete Code-Abschnitt später typisiert, getestet und übernommen werden muss.
+ */
+            const observe = () => observer.observe(panel, { attributes: true, attributeFilter: ['hidden'] });
+            observe();
+            window.addEventListener('pagehide', () => observer.disconnect());
+            window.addEventListener('pageshow', observe);
+            window.addEventListener('nw-auth-logout', () => observer.disconnect());
+        }
+        window.addEventListener('pagehide', clear);
+        window.addEventListener('nw-auth-logout', clear);
+        return { render, busy: () => !!running };
     }
 /**
  * Code-Teil: start
@@ -208,6 +480,7 @@
         let followedResult = false;
         let authRequired = false;
         let stopped = false;
+        const system = bindSystemUpdates(() => stopped || pendingStart || busy || !!view && ['preparing', 'installing'].includes(view.state), render);
         let generation = 0;
         let activeRequest = null;
         let requestTimeout = null;
@@ -322,7 +595,8 @@
  */
         function render() {
             const running = !!view && ['checking', 'preparing', 'installing'].includes(view.state) || pendingStart;
-            const blocked = busy || loading || running;
+            system?.render();
+            const blocked = busy || loading || running || !!system?.busy();
             if (check instanceof HTMLButtonElement)
                 check.disabled = blocked;
             if (prepare instanceof HTMLButtonElement) {
@@ -447,7 +721,7 @@
             const timeout = setTimeout(() => { controller.abort(); }, body ? 20000 : 7000);
             requestTimeout = timeout;
             try {
-                return await request(action, controller.signal, body, dispatched);
+                return decode(await requestData(action, controller.signal, body, dispatched));
             }
             finally {
                 clearTimeout(timeout);
@@ -510,7 +784,7 @@
  * welcher konkrete Code-Abschnitt später typisiert, getestet und übernommen werden muss.
  */
         async function action(kind) {
-            if (busy || loading || stopped || pendingStart)
+            if (busy || loading || stopped || pendingStart || system?.busy())
                 return;
             const target = view?.availableVersion;
             const plan = view?.planId;

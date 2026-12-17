@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/lib/ocpp-limit-feedback.ts
- * Quell-Hash: sha256:1c4ce455427b7ff4b2683179311bb850035648e52f1462a55faff17b347495dc
+ * Quell-Hash: sha256:cd9bd89ccc29a63ea1820c0af6e1fcca92f3efd1b080874d29540f734260c7d0
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -24,6 +24,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.OcppControlLeases = void 0;
 exports.ocppConnectionConfirmed = ocppConnectionConfirmed;
+exports.ocppAwaitingReconnect = ocppAwaitingReconnect;
 exports.legacyOcppUnitIsWatt = legacyOcppUnitIsWatt;
 exports.ocppAliveSince = ocppAliveSince;
 exports.resolveOcppRuntimeAlive = resolveOcppRuntimeAlive;
@@ -52,6 +53,14 @@ function state(value, now, maxAgeMs) {
 /** Event-based connection flags may be unchanged, but must retain valid source metadata. */
 function ocppConnectionConfirmed(value, now) {
     return state(value, now, Infinity)?.val === true;
+}
+/** Diagnostic only. Only the startup reset may mark a station as reconnecting.
+ * A later disconnect or a missing/invalid signal ends that indication. */
+function ocppAwaitingReconnect(connection, reason, now) {
+    const socket = state(connection, now, 60000);
+    const reset = state(reason, now, 60000);
+    return socket?.val === false && reset?.val === 'adapter-restarted-awaiting-station'
+        && timestamp(reset) >= timestamp(socket);
 }
 /** 0.4.0 interprets the input as chargeLimitType. 0.4.2 and 0.4.3 always take watts. */
 function legacyOcppUnitIsWatt(value, now) {

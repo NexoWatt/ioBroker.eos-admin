@@ -249,7 +249,7 @@ function normalizeLimiter(value: unknown): string {
  */
 function isInformationalLimiter(value: unknown): boolean {
   const limiter = normalizeLimiter(value);
-  return ['none', 'no-charge-demand', 'no-vehicle', 'pv-surplus', 'grid-monitor', 'import-monitor', 'grid-import-monitor', 'export-monitor', 'grid-export-monitor'].includes(limiter);
+  return ['none', 'no-charge-demand', 'no-vehicle', 'pv-surplus', 'ocpp-reconnecting', 'grid-monitor', 'import-monitor', 'grid-import-monitor', 'export-monitor', 'grid-export-monitor'].includes(limiter);
 }
 
 function activeLimiterForDisplay(value: unknown): string {
@@ -284,6 +284,7 @@ function humanizeLimiter(value: unknown): string {
     'no-setpoint': 'Keine sichere Sollwertfreigabe',
     'write-error': 'Schreibfehler',
     'fault': 'Gerätestörung',
+    'ocpp-reconnecting': 'Ladepunkt verbindet sich erneut',
     'offline': 'Ladepunkt offline',
     'unavailable': 'Ladepunkt nicht verfügbar',
   };
@@ -345,6 +346,7 @@ function compactWallbox(row: AnyRecord, fresh: boolean, now: number, snapshotAge
     requestedW: Math.max(0, Math.round(finite(row && row.requestedPowerW, 0))),
     limiter: normalizeLimiter(row && row.limiter),
     limiterText: humanizeLimiter(row && row.limiter),
+    connectionDetail: text(row?.connectionDetail, '', 100),
     reason: text(row && (row.safetyReason || row.reason || row.vehicleDemandReason), '', 180),
     applyStatus: text(row && row.applyStatus, '', 80),
   };
@@ -405,8 +407,31 @@ function buildOverviewContract(adapter: AnyRecord, now = Date.now()): OverviewCo
     'chargingManagement.control.usedW',
   ], audit && audit.reservedPowerW), finite(audit && audit.reservedPowerW, 0))));
   const chargingActiveCount = auditWallboxes.filter(row => row.charging).length;
-  const chargingFaultCount = auditWallboxes.filter((row: AnyRecord) => ['fault', 'write-error', 'stale-meter-failsafe', 'offline', 'unavailable'].includes(row.limiter)).length;
-  const chargingWaitingCount = auditWallboxes.filter(row => row.waiting && !['fault', 'write-error', 'offline', 'unavailable'].includes(row.limiter)).length;
+  const reconnecting = auditWallboxes.filter(row => row.limiter === 'ocpp-reconnecting' && !row.online);
+  const chargingFaults = auditWallboxes.filter(row => ['fault', 'write-error', 'stale-meter-failsafe', 'offline', 'unavailable'].includes(row.limiter));
+  const chargingFaultCount = chargingFaults.length;
+  // A local failure does not set the global limiter. Name it separately without
+  // declaring a grid restriction, a physical stop or the entire EMS offline.
+  const faultState = chargingFaults.every(row => row.limiter === 'offline') ? 'offline' : 'gestört';
+  const pendingCount = auditFresh ? reconnecting.length : 0;
+  const staleConnection = !auditFresh && (chargingFaultCount > 0 || reconnecting.length > 0);
+  let connectionTitle = '';
+  let connectionReason = '';
+  if (staleConnection) {
+    connectionTitle = 'Ladepunktdiagnose veraltet';
+    connectionReason = 'Der letzte Verbindungsstatus der Ladepunkte ist nicht mehr aktuell.';
+  } else if (chargingFaultCount > 0) {
+    connectionTitle = `${chargingFaultCount} Ladepunkt${chargingFaultCount === 1 ? '' : 'e'} ${faultState}`;
+    connectionReason = chargingFaults.slice(0, 2).map(row => {
+      const cause = row.limiter === 'offline' ? row.connectionDetail : '';
+      const skipped = row.applyStatus === 'skipped' ? 'Sollwert nicht gesendet' : '';
+      return [row.name, row.limiterText, cause, skipped].filter(Boolean).join(' · ');
+    }).join(' / ');
+  } else if (pendingCount > 0) {
+    connectionTitle = pendingCount === 1 ? '1 Ladepunkt verbindet sich erneut' : `${pendingCount} Ladepunkte verbinden sich erneut`;
+    connectionReason = reconnecting.slice(0, 2).map(row => `${row.name} · ${row.connectionDetail || row.limiterText}`).join(' / ');
+  }
+  const chargingWaitingCount = pendingCount + auditWallboxes.filter(row => row.waiting && !['fault', 'write-error', 'offline', 'unavailable'].includes(row.limiter)).length;
 
   const budgetTotalW = Math.max(0, Math.round(finite(firstValue(adapter, [
     'ems.budget.totalBudgetW',
@@ -618,7 +643,7 @@ function buildOverviewContract(adapter: AnyRecord, now = Date.now()): OverviewCo
     // A single unavailable charge point is a local partial fault. It remains
     // visible in the charge-point tile but must not label the complete EMS as
     // offline while NVP monitoring and the remaining devices continue safely.
-    chargingFaultCount > 0 ? 'warning' : 'ok',
+    chargingFaultCount > 0 || staleConnection ? 'warning' : (pendingCount > 0 ? 'info' : 'ok'),
     gridHardActive ? 'error' : (gridSoftActive || exportLimitExceeded ? 'warning' : 'ok'),
   );
 
@@ -644,6 +669,7 @@ function buildOverviewContract(adapter: AnyRecord, now = Date.now()): OverviewCo
   else if (exportLimitActive) headline = 'Export-Limit begrenzt aktuell die Einspeisung';
   else if (exportLimitExceeded) headline = 'Export-Limit überschritten – Diagnosemodus';
   else if (auditLimiter !== 'none') headline = `${humanizeLimiter(auditLimiter)} begrenzt aktuell die Regelung`;
+  else if (connectionTitle) headline = connectionTitle;
   else if (chargingActiveCount > 0) headline = `${chargingActiveCount} Ladepunkt${chargingActiveCount === 1 ? '' : 'e'} aktiv`;
   else if (chargingWaitingCount > 0 && chargingInformationalState === 'no-charge-demand') headline = 'Kein aktiver Ladebedarf – Netzschutz überwacht';
   else if (chargingWaitingCount > 0) headline = `${chargingWaitingCount} Fahrzeug${chargingWaitingCount === 1 ? '' : 'e'} wartet${chargingWaitingCount === 1 ? '' : 'en'} – Netzschutz überwacht`;
@@ -671,9 +697,11 @@ function buildOverviewContract(adapter: AnyRecord, now = Date.now()): OverviewCo
   } else if (!tickKnown) {
     overviewReason = 'Noch kein Regeltick veröffentlicht; optionale EMS-Module dürfen deaktiviert sein.';
   } else if (status === 'error') {
-    overviewReason = safetyReason || lastTickError || (audit && (audit.safetyReason || audit.status));
+    overviewReason = safetyReason || lastTickError || audit?.safetyReason || connectionReason || audit?.status;
   } else if (binding !== 'none') {
     overviewReason = humanizeLimiter(binding);
+  } else if (connectionReason) {
+    overviewReason = connectionReason;
   } else if (gridMonitoring) {
     overviewReason = `NVP-Bezug wird dauerhaft überwacht und liegt aktuell unter Soft- und Hardlimit. ${exportLimitEnabled ? 'Die Einspeisung wird über das konfigurierte Export-Limit überwacht.' : 'Die Einspeisung wird ohne aktiviertes Export-Limit nicht begrenzt.'}`;
   }
@@ -795,7 +823,7 @@ function buildOverviewContract(adapter: AnyRecord, now = Date.now()): OverviewCo
       reservedW: chargingReservedW,
       limiter: auditLimiter,
       limiterText: humanizeLimiter(auditLimiter),
-      informationalState: chargingInformationalState !== 'none'
+      informationalState: pendingCount > 0 ? 'ocpp-reconnecting' : chargingInformationalState !== 'none'
         ? chargingInformationalState
         : (isInformationalLimiter(auditLimiterRaw) && auditLimiterRaw !== 'none' ? auditLimiterRaw : 'none'),
       status: controlStatus,
@@ -858,11 +886,11 @@ function buildOverviewContract(adapter: AnyRecord, now = Date.now()): OverviewCo
     currentDecisions: [
       {
         subsystem: 'charging',
-        severity: chargingFaultCount > 0 ? 'error' : (chargingWaitingCount > 0 ? 'info' : 'ok'),
+        severity: staleConnection ? 'warning' : (chargingFaultCount > 0 ? 'error' : (chargingWaitingCount > 0 ? 'info' : 'ok')),
         title: configuredWallboxCount || auditWallboxes.length
           ? `${chargingActiveCount} lädt · ${chargingWaitingCount} wartet · ${chargingFaultCount} gestört`
           : 'Keine aktiven Ladepunkte',
-        reason: text((audit && (audit.safetyReason || audit.status)) || humanizeLimiter(auditLimiter), '', 180),
+        reason: text(connectionReason || audit?.safetyReason || audit?.status || humanizeLimiter(auditLimiter), '', 180),
         details: `Ist ${chargingActualText(reading)} · Soll ${chargingTargetW} W · reserviert ${chargingReservedW} W`,
       },
       ...(storageAvailable ? [{
@@ -942,7 +970,10 @@ function normalizeAuditEvent(event: AnyRecord): OverviewEvent | null {
     reason: informational
       ? (eventLimiter === 'no-charge-demand' ? 'Keine aktive Begrenzung' : humanizeLimiter(eventLimiter))
       : text(event.reason || event.limiter, '', 160),
-    actualW: nullableNumber(event.actualPowerW) ?? undefined,
+    actualW: event.type === 'wallbox'
+      ? (typeof event.displayActualW === 'number' && Number.isFinite(event.displayActualW) && event.displayActualW >= 0
+        && !['offline', 'ocpp-reconnecting'].includes(eventLimiter) ? event.displayActualW : undefined)
+      : nullableNumber(event.actualPowerW) ?? undefined,
     targetW: nullableNumber(event.targetPowerW) ?? undefined,
   };
 }

@@ -82,6 +82,20 @@ async function fixture(t, custom = {}) {
         setSnapshot(value) { snapshot = value; }, snapshot: () => snapshot };
 }
 
+test('system and adapter maintenance exclude each other, even across a prepared EOS plan', async t => {
+    let systemBusy = true;
+    const f = await fixture(t, { options: { systemUpdateBusy: () => systemBusy } });
+    await f.service.check();
+    await assert.rejects(f.service.prepare('9.0.22', async () => true), /UPDATE_BUSY/);
+    systemBusy = false;
+    assert.equal(await f.service.permitsSystemMaintenance(), true);
+    const ready = await f.service.prepare('9.0.22', async () => true);
+    assert.equal(await f.service.permitsSystemMaintenance(), false);
+    systemBusy = true;
+    await assert.rejects(f.service.start(ready.planId, async () => true), /UPDATE_BUSY/);
+    assert.equal(f.spawned.length, 0);
+});
+
 test('metadata and registry signatures accept the exact stable package and reject tampering', () => {
     const item = release(), parsed = transport.parseCandidate(item.encoded, '9.0.21', process.versions.node);
     transport.verifyRegistrySignature(parsed, keys, Date.now());

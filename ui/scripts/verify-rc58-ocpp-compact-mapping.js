@@ -133,7 +133,9 @@ assert.ok(collectOcppStations(objects, metadata, host)[0].missing.includes('enab
 for (const marker of [
   "'vehicleSocId','rfidReadId'",
   'function _isKnownLegacyNexoWattOcppMapping(',
-  'Alias paths of the same station are always migrated to the direct native',
+  'if (!currentStation || currentStation !== replacementStation) return false;',
+  "if (field === 'powerId') return /^(?:power|(?:measurements\\.)?powerw|metervalues\\.power_active_import)$/.test(suffix);",
+  'if (!cur.trim() || _isKnownLegacyNexoWattOcppMapping(k, cur, val)) out[k] = val;',
   'Fremde Ladepunkte wurden nicht überschrieben',
 ]) assert(uiSource.includes(marker), `Frontend marker missing: ${marker}`);
 

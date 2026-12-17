@@ -38,6 +38,43 @@ async function meter(runtime) {
   await runtime._publishScopedMeter(station, 1, 1, { voltageVL1: { val: 232, category: 'realtime' } }, Date.now(), Date.now());
 }
 
+test('a late inlet observation cannot overwrite the replacement session while idle confirmation is cleared', async t => {
+  const runtime = new Runtime({});
+  const { entry } = connect(runtime);
+  entry.availableIdlePublished = Date.now() - 15000;
+  const meterId = station + '.measurements.reportedInletPowerW_c1';
+  const ts = Date.now();
+  t.mock.method(runtime, '_publishAvailableIdle', async () => {
+    connect(runtime);
+    await runtime._publishReportedInletPower(station, 1, 4200, ts);
+  });
+  await runtime._publishReportedInletPower(station, 1, 2804, ts - 5000);
+  assert.equal(runtime.states.get(meterId).val, 4200);
+  assert.equal(runtime.states.get(meterId).ts, ts);
+});
+
+test('a delayed transaction publication cannot start a transaction on a replacement socket', async t => {
+  const { OcppRpcServer } = require('../ocpp/server');
+  t.mock.method(OcppRpcServer.prototype, 'listen', async () => {});
+  t.mock.method(OcppRpcServer.prototype, 'close', async () => {});
+  const runtime = new Runtime({});
+  t.after(() => runtime.onUnload(() => {}));
+  await runtime.onReady();
+  connect(runtime);
+  const write = runtime.setStateAsync.bind(runtime);
+  t.mock.method(runtime, 'setStateAsync', async (id, value) => {
+    await write(id, value);
+    if (id === station + '.transactions.lastType') connect(runtime);
+  });
+  await runtime.server.ctx.states.pushTransactionEvent(station, {
+    type: 'Start', txId: 'old', evseId: 1, connectorId: 1, meterStart: 1000, ts: new Date().toISOString(),
+  });
+  const current = runtime.runtimeIndex.get(station);
+  assert.equal(current.transactionActive, false);
+  assert.equal(current.transactionMeterStarts?.has('old') ?? false, false);
+  assert.notEqual(read(runtime, 'transactions.lastId'), 'old');
+});
+
 for (const protocol of ['ocpp1.6', 'ocpp2.0.1', 'ocpp2.1']) {
   test(`${protocol} asks once for missing active power on charge start, while real readings and pauses cancel the request`, async t => {
     t.mock.timers.enable({ apis: ['Date'], now: Date.now() });

@@ -37,10 +37,117 @@ function station(protocol, declared = []) {
   const call = async (method, params) => { await handlers.get(method)({ params }); await deferred; };
   const meter = (frames, scope = 1) => call('MeterValues', { ...(v16 ? { connectorId: scope } : { evseId: scope }), meterValue: frames });
   const snapshot = () => telemetry.snapshot(Date.now(), 90000, 90000).result;
-  return { at, call, frame, meter, sample, snapshot, telemetry, written };
+  return { at, call, frame, meter, sample, snapshot, telemetry, written, client, ctx };
 }
 
 for (const protocol of ['ocpp1.6', 'ocpp2.0.1', 'ocpp2.1']) {
+  test(protocol + ' ignores queued and in-flight readings when the same station replaces its socket', async () => {
+    for (const when of ['queued', 'during-setup', 'connected']) {
+      const s = station(protocol, ['1:1']);
+      let active = s.client;
+      const replace = () => { active = { identity: s.client.identity }; };
+      const inlet = [];
+      s.ctx.runtime.getClient = () => active;
+      s.ctx.runtime.publishReportedInletPower = async (_id, _port, watts) => inlet.push(watts);
+      let queued;
+      if (when === 'queued') s.ctx.defer = (_id, _label, fn) => { queued = fn; return true; };
+      if (when === 'during-setup') s.ctx.states.ensureConnectorStructure = async () => { replace(); };
+      await s.meter([s.frame([s.sample(2804), s.sample(2820, { location: 'Inlet' })])]);
+      if (when === 'queued') { replace(); await queued(); }
+      assert.equal(s.snapshot().powerW?.val, when === 'connected' ? 2804 : undefined, when);
+      assert.deepEqual(inlet, protocol === 'ocpp1.6' && when === 'connected' ? [2820] : [], when);
+      if (when !== 'connected') assert.equal(s.written.size, 0, when);
+    }
+  });
+
+  test(protocol + ' a delayed final meter cannot stop the replacement session', async () => {
+    const s = station(protocol, ['1:1']);
+    let active = s.client;
+    s.ctx.runtime.getClient = () => active;
+    s.ctx.states.ensureConnectorStructure = async () => { active = { identity: s.client.identity }; };
+    const events = [];
+    s.ctx.states.pushTransactionEvent = async (_id, event) => events.push(event);
+    const frame = s.frame([s.sample(2804)]);
+    if (protocol === 'ocpp1.6') {
+      await s.call('StopTransaction', { transactionId: 7, timestamp: frame.timestamp, meterStop: 5000, transactionData: [frame] });
+    } else {
+      await s.call('TransactionEvent', { eventType: 'Ended', evse: { id: 1, connectorId: 1 }, seqNo: 1,
+        timestamp: frame.timestamp, transactionInfo: { transactionId: 'old' }, meterValue: [frame] });
+    }
+    assert.equal(s.snapshot().powerW, undefined);
+    assert.equal(events.length, 0);
+  });
+
+  if (protocol !== 'ocpp1.6') {
+    test(protocol + ' transaction metering retains the sender across the transaction write', async () => {
+      const s = station(protocol, ['1:1']);
+      let active = s.client;
+      s.ctx.runtime.getClient = () => active;
+      s.ctx.states.pushTransactionEvent = async () => { active = { identity: s.client.identity }; };
+      const frame = s.frame([s.sample(2804)]);
+      await s.call('TransactionEvent', { eventType: 'Started', evse: { id: 1, connectorId: 1 }, seqNo: 0,
+        timestamp: frame.timestamp, transactionInfo: { transactionId: 'old', chargingState: 'Charging' }, meterValue: [frame] });
+      assert.notEqual(active, s.client);
+      assert.equal(s.snapshot().powerW, undefined);
+      assert.equal(s.written.size, 0);
+    });
+  }
+
+  test(protocol + ' switches between station and a single complete outlet import power by sample time', async () => {
+    const s = station(protocol, ['1:1']);
+    const meter = (scope, offset, readings) => s.meter([s.frame(readings, offset)], scope);
+    const check = (val, offset, source) => {
+      const power = s.snapshot().powerW;
+      assert.equal(power.val, val);
+      assert.equal(power.sourceAt, s.at + offset);
+      assert.equal(power.source, source);
+      assert.equal(power.category, 'realtime');
+    };
+    await meter(0, 0, [s.sample(2804)]);
+    await meter(1, 1000, [s.sample(1400, { phase: 'L1' }), s.sample(1400, { phase: 'L2' })]);
+    check(2804, 0, 'station-meter');
+    await meter(1, 1000, [s.sample(1400, { phase: 'L3' })]);
+    check(4200, 1000, 'single-outlet');
+    await meter(0, 500, [s.sample(2900)]);
+    check(4200, 1000, 'single-outlet');
+    await meter(0, 1000, [s.sample(4210)]);
+    check(4210, 1000, 'station-meter');
+    await meter(1, 2000, [s.sample(0)]);
+    check(0, 2000, 'single-outlet');
+    await meter(0, 3000, [s.sample(3100)]);
+    check(3100, 3000, 'station-meter');
+    await meter(1, 3000, [s.sample(3200)]);
+    check(3100, 3000, 'station-meter');
+    assert.equal(s.telemetry.snapshot(s.at + 93001, 90000, 90000).result.powerW, undefined);
+  });
+
+  test(protocol + ' a partial or complete multi-port update cannot displace the station meter', async () => {
+    const ports = protocol === 'ocpp1.6' ? ['1:1', '1:2'] : ['1:1', '2:1'];
+    const s = station(protocol, ports);
+    await s.meter([s.frame([s.sample(7200)])], 0);
+    await s.meter([s.frame([s.sample(4200)], 1000)], 1);
+    assert.equal(s.snapshot().powerW.val, 7200);
+    await s.meter([s.frame([s.sample(3100)], 1000)], 2);
+    assert.equal(s.snapshot().powerW.val, 7200);
+    assert.equal(s.snapshot().powerW.sourceAt, s.at);
+    assert.equal(s.telemetry.snapshot(s.at + 90001, 90000, 90000).result.powerW.val, 7300);
+  });
+
+  test(protocol + ' idle confirmation does not refresh or override the measured station zero', async () => {
+    const s = station(protocol, ['1:1']);
+    const timestamp = s.frame([]).timestamp;
+    await s.call('StatusNotification', protocol === 'ocpp1.6'
+      ? { connectorId: 1, timestamp, errorCode: 'NoError', status: 'Available' }
+      : { connectorId: 1, evseId: 1, timestamp, connectorStatus: 'Available' });
+    assert.equal(s.snapshot().powerW.category, 'safeZero');
+    await s.meter([s.frame([s.sample(0)], 1000)], 0);
+    await s.meter([s.frame([s.sample(232, { measurand: 'Voltage', unit: 'V' })], 2000)]);
+    assert.equal(s.snapshot().powerW.category, 'realtime');
+    assert.equal(s.snapshot().powerW.sourceAt, s.at + 1000);
+    assert.equal(s.snapshot().powerW.source, 'station-meter');
+    assert.equal(s.telemetry.snapshot(s.at + 91001, 90000, 90000, false).result.powerW, undefined);
+  });
+
   test(protocol + ' keeps the latest usable outlet reading when a multi-port batch ends in a shared meter', async () => {
     const v16 = protocol === 'ocpp1.6';
     const ports = v16 ? ['1:1', '1:2'] : ['1:1', '2:1'];

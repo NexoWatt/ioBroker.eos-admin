@@ -148,7 +148,8 @@ export class OcppRpcServer {
         }
         const server = this.httpServer;
         this.httpServer = null;
-        this.closing = (async () => {
+        // Mark the server as closing before the RPC library can emit a synchronous close event.
+        this.closing = Promise.resolve().then(async () => {
             await this.server.close({ force: true, awaitPending: false });
             if (server) {
                 await new Promise<void>(resolve => {
@@ -156,7 +157,7 @@ export class OcppRpcServer {
                     server.closeAllConnections();
                 });
             }
-        })();
+        });
         return this.closing;
     }
     private async onClient(client: Client): Promise<void> {
@@ -180,7 +181,17 @@ export class OcppRpcServer {
         client.on('socketError', () => this.ctx.log.warn('EOS_OCPP_SOCKET_ERROR'));
         client.on('close', (details: RecordValue = {}) => {
             void (async () => {
+                // The host revokes the worker before closing its sockets. Only a
+                // station disconnect on a live server owns a disconnect publication.
+                if (this.closing) {
+                    return;
+                }
+                this.ctx.assertCanOperate?.();
                 await this.ctx.runtime.noteDisconnect?.(id, client, details);
+                if (this.closing) {
+                    return;
+                }
+                this.ctx.assertCanOperate?.();
                 const removed = this.ctx.runtime.unindexClient(id, client);
                 if (removed) {
                     await this.ctx.states.setConnection(id, false, { socketConnected: false });

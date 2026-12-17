@@ -24,7 +24,7 @@
  * - Der nächste Schritt ist pro Modul echte Typisierung statt pauschalem No-Check.
  * - Fachliche Kommentare markieren die Abschnitte, die später einzeln migriert werden.
  *
- * Original-Hash: e1f554e64ab9b0e14bdd46320764244496e27620d9da42aa75d51f2be3ce2bea
+ * Original-Hash: a14d0a72930c63622017889b2843a90f93a27a9264dc263d2644cd2677ae6d77
  */
 
 /**
@@ -309,7 +309,10 @@ function makeTickHarness() {
   assert(!discoveryBlock.includes("'alias.0.nexowatt.ocpp.*'"));
   assert(!discoveryBlock.includes("'alias.0.ocpp21.*'"));
   assert(mainSource.includes("discoveryContract: 'nexowatt-ocpp21-0.4-native'"));
-  assert(uiSource.includes('Alias paths of the same station are always migrated to the direct native'));
+  // Only equivalent station meters may migrate. Connector and Inlet meters must retain their scope.
+  assert(uiSource.includes('if (!currentStation || currentStation !== replacementStation) return false;'));
+  assert(uiSource.includes("if (field === 'powerId') return /^(?:power|(?:measurements\\.)?powerw|metervalues\\.power_active_import)$/.test(suffix);"));
+  assert(uiSource.includes('if (!cur.trim() || _isKnownLegacyNexoWattOcppMapping(k, cur, val)) out[k] = val;'));
   assert(uiSource.includes('Fremde Ladepunkte wurden nicht überschrieben'));
   assert(uiSource.includes('function _ocppStationIdentityFromRow(row)'));
   assert(uiSource.includes('function _isEmptyEvcsMappingRow(row)'));

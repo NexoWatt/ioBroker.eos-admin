@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const Module = require('node:module');
 const { DatapointRegistry } = require('../ui/ems/datapoints');
+const { resolveOcppRuntimeAlive, ocppConnectionConfirmed } = require('../ui/lib/ocpp-limit-feedback');
 
 // Expose the shipped adapter class without starting listeners or physical devices.
 const file = require.resolve('../ui/main.js');
@@ -28,6 +29,62 @@ function fixture(config = {}) {
         canWrite: () => false, resolveAccess() {}, getLicense: () => null, originAllowed: () => false,
     } });
     return { runtime, logs, subscriptions };
+}
+
+for (const retained of [false, true]) {
+    test(`a lost worker or station event recovers from the original controller states (retained: ${retained})`, async t => {
+        const { runtime } = fixture(retained ? { eosUiMigration: { preserveNamespace: true, source: 'nexowatt-ui.2' } } : {});
+        const dp = new DatapointRegistry(runtime, []);
+        runtime.emsEngine = { dp };
+        const ns = retained ? 'ocpp21.1' : 'eos-admin.3.ocpp';
+        const root = ns + '.Garage';
+        const alive = ns + '.info.runtimeAlive', socket = root + '.info.socketConnected';
+        const session = root + '.info.sessionId', marker = ns + '.info.eosHostedRuntime';
+        const power = root + '.measurements.reportedInletPowerW_c1';
+        const now = Date.now();
+        t.mock.method(Date, 'now', () => now);
+        const state = (val, age = 0) => ({ val, ack: true, ts: now - age, q: 0 });
+        const db = new Map([[alive, state(true, 16000)], [socket, state(false, 16000)], [session, state('old', 16000)],
+            [marker, state(true, 16000)], [power, state(2804, 20000)]]);
+        const reads = [];
+        runtime.getForeignStateAsync = async id => { reads.push(id); return db.get(id) ?? null; };
+        for (const id of db.keys()) await dp.upsert({ key: id, objectId: id, direction: 'in', dataType: 'mixed' });
+        runtime.config.chargingManagement = { wallboxes: [{ actualPowerWId: power }, { actualPowerWId: power },
+            { actualPowerWId: 'eos-admin.5.ocpp.Other.measurements.powerW' }] };
+        const worker = () => resolveOcppRuntimeAlive({ hostedNamespace: !retained, marker: dp.cacheByObjectId.get(marker),
+            runtimeAlive: dp.cacheByObjectId.get(alive), now }).alive;
+        const connected = () => ocppConnectionConfirmed(dp.cacheByObjectId.get(socket), now);
+        assert.equal(worker(), false);
+        db.set(alive, state(true, 1000));
+        db.set(socket, state(true, 2000));
+        db.set(session, state('new', 2000));
+        reads.length = 0;
+        await runtime._nwRefreshLiveCoreDatapoints('missed-event');
+        assert.equal(worker(), true, 'controller has a live OCPP process');
+        assert.equal(connected(), true);
+        assert.equal(dp.getRaw(session), 'new');
+        assert.equal(dp.getVerifiedMeasurementTimestampMs(power), now - 20000);
+        assert.equal(reads.filter(id => id === alive).length, 1);
+        assert.equal(reads.some(id => id.startsWith('eos-admin.5.ocpp.') && id.endsWith('.runtimeAlive')), false);
+        db.set(alive, state(true, 16000));
+        db.set(socket, state(false));
+        await runtime._nwRefreshLiveCoreDatapoints();
+        assert.equal(connected(), false, 'a real disconnect still blocks the station');
+        assert.equal(worker(), false, 'a poll is never a new heartbeat');
+        db.set(alive, { ...state(true), ack: false });
+        db.set(socket, { ...state(true), q: 0x40 });
+        await runtime._nwRefreshLiveCoreDatapoints();
+        assert.equal(worker() || connected(), false);
+        runtime.getForeignStateAsync = async id => {
+            if (id === socket) {
+                dp.handleStateChange(id, state(false));
+                return state(true, 100);
+            }
+            return db.get(id) ?? null;
+        };
+        await runtime._nwRefreshLiveCoreDatapoints();
+        assert.equal(dp.getRaw(socket), false, 'a later disconnect wins over a delayed read');
+    });
 }
 
 test('shadow, candidate and diagnostic history preserve unavailable building load and confirmed zero', t => {

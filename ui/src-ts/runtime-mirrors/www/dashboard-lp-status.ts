@@ -24,7 +24,7 @@
  * - Der nächste Schritt ist pro Modul echte Typisierung statt pauschalem No-Check.
  * - Fachliche Kommentare markieren die Abschnitte, die später einzeln migriert werden.
  *
- * Original-Hash: a355291d8a755ab01103ae385cde3d4a92d64230a3013bf0b7eb88be8bf360fc
+ * Original-Hash: e7e1fe4999edc16230127774018243b22fd79be8123c1f8d2bc836d426e874dd
  */
 
 /**
@@ -45,7 +45,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/www/dashboard-lp-status.ts
- * Quell-Hash: sha256:e4cd09eb097095ed0748ba22534938a94f37e420ec22cf3f1b37f07bd4592fea
+ * Quell-Hash: sha256:097e71bb7d6a52888f2402e96faffdf4b8ed2bb8b02d835a0cc074d74ca6c993
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -75,17 +75,19 @@
             safetySummary: 'EOS Safety überwacht – Ladepunkte prüfen', errorSummary: '{count} Ladepunkt{suffix} mit Fehler',
             warningSummary: '{count} Ladepunkt{suffix} begrenzt oder wartend', chargingSummary: '{charging}/{total} Ladepunkte laden',
             waitingSummary: '{count} Ladepunkt{suffix} wartet', lpReadySummary: 'Ladepunkte bereit',
+            meterSummary: '{count} Ladepunkt{suffix} ohne aktuelle Leistungsmessung', missingPower: 'Ladefreigabe aktiv · tatsächliche Ladeleistung unbekannt',
             charging: 'Lädt · {power}', chargingLimited: 'Lädt begrenzt · {power}', noVehicle: 'Kein Fahrzeug verbunden',
-            offline: 'Ladepunkt offline', fault: 'Störung am Ladepunkt', unavailable: 'Ladepunkt nicht verfügbar',
+            reconnecting: 'Ladepunkt verbindet sich erneut', restarting: 'Nach Neustart · Regelung wartet auf Verbindung',
+            offline: 'Ladepunkt offline', reachabilityUnknown: 'Verbindungsstatus des Ladepunkts unbekannt', fault: 'Störung am Ladepunkt', unavailable: 'Ladepunkt nicht verfügbar',
             manualLock: 'Ladestation manuell gesperrt', rfidLock: 'RFID-Freigabe fehlt', controlOff: 'Regelung ausgeschaltet',
             mapping: 'Datenpunktzuordnung unvollständig', noControl: 'Keine schreibbare Leistungsvorgabe',
             safety: 'EOS Safety überwacht – Laden gestoppt', safetyPower: 'Aktuelle Leistung {power} · Stoppanforderung aktiv',
-            starting: 'Ladefreigabe aktiv – Start wird erwartet', paraFallback: '§14a-Verbindung fehlt – lokaler Fallback aktiv',
+            starting: 'Ladefreigabe aktiv – Start wird erwartet', targetPower: 'Soll {power}', reportedCharging: 'Wallbox meldet Laden · Leistungsmessung fehlt', paraFallback: '§14a-Verbindung fehlt – lokaler Fallback aktiv',
             pvWait: 'Wartet auf PV-Überschuss', minPvWait: 'Min+PV wartet auf verfügbare Mindestleistung',
             goalWait: 'Zeit-Ziel aktiv – wartet auf Ladefenster', strategyWait: 'Betriebsstrategie wartet',
             noDemand: 'Fahrzeug fordert aktuell keine Ladung', noBudget: 'Aktuell nicht genügend Ladeleistung verfügbar',
             gridLimit: 'Netzanschlusslimit erreicht', phaseLimit: 'Phasenlimit erreicht', stationLimit: 'Stationslimit erreicht',
-            paraLimit: 'Durch §14a begrenzt', peakLimit: 'Lastspitzenkappung aktiv', stale: 'Messwerte veraltet – sicher pausiert',
+            paraLimit: 'Durch §14a begrenzt', peakLimit: 'Lastspitzenkappung aktiv', stale: 'Messwerte veraltet',
             writeError: 'Wallbox-Befehl nicht bestätigt', noSetpoint: 'Keine steuerbare Leistungsvorgabe',
             tariffWait: 'Tarifbedingungen lassen aktuell keine Ladung zu', readyNoRequest: 'Bereit – aktuell keine Ladeanforderung',
             mode: 'Modus: {mode}', targetAt: 'Ziel bis {time}', targetRisk: 'Zeit-Ziel gefährdet',
@@ -98,17 +100,19 @@
             safetySummary: 'EOS Safety actief – controleer laadpunten', errorSummary: '{count} laadpunt{suffix} met fout',
             warningSummary: '{count} laadpunt{suffix} begrensd of wachtend', chargingSummary: '{charging}/{total} laadpunten laden',
             waitingSummary: '{count} laadpunt{suffix} wacht', lpReadySummary: 'Laadpunten gereed',
+            meterSummary: '{count} laadpunt{suffix} zonder actuele vermogensmeting', missingPower: 'Laadvrijgave actief · werkelijk laadvermogen onbekend',
             charging: 'Laadt · {power}', chargingLimited: 'Laadt begrensd · {power}', noVehicle: 'Geen voertuig aangesloten',
-            offline: 'Laadpunt offline', fault: 'Storing aan laadpunt', unavailable: 'Laadpunt niet beschikbaar',
+            reconnecting: 'Laadpunt maakt opnieuw verbinding', restarting: 'Na herstart · regeling wacht op verbinding',
+            offline: 'Laadpunt offline', reachabilityUnknown: 'Verbindingsstatus van het laadpunt onbekend', fault: 'Storing aan laadpunt', unavailable: 'Laadpunt niet beschikbaar',
             manualLock: 'Laadstation handmatig geblokkeerd', rfidLock: 'RFID-vrijgave ontbreekt', controlOff: 'Regeling uitgeschakeld',
             mapping: 'Datapunttoewijzing onvolledig', noControl: 'Geen schrijfbaar vermogenssetpoint',
             safety: 'EOS Safety actief – laden gestopt', safetyPower: 'Actueel vermogen {power} · stopopdracht actief',
-            starting: 'Laadvrijgave actief – wachten op start', paraFallback: '§14a-verbinding ontbreekt – lokale fallback actief',
+            starting: 'Laadvrijgave actief – wachten op start', targetPower: 'Doel {power}', reportedCharging: 'Laadpunt meldt laden · vermogensmeting ontbreekt', paraFallback: '§14a-verbinding ontbreekt – lokale fallback actief',
             pvWait: 'Wacht op PV-overschot', minPvWait: 'Min+PV wacht op beschikbaar minimumvermogen',
             goalWait: 'Tijddoel actief – wacht op laadvenster', strategyWait: 'Bedrijfsstrategie wacht',
             noDemand: 'Voertuig vraagt momenteel geen lading', noBudget: 'Momenteel onvoldoende laadvermogen beschikbaar',
             gridLimit: 'Netaansluitingslimiet bereikt', phaseLimit: 'Faselimiet bereikt', stationLimit: 'Stationslimiet bereikt',
-            paraLimit: 'Begrensd door §14a', peakLimit: 'Piekbelastingbegrenzing actief', stale: 'Meetwaarden verouderd – veilig gepauzeerd',
+            paraLimit: 'Begrensd door §14a', peakLimit: 'Piekbelastingbegrenzing actief', stale: 'Meetwaarden verouderd',
             writeError: 'Wallbox-opdracht niet bevestigd', noSetpoint: 'Geen regelbaar setpoint',
             tariffWait: 'Tariefvoorwaarden laten momenteel geen lading toe', readyNoRequest: 'Gereed – momenteel geen laadaanvraag',
             mode: 'Modus: {mode}', targetAt: 'Doel tot {time}', targetRisk: 'Tijddoel in gevaar',
@@ -121,17 +125,19 @@
             safetySummary: 'EOS Safety active – check charging points', errorSummary: '{count} charging point{suffix} with error',
             warningSummary: '{count} charging point{suffix} limited or waiting', chargingSummary: '{charging}/{total} charging points charging',
             waitingSummary: '{count} charging point{suffix} waiting', lpReadySummary: 'Charging points ready',
+            meterSummary: '{count} charging point{suffix} without a current power reading', missingPower: 'Charging enabled · actual charging power unknown',
             charging: 'Charging · {power}', chargingLimited: 'Charging limited · {power}', noVehicle: 'No vehicle connected',
-            offline: 'Charging point offline', fault: 'Charging point fault', unavailable: 'Charging point unavailable',
+            reconnecting: 'Charging point reconnecting', restarting: 'Restarted · control waiting for connection',
+            offline: 'Charging point offline', reachabilityUnknown: 'Charging point connection status unknown', fault: 'Charging point fault', unavailable: 'Charging point unavailable',
             manualLock: 'Charging station manually locked', rfidLock: 'RFID authorization missing', controlOff: 'Control disabled',
             mapping: 'Datapoint mapping incomplete', noControl: 'No writable power setpoint',
             safety: 'EOS Safety active – charging stopped', safetyPower: 'Current power {power} · stop request active',
-            starting: 'Charging enabled – waiting for start', paraFallback: '§14a connection missing – local fallback active',
+            starting: 'Charging enabled – waiting for start', targetPower: 'Target {power}', reportedCharging: 'Charger reports charging · power reading unavailable', paraFallback: '§14a connection missing – local fallback active',
             pvWait: 'Waiting for PV surplus', minPvWait: 'Min+PV waiting for available minimum power',
             goalWait: 'Time target active – waiting for charging window', strategyWait: 'Operating strategy waiting',
             noDemand: 'Vehicle currently requests no charge', noBudget: 'Insufficient charging power currently available',
             gridLimit: 'Grid connection limit reached', phaseLimit: 'Phase limit reached', stationLimit: 'Station limit reached',
-            paraLimit: 'Limited by §14a', peakLimit: 'Peak-shaving active', stale: 'Measurements stale – safely paused',
+            paraLimit: 'Limited by §14a', peakLimit: 'Peak-shaving active', stale: 'Measurements stale',
             writeError: 'Wallbox command not confirmed', noSetpoint: 'No controllable setpoint',
             tariffWait: 'Tariff conditions currently prevent charging', readyNoRequest: 'Ready – no current charging request',
             mode: 'Mode: {mode}', targetAt: 'Target by {time}', targetRisk: 'Time target at risk',
@@ -272,6 +278,8 @@
     function string(value, fallback = '') {
         return value === undefined || value === null ? fallback : String(value);
     }
+    let kilowattLocale = '';
+    let kilowattFormat;
 /**
  * Code-Teil: power
  *
@@ -285,8 +293,14 @@
  */
     function power(value) {
         const watts = Math.max(0, number(value));
-        if (watts >= 1000)
-            return `${new Intl.NumberFormat(localeTag(), { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(watts / 1000)} kW`;
+        if (watts >= 1000) {
+            const tag = localeTag();
+            if (!kilowattFormat || kilowattLocale !== tag) {
+                kilowattFormat = new Intl.NumberFormat(tag, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+                kilowattLocale = tag;
+            }
+            return `${kilowattFormat.format(watts / 1000)} kW`;
+        }
         return `${Math.round(watts)} W`;
     }
 /**
@@ -440,6 +454,60 @@
     function rawValue(row, key, fallback) {
         return Object.prototype.hasOwnProperty.call(row, key) ? row[key] : fallback;
     }
+    let lastAuditText;
+    let lastAudit = null;
+/**
+ * Code-Teil: readAudit
+ *
+ * Zweck:
+ * Automatisch markierter Funktion-Abschnitt aus der ursprünglichen JavaScript-Datei.
+ * Dieser Kommentar dient als Orientierung für die schrittweise TypeScript-Migration.
+ *
+ * Zusammenhang:
+ * Die produktive Logik liegt aktuell noch in der JS-Datei. Dieser TS-Spiegel zeigt,
+ * welcher konkrete Code-Abschnitt später typisiert, getestet und übernommen werden muss.
+ */
+    function readAudit(value) {
+        if (typeof value !== 'string' || value.length > 262144) {
+            lastAuditText = undefined;
+            lastAudit = null;
+            return record(value);
+        }
+        if (value !== lastAuditText) {
+            lastAudit = record(value);
+            lastAuditText = value;
+        }
+        return lastAudit;
+    }
+/**
+ * Code-Teil: reportTime
+ *
+ * Zweck:
+ * Automatisch markierter Funktion-Abschnitt aus der ursprünglichen JavaScript-Datei.
+ * Dieser Kommentar dient als Orientierung für die schrittweise TypeScript-Migration.
+ *
+ * Zusammenhang:
+ * Die produktive Logik liegt aktuell noch in der JS-Datei. Dieser TS-Spiegel zeigt,
+ * welcher konkrete Code-Abschnitt später typisiert, getestet und übernommen werden muss.
+ */
+    function reportTime(value, now) {
+        return typeof value === 'number' && Number.isFinite(value) && value > 0 && value <= now + 5000 ? value : 0;
+    }
+/**
+ * Code-Teil: usableState
+ *
+ * Zweck:
+ * Automatisch markierter Funktion-Abschnitt aus der ursprünglichen JavaScript-Datei.
+ * Dieser Kommentar dient als Orientierung für die schrittweise TypeScript-Migration.
+ *
+ * Zusammenhang:
+ * Die produktive Logik liegt aktuell noch in der JS-Datei. Dieser TS-Spiegel zeigt,
+ * welcher konkrete Code-Abschnitt später typisiert, getestet und übernommen werden muss.
+ */
+    function usableState(state, now) {
+        return !state || ((state.ack === undefined || state.ack === true) && (state.q === undefined || state.q === 0)
+            && (state.ts === undefined || reportTime(state.ts, now) > 0));
+    }
 /**
  * Code-Teil: collect
  *
@@ -451,16 +519,26 @@
  * Die produktive Logik liegt aktuell noch in der JS-Datei. Dieser TS-Spiegel zeigt,
  * welcher konkrete Code-Abschnitt später typisiert, getestet und übernommen werden muss.
  */
-    function collect(getter) {
-        const audit = (record(getter('chargingManagement.audit.snapshotJson')) || {});
-        const auditRows = Array.isArray(audit.wallboxes) ? audit.wallboxes : [];
+    function collect(getter, displayMaxAgeMs) {
+        const now = Date.now(), auditKey = 'chargingManagement.audit.snapshotJson';
         const stateSnapshot = dashboardWindow.latestState || {};
+        const candidate = usableState(stateSnapshot[auditKey], now) ? readAudit(getter(auditKey)) : null;
+        const auditTime = reportTime(candidate?.ts, now);
+        const audit = candidate && (candidate.schemaVersion !== 1 || auditTime > 0) ? candidate : {};
+        const auditRows = Array.isArray(audit.wallboxes) ? audit.wallboxes : [];
+        // The EMS publishes the complete current set each cycle. Historical channels
+        // survive renames and updates; their persisted cfgEnabled is not a new order.
+        const inventoryReported = audit.schemaVersion === 1 && Array.isArray(audit.wallboxes) && auditTime > 0;
+        const currentInventory = inventoryReported && now - auditTime <= 30000;
         const directSafes = new Set();
-        for (const key of Object.keys(stateSnapshot)) {
-            const match = /^chargingManagement\.wallboxes\.([^.]+)\./.exec(key);
-            if (match?.[1])
-                directSafes.add(match[1]);
-        }
+        if (!currentInventory)
+            for (const key of Object.keys(stateSnapshot)) {
+                if (inventoryReported && (!key.endsWith('.cfgEnabled') || reportTime(stateSnapshot[key]?.ts, now) <= auditTime))
+                    continue;
+                const match = /^chargingManagement\.wallboxes\.([^.]+)\./.exec(key);
+                if (match?.[1])
+                    directSafes.add(match[1]);
+            }
         const auditBySafe = new Map();
         for (const candidate of auditRows) {
             const row = record(candidate);
@@ -484,12 +562,29 @@
  * Die produktive Logik liegt aktuell noch in der JS-Datei. Dieser TS-Spiegel zeigt,
  * welcher konkrete Code-Abschnitt später typisiert, getestet und übernommen werden muss.
  */
-            const read = (key, fallback) => {
-                const value = getter(`${base}.${key}`);
+            const read = (key, fallback, auditField = key) => {
+                const path = `${base}.${key}`, state = stateSnapshot[path];
+                if (!usableState(state, now))
+                    return fallback;
+                // A later confirmed edge (especially disconnect) takes effect immediately.
+                // The cyclic audit samples level states even when the direct flag is unchanged.
+                if (state && auditTime > reportTime(state.ts, now) && Object.hasOwn(raw, auditField))
+                    return fallback;
+                const value = getter(path);
                 return value === undefined || value === null ? fallback : value;
             };
             const cfgEnabled = read('cfgEnabled', undefined);
             const hasAuditRuntime = Object.keys(raw).length > 0;
+            const watts = raw.measurementQuality === undefined ? read('actualPowerW', raw.actualPowerW) : raw.measuredPowerW;
+            const validWatts = typeof watts === 'number' && Number.isFinite(watts) && watts >= 0;
+            const currentReport = !inventoryReported || currentInventory;
+            const withinMeterValidity = raw.measuredPowerConfirmed === undefined || (raw.measuredPowerConfirmed === true &&
+                typeof raw.meterSampleAgeMs === 'number' && raw.meterSampleAgeMs >= 0 && auditTime > 0 &&
+                now - auditTime + raw.meterSampleAgeMs <= displayMaxAgeMs &&
+                typeof raw.meterValidUntil === 'number' && Number.isSafeInteger(raw.meterValidUntil) && raw.meterValidUntil >= now);
+            const hasMeterSample = currentReport && validWatts && withinMeterValidity &&
+                (raw.measurementQuality === undefined || raw.measurementQuality === 'measured') &&
+                !bool(read('meterRawStale', read('meterStale', raw.meterStale), 'measuredPowerConfirmed'));
             const hasDirectRuntime = read('name', undefined) !== undefined || read('online', undefined) !== undefined;
             if (cfgEnabled === false)
                 continue;
@@ -497,6 +592,10 @@
                 continue;
             const userMode = string(read('userMode', rawValue(raw, 'userMode', 'auto')), 'auto');
             const effectiveMode = string(read('effectiveMode', rawValue(raw, 'effectiveMode', rawValue(raw, 'mode', userMode))), userMode);
+            const onlineState = stateSnapshot[`${base}.online`];
+            const expired = inventoryReported && !currentInventory &&
+                (!usableState(onlineState, now) || now - reportTime(onlineState?.ts, now) > 30000);
+            const reachability = expired ? null : read('online', rawValue(raw, 'online', null));
             rows.push({
                 ...raw,
                 safe,
@@ -510,15 +609,19 @@
                 rfidLockActive: bool(read('rfidLockActive', false)),
                 rfidReason: string(read('rfidReason', '')),
                 availabilityOwner: string(read('availabilityOwner', '')),
-                online: read('online', rawValue(raw, 'online', true)) !== false,
+                online: typeof reachability === 'boolean' ? reachability : null,
+                onlineSource: currentInventory && raw.online === false && (!onlineState || reportTime(onlineState.ts, now) <= auditTime)
+                    ? raw.onlineSource : '',
                 mappingOk: read('mappingOk', true) !== false,
                 controlAvailable: read('hasSetpoint', rawValue(raw, 'controlAvailable', true)) !== false,
-                connected: bool(read('vehiclePlugged', rawValue(raw, 'connected', false))) || bool(rawValue(raw, 'connected', false)),
+                connected: bool(read('vehiclePlugged', rawValue(raw, 'connected', false), 'connected')),
                 vehicleDemandConfirmed: bool(read('vehicleDemandConfirmed', rawValue(raw, 'vehicleDemandConfirmed', false))),
+                hasMeterSample,
+                stationStatus: currentReport && bool(read('statusFresh', raw.statusFresh)) ? string(read('statusEffective', raw.statusEffective)).trim().toLowerCase() : '',
                 vehicleStateNormalized: string(read('vehicleStateNormalized', '')),
                 vehicleStartProbeActive: bool(read('vehicleStartProbeActive', false)),
-                charging: bool(read('charging', rawValue(raw, 'charging', false))) || bool(rawValue(raw, 'charging', false)),
-                actualPowerW: Math.max(0, number(read('actualPowerW', rawValue(raw, 'actualPowerW', 0)))),
+                charging: bool(read('charging', rawValue(raw, 'charging', false))),
+                actualPowerW: hasMeterSample ? watts : 0,
                 targetPowerW: Math.max(0, number(read('targetPowerW', rawValue(raw, 'targetPowerW', 0)))),
                 meterStale: bool(read('meterStale', rawValue(raw, 'meterStale', false))),
                 faultActive: bool(read('faultActive', rawValue(raw, 'faultActive', false))),
@@ -567,8 +670,8 @@
  * Die produktive Logik liegt aktuell noch in der JS-Datei. Dieser TS-Spiegel zeigt,
  * welcher konkrete Code-Abschnitt später typisiert, getestet und übernommen werden muss.
  */
-    function build(getter) {
-        const { audit, rows } = collect(getter);
+    function build(getter, displayMaxAgeMs = 300000) {
+        const { audit, rows } = collect(getter, displayMaxAgeMs);
         const safety = record(audit.safety);
         const safetyStage = string(audit.safetyStage || getter('chargingManagement.audit.safetyStage')).trim();
         const safetyInvalidReason = string(safety?.invalidReason || audit.safetyReason || getter('chargingManagement.control.failsafeDetails')).trim();
@@ -580,20 +683,32 @@
         const items = rows.map((row) => {
             const actualPowerW = Math.max(0, row.actualPowerW);
             const targetPowerW = Math.max(0, row.targetPowerW);
-            const charging = row.charging || actualPowerW >= 150;
+            const reportedCharging = row.stationStatus === 'charging' && row.connected;
+            const charging = row.online === true && (reportedCharging || (row.hasMeterSample && (row.charging || actualPowerW >= 150)));
             const connectedStates = ['connected_startable', 'ready_to_charge', 'starting', 'charging', 'paused_by_station', 'paused_by_vehicle'];
             const connected = row.connected || connectedStates.includes(row.vehicleStateNormalized.toLowerCase());
             const rawReason = row.safetyReason || row.reason || row.applyStatus;
-            const activeLimiterKey = limiterKey(row.limiter, rawReason);
+            const limiter = limiterKey(row.limiter, rawReason);
+            const activeLimiterKey = limiter === 'offline' && row.online === true ? '' : limiter;
             const modeLabel = mode(row.userMode || row.mode);
             const effectiveModeToken = string(row.effectiveMode || row.mode).trim().toLowerCase();
             const detailParts = [];
             let level = 'info';
             let headline = text('readyNoRequest');
-            if (!row.online) {
+            let powerFeedbackMissing = false;
+            if (row.online === false && row.onlineSource === 'ocpp-reconnecting' && !row.faultActive && !row.unavailableActive && !globalSafety) {
+                level = 'warn';
+                headline = text('reconnecting');
+                detailParts.push(text('restarting'));
+            }
+            else if (row.online === false) {
                 level = 'error';
                 headline = text('offline');
                 detailParts.push(reasonText(rawReason, 'offline'));
+            }
+            else if (row.online === null) {
+                level = 'warn';
+                headline = text('reachabilityUnknown');
             }
             else if (row.faultActive) {
                 level = 'error';
@@ -630,14 +745,18 @@
                 level = 'error';
                 headline = text('safety');
                 detailParts.push(reasonText(safetyInvalidReason || rawReason, 'safetyGeneric'));
-                if (charging)
+                if (charging && row.hasMeterSample)
                     detailParts.push(text('safetyPower', { power: power(actualPowerW) }));
             }
             else if (charging) {
                 const limited = activeLimiterKey !== '' && !['noVehicle', 'noDemand', 'pvWait'].includes(activeLimiterKey) && row.limiter.toLowerCase() !== 'none';
                 const limitedCharging = limited || paraFallbackActive || row.para14aCapped;
                 level = limitedCharging ? 'warn' : 'ok';
-                headline = text(limitedCharging ? 'chargingLimited' : 'charging', { power: power(actualPowerW) });
+                headline = row.hasMeterSample ? text(limitedCharging ? 'chargingLimited' : 'charging', { power: power(actualPowerW) }) : text('reportedCharging');
+                if (!row.hasMeterSample) {
+                    level = 'warn';
+                    powerFeedbackMissing = true;
+                }
                 if (limited && activeLimiterKey)
                     detailParts.push(text(activeLimiterKey));
             }
@@ -655,10 +774,10 @@
                 headline = text('noControl');
             }
             else if (row.vehicleStartProbeActive || targetPowerW > 0) {
-                level = 'info';
-                headline = text('starting');
-                if (targetPowerW > 0)
-                    detailParts.push(power(targetPowerW));
+                const waitingReported = ['preparing', 'suspendedev', 'suspendedevse', 'evconnected'].includes(row.stationStatus);
+                powerFeedbackMissing = !row.hasMeterSample && !waitingReported;
+                level = powerFeedbackMissing ? 'warn' : 'info';
+                headline = text(powerFeedbackMissing ? 'missingPower' : 'starting');
             }
             else if (paraFallbackActive) {
                 level = 'warn';
@@ -716,13 +835,13 @@
             return {
                 safe: row.safe, name: row.name, level, headline,
                 detail: Array.from(new Set(detailParts.filter(Boolean))).join(' · '),
-                actualPowerW, targetPowerW, charging, connected, mode: modeLabel,
+                actualPowerW, targetPowerW, hasMeterSample: row.hasMeterSample, powerFeedbackMissing, charging, connected, mode: modeLabel,
             };
         });
         const chargingCount = items.filter((item) => item.charging).length;
         const errorCount = items.filter((item) => item.level === 'error').length;
         const warningCount = items.filter((item) => item.level === 'warn').length;
-        const waitingCount = items.filter((item) => item.connected && !item.charging && item.level !== 'error').length;
+        const waitingCount = items.filter((item) => item.connected && !item.charging && !item.powerFeedbackMissing && item.level !== 'error').length;
         let summary = text('lpReadySummary');
         let systemText = text('systemsNormal');
         let overallLevel = 'ok';
@@ -738,7 +857,8 @@
         }
         else if (warningCount > 0 || paraFallbackActive) {
             const count = Math.max(warningCount, paraFallbackActive ? 1 : 0);
-            summary = text('warningSummary', { count, suffix: pluralSuffix(count) });
+            const meterOnly = !paraFallbackActive && items.every(item => item.level !== 'warn' || item.powerFeedbackMissing);
+            summary = text(meterOnly ? 'meterSummary' : 'warningSummary', { count, suffix: pluralSuffix(count) });
             systemText = summary;
             overallLevel = 'warn';
         }
@@ -750,6 +870,7 @@
         }
         return { items, total: items.length, chargingCount, errorCount, warningCount, waitingCount, globalSafety, paraFallbackActive, summary, systemText, overallLevel };
     }
+    const renderedStatus = new WeakMap();
 /**
  * Code-Teil: render
  *
@@ -761,16 +882,23 @@
  * Die produktive Logik liegt aktuell noch in der JS-Datei. Dieser TS-Spiegel zeigt,
  * welcher konkrete Code-Abschnitt später typisiert, getestet und übernommen werden muss.
  */
-    function render(getter, evcsAvailable) {
+    function render(getter, evcsAvailable, displayMaxAgeMs, statusOnly = false) {
         const block = document.getElementById('sideEvcsStatusBlock');
         const list = document.getElementById('sideEvcsStatusList');
         const summaryElement = document.getElementById('sideEvcsStatusSummary');
         const detailsLink = document.getElementById('sideEvcsStatusDetails');
-        const model = evcsAvailable ? build(getter) : {
+        const model = evcsAvailable ? build(getter, displayMaxAgeMs) : {
             items: [], total: 0, chargingCount: 0, errorCount: 0, warningCount: 0, waitingCount: 0,
             globalSafety: false, paraFallbackActive: false, summary: '', systemText: '', overallLevel: 'ok',
         };
         if (!block || !list || !summaryElement)
+            return model;
+        const previous = renderedStatus.get(list);
+        if (statusOnly && previous && previous.summary === model.summary && previous.total === model.total &&
+            previous.items.every((item, index) => {
+                const next = model.items.at(index);
+                return next && item.safe === next.safe && item.level === next.level && item.powerFeedbackMissing === next.powerFeedbackMissing;
+            }))
             return model;
         block.classList.toggle('hidden', !evcsAvailable || model.items.length === 0);
         const detailsAvailable = evcsAvailable && model.items.length > 1;
@@ -807,7 +935,8 @@
                 const name = document.createElement('b');
                 name.textContent = item.name;
                 const displayedPower = document.createElement('small');
-                displayedPower.textContent = item.charging || item.targetPowerW > 0 ? power(item.charging ? item.actualPowerW : item.targetPowerW) : item.mode;
+                displayedPower.textContent = item.charging && item.hasMeterSample ? power(item.actualPowerW)
+                    : item.targetPowerW > 0 ? text('targetPower', { power: power(item.targetPowerW) }) : item.mode;
                 top.append(name, displayedPower);
                 const headline = document.createElement('span');
                 headline.className = 'nw-evcs-system-headline';
@@ -823,6 +952,7 @@
         else {
             summaryElement.textContent = text('noPoints');
         }
+        renderedStatus.set(list, model);
         return model;
     }
     dashboardWindow.NexoWattLpStatusPresenter = Object.freeze({

@@ -3,10 +3,11 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.registerEosCustomerUpdateRoutes = registerEosCustomerUpdateRoutes;
 /**
  * NexoWatt Quellcode-Erklärung (DE)
- * Aufgabe: Stellt den engen EOS-Updateweg für angemeldete Kunden, Installateure und Administratoren bereit.
+ * Aufgabe: Stellt den EOS-Updateweg für angemeldete Benutzer und die getrennte Systemwartung nur für Administratoren bereit.
  * Daten und Wirkung: Prüft Ursprung, aktuelle Sitzung, Erstpasswort und CSRF; nimmt ausschließlich Version oder vorbereiteten Plan entgegen, keine Befehle oder URLs.
  * Bei Änderungen: Alle Rollen, Sitzungsentzug während Vorbereitung und Start sowie unbekannte JSON-Felder negativ testen; die allgemeinen ioBroker-Rechte bleiben unverändert.
  */
+const node_crypto_1 = require("node:crypto");
 const express_1 = require("express");
 const record = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 function registerEosCustomerUpdateRoutes(app, options) {
@@ -17,15 +18,32 @@ function registerEosCustomerUpdateRoutes(app, options) {
         : 20000;
     const parseJson = (0, express_1.json)({ limit: '1kb', strict: true });
     let pending = 0;
-    async function authorized(req, write) {
-        if (!options.requestAllowed(req) || (write && !options.csrfAllowed(req))) {
-            return false;
+    async function accessBinding(req, scope) {
+        if (!options.requestAllowed(req) || (scope !== 'status' && !options.csrfAllowed(req))) {
+            return null;
         }
         const access = await options.access(req);
-        return (record(access) &&
-            access.authenticated === true &&
-            access.mustChangePassword === false &&
-            ['admin', 'installer', 'customer'].includes(typeof access.role === 'string' ? access.role : ''));
+        if (!record(access) || access.authenticated !== true || access.mustChangePassword !== false) {
+            return null;
+        }
+        if (scope !== 'system') {
+            return access.role === 'admin' || access.role === 'installer' || access.role === 'customer' ? scope : null;
+        }
+        // Only the verified session family may confirm its plan, including after an OAuth refresh.
+        if (access.role !== 'admin' ||
+            access.kiosk === true ||
+            typeof access.sessionKey !== 'string' ||
+            !/^[a-f0-9]{48}$/.test(access.sessionKey) ||
+            typeof access.userId !== 'string' ||
+            !access.userId ||
+            access.userId.length > 512) {
+            return null;
+        }
+        return (0, node_crypto_1.createHash)('sha256')
+            .update('eos-system-update:')
+            .update(access.sessionKey)
+            .update(access.userId)
+            .digest('hex');
     }
     function replyError(res, error) {
         if (res.headersSent || res.destroyed) {
@@ -38,7 +56,7 @@ function registerEosCustomerUpdateRoutes(app, options) {
             error: code,
         });
     }
-    function perform(req, res, write, operation) {
+    function perform(req, res, scope, operation) {
         res.setHeader('Cache-Control', 'no-store');
         if (pending >= 8) {
             res.status(429).json({ error: 'UPDATE_BUSY' });
@@ -60,23 +78,24 @@ function registerEosCustomerUpdateRoutes(app, options) {
             cancellation.abort();
         }, timeoutMs);
         timer.unref();
-        const authorize = async () => {
+        const readBinding = async () => {
             if (!alive || res.destroyed || res.writableEnded) {
-                return false;
+                return null;
             }
-            const allowed = await authorized(req, write);
+            const binding = await accessBinding(req, scope);
             // A session-store read can settle after timeout or disconnect. It
             // must not restore the authority lost by this particular request.
-            return alive && !res.destroyed && !res.writableEnded && allowed;
+            return alive && !res.destroyed && !res.writableEnded ? binding : null;
         };
         void (async () => {
-            if (!(await authorize())) {
+            const binding = await readBinding();
+            if (!binding) {
                 if (alive) {
                     replyError(res, new Error('UPDATE_AUTH'));
                 }
                 return;
             }
-            await operation(authorize, cancellation.signal);
+            await operation(async () => (await readBinding()) === binding, cancellation.signal, binding);
         })()
             .catch((error) => {
             if (alive) {
@@ -145,7 +164,7 @@ function registerEosCustomerUpdateRoutes(app, options) {
         });
     }
     app.get(`${prefix}/status`, (req, res) => {
-        perform(req, res, false, async (authorize) => {
+        perform(req, res, 'status', async (authorize) => {
             const result = await options.service.status();
             if (!(await authorize())) {
                 replyError(res, new Error('UPDATE_AUTH'));
@@ -154,9 +173,10 @@ function registerEosCustomerUpdateRoutes(app, options) {
             res.json(result);
         });
     });
-    for (const action of ['check', 'prepare', 'start']) {
+    for (const action of ['check', 'prepare', 'start', 'system/check', 'system/start']) {
+        const systemAction = action === 'system/check' || action === 'system/start';
         app.post(`${prefix}/${action}`, (req, res) => {
-            perform(req, res, true, async (authorize, cancelled) => {
+            perform(req, res, systemAction ? 'system' : 'adapter', async (authorize, cancelled, binding) => {
                 if (!(await bodyAllowed(req, res, cancelled))) {
                     return;
                 }
@@ -165,15 +185,37 @@ function registerEosCustomerUpdateRoutes(app, options) {
                     return;
                 }
                 const body = req.body;
-                const keys = action === 'check' ? [] : action === 'prepare' ? ['version'] : ['planId', 'confirm'];
+                const keys = action === 'check' || action === 'system/check'
+                    ? []
+                    : action === 'prepare'
+                        ? ['version']
+                        : ['planId', 'confirm'];
                 if (!record(body) ||
+                    (systemAction && req.originalUrl.includes('?')) ||
                     Object.keys(body).length !== keys.length ||
                     Object.keys(body).some(key => !keys.includes(key))) {
                     res.status(400).json({ error: 'UPDATE_REQUEST' });
                     return;
                 }
                 let result;
-                if (action === 'check') {
+                if (systemAction) {
+                    if (!options.system) {
+                        throw new Error('UPDATE_UNAVAILABLE');
+                    }
+                    if (action === 'system/check') {
+                        result = await options.system.check(authorize, cancelled, binding);
+                    }
+                    else if (body.confirm === true &&
+                        typeof body.planId === 'string' &&
+                        /^[a-f0-9]{48}$/.test(body.planId)) {
+                        result = await options.system.start(body.planId, authorize, cancelled, binding);
+                    }
+                    else {
+                        res.status(400).json({ error: 'UPDATE_REQUEST' });
+                        return;
+                    }
+                }
+                else if (action === 'check') {
                     result = await options.service.check();
                 }
                 else if (action === 'prepare' &&

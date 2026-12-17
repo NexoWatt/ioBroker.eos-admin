@@ -75,6 +75,25 @@ test('a charging start, delayed meter and recovery keep the dashboard headline a
     assert.match(f.text('sideStatusText'), /ohne aktuelle Leistungsmessung/);
     assert.equal(f.text('sideEvcsStatusSummary'), f.text('sideStatusText'));
 });
+test('only an explicitly restarting station shows reconnection instead of a confirmed failure', () => {
+    const f = fixture();
+    f.ctx.document.documentElement = { lang: 'de' };
+    vm.runInContext(fs.readFileSync(path.join(root, 'ui/www/dashboard-lp-status.js'), 'utf8'), f.ctx);
+    const show = (onlineSource, extra = {}) => {
+        const row = { safe: 'lp1', online: false, onlineSource, connected: true, cfgEnabled: true,
+            actualPowerW: 2804, reason: 'OFFLINE', ...extra };
+        return f.ctx.window.NexoWattLpStatusPresenter.build({
+            'chargingManagement.audit.snapshotJson': JSON.stringify({ schemaVersion: 1, ts: f.now(), wallboxes: [row] }),
+        });
+    };
+    const pending = show('ocpp-reconnecting');
+    assert.equal(pending.chargingCount, 0);
+    assert.equal(pending.overallLevel, 'warn');
+    assert.match(pending.items[0].headline, /verbindet sich erneut/);
+    assert.equal(show('ocpp-reconnecting', { faultActive: true }).overallLevel, 'error');
+    assert.equal(show('ocpp-socket-unconfirmed').overallLevel, 'error');
+    assert.equal(show('ocpp-worker-not-alive').overallLevel, 'error');
+});
 test('a current charging report cannot refresh expired inlet watts in the card or the energy flow', () => {
     const f = fixture();
     f.ctx.document.documentElement = { lang: 'de' };

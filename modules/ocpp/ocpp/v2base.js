@@ -9,6 +9,7 @@ const {
 
 function registerV2Handlers(client, ctx, protocol) {
   const id = client.stateIdentity || client.identity;
+  const sessionCurrent = () => typeof ctx.runtime?.getClient !== 'function' || ctx.runtime.getClient(id) === client;
   const auto = createAutoResponder(protocol, { vendorId: 'NexoWatt' });
 
   const logDeferredError = (label, error) => {
@@ -115,7 +116,7 @@ function registerV2Handlers(client, ctx, protocol) {
     // MeterValues addresses EVSE, not a specific connector; preserve EVSE 0.
     if (!Number.isSafeInteger(evseId) || evseId < 0) return {};
     const connectorId = 0;
-    defer('MeterValues', () => applyMeterValues(ctx, id, evseId, connectorId, p.meterValue, protocol), { droppable: true });
+    defer('MeterValues', () => applyMeterValues(ctx, id, evseId, connectorId, p.meterValue, protocol, undefined, client), { droppable: true });
     return {};
   });
 
@@ -138,7 +139,7 @@ function registerV2Handlers(client, ctx, protocol) {
     }
 
     defer('TransactionEvent', async () => {
-      if (p.offline === true || !txKey) return;
+      if (p.offline === true || !txKey || !sessionCurrent()) return;
       if (!(client._eosTxScopes instanceof Map)) client._eosTxScopes = new Map();
       const previous = client._eosTxScopes.get(txKey);
       const evseId = Number(p.evse?.id ?? previous?.evseId);
@@ -163,14 +164,16 @@ function registerV2Handlers(client, ctx, protocol) {
       }
       if (type === 'Stop') client._eosTxScopes.delete(txKey);
       else if (client._eosTxScopes.size < 1000 || previous) client._eosTxScopes.set(txKey, { evseId, connectorId });
-      if (type === 'Stop' && Array.isArray(p.meterValue)) await applyMeterValues(ctx, id, evseId, connectorId, p.meterValue, protocol, phaseEvent);
+      if (type === 'Stop' && Array.isArray(p.meterValue)) await applyMeterValues(ctx, id, evseId, connectorId, p.meterValue, protocol, phaseEvent, client);
+      if (!sessionCurrent()) return;
       if (Number.isInteger(p.numberOfPhasesUsed) && p.numberOfPhasesUsed >= 1 && p.numberOfPhasesUsed <= 3) {
         await write(`${id}.transactions.numberPhases`, p.numberOfPhasesUsed, 'status');
+        if (!sessionCurrent()) return;
       }
       await ctx.states.pushTransactionEvent(id, event);
       if (type !== 'Stop' && Array.isArray(p.meterValue)) {
         // The transaction model has accepted or rejected the event's sequence before metering.
-        await applyMeterValues(ctx, id, evseId, connectorId, p.meterValue, protocol, { txId: txKey });
+        await applyMeterValues(ctx, id, evseId, connectorId, p.meterValue, protocol, { txId: txKey }, client);
       }
     });
     return p.idToken ? { idTokenInfo: { status: 'Accepted' } } : {};

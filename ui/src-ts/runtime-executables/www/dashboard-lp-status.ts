@@ -145,6 +145,7 @@
       waitingSummary: '{count} Ladepunkt{suffix} wartet', lpReadySummary: 'Ladepunkte bereit',
       meterSummary: '{count} Ladepunkt{suffix} ohne aktuelle Leistungsmessung', missingPower: 'Ladefreigabe aktiv · tatsächliche Ladeleistung unbekannt',
       charging: 'Lädt · {power}', chargingLimited: 'Lädt begrenzt · {power}', noVehicle: 'Kein Fahrzeug verbunden',
+      reconnecting: 'Ladepunkt verbindet sich erneut', restarting: 'Nach Neustart · Regelung wartet auf Verbindung',
       offline: 'Ladepunkt offline', reachabilityUnknown: 'Verbindungsstatus des Ladepunkts unbekannt', fault: 'Störung am Ladepunkt', unavailable: 'Ladepunkt nicht verfügbar',
       manualLock: 'Ladestation manuell gesperrt', rfidLock: 'RFID-Freigabe fehlt', controlOff: 'Regelung ausgeschaltet',
       mapping: 'Datenpunktzuordnung unvollständig', noControl: 'Keine schreibbare Leistungsvorgabe',
@@ -169,6 +170,7 @@
       waitingSummary: '{count} laadpunt{suffix} wacht', lpReadySummary: 'Laadpunten gereed',
       meterSummary: '{count} laadpunt{suffix} zonder actuele vermogensmeting', missingPower: 'Laadvrijgave actief · werkelijk laadvermogen onbekend',
       charging: 'Laadt · {power}', chargingLimited: 'Laadt begrensd · {power}', noVehicle: 'Geen voertuig aangesloten',
+      reconnecting: 'Laadpunt maakt opnieuw verbinding', restarting: 'Na herstart · regeling wacht op verbinding',
       offline: 'Laadpunt offline', reachabilityUnknown: 'Verbindingsstatus van het laadpunt onbekend', fault: 'Storing aan laadpunt', unavailable: 'Laadpunt niet beschikbaar',
       manualLock: 'Laadstation handmatig geblokkeerd', rfidLock: 'RFID-vrijgave ontbreekt', controlOff: 'Regeling uitgeschakeld',
       mapping: 'Datapunttoewijzing onvolledig', noControl: 'Geen schrijfbaar vermogenssetpoint',
@@ -193,6 +195,7 @@
       waitingSummary: '{count} charging point{suffix} waiting', lpReadySummary: 'Charging points ready',
       meterSummary: '{count} charging point{suffix} without a current power reading', missingPower: 'Charging enabled · actual charging power unknown',
       charging: 'Charging · {power}', chargingLimited: 'Charging limited · {power}', noVehicle: 'No vehicle connected',
+      reconnecting: 'Charging point reconnecting', restarting: 'Restarted · control waiting for connection',
       offline: 'Charging point offline', reachabilityUnknown: 'Charging point connection status unknown', fault: 'Charging point fault', unavailable: 'Charging point unavailable',
       manualLock: 'Charging station manually locked', rfidLock: 'RFID authorization missing', controlOff: 'Control disabled',
       mapping: 'Datapoint mapping incomplete', noControl: 'No writable power setpoint',
@@ -441,6 +444,8 @@
         rfidReason: string(read('rfidReason', '')),
         availabilityOwner: string(read('availabilityOwner', '')),
         online: typeof reachability === 'boolean' ? reachability : null,
+        onlineSource: currentInventory && raw.online === false && (!onlineState || reportTime(onlineState.ts, now) <= auditTime)
+          ? raw.onlineSource : '',
         mappingOk: read('mappingOk', true) !== false,
         controlAvailable: read('hasSetpoint', rawValue(raw, 'controlAvailable', true)) !== false,
         connected: bool(read('vehiclePlugged', rawValue(raw, 'connected', false), 'connected')),
@@ -517,7 +522,9 @@
       let headline = text('readyNoRequest');
       let powerFeedbackMissing = false;
 
-      if (row.online === false) {
+      if (row.online === false && row.onlineSource === 'ocpp-reconnecting' && !row.faultActive && !row.unavailableActive && !globalSafety) {
+        level = 'warn'; headline = text('reconnecting'); detailParts.push(text('restarting'));
+      } else if (row.online === false) {
         level = 'error'; headline = text('offline'); detailParts.push(reasonText(rawReason, 'offline'));
       } else if (row.online === null) {
         level = 'warn'; headline = text('reachabilityUnknown');
