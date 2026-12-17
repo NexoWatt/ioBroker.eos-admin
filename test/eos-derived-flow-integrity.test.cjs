@@ -483,6 +483,96 @@ test('five-second inlet samples survive delayed echoes of the local power sum', 
     assert.equal(a.stateCache[total].value, null, 'a persisted sum cannot resurrect a removed source');
 });
 
+test('charging start retains the newest actual load across delayed events, recovery reads and meter changes', async t => {
+    const { createHarness } = require('../ui/test/unified/http-harness.cjs');
+    const h = await createHarness();
+    t.after(() => h.close());
+    const a = h.adapter;
+    a._nwLicenseMaxWallboxes = () => 1;
+    const stamp = Date.now() - 15000;
+    const sample = (val, offset, q = 0) => ({ val, ts: stamp + offset, ack: true, q });
+    const meters = ['eos-admin.0.ocpp.Garage.measurements.reportedInletPowerW_c1',
+        'eos-admin.0.ocpp.Garage.measurements.powerW', 'eos-admin.0.devices.Wallbox.aliases.v1.r.power', 'meter.0.ev.watts'];
+    const total = () => a.stateCache['evcs.totalPowerW']?.value;
+    for (const meter of meters) {
+        a.config.settingsConfig = { evcsCount: 1, evcsList: [{ powerId: meter }] };
+        await a.syncSettingsConfigToStates();
+        assert.equal(total() ?? null, null, 'no reading from the previous mapping');
+        await a.onStateChange(meter, sample(0, 0));
+        assert.equal(total(), 0, 'replacement source may have an earlier clock');
+        await a.onStateChange(meter, sample(4135, 5000));
+        await a.onStateChange(meter, sample(0, 1000));
+        assert.equal(total(), 4135, 'delayed idle event');
+        h.states.set(meter, sample(null, 3000, 64));
+        await a._nwReadAndApplyEvcsConfiguredId(meter, 'recovery');
+        assert.equal(total(), 4135, 'delayed error in database');
+        assert.equal(a.stateCache['evcs.1.powerW'].ts, stamp + 5000);
+        assert.equal(h.states.get(a.namespace + '.evcs.1.powerW').val, 4135);
+        if (meter.includes('.ocpp.')) assert.equal(a.stateCache['evcs.displayPowerW'].value, 4135);
+        await a.onStateChange(meter, sample(4135, 5000, 64));
+        assert.equal(total(), null, 'a quality change of the current sample is authoritative');
+        await a.onStateChange(meter, sample(4250, 10000));
+        assert.equal(total(), 4250);
+    }
+});
+
+test('periodic recovery reconciles hosted charge status, socket, freshness and power after missed events', async t => {
+    const { createHarness } = require('../ui/test/unified/http-harness.cjs');
+    const h = await createHarness();
+    t.after(() => h.close());
+    const a = h.adapter;
+    const root = 'eos-admin.0.ocpp.Garage';
+    const timestamp = Date.now() - 1500;
+    const inputs = [
+        ['powerId', 'measurements.powerW', 'powerW', 4125],
+        ['statusId', 'info.status', 'status', 'Charging'],
+        ['chargingStateId', 'transactions.chargingState', 'chargingState', 'Charging'],
+        ['activeId', 'transactions.transactionActive', 'active', true],
+        ['onlineId', 'info.socketConnected', 'online', true],
+        ['dataFreshId', 'health.dataFresh', 'dataFresh', true],
+        ['heartbeatId', 'health.lastSeenMs', 'heartbeat', timestamp],
+    ];
+    const wallbox = { lockWriteId: root + '.control.availability' };
+    for (const [field, suffix, , val] of inputs) {
+        wallbox[field] = root + '.' + suffix;
+        h.states.set(wallbox[field], { val, ack: true, q: 0, ts: timestamp });
+    }
+    a._nwLicenseMaxWallboxes = () => 1;
+    a.config.settingsConfig = { evcsCount: 1, evcsList: [wallbox] };
+    await a.syncSettingsConfigToStates();
+    a._nwLiveCoreRefreshPlan = a._nwBuildLiveCoreRefreshPlan();
+    assert.ok(!a._nwLiveCoreRefreshPlan.some(entry => entry.id === wallbox.lockWriteId));
+    await a._nwRefreshLiveCoreDatapoints('missed-event');
+    for (const [, , key, val] of inputs) {
+        const row = a.stateCache['evcs.1.' + key];
+        assert.equal(row?.value, val, key);
+        assert.equal(row.ts, timestamp);
+    }
+});
+
+test('a hosted station clearing its idle zero must accept the first physical reading sampled before status publication', async t => {
+    const { createHarness } = require('../ui/test/unified/http-harness.cjs');
+    const h = await createHarness();
+    t.after(() => h.close());
+    const a = h.adapter;
+    const root = 'eos-admin.0.ocpp.Garage';
+    const meter = root + '.measurements.powerW';
+    const idle = root + '.health.availableIdleSinceMs';
+    a._nwLicenseMaxWallboxes = () => 1;
+    a.config.settingsConfig = { evcsCount: 1, evcsList: [{ powerId: meter }] };
+    await a.syncSettingsConfigToStates();
+    const stamp = Date.now() - 15000;
+    const sample = (val, offset) => ({ val, ts: stamp + offset, lc: stamp + offset, ack: true, q: 0, from: 'system.adapter.' + a.namespace });
+    await a.onStateChange(idle, sample(stamp + 1000, 1100));
+    await a.onStateChange(meter, sample(0, 1300));
+    await a.onStateChange(meter, sample(null, 5100));
+    await a.onStateChange(idle, sample(0, 5300));
+    await a.onStateChange(meter, sample(11000, 50));
+    assert.equal(a.stateCache['evcs.displayPowerW'].value, null, 'the prior charge remains excluded');
+    await a.onStateChange(meter, sample(4135, 5000));
+    assert.deepEqual(a.stateCache['evcs.displayPowerW'], { value: 4135, ts: stamp + 5000, source: 'aggregate' });
+});
+
 test('two connectors mapped to one station meter contribute its observation only once', async t => {
     const { createHarness } = require('../ui/test/unified/http-harness.cjs');
     const h = await createHarness();

@@ -1,7 +1,7 @@
 {
   "name": "iobroker.eos-admin",
   "description": "NexoWatt EOS: licensed local energy management, dashboard and ioBroker system administration in one adapter.",
-  "version": "9.0.55",
+  "version": "9.0.56",
   "contributors": [
     "bluefox <dogafox@gmail.com>",
     "apollon77",
@@ -57,7 +57,7 @@
     "nodemailer": "10.1.4",
     "oauth2-server": "npm:@node-oauth/oauth2-server@5.3.1",
     "pg": "8.23.1",
-    "semver": "^7.8.5",
+    "semver": "^7.8.6",
     "serialport": "12.0.0",
     "tar-fs": "3.1.3",
     "ws": "8.23.1",
@@ -295,7 +295,9 @@
     "docs/start/START_HIER_9.0.54.md",
     "docs/reports/unified-9.0.54/",
     "docs/start/START_HIER_9.0.55.md",
-    "docs/reports/unified-9.0.55/"
+    "docs/reports/unified-9.0.55/",
+    "docs/start/START_HIER_9.0.56.md",
+    "docs/reports/unified-9.0.56/"
   ],
   "scripts": {
     "start": "cd src-admin && npm run start",
@@ -334,7 +336,7 @@
   },
   "nexowattReleasePolicy": {
     "distTag": "next",
-    "purpose": "NexoWatt EOS 9.0.55 test build for OCPP idle measurements and device reachability"
+    "purpose": "NexoWatt EOS 9.0.56 test build for OCPP charge start and energy flow"
   },
   "publisher": "NexoWatt",
   "nexowattUpstream": {

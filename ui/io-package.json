@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "nexowatt-ui",
-    "version": "9.0.55",
+    "version": "9.0.56",
     "news": {
+      "9.0.56": {
+        "de": "Beim Ladestart schützt EOS aktuelle Leistungswerte vor verspäteten Meldungen. Bei aktiver OCPP-Abfrage fordert EOS fehlende Messwerte früher an. Systemstatus und Ladepunkt zeigen Warnungen gemeinsam an.",
+        "en": "EOS protects fresh power readings against delayed events at charge start, requests missing OCPP measurements earlier when active refresh is enabled and synchronizes dashboard warnings."
+      },
       "9.0.55": {
         "de": "Bei bestätigtem Wallbox-Leerlauf zeigt der Energiefluss 0,0 kW und berechnet den Hausverbrauch weiter. Einzelne verspätete Leseantworten berücksichtigt der Gerätestatus innerhalb der gültigen Messfrist.",
         "en": "The dashboard accounts for confirmed idle charge points when calculating household load. Device reachability tolerates a missed poll reply within the original sample window."

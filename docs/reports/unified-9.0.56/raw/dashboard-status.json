@@ -1,0 +1,1145 @@
+{
+  "ok": true,
+  "legacy": false,
+  "browser": "Chrome/158.0.8127.88",
+  "appSha256": "3809072ce33cbe47333b066648a48df44edf85dceadf265940e9641cab4a7bf3",
+  "presenterSha256": "bc7e332afe24b1aef4836dd0abbd2d9a892f3df21392075d6efd3dd41684ed9e",
+  "scope": "Shipped dashboard, simulated HTTP/SSE backend and physical telemetry, real browser frames and DOM mutations.",
+  "results": [
+    {
+      "language": "de",
+      "steadyPollCount": 1,
+      "cases": {
+        "startup": {
+          "status": "Verbinde…",
+          "panel": "card nw-panel nw-panel-status is-warn",
+          "ems": "Verbindung unterbrochen",
+          "grid": "Messstatus unbekannt",
+          "lp": "Keine aktiven Ladepunkte"
+        },
+        "stable": {
+          "status": "Alle Systeme normal",
+          "panel": "card nw-panel nw-panel-status",
+          "ems": "Aktiv",
+          "grid": "Messung aktuell",
+          "lp": "Ladepunkte bereit"
+        },
+        "stationReconnected": {
+          "status": "Alle Systeme normal",
+          "panel": "card nw-panel nw-panel-status",
+          "ems": "Aktiv",
+          "grid": "Messung aktuell",
+          "lp": "1/1 Ladepunkte laden"
+        },
+        "stationDisconnected": {
+          "status": "1 Ladepunkt mit Fehler",
+          "panel": "card nw-panel nw-panel-status is-error",
+          "ems": "Aktiv",
+          "grid": "Messung aktuell",
+          "lp": "1 Ladepunkt mit Fehler"
+        },
+        "stationConfirmedAgain": {
+          "status": "Alle Systeme normal",
+          "panel": "card nw-panel nw-panel-status",
+          "ems": "Aktiv",
+          "grid": "Messung aktuell",
+          "lp": "1/1 Ladepunkte laden"
+        },
+        "chargingWithoutMeter": {
+          "status": "1 Ladepunkt ohne aktuelle Leistungsmessung",
+          "panel": "card nw-panel nw-panel-status is-warn",
+          "ems": "Aktiv",
+          "grid": "Messung aktuell",
+          "lp": "1 Ladepunkt ohne aktuelle Leistungsmessung"
+        },
+        "chargingMeterRestored": {
+          "status": "Alle Systeme normal",
+          "panel": "card nw-panel nw-panel-status",
+          "ems": "Aktiv",
+          "grid": "Messung aktuell",
+          "lp": "1/1 Ladepunkte laden"
+        },
+        "meterWithoutEmsConfirmation": {
+          "status": "NVP-Bestätigung fehlt",
+          "panel": "card nw-panel nw-panel-status is-warn",
+          "ems": "Aktiv",
+          "grid": "Messwert vorhanden · Bestätigung fehlt",
+          "lp": "Ladepunkte bereit"
+        },
+        "gridConfirmationRestored": {
+          "status": "Alle Systeme normal",
+          "panel": "card nw-panel nw-panel-status",
+          "ems": "Aktiv",
+          "grid": "Messung aktuell",
+          "lp": "Ladepunkte bereit"
+        },
+        "storageDeviation60": {
+          "status": "Alle Systeme normal",
+          "panel": "card nw-panel nw-panel-status",
+          "ems": "Aktiv",
+          "grid": "Messung aktuell",
+          "lp": "Ladepunkte bereit"
+        },
+        "storageDeviation201": {
+          "status": "Speicherabweichung: Speicher West · 201 W",
+          "panel": "card nw-panel nw-panel-status is-warn",
+          "ems": "Aktiv",
+          "grid": "Messung aktuell",
+          "lp": "Ladepunkte bereit"
+        },
+        "storageDeviation200": {
+          "status": "Alle Systeme normal",
+          "panel": "card nw-panel nw-panel-status",
+          "ems": "Aktiv",
+          "grid": "Messung aktuell",
+          "lp": "Ladepunkte bereit"
+        },
+        "confirmedGridLoss": {
+          "status": "Netzmessung fehlt oder ist veraltet",
+          "panel": "card nw-panel nw-panel-status is-warn",
+          "ems": "Aktiv",
+          "grid": "Messung fehlt / veraltet",
+          "lp": "Ladepunkte bereit"
+        },
+        "disconnect": {
+          "status": "Verbindung unterbrochen",
+          "panel": "card nw-panel nw-panel-status is-error",
+          "ems": "Verbindung unterbrochen",
+          "grid": "Messstatus unbekannt",
+          "lp": "Keine aktiven Ladepunkte"
+        },
+        "reconnectedWithoutSnapshot": {
+          "status": "Verbindung unterbrochen",
+          "panel": "card nw-panel nw-panel-status is-error",
+          "ems": "Verbindung unterbrochen",
+          "grid": "Messstatus unbekannt",
+          "lp": "Keine aktiven Ladepunkte"
+        },
+        "staleInit": {
+          "status": "EMS-Herzschlag veraltet",
+          "panel": "card nw-panel nw-panel-status is-warn",
+          "ems": "EMS-Herzschlag veraltet",
+          "grid": "NVP-Bestätigung ungültig",
+          "lp": "Ladepunkte bereit"
+        },
+        "incomplete": {
+          "status": "EMS-Herzschlag fehlt",
+          "panel": "card nw-panel nw-panel-status is-warn",
+          "ems": "EMS-Herzschlag fehlt",
+          "grid": "NVP-Bestätigung fehlt",
+          "lp": "Ladepunkte bereit"
+        },
+        "stopped": {
+          "status": "EMS gestoppt",
+          "panel": "card nw-panel nw-panel-status is-error",
+          "ems": "Gestoppt",
+          "grid": "Messung aktuell",
+          "lp": "Ladepunkte bereit"
+        },
+        "lpFault": {
+          "status": "1 Ladepunkt mit Fehler",
+          "panel": "card nw-panel nw-panel-status is-error",
+          "ems": "Aktiv",
+          "grid": "Messung aktuell",
+          "lp": "1 Ladepunkt mit Fehler"
+        },
+        "lpWarning": {
+          "status": "1 Ladepunkt begrenzt oder wartend",
+          "panel": "card nw-panel nw-panel-status is-warn",
+          "ems": "Aktiv",
+          "grid": "Messung aktuell",
+          "lp": "1 Ladepunkt begrenzt oder wartend"
+        },
+        "recovery": {
+          "status": "Alle Systeme normal",
+          "panel": "card nw-panel nw-panel-status",
+          "ems": "Aktiv",
+          "grid": "Messung aktuell",
+          "lp": "Ladepunkte bereit"
+        }
+      },
+      "writes": [
+        {
+          "phase": "stationDisconnected",
+          "text": "1 Ladepunkt mit Fehler",
+          "timeMs": 24135
+        },
+        {
+          "phase": "stationConfirmedAgain",
+          "text": "Alle Systeme normal",
+          "timeMs": 34147
+        },
+        {
+          "phase": "chargingWithoutMeter",
+          "text": "1 Ladepunkt ohne aktuelle Leistungsmessung",
+          "timeMs": 34188
+        },
+        {
+          "phase": "chargingMeterRestored",
+          "text": "Alle Systeme normal",
+          "timeMs": 34281
+        },
+        {
+          "phase": "meterWithoutEmsConfirmation",
+          "text": "NVP-Bestätigung fehlt",
+          "timeMs": 34320
+        },
+        {
+          "phase": "gridConfirmationRestored",
+          "text": "Alle Systeme normal",
+          "timeMs": 34354
+        },
+        {
+          "phase": "storageDeviation201",
+          "text": "Speicherabweichung: Speicher West · 201 W",
+          "timeMs": 34411
+        },
+        {
+          "phase": "storageDeviation200",
+          "text": "Alle Systeme normal",
+          "timeMs": 34435
+        },
+        {
+          "phase": "confirmedGridLoss",
+          "text": "Netzmessung fehlt oder ist veraltet",
+          "timeMs": 34461
+        },
+        {
+          "phase": "confirmedGridLoss",
+          "text": "Alle Systeme normal",
+          "timeMs": 34485
+        },
+        {
+          "phase": "disconnect",
+          "text": "Verbindung unterbrochen",
+          "timeMs": 34506
+        },
+        {
+          "phase": "staleInit",
+          "text": "EMS-Herzschlag veraltet",
+          "timeMs": 37749
+        },
+        {
+          "phase": "incomplete",
+          "text": "EMS-Herzschlag fehlt",
+          "timeMs": 38123
+        },
+        {
+          "phase": "stopped",
+          "text": "EMS gestoppt",
+          "timeMs": 38491
+        },
+        {
+          "phase": "lpFault",
+          "text": "1 Ladepunkt mit Fehler",
+          "timeMs": 38905
+        },
+        {
+          "phase": "lpWarning",
+          "text": "1 Ladepunkt begrenzt oder wartend",
+          "timeMs": 38916
+        },
+        {
+          "phase": "recovery",
+          "text": "Alle Systeme normal",
+          "timeMs": 38929
+        }
+      ],
+      "paints": [
+        {
+          "phase": "healthy",
+          "text": "Alle Systeme normal",
+          "timeMs": 4140
+        },
+        {
+          "phase": "repeatInit",
+          "text": "Alle Systeme normal",
+          "timeMs": 15718
+        },
+        {
+          "phase": "stationDisconnected",
+          "text": "Alle Systeme normal",
+          "timeMs": 16088
+        },
+        {
+          "phase": "stationConfirmedAgain",
+          "text": "1 Ladepunkt mit Fehler",
+          "timeMs": 24315
+        },
+        {
+          "phase": "chargingWithoutMeter",
+          "text": "1 Ladepunkt ohne aktuelle Leistungsmessung",
+          "timeMs": 34261
+        },
+        {
+          "phase": "confirmedGridLoss",
+          "text": "Netzmessung fehlt oder ist veraltet",
+          "timeMs": 34472
+        },
+        {
+          "phase": "disconnect",
+          "text": "Verbindung unterbrochen",
+          "timeMs": 34689
+        },
+        {
+          "phase": "staleInit",
+          "text": "EMS-Herzschlag veraltet",
+          "timeMs": 37750
+        },
+        {
+          "phase": "incomplete",
+          "text": "EMS-Herzschlag fehlt",
+          "timeMs": 38251
+        },
+        {
+          "phase": "stopped",
+          "text": "EMS gestoppt",
+          "timeMs": 38612
+        },
+        {
+          "phase": "recovery",
+          "text": "Alle Systeme normal",
+          "timeMs": 39053
+        }
+      ],
+      "phase": "recovery"
+    },
+    {
+      "language": "en",
+      "steadyPollCount": 1,
+      "cases": {
+        "startup": {
+          "status": "Verbinde…",
+          "panel": "card nw-panel nw-panel-status is-warn",
+          "ems": "Verbindung unterbrochen",
+          "grid": "Messstatus unbekannt",
+          "lp": "Keine aktiven Ladepunkte"
+        },
+        "stable": {
+          "status": "All systems normal",
+          "panel": "card nw-panel nw-panel-status",
+          "ems": "Aktiv",
+          "grid": "Measurement current",
+          "lp": "Charging points ready"
+        },
+        "stationReconnected": {
+          "status": "All systems normal",
+          "panel": "card nw-panel nw-panel-status",
+          "ems": "Aktiv",
+          "grid": "Measurement current",
+          "lp": "1/1 charging points charging"
+        },
+        "stationDisconnected": {
+          "status": "1 charging point with error",
+          "panel": "card nw-panel nw-panel-status is-error",
+          "ems": "Aktiv",
+          "grid": "Measurement current",
+          "lp": "1 charging point with error"
+        },
+        "stationConfirmedAgain": {
+          "status": "All systems normal",
+          "panel": "card nw-panel nw-panel-status",
+          "ems": "Aktiv",
+          "grid": "Measurement current",
+          "lp": "1/1 charging points charging"
+        },
+        "chargingWithoutMeter": {
+          "status": "1 charging point without a current power reading",
+          "panel": "card nw-panel nw-panel-status is-warn",
+          "ems": "Aktiv",
+          "grid": "Measurement current",
+          "lp": "1 charging point without a current power reading"
+        },
+        "chargingMeterRestored": {
+          "status": "All systems normal",
+          "panel": "card nw-panel nw-panel-status",
+          "ems": "Aktiv",
+          "grid": "Measurement current",
+          "lp": "1/1 charging points charging"
+        },
+        "meterWithoutEmsConfirmation": {
+          "status": "Grid measurement confirmation missing",
+          "panel": "card nw-panel nw-panel-status is-warn",
+          "ems": "Aktiv",
+          "grid": "Measurement available · confirmation missing",
+          "lp": "Charging points ready"
+        },
+        "gridConfirmationRestored": {
+          "status": "All systems normal",
+          "panel": "card nw-panel nw-panel-status",
+          "ems": "Aktiv",
+          "grid": "Measurement current",
+          "lp": "Charging points ready"
+        },
+        "storageDeviation60": {
+          "status": "All systems normal",
+          "panel": "card nw-panel nw-panel-status",
+          "ems": "Aktiv",
+          "grid": "Measurement current",
+          "lp": "Charging points ready"
+        },
+        "storageDeviation201": {
+          "status": "Storage deviation: Speicher West · 201 W",
+          "panel": "card nw-panel nw-panel-status is-warn",
+          "ems": "Aktiv",
+          "grid": "Measurement current",
+          "lp": "Charging points ready"
+        },
+        "storageDeviation200": {
+          "status": "All systems normal",
+          "panel": "card nw-panel nw-panel-status",
+          "ems": "Aktiv",
+          "grid": "Measurement current",
+          "lp": "Charging points ready"
+        },
+        "confirmedGridLoss": {
+          "status": "Grid measurement missing or stale",
+          "panel": "card nw-panel nw-panel-status is-warn",
+          "ems": "Aktiv",
+          "grid": "Measurement missing / stale",
+          "lp": "Charging points ready"
+        },
+        "disconnect": {
+          "status": "Connection lost",
+          "panel": "card nw-panel nw-panel-status is-error",
+          "ems": "Connection lost",
+          "grid": "Measurement status unknown",
+          "lp": "No active charging points"
+        },
+        "reconnectedWithoutSnapshot": {
+          "status": "Connection lost",
+          "panel": "card nw-panel nw-panel-status is-error",
+          "ems": "Connection lost",
+          "grid": "Measurement status unknown",
+          "lp": "No active charging points"
+        },
+        "staleInit": {
+          "status": "EMS heartbeat stale",
+          "panel": "card nw-panel nw-panel-status is-warn",
+          "ems": "EMS heartbeat stale",
+          "grid": "Grid measurement confirmation invalid",
+          "lp": "Charging points ready"
+        },
+        "incomplete": {
+          "status": "EMS heartbeat missing",
+          "panel": "card nw-panel nw-panel-status is-warn",
+          "ems": "EMS heartbeat missing",
+          "grid": "Grid measurement confirmation missing",
+          "lp": "Charging points ready"
+        },
+        "stopped": {
+          "status": "EMS stopped",
+          "panel": "card nw-panel nw-panel-status is-error",
+          "ems": "Stopped",
+          "grid": "Measurement current",
+          "lp": "Charging points ready"
+        },
+        "lpFault": {
+          "status": "1 charging point with error",
+          "panel": "card nw-panel nw-panel-status is-error",
+          "ems": "Aktiv",
+          "grid": "Measurement current",
+          "lp": "1 charging point with error"
+        },
+        "lpWarning": {
+          "status": "1 charging point limited or waiting",
+          "panel": "card nw-panel nw-panel-status is-warn",
+          "ems": "Aktiv",
+          "grid": "Measurement current",
+          "lp": "1 charging point limited or waiting"
+        },
+        "recovery": {
+          "status": "All systems normal",
+          "panel": "card nw-panel nw-panel-status",
+          "ems": "Aktiv",
+          "grid": "Measurement current",
+          "lp": "Charging points ready"
+        }
+      },
+      "writes": [
+        {
+          "phase": "stationDisconnected",
+          "text": "1 charging point with error",
+          "timeMs": 24018
+        },
+        {
+          "phase": "stationConfirmedAgain",
+          "text": "All systems normal",
+          "timeMs": 34013
+        },
+        {
+          "phase": "chargingWithoutMeter",
+          "text": "1 charging point without a current power reading",
+          "timeMs": 34060
+        },
+        {
+          "phase": "chargingMeterRestored",
+          "text": "All systems normal",
+          "timeMs": 34142
+        },
+        {
+          "phase": "meterWithoutEmsConfirmation",
+          "text": "Grid measurement confirmation missing",
+          "timeMs": 34182
+        },
+        {
+          "phase": "gridConfirmationRestored",
+          "text": "All systems normal",
+          "timeMs": 34223
+        },
+        {
+          "phase": "storageDeviation201",
+          "text": "Storage deviation: Speicher West · 201 W",
+          "timeMs": 34281
+        },
+        {
+          "phase": "storageDeviation200",
+          "text": "All systems normal",
+          "timeMs": 34304
+        },
+        {
+          "phase": "confirmedGridLoss",
+          "text": "Grid measurement missing or stale",
+          "timeMs": 34331
+        },
+        {
+          "phase": "confirmedGridLoss",
+          "text": "All systems normal",
+          "timeMs": 34342
+        },
+        {
+          "phase": "disconnect",
+          "text": "Connection lost",
+          "timeMs": 34356
+        },
+        {
+          "phase": "staleInit",
+          "text": "EMS heartbeat stale",
+          "timeMs": 37614
+        },
+        {
+          "phase": "incomplete",
+          "text": "EMS heartbeat missing",
+          "timeMs": 37989
+        },
+        {
+          "phase": "stopped",
+          "text": "EMS stopped",
+          "timeMs": 38360
+        },
+        {
+          "phase": "lpFault",
+          "text": "1 charging point with error",
+          "timeMs": 38769
+        },
+        {
+          "phase": "lpWarning",
+          "text": "1 charging point limited or waiting",
+          "timeMs": 38782
+        },
+        {
+          "phase": "recovery",
+          "text": "All systems normal",
+          "timeMs": 38794
+        }
+      ],
+      "paints": [
+        {
+          "phase": "healthy",
+          "text": "All systems normal",
+          "timeMs": 4003
+        },
+        {
+          "phase": "repeatInit",
+          "text": "All systems normal",
+          "timeMs": 15500
+        },
+        {
+          "phase": "stationReconnected",
+          "text": "All systems normal",
+          "timeMs": 15864
+        },
+        {
+          "phase": "stationDisconnected",
+          "text": "All systems normal",
+          "timeMs": 16051
+        },
+        {
+          "phase": "stationConfirmedAgain",
+          "text": "1 charging point with error",
+          "timeMs": 24085
+        },
+        {
+          "phase": "stationConfirmedAgain",
+          "text": "All systems normal",
+          "timeMs": 34028
+        },
+        {
+          "phase": "gridConfirmationRestored",
+          "text": "All systems normal",
+          "timeMs": 34232
+        },
+        {
+          "phase": "disconnect",
+          "text": "Connection lost",
+          "timeMs": 34443
+        },
+        {
+          "phase": "staleInit",
+          "text": "EMS heartbeat stale",
+          "timeMs": 37619
+        },
+        {
+          "phase": "incomplete",
+          "text": "EMS heartbeat missing",
+          "timeMs": 38149
+        },
+        {
+          "phase": "stopped",
+          "text": "EMS stopped",
+          "timeMs": 38507
+        },
+        {
+          "phase": "recovery",
+          "text": "All systems normal",
+          "timeMs": 38919
+        }
+      ],
+      "phase": "recovery"
+    },
+    {
+      "language": "nl",
+      "steadyPollCount": 1,
+      "cases": {
+        "startup": {
+          "status": "Verbinde…",
+          "panel": "card nw-panel nw-panel-status is-warn",
+          "ems": "Verbindung unterbrochen",
+          "grid": "Messstatus unbekannt",
+          "lp": "Keine aktiven Ladepunkte"
+        },
+        "stable": {
+          "status": "Alle systemen werken normaal",
+          "panel": "card nw-panel nw-panel-status",
+          "ems": "Actief",
+          "grid": "Meting actueel",
+          "lp": "Laadpunten gereed"
+        },
+        "stationReconnected": {
+          "status": "Alle systemen werken normaal",
+          "panel": "card nw-panel nw-panel-status",
+          "ems": "Actief",
+          "grid": "Meting actueel",
+          "lp": "1/1 laadpunten laden"
+        },
+        "stationDisconnected": {
+          "status": "1 laadpunt met fout",
+          "panel": "card nw-panel nw-panel-status is-error",
+          "ems": "Actief",
+          "grid": "Meting actueel",
+          "lp": "1 laadpunt met fout"
+        },
+        "stationConfirmedAgain": {
+          "status": "Alle systemen werken normaal",
+          "panel": "card nw-panel nw-panel-status",
+          "ems": "Actief",
+          "grid": "Meting actueel",
+          "lp": "1/1 laadpunten laden"
+        },
+        "chargingWithoutMeter": {
+          "status": "1 laadpunt zonder actuele vermogensmeting",
+          "panel": "card nw-panel nw-panel-status is-warn",
+          "ems": "Actief",
+          "grid": "Meting actueel",
+          "lp": "1 laadpunt zonder actuele vermogensmeting"
+        },
+        "chargingMeterRestored": {
+          "status": "Alle systemen werken normaal",
+          "panel": "card nw-panel nw-panel-status",
+          "ems": "Actief",
+          "grid": "Meting actueel",
+          "lp": "1/1 laadpunten laden"
+        },
+        "meterWithoutEmsConfirmation": {
+          "status": "Bevestiging netmeting ontbreekt",
+          "panel": "card nw-panel nw-panel-status is-warn",
+          "ems": "Actief",
+          "grid": "Meetwaarde beschikbaar · bevestiging ontbreekt",
+          "lp": "Laadpunten gereed"
+        },
+        "gridConfirmationRestored": {
+          "status": "Alle systemen werken normaal",
+          "panel": "card nw-panel nw-panel-status",
+          "ems": "Actief",
+          "grid": "Meting actueel",
+          "lp": "Laadpunten gereed"
+        },
+        "storageDeviation60": {
+          "status": "Alle systemen werken normaal",
+          "panel": "card nw-panel nw-panel-status",
+          "ems": "Actief",
+          "grid": "Meting actueel",
+          "lp": "Laadpunten gereed"
+        },
+        "storageDeviation201": {
+          "status": "Opslagafwijking: Speicher West · 201 W",
+          "panel": "card nw-panel nw-panel-status is-warn",
+          "ems": "Actief",
+          "grid": "Meting actueel",
+          "lp": "Laadpunten gereed"
+        },
+        "storageDeviation200": {
+          "status": "Alle systemen werken normaal",
+          "panel": "card nw-panel nw-panel-status",
+          "ems": "Actief",
+          "grid": "Meting actueel",
+          "lp": "Laadpunten gereed"
+        },
+        "confirmedGridLoss": {
+          "status": "Netmeting ontbreekt of is verouderd",
+          "panel": "card nw-panel nw-panel-status is-warn",
+          "ems": "Actief",
+          "grid": "Meting ontbreekt / verouderd",
+          "lp": "Laadpunten gereed"
+        },
+        "disconnect": {
+          "status": "Verbinding verbroken",
+          "panel": "card nw-panel nw-panel-status is-error",
+          "ems": "Verbinding verbroken",
+          "grid": "Meetstatus onbekend",
+          "lp": "Geen actieve laadpunten"
+        },
+        "reconnectedWithoutSnapshot": {
+          "status": "Verbinding verbroken",
+          "panel": "card nw-panel nw-panel-status is-error",
+          "ems": "Verbinding verbroken",
+          "grid": "Meetstatus onbekend",
+          "lp": "Geen actieve laadpunten"
+        },
+        "staleInit": {
+          "status": "EMS-heartbeat verouderd",
+          "panel": "card nw-panel nw-panel-status is-warn",
+          "ems": "EMS-heartbeat verouderd",
+          "grid": "Bevestiging netmeting ongeldig",
+          "lp": "Laadpunten gereed"
+        },
+        "incomplete": {
+          "status": "EMS-heartbeat ontbreekt",
+          "panel": "card nw-panel nw-panel-status is-warn",
+          "ems": "EMS-heartbeat ontbreekt",
+          "grid": "Bevestiging netmeting ontbreekt",
+          "lp": "Laadpunten gereed"
+        },
+        "stopped": {
+          "status": "EMS gestopt",
+          "panel": "card nw-panel nw-panel-status is-error",
+          "ems": "Gestopt",
+          "grid": "Meting actueel",
+          "lp": "Laadpunten gereed"
+        },
+        "lpFault": {
+          "status": "1 laadpunt met fout",
+          "panel": "card nw-panel nw-panel-status is-error",
+          "ems": "Actief",
+          "grid": "Meting actueel",
+          "lp": "1 laadpunt met fout"
+        },
+        "lpWarning": {
+          "status": "1 laadpunt begrensd of wachtend",
+          "panel": "card nw-panel nw-panel-status is-warn",
+          "ems": "Actief",
+          "grid": "Meting actueel",
+          "lp": "1 laadpunt begrensd of wachtend"
+        },
+        "recovery": {
+          "status": "Alle systemen werken normaal",
+          "panel": "card nw-panel nw-panel-status",
+          "ems": "Actief",
+          "grid": "Meting actueel",
+          "lp": "Laadpunten gereed"
+        }
+      },
+      "writes": [
+        {
+          "phase": "stationDisconnected",
+          "text": "1 laadpunt met fout",
+          "timeMs": 24061
+        },
+        {
+          "phase": "stationConfirmedAgain",
+          "text": "Alle systemen werken normaal",
+          "timeMs": 34079
+        },
+        {
+          "phase": "chargingWithoutMeter",
+          "text": "1 laadpunt zonder actuele vermogensmeting",
+          "timeMs": 34098
+        },
+        {
+          "phase": "chargingMeterRestored",
+          "text": "Alle systemen werken normaal",
+          "timeMs": 34183
+        },
+        {
+          "phase": "meterWithoutEmsConfirmation",
+          "text": "Bevestiging netmeting ontbreekt",
+          "timeMs": 34200
+        },
+        {
+          "phase": "gridConfirmationRestored",
+          "text": "Alle systemen werken normaal",
+          "timeMs": 34236
+        },
+        {
+          "phase": "storageDeviation201",
+          "text": "Opslagafwijking: Speicher West · 201 W",
+          "timeMs": 34280
+        },
+        {
+          "phase": "storageDeviation200",
+          "text": "Alle systemen werken normaal",
+          "timeMs": 34300
+        },
+        {
+          "phase": "confirmedGridLoss",
+          "text": "Netmeting ontbreekt of is verouderd",
+          "timeMs": 34345
+        },
+        {
+          "phase": "confirmedGridLoss",
+          "text": "Alle systemen werken normaal",
+          "timeMs": 34366
+        },
+        {
+          "phase": "disconnect",
+          "text": "Verbinding verbroken",
+          "timeMs": 34396
+        },
+        {
+          "phase": "staleInit",
+          "text": "EMS-heartbeat verouderd",
+          "timeMs": 37590
+        },
+        {
+          "phase": "incomplete",
+          "text": "EMS-heartbeat ontbreekt",
+          "timeMs": 37973
+        },
+        {
+          "phase": "stopped",
+          "text": "EMS gestopt",
+          "timeMs": 38338
+        },
+        {
+          "phase": "lpFault",
+          "text": "1 laadpunt met fout",
+          "timeMs": 38705
+        },
+        {
+          "phase": "lpWarning",
+          "text": "1 laadpunt begrensd of wachtend",
+          "timeMs": 38717
+        },
+        {
+          "phase": "recovery",
+          "text": "Alle systemen werken normaal",
+          "timeMs": 38732
+        }
+      ],
+      "paints": [
+        {
+          "phase": "healthy",
+          "text": "Alle systemen werken normaal",
+          "timeMs": 4131
+        },
+        {
+          "phase": "repeatInit",
+          "text": "Alle systemen werken normaal",
+          "timeMs": 15593
+        },
+        {
+          "phase": "stationDisconnected",
+          "text": "Alle systemen werken normaal",
+          "timeMs": 16138
+        },
+        {
+          "phase": "stationConfirmedAgain",
+          "text": "1 laadpunt met fout",
+          "timeMs": 24146
+        },
+        {
+          "phase": "chargingWithoutMeter",
+          "text": "1 laadpunt zonder actuele vermogensmeting",
+          "timeMs": 34106
+        },
+        {
+          "phase": "storageDeviation200",
+          "text": "Alle systemen werken normaal",
+          "timeMs": 34311
+        },
+        {
+          "phase": "disconnect",
+          "text": "Verbinding verbroken",
+          "timeMs": 34522
+        },
+        {
+          "phase": "staleInit",
+          "text": "EMS-heartbeat verouderd",
+          "timeMs": 37600
+        },
+        {
+          "phase": "incomplete",
+          "text": "EMS-heartbeat ontbreekt",
+          "timeMs": 38007
+        },
+        {
+          "phase": "stopped",
+          "text": "EMS gestopt",
+          "timeMs": 38364
+        },
+        {
+          "phase": "recovery",
+          "text": "1 laadpunt begrensd of wachtend",
+          "timeMs": 38725
+        }
+      ],
+      "phase": "recovery"
+    }
+  ],
+  "processResults": [
+    {
+      "language": "de",
+      "results": {
+        "supervisorUnavailable": {
+          "text": "Prozessstatus unbekannt",
+          "discoveryPolls": 1
+        },
+        "runningStandby": {
+          "text": "Wartet auf Übernahme · Geräte",
+          "discoveryPolls": 2
+        },
+        "healthy": {
+          "text": "Alle Systeme normal",
+          "discoveryPolls": 3
+        },
+        "failedDevice": {
+          "text": "Prozess gestört · Geräte",
+          "discoveryPolls": 4
+        },
+        "multipleModules": {
+          "text": "Prozess gestört · Geräte, EEBus, OCPP",
+          "discoveryPolls": 5
+        },
+        "offlineWithModuleNames": {
+          "text": "Live-Verbindung unterbrochen · Prozess gestört: Geräte, EEBus, OCPP",
+          "discoveryPolls": 5
+        },
+        "newEmsFaultWhileStreamUnavailable": {
+          "text": "Live-Verbindung unterbrochen · Prozess gestört: EMS, EEBus, OCPP",
+          "discoveryPolls": 6
+        },
+        "streamRestoredButModulesStillDown": {
+          "text": "Prozess gestört · EMS, EEBus, OCPP",
+          "discoveryPolls": 6
+        },
+        "disabledModulesExpected": {
+          "text": "Alle Systeme normal",
+          "discoveryPolls": 7
+        },
+        "singlePhysicalDeviceDown": {
+          "text": "Geräte offline · Netzzähler Nord",
+          "discoveryPolls": 8
+        },
+        "twoPhysicalDevicesDown": {
+          "text": "Geräte offline · Netzzähler Nord, PV-Dach Süd",
+          "discoveryPolls": 9
+        },
+        "processAndDevicesDown": {
+          "text": "Prozess gestört · EEBus · Geräte offline · Netzzähler Nord, PV-Dach Süd",
+          "discoveryPolls": 10
+        },
+        "severalDevicesSummarized": {
+          "text": "Geräte offline · Netzzähler Nord, PV-Dach Süd (+4)",
+          "discoveryPolls": 11,
+          "title": "Geräte offline · Netzzähler Nord, PV-Dach Süd, Keller links, Halle Süd, Lüftung West, Pumpe Ost"
+        },
+        "deviceStateUnknown": {
+          "text": "Gerätestatus unbekannt",
+          "discoveryPolls": 12
+        },
+        "physicalDeviceRecovery": {
+          "text": "Alle Systeme normal",
+          "discoveryPolls": 13
+        },
+        "emsPaused": {
+          "text": "EMS pausiert",
+          "discoveryPolls": 14
+        },
+        "staleSupervisorObservation": {
+          "text": "Prozessstatus unbekannt",
+          "discoveryPolls": 16
+        },
+        "allRecovered": {
+          "text": "Alle Systeme normal",
+          "discoveryPolls": 17
+        }
+      }
+    },
+    {
+      "language": "en",
+      "results": {
+        "supervisorUnavailable": {
+          "text": "Process status unknown",
+          "discoveryPolls": 1
+        },
+        "runningStandby": {
+          "text": "Awaiting handover · Devices",
+          "discoveryPolls": 2
+        },
+        "healthy": {
+          "text": "All systems normal",
+          "discoveryPolls": 3
+        },
+        "failedDevice": {
+          "text": "Process fault · Devices",
+          "discoveryPolls": 4
+        },
+        "multipleModules": {
+          "text": "Process fault · Devices, EEBus, OCPP",
+          "discoveryPolls": 5
+        },
+        "offlineWithModuleNames": {
+          "text": "Live connection lost · Process fault: Devices, EEBus, OCPP",
+          "discoveryPolls": 5
+        },
+        "newEmsFaultWhileStreamUnavailable": {
+          "text": "Live connection lost · Process fault: EMS, EEBus, OCPP",
+          "discoveryPolls": 6
+        },
+        "streamRestoredButModulesStillDown": {
+          "text": "Process fault · EMS, EEBus, OCPP",
+          "discoveryPolls": 6
+        },
+        "disabledModulesExpected": {
+          "text": "All systems normal",
+          "discoveryPolls": 7
+        },
+        "singlePhysicalDeviceDown": {
+          "text": "Devices offline · Netzzähler Nord",
+          "discoveryPolls": 8
+        },
+        "twoPhysicalDevicesDown": {
+          "text": "Devices offline · Netzzähler Nord, PV-Dach Süd",
+          "discoveryPolls": 9
+        },
+        "processAndDevicesDown": {
+          "text": "Process fault · EEBus · Devices offline · Netzzähler Nord, PV-Dach Süd",
+          "discoveryPolls": 10
+        },
+        "severalDevicesSummarized": {
+          "text": "Devices offline · Netzzähler Nord, PV-Dach Süd (+4)",
+          "discoveryPolls": 11,
+          "title": "Devices offline · Netzzähler Nord, PV-Dach Süd, Keller links, Halle Süd, Lüftung West, Pumpe Ost"
+        },
+        "deviceStateUnknown": {
+          "text": "Device status unknown",
+          "discoveryPolls": 12
+        },
+        "physicalDeviceRecovery": {
+          "text": "All systems normal",
+          "discoveryPolls": 13
+        },
+        "emsPaused": {
+          "text": "EMS paused",
+          "discoveryPolls": 14
+        },
+        "staleSupervisorObservation": {
+          "text": "Process status unknown",
+          "discoveryPolls": 16
+        },
+        "allRecovered": {
+          "text": "All systems normal",
+          "discoveryPolls": 17
+        }
+      }
+    },
+    {
+      "language": "nl",
+      "results": {
+        "supervisorUnavailable": {
+          "text": "Processtatus onbekend",
+          "discoveryPolls": 1
+        },
+        "runningStandby": {
+          "text": "Wacht op overname · Apparaten",
+          "discoveryPolls": 2
+        },
+        "healthy": {
+          "text": "Alle systemen werken normaal",
+          "discoveryPolls": 3
+        },
+        "failedDevice": {
+          "text": "Processtoring · Apparaten",
+          "discoveryPolls": 4
+        },
+        "multipleModules": {
+          "text": "Processtoring · Apparaten, EEBus, OCPP",
+          "discoveryPolls": 5
+        },
+        "offlineWithModuleNames": {
+          "text": "Liveverbinding verbroken · Processtoring: Apparaten, EEBus, OCPP",
+          "discoveryPolls": 5
+        },
+        "newEmsFaultWhileStreamUnavailable": {
+          "text": "Liveverbinding verbroken · Processtoring: EMS, EEBus, OCPP",
+          "discoveryPolls": 6
+        },
+        "streamRestoredButModulesStillDown": {
+          "text": "Processtoring · EMS, EEBus, OCPP",
+          "discoveryPolls": 6
+        },
+        "disabledModulesExpected": {
+          "text": "Alle systemen werken normaal",
+          "discoveryPolls": 7
+        },
+        "singlePhysicalDeviceDown": {
+          "text": "Apparaten offline · Netzzähler Nord",
+          "discoveryPolls": 8
+        },
+        "twoPhysicalDevicesDown": {
+          "text": "Apparaten offline · Netzzähler Nord, PV-Dach Süd",
+          "discoveryPolls": 9
+        },
+        "processAndDevicesDown": {
+          "text": "Processtoring · EEBus · Apparaten offline · Netzzähler Nord, PV-Dach Süd",
+          "discoveryPolls": 10
+        },
+        "severalDevicesSummarized": {
+          "text": "Apparaten offline · Netzzähler Nord, PV-Dach Süd (+4)",
+          "discoveryPolls": 11,
+          "title": "Apparaten offline · Netzzähler Nord, PV-Dach Süd, Keller links, Halle Süd, Lüftung West, Pumpe Ost"
+        },
+        "deviceStateUnknown": {
+          "text": "Apparaatstatus onbekend",
+          "discoveryPolls": 12
+        },
+        "physicalDeviceRecovery": {
+          "text": "Alle systemen werken normaal",
+          "discoveryPolls": 13
+        },
+        "emsPaused": {
+          "text": "EMS gepauzeerd",
+          "discoveryPolls": 14
+        },
+        "staleSupervisorObservation": {
+          "text": "Processtatus onbekend",
+          "discoveryPolls": 16
+        },
+        "allRecovered": {
+          "text": "Alle systemen werken normaal",
+          "discoveryPolls": 17
+        }
+      }
+    }
+  ]
+}

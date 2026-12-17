@@ -17,7 +17,10 @@ exports.createHostedModule = ({ adapter, canOperate, getHistoryBackupRequirement
     return {
         async start() { if (!canOperate()) throw new Error('EOS_FIXTURE_INACTIVE'); },
         async stop() {},
-        async onStateChange(id, state) { lastState = { id, state }; },
+        async onStateChange(id, state) {
+            if (id.endsWith('.control.chargeLimit')) await pause(5200);
+            lastState = { id, state };
+        },
         async onMessage(message) { lastMessage = message; },
         getStatus() { return { produced, destroyed, opened, lastState, lastMessage }; },
         async command(name, payload) {
@@ -65,6 +68,15 @@ async function fixture(t, id = 'backup') {
     await runtime.start();
     return { runtime, calls };
 }
+
+test('OCPP accepts a device reply after five seconds within its call deadline and ignores telemetry', async t => {
+    const { runtime } = await fixture(t, 'ocpp');
+    const id = 'eos-admin.0.ocpp.cp.control.chargeLimit';
+    const state = { val: 4200, ack: false };
+    await runtime.onStateChange(id, state);
+    await runtime.onStateChange('eos-admin.0.ocpp.cp.measurements.powerW', { val: 4000, ack: true });
+    assert.deepEqual((await runtime.getStatus()).lastState, { id, state });
+});
 
 test('real worker retains EEBUS callback reply, original message and acknowledged trust revocation', async t => {
     const { runtime, calls } = await fixture(t, 'eebus');

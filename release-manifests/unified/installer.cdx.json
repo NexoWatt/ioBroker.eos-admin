@@ -2,10 +2,10 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.5.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
-  "serialNumber": "urn:uuid:1da18a95-86cc-4750-b09b-8010d92c2029",
+  "serialNumber": "urn:uuid:da6be8ca-69bb-4b77-8702-fd78ed9379e2",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-14T11:11:35.313Z",
+    "timestamp": "2026-12-17T18:22:51.620Z",
     "lifecycles": [
       {
         "phase": "pre-build"
@@ -19,12 +19,12 @@
       }
     ],
     "component": {
-      "bom-ref": "nexowatt-ui-admin-tab@9.0.55",
+      "bom-ref": "nexowatt-ui-admin-tab@9.0.56",
       "type": "library",
       "name": "nexowatt-ui-admin-tab",
-      "version": "9.0.55",
+      "version": "9.0.56",
       "scope": "required",
-      "purl": "pkg:npm/nexowatt-ui-admin-tab@9.0.55",
+      "purl": "pkg:npm/nexowatt-ui-admin-tab@9.0.56",
       "properties": [
         {
           "name": "cdx:npm:package:private",
@@ -3890,12 +3890,12 @@
       ]
     },
     {
-      "bom-ref": "semver@6.3.1",
+      "bom-ref": "semver@6.3.2",
       "type": "library",
       "name": "semver",
-      "version": "6.3.1",
+      "version": "6.3.2",
       "scope": "optional",
-      "purl": "pkg:npm/semver@6.3.1",
+      "purl": "pkg:npm/semver@6.3.2",
       "properties": [
         {
           "name": "cdx:npm:package:development",
@@ -3905,13 +3905,13 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/semver/-/semver-6.3.1.tgz"
+          "url": "https://registry.npmjs.org/semver/-/semver-6.3.2.tgz"
         }
       ],
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "051ed5bc30951cefaadb10445ac9314ba0c9135a919dbec3c7352ba206fbd425a849f89c07162c88019df8a9749a6abf329ac6f7202b464cab4314cee978cccc"
+          "content": "198ac2003c29bbac95e4e02f721910dbb679c3033158010c83934d5a3c8787fe436e8145a9b75bbd8348bd9a2e429c57c9e30fa133a1d2f74f60a95fd19b3075"
         }
       ],
       "licenses": [
@@ -4116,12 +4116,12 @@
       ]
     },
     {
-      "bom-ref": "vite@7.3.7",
+      "bom-ref": "vite@7.3.8",
       "type": "library",
       "name": "vite",
-      "version": "7.3.7",
+      "version": "7.3.8",
       "scope": "optional",
-      "purl": "pkg:npm/vite@7.3.7",
+      "purl": "pkg:npm/vite@7.3.8",
       "properties": [
         {
           "name": "cdx:npm:package:development",
@@ -4131,13 +4131,13 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/vite/-/vite-7.3.7.tgz"
+          "url": "https://registry.npmjs.org/vite/-/vite-7.3.8.tgz"
         }
       ],
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "0071334ce44c6e2effeda5e9ef0eca679f8309475278bb09cf482b63cc47a5cf431dd61bd2f42ee83a897e6dad3b0de00c4c4d80f8272535f133ab326051da08"
+          "content": "ded4e2efc3002a1564f61f986555cc43c3ce9a7789b84f7b4143c05ad260847ce11fb040ca2a90382d8a661d4358eb2efd4481d9c4578739cf07269a6ef6177f"
         }
       ],
       "licenses": [
@@ -4184,7 +4184,7 @@
   ],
   "dependencies": [
     {
-      "ref": "nexowatt-ui-admin-tab@9.0.55",
+      "ref": "nexowatt-ui-admin-tab@9.0.56",
       "dependsOn": [
         "react@18.3.1",
         "react-dom@18.3.1",
@@ -4194,7 +4194,7 @@
         "@types/react-dom@18.3.7",
         "@vitejs/plugin-react@5.2.0",
         "typescript@5.8.3",
-        "vite@7.3.7"
+        "vite@7.3.8"
       ]
     },
     {
@@ -4226,7 +4226,7 @@
         "debug@4.4.3",
         "gensync@1.0.0-beta.2",
         "json5@2.2.3",
-        "semver@6.3.1"
+        "semver@6.3.2"
       ]
     },
     {
@@ -4246,7 +4246,7 @@
         "@babel/helper-validator-option@7.29.7",
         "browserslist@4.29.0",
         "lru-cache@5.1.1",
-        "semver@6.3.1"
+        "semver@6.3.2"
       ]
     },
     {
@@ -4639,7 +4639,7 @@
     {
       "ref": "@vitejs/plugin-react@5.2.0",
       "dependsOn": [
-        "vite@7.3.7",
+        "vite@7.3.8",
         "@babel/core@7.29.7",
         "@babel/plugin-transform-react-jsx-self@7.29.7",
         "@babel/plugin-transform-react-jsx-source@7.29.7",
@@ -4864,7 +4864,7 @@
       ]
     },
     {
-      "ref": "semver@6.3.1",
+      "ref": "semver@6.3.2",
       "dependsOn": []
     },
     {
@@ -4899,7 +4899,7 @@
       ]
     },
     {
-      "ref": "vite@7.3.7",
+      "ref": "vite@7.3.8",
       "dependsOn": [
         "@types/node@22.20.5",
         "esbuild@0.28.2",

@@ -171,6 +171,24 @@ async function run(browser, language) {
             await wait(label => document.getElementById('sideStatusText').textContent === label &&
                 /3[,.]7 kW/.test(document.querySelector('#sideEvcsStatusList .nw-evcs-system-headline')?.textContent), labels[language]);
             cases.stationConfirmedAgain = await read();
+            await phase('chargingWithoutMeter');
+            const starting = {...west, statusEffective:'Charging', statusFresh:true, targetPowerW:4200,
+                meterStale:true, measuredPowerW:null, measurementQuality:'missing', measuredPowerConfirmed:false,
+                limiter:'stale-meter-failsafe'};
+            server.update({[auditKey]:audit(starting, Date.now()), [lp+'meterRawStale']:fresh(true)});
+            await wait(() => document.querySelector('#sideEvcsStatusList .is-warn') &&
+                document.getElementById('sideStatusText').textContent === document.getElementById('sideEvcsStatusSummary').textContent);
+            cases.chargingWithoutMeter = await read();
+            assert.match(cases.chargingWithoutMeter.panel, /is-warn/);
+            assert.doesNotMatch(await page.$eval('#sideEvcsStatusList', el => el.textContent), /pausiert|paused|gepauzeerd/i);
+            await phase('chargingMeterRestored');
+            const measuredAt = Date.now();
+            const measuring = {...starting, meterStale:false, limiter:'none', measuredPowerW:4160,
+                measurementQuality:'measured', measuredPowerConfirmed:true, meterSampleAgeMs:0, meterValidUntil:measuredAt+30000};
+            server.update({[auditKey]:audit(measuring, measuredAt), [lp+'applyStatus']:fresh('applied')});
+            await wait(label => document.getElementById('sideStatusText').textContent === label &&
+                /4[,.]2 kW/.test(document.querySelector('#sideEvcsStatusList .nw-evcs-system-headline')?.textContent), labels[language]);
+            cases.chargingMeterRestored = await read();
             const meterOnly = snapshot();
             delete meterOnly[keys.grid];
             meterOnly['derived.core.grid.netW'] = fresh(100);

@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/www/app.ts
- * Quell-Hash: sha256:1bd97ca7406e1b3540e4786df7c5408cab478e64ca46d7ae4450489ea802faa2
+ * Quell-Hash: sha256:f8cad3e9e718364d43087c0c990e700aad91ca5317f42cefec269229e49d2cbf
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -1973,7 +1973,7 @@ function nwRefreshDashboardStatus() {
   const now = Date.now();
   const maxAge = getFlowFreshMaxAgeMs();
   const health = window.NexoWattLiveDisplay?.status(values, true, now, maxAge);
-  const lp = nwEvcsFeatureFromConfig() ? window.NexoWattLpStatusPresenter?.read(read, maxAge) : null;
+  const lp = window.NexoWattLpStatusPresenter?.render(read, nwEvcsFeatureFromConfig(), maxAge, true);
   nwRenderDashboardStatus(connection, health, lp, read('chargingManagement.audit.safetyStage') === 'EOS-SAFETY-STOP',
     read('para14a.communicationFallbackActive') === true, read, now);
 }
@@ -1990,7 +1990,7 @@ function nwDashboardAlarmChanged(patch, previous) {
     }
     if (key !== 'chargingManagement.audit.safetyStage' && key !== 'para14a.communicationFallbackActive' &&
         key !== 'ems.core.para14aActive' && key !== 'para14a.active' && key !== 'peakShaving.control.status' &&
-        !/^chargingManagement\.wallboxes\.[^.]+\.(?:online|mappingOk|operationalBlocked|hardwareCommandConfirmed|applyStatus)$/.test(key)) continue;
+        !/^chargingManagement\.wallboxes\.[^.]+\.(?:online|mappingOk|operationalBlocked|hardwareCommandConfirmed|applyStatus|meterRawStale|meterStale|faultActive|statusFresh|statusEffective)$/.test(key)) continue;
     const next = patch[key], before = previous[key];
     if (next?.value !== before?.value || next?.q !== before?.q || next?.ack !== before?.ack) return true;
   }

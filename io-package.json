@@ -1,7 +1,7 @@
 {
   "common": {
     "name": "eos-admin",
-    "version": "9.0.55",
+    "version": "9.0.56",
     "titleLang": {
       "en": "NexoWatt EOS",
       "de": "NexoWatt EOS",
@@ -18,6 +18,10 @@
     "connectionType": "local",
     "dataSource": "push",
     "news": {
+      "9.0.56": {
+        "de": "Beim Ladestart schützt EOS aktuelle Leistungswerte vor verspäteten Meldungen. Bei aktiver OCPP-Abfrage fordert EOS fehlende Messwerte früher an. Systemstatus und Ladepunkt zeigen Warnungen gemeinsam an.",
+        "en": "EOS protects fresh power readings against delayed events at charge start, requests missing OCPP measurements earlier when active refresh is enabled and synchronizes dashboard warnings."
+      },
       "9.0.55": {
         "de": "Bei bestätigtem Wallbox-Leerlauf zeigt der Energiefluss 0,0 kW und berechnet den Hausverbrauch weiter. Einzelne verspätete Leseantworten berücksichtigt der Gerätestatus innerhalb der gültigen Messfrist.",
         "en": "The dashboard accounts for confirmed idle charge points when calculating household load. Device reachability tolerates a missed poll reply within the original sample window."
@@ -93,10 +97,6 @@
       "9.0.37": {
         "de": "Das Dashboard benennt offene Betriebszustände. Die Speicherfarm zeigt die aktuelle Reglerentscheidung und meldet Leistungsabweichungen über 200 W je beauftragtem Speicher.",
         "en": "The dashboard identifies pending operating states. The storage farm shows the current control decision and reports power deviations above 200 W per dispatched storage unit."
-      },
-      "9.0.36": {
-        "de": "EOS übernimmt eine bestätigte, bereits deaktivierte Alt-UI automatisch. Die Startdiagnose und der Wiederanlauf der Module wurden überarbeitet.",
-        "en": "EOS automatically migrates a verified legacy UI that was already disabled. Module startup diagnostics and recovery have been revised."
       }
     },
     "desc": {
@@ -134,7 +134,7 @@
     "icon": "admin.svg",
     "messagebox": true,
     "enabled": true,
-    "extIcon": "https://unpkg.com/iobroker.eos-admin@9.0.55/admin/admin.svg",
+    "extIcon": "https://unpkg.com/iobroker.eos-admin@9.0.56/admin/admin.svg",
     "keywords": [
       "NexoWatt",
       "EOS",
@@ -145,7 +145,7 @@
       "licensed"
     ],
     "compact": false,
-    "readme": "https://unpkg.com/iobroker.eos-admin@9.0.55/README.md",
+    "readme": "https://unpkg.com/iobroker.eos-admin@9.0.56/README.md",
     "authors": [
       "NexoWatt"
     ],
@@ -157,7 +157,7 @@
     "type": "general",
     "licenseInformation": {
       "type": "paid",
-      "link": "https://unpkg.com/iobroker.eos-admin@9.0.55/LICENSE"
+      "link": "https://unpkg.com/iobroker.eos-admin@9.0.56/LICENSE"
     },
     "logTransporter": true,
     "stopBeforeUpdate": true,

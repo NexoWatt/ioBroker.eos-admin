@@ -85,6 +85,16 @@ Keine harten Echtzeitzusagen allein aus Mittelwerten ableiten. Messdauer, Häufi
 Perzentile/Maximum, Lastprofil, Geräteantworten und Messpunkt der Zeitkette festhalten.
 Die gemeinsame Prozessarchitektur ist dabei besonders zu berücksichtigen.
 
+### Ladestart und Wiederverbindung am 17.12.2026
+
+Arbeitsstand auf Basis von 9.0.55. Im Test verdrängte eine verspätete Leerlaufmeldung einen neueren Messwert von 4.135 W. Der gemeinsame Ladepunktpfad prüft nun die Zeitfolge auch beim Nachlesen. Bei einer neuen Zählerzuordnung verwirft er den alten Wert. Der bestehende Abgleich liest zusätzlich sechs Statuswerte pro integrierter Station nach. Die OCPP-Laufzeit ordnet Messwert- und Frischemeldungen pro Station und zieht bei aktiver Abfrage die Messanforderung zum Ladestart vor. Die Anzeige aktualisiert Ladepunktwarnung und Systemstatus gemeinsam. Fehlende Messungen bleiben erkennbar. Ein Sollwert ersetzt keine Messung.
+
+Bei OCPP-Stellbefehlen konnte die interne Wartezeit von fünf Sekunden vor der Gerätefrist ablaufen. EOS berücksichtigt jetzt die konfigurierte Frist plus eine Sekunde für die Prozesskommunikation und protokolliert einen bereinigten Fehlercode. Der bisherige Eintrag `EOS_MODULE_EVENT_FAILED: ocpp` lässt die konkrete Ursache offen.
+
+**Lokaler Prüfstand.** 191 gezielte Linux-Tests und 179 OCPP-Modultests bestanden. In der zusätzlichen OCPP-Reihe bestanden 138 Tests, der optionale externe Altadaptervergleich blieb offen. Chrome mit simulierten Daten bestand die Statusprüfung und 30 Energiefluss-Szenarien. Projekt-Typprüfung und Lint liefen durch, Lint meldete fünf Warnungen.
+
+**Anlagentest offen.** Am zugeordneten Ladepunkt Leerlauf, Ladestart, laufende Ladung, Stopp und Wiederverbindung prüfen. Zeitstempel und Wattwert des konfigurierten Messpunkts mit Ladepunktkarte, Energiefluss und Gebäudebilanz vergleichen. Bei `reportedInletPowerW_c1` die Eingangsleistung für Anschluss 1 prüfen. Bei Messausfall müssen Warnung und fehlende Aufteilung erkennbar sein. Nach einer neuen gültigen Messung müssen beide Anzeigen wieder übereinstimmen. Bei erneuter Modulwarnung Uhrzeit und Fehlercode festhalten.
+
 ### Wallbox im Leerlauf und Geräteerreichbarkeit
 
 Bei einer ungenutzten OCPP-Station die Anzeige vor, während und nach einem Ladevorgang vergleichen. Sind alle zugeordneten Anschlüsse nachweislich frei und ist die Station erreichbar, gehört die Ladeleistung mit **0,0 kW** in den Energiefluss. Bei 1,4 kW Gesamtverbrauch und ohne weitere separat abgezogene Verbraucher muss dann auch das Gebäude 1,4 kW zeigen. Ein zugeordneter Rohzähler wie `reportedInletPowerW_c1` kann währenddessen seine letzte Messung samt ursprünglichem Zeitstempel behalten.

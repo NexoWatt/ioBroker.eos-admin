@@ -34,6 +34,47 @@ test('a disconnected dashboard clears cached live charging cards until the next 
     }
     assert.deepEqual(available, [true, false, false, true]);
 });
+test('a charging start, delayed meter and recovery keep the dashboard headline and point card in sync', () => {
+    const f = fixture();
+    const { document, window } = f.ctx;
+    document.documentElement = { lang: 'de' };
+    document.getElementById = id => id === 'sideEvcsStatusDetails' ? null : f.element(id);
+    document.createElement = () => ({ setAttribute() {}, append() {} });
+    const rendered = [];
+    f.element('sideEvcsStatusList').appendChild = row => rendered.push(row);
+    vm.runInContext(fs.readFileSync(path.join(root, 'ui/www/dashboard-lp-status.js'), 'utf8'), f.ctx);
+    window.NexoWattDashboardProcesses = {current: () => ({state:'ok', observedAt:f.now(), failed:[], paused:[],
+        deviceHealth:{state:'ok', offline:[], totalOffline:0}})};
+    f.ctx.nwEvcsFeatureFromConfig = () => true;
+    const auditKey = 'chargingManagement.audit.snapshotJson';
+    const rawStale = 'chargingManagement.wallboxes.lp1.meterRawStale';
+    const point = { safe:'lp1', name:'Wallbox', online:true, connected:true, statusFresh:true, statusEffective:'Charging',
+        meterStale:true, limiter:'stale-meter-failsafe', measuredPowerW:null, measurementQuality:'missing',
+        measuredPowerConfirmed:false, targetPowerW:4200 };
+    const audit = row => JSON.stringify({schemaVersion:1, ts:f.now(), wallboxes:[row]});
+    f.state({...valid, 'ems.core.schedulerAlive':true, 'ems.core.schedulerHeartbeatAt':f.now(),
+        'ems.gridMeasurementFresh':true, [rawStale]:true, [auditKey]:audit(point)});
+    f.side();
+    assert.match(f.text('sideStatusText'), /ohne aktuelle Leistungsmessung/);
+    assert.equal(f.text('sideEvcsStatusSummary'), f.text('sideStatusText'));
+    assert.match(rendered.at(-1).title, /Wallbox meldet Laden/);
+    assert.doesNotMatch(rendered.at(-1).title, /pausiert/);
+    f.ctx.nwRefreshDashboardStatus();
+    assert.equal(rendered.length, 1, 'unchanged process events do not rebuild charging cards');
+    f.advance(5000);
+    f.ctx.state[auditKey] = {ts:f.now(), value:audit({...point, limiter:'none', meterStale:false,
+        measurementQuality:'measured', measuredPowerW:4160, measuredPowerConfirmed:true,
+        meterSampleAgeMs:1000, meterValidUntil:f.now()+29000})};
+    f.ctx.nwRefreshDashboardStatus();
+    assert.equal(f.text('sideStatusText'), 'Alle Systeme normal');
+    assert.match(rendered.at(-1).title, /Lädt/);
+    assert.doesNotMatch(f.text('sideEvcsStatusSummary'), /ohne aktuelle Leistungsmessung/);
+    f.advance(1);
+    f.ctx.state[rawStale] = {ts:f.now(), value:true};
+    f.ctx.nwRefreshDashboardStatus();
+    assert.match(f.text('sideStatusText'), /ohne aktuelle Leistungsmessung/);
+    assert.equal(f.text('sideEvcsStatusSummary'), f.text('sideStatusText'));
+});
 test('a current charging report cannot refresh expired inlet watts in the card or the energy flow', () => {
     const f = fixture();
     f.ctx.document.documentElement = { lang: 'de' };

@@ -1,0 +1,8 @@
+{
+  "testSnapshot": "verified",
+  "sealedFiles": 7143,
+  "identical": true,
+  "productDigest": "a90a82d23ae1686a69d3de6eca869231854658eba628c714168ee91140d47d6e",
+  "identicalSealSha256": "3b4cd9b6d383cf501f027313f589141df363a23c4085c48cf7b28421da6e2e05",
+  "archiveFiles": 10433
+}

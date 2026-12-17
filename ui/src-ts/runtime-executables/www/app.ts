@@ -1957,7 +1957,7 @@ function nwRefreshDashboardStatus() {
   const now = Date.now();
   const maxAge = getFlowFreshMaxAgeMs();
   const health = window.NexoWattLiveDisplay?.status(values, true, now, maxAge);
-  const lp = nwEvcsFeatureFromConfig() ? window.NexoWattLpStatusPresenter?.read(read, maxAge) : null;
+  const lp = window.NexoWattLpStatusPresenter?.render(read, nwEvcsFeatureFromConfig(), maxAge, true);
   nwRenderDashboardStatus(connection, health, lp, read('chargingManagement.audit.safetyStage') === 'EOS-SAFETY-STOP',
     read('para14a.communicationFallbackActive') === true, read, now);
 }
@@ -1974,7 +1974,7 @@ function nwDashboardAlarmChanged(patch, previous) {
     }
     if (key !== 'chargingManagement.audit.safetyStage' && key !== 'para14a.communicationFallbackActive' &&
         key !== 'ems.core.para14aActive' && key !== 'para14a.active' && key !== 'peakShaving.control.status' &&
-        !/^chargingManagement\.wallboxes\.[^.]+\.(?:online|mappingOk|operationalBlocked|hardwareCommandConfirmed|applyStatus)$/.test(key)) continue;
+        !/^chargingManagement\.wallboxes\.[^.]+\.(?:online|mappingOk|operationalBlocked|hardwareCommandConfirmed|applyStatus|meterRawStale|meterStale|faultActive|statusFresh|statusEffective)$/.test(key)) continue;
     const next = patch[key], before = previous[key];
     if (next?.value !== before?.value || next?.q !== before?.q || next?.ack !== before?.ack) return true;
   }

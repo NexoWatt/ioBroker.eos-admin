@@ -226,11 +226,11 @@ class EosModuleProcess {
             throw issue;
         }
     }
-    /** @param {string} method @param {unknown[]} args @returns {Promise<unknown>} */
-    async request(method, args) {
+    /** @param {string} method @param {unknown[]} args @param {number} [deadlineMs] @returns {Promise<unknown>} */
+    async request(method, args, deadlineMs) {
         if (!this.rpc || this.options.standby || this.stopping || !this.options.canOperate())
             throw error('EOS_MODULE_PROCESS_INACTIVE');
-        return this.rpc.request(method, args);
+        return this.rpc.request(method, args, deadlineMs);
     }
     getStatus() { return this.request('getStatus', []); }
     /** @param {string} name @param {unknown} payload */
@@ -241,8 +241,13 @@ class EosModuleProcess {
         // is not a control event. EEBUS acknowledged trust revocation is one.
         if (this.options.id === 'devices' && (!isRecord(state) || state.ack !== false))
             return Promise.resolve();
-        if (this.options.id === 'ocpp' && (!isRecord(state) || state.ack !== false))
-            return Promise.resolve();
+        if (this.options.id === 'ocpp') {
+            if (!isRecord(state) || state.ack !== false)
+                return Promise.resolve();
+            const seconds = Number(this.options.moduleOptions.config.callTimeoutSec) || 20;
+            const callMs = Math.round(Math.min(120, Math.max(5, seconds)) * 1000);
+            return this.request('onStateChange', [id, state], callMs + 1000);
+        }
         if (this.options.id === 'eebus' && isRecord(state) && state.ack && !/\.pairing\.(trusted|pinnedFingerprint)$/.test(id))
             return Promise.resolve();
         if (this.options.id === 'backup' && (!isRecord(state) || state.ack !== false || state.val !== true ||

@@ -1,0 +1,97 @@
+{
+  "checkedAt": "2026-12-17T18:18:51+00:00",
+  "version": "9.0.56",
+  "evidence": "npm-audit-scopes.json",
+  "evidenceSha256": "4b72f6fed11313373ff26064fa7b37d11558170c9b5b2005c003fcdbdf061776",
+  "runtime": {
+    "advisory": "https://github.com/advisories/GHSA-2g4f-4pwh-qvx6",
+    "optionReference": "https://ajv.js.org/options.html#option-defaults",
+    "scope": "One Ajv advisory is reported through two package names (ajv, ocpp-rpc). Its $data prerequisite is disabled in the installed validator factory in both release profiles.",
+    "profiles": {
+      "22": {
+        "node": "v22.24.0",
+        "uid": 1000,
+        "stagedVersion": "9.0.56",
+        "stagedLockSha256": "c8aa995e8f6ec638c2b3343a59d05e3b1f588a0bdd730670019a85bdd00d7981",
+        "finalVersion": "9.0.56",
+        "finalLockSha256": "c8aa995e8f6ec638c2b3343a59d05e3b1f588a0bdd730670019a85bdd00d7981",
+        "allNonRootLockEntriesIdentical": true,
+        "rootDependencyDeclarationsIdentical": true,
+        "actualInstalledValidatorIntegrityMatches": true,
+        "application": {
+          "ocppRpc": "2.2.1",
+          "ajv": "8.14.0",
+          "factory": "ocpp-rpc/lib/validator.js#createValidator",
+          "validatorSha256": "70206398cc7cac726cbae1ec22f2a594a05f1fa05f7cea3f01767c9a9e20c293",
+          "strictSchema": false,
+          "dataOptionExplicitOrDefault": "omitted",
+          "dataEnabled": false
+        },
+        "verifiedInstalledTooling": {
+          "node_modules/@babel/core/node_modules/semver": "6.3.2",
+          "node_modules/@babel/helper-compilation-targets/node_modules/semver": "6.3.2",
+          "node_modules/eslint-plugin-import/node_modules/semver": "6.3.2",
+          "node_modules/eslint-plugin-react/node_modules/semver": "6.3.2",
+          "node_modules/semver": "7.8.6",
+          "src-admin/node_modules/@babel/core/node_modules/semver": "6.3.2",
+          "src-admin/node_modules/@babel/helper-compilation-targets/node_modules/semver": "6.3.2",
+          "src-admin/node_modules/semver": "7.8.6",
+          "src-admin/node_modules/vite": "8.3.7",
+          "ui/node_modules/semver": "7.8.6",
+          "ui/src-admin-tab/node_modules/semver": "6.3.2",
+          "ui/src-admin-tab/node_modules/vite": "7.3.8"
+        }
+      },
+      "24": {
+        "node": "v24.24.0",
+        "uid": 1000,
+        "stagedVersion": "9.0.56",
+        "stagedLockSha256": "c8aa995e8f6ec638c2b3343a59d05e3b1f588a0bdd730670019a85bdd00d7981",
+        "finalVersion": "9.0.56",
+        "finalLockSha256": "c8aa995e8f6ec638c2b3343a59d05e3b1f588a0bdd730670019a85bdd00d7981",
+        "allNonRootLockEntriesIdentical": true,
+        "rootDependencyDeclarationsIdentical": true,
+        "actualInstalledValidatorIntegrityMatches": true,
+        "application": {
+          "ocppRpc": "2.2.1",
+          "ajv": "8.14.0",
+          "factory": "ocpp-rpc/lib/validator.js#createValidator",
+          "validatorSha256": "70206398cc7cac726cbae1ec22f2a594a05f1fa05f7cea3f01767c9a9e20c293",
+          "strictSchema": false,
+          "dataOptionExplicitOrDefault": "omitted",
+          "dataEnabled": false
+        },
+        "verifiedInstalledTooling": {
+          "node_modules/@babel/core/node_modules/semver": "6.3.2",
+          "node_modules/@babel/helper-compilation-targets/node_modules/semver": "6.3.2",
+          "node_modules/eslint-plugin-import/node_modules/semver": "6.3.2",
+          "node_modules/eslint-plugin-react/node_modules/semver": "6.3.2",
+          "node_modules/semver": "7.8.6",
+          "src-admin/node_modules/@babel/core/node_modules/semver": "6.3.2",
+          "src-admin/node_modules/@babel/helper-compilation-targets/node_modules/semver": "6.3.2",
+          "src-admin/node_modules/semver": "7.8.6",
+          "src-admin/node_modules/vite": "8.3.7",
+          "ui/node_modules/semver": "7.8.6",
+          "ui/src-admin-tab/node_modules/semver": "6.3.2",
+          "ui/src-admin-tab/node_modules/vite": "7.3.8"
+        }
+      }
+    }
+  },
+  "browser": "Main frontend and installer audits returned zero findings. Installed package versions and dependency types are recorded in npm-audit-scopes.json.",
+  "uiRuntime": "The separate UI production dependency audit returned zero findings.",
+  "development": "Except for the separately assessed runtime Ajv chain, every remaining finding is marked dev-only in its audited lockfile. Release builds use local source files and fixed project paths. They do not operate an esbuild development server or accept customer-provided file patterns. Reassess the build dependencies before enabling any such use.",
+  "mitigations": [
+    {
+      "advisory": "https://github.com/advisories/GHSA-rfgr-cjwv-66j6",
+      "use": "The host processes repository blockedVersions in src/main.ts. AdapterInstallDialog.tsx resolves repository version ranges in the browser. The customer updater bounds the Node range to 256 characters.",
+      "resolution": "Patched semver 7.8.6 is verified in the host and admin release profiles."
+    },
+    {
+      "advisory": "https://github.com/advisories/GHSA-p4f5-76q4-ffq7",
+      "use": "The release builds static assets with vite build. The advisory concerns a network-exposed development server.",
+      "resolution": "Verified Vite 8.3.7 in the frontend and 7.3.8 in the installer. Both development server findings cleared on the final scan."
+    }
+  ],
+  "references": "official-advisories.json"
+}

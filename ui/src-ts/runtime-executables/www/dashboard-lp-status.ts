@@ -126,7 +126,7 @@
   interface ChargingStatusPresenter {
     build(values: Record<string, unknown>): ChargingStatusModel;
     read(getter: StateGetter, displayMaxAgeMs?: number): ChargingStatusModel;
-    render(getter: StateGetter, evcsAvailable: boolean, displayMaxAgeMs?: number): ChargingStatusModel;
+    render(getter: StateGetter, evcsAvailable: boolean, displayMaxAgeMs?: number, statusOnly?: boolean): ChargingStatusModel;
   }
 
   type NexoWattDashboardWindow = Window & typeof globalThis & {
@@ -154,7 +154,7 @@
       goalWait: 'Zeit-Ziel aktiv – wartet auf Ladefenster', strategyWait: 'Betriebsstrategie wartet',
       noDemand: 'Fahrzeug fordert aktuell keine Ladung', noBudget: 'Aktuell nicht genügend Ladeleistung verfügbar',
       gridLimit: 'Netzanschlusslimit erreicht', phaseLimit: 'Phasenlimit erreicht', stationLimit: 'Stationslimit erreicht',
-      paraLimit: 'Durch §14a begrenzt', peakLimit: 'Lastspitzenkappung aktiv', stale: 'Messwerte veraltet – sicher pausiert',
+      paraLimit: 'Durch §14a begrenzt', peakLimit: 'Lastspitzenkappung aktiv', stale: 'Messwerte veraltet',
       writeError: 'Wallbox-Befehl nicht bestätigt', noSetpoint: 'Keine steuerbare Leistungsvorgabe',
       tariffWait: 'Tarifbedingungen lassen aktuell keine Ladung zu', readyNoRequest: 'Bereit – aktuell keine Ladeanforderung',
       mode: 'Modus: {mode}', targetAt: 'Ziel bis {time}', targetRisk: 'Zeit-Ziel gefährdet',
@@ -178,7 +178,7 @@
       goalWait: 'Tijddoel actief – wacht op laadvenster', strategyWait: 'Bedrijfsstrategie wacht',
       noDemand: 'Voertuig vraagt momenteel geen lading', noBudget: 'Momenteel onvoldoende laadvermogen beschikbaar',
       gridLimit: 'Netaansluitingslimiet bereikt', phaseLimit: 'Faselimiet bereikt', stationLimit: 'Stationslimiet bereikt',
-      paraLimit: 'Begrensd door §14a', peakLimit: 'Piekbelastingbegrenzing actief', stale: 'Meetwaarden verouderd – veilig gepauzeerd',
+      paraLimit: 'Begrensd door §14a', peakLimit: 'Piekbelastingbegrenzing actief', stale: 'Meetwaarden verouderd',
       writeError: 'Wallbox-opdracht niet bevestigd', noSetpoint: 'Geen regelbaar setpoint',
       tariffWait: 'Tariefvoorwaarden laten momenteel geen lading toe', readyNoRequest: 'Gereed – momenteel geen laadaanvraag',
       mode: 'Modus: {mode}', targetAt: 'Doel tot {time}', targetRisk: 'Tijddoel in gevaar',
@@ -202,7 +202,7 @@
       goalWait: 'Time target active – waiting for charging window', strategyWait: 'Operating strategy waiting',
       noDemand: 'Vehicle currently requests no charge', noBudget: 'Insufficient charging power currently available',
       gridLimit: 'Grid connection limit reached', phaseLimit: 'Phase limit reached', stationLimit: 'Station limit reached',
-      paraLimit: 'Limited by §14a', peakLimit: 'Peak-shaving active', stale: 'Measurements stale – safely paused',
+      paraLimit: 'Limited by §14a', peakLimit: 'Peak-shaving active', stale: 'Measurements stale',
       writeError: 'Wallbox command not confirmed', noSetpoint: 'No controllable setpoint',
       tariffWait: 'Tariff conditions currently prevent charging', readyNoRequest: 'Ready – no current charging request',
       mode: 'Mode: {mode}', targetAt: 'Target by {time}', targetRisk: 'Time target at risk',
@@ -414,7 +414,7 @@
         typeof raw.meterValidUntil === 'number' && Number.isSafeInteger(raw.meterValidUntil) && raw.meterValidUntil >= now);
       const hasMeterSample = currentReport && validWatts && withinMeterValidity &&
         (raw.measurementQuality === undefined || raw.measurementQuality === 'measured') &&
-        !bool(read('meterRawStale', read('meterStale', raw.meterStale)));
+        !bool(read('meterRawStale', read('meterStale', raw.meterStale), 'measuredPowerConfirmed'));
       const hasDirectRuntime = read('name', undefined) !== undefined || read('online', undefined) !== undefined;
       if (cfgEnabled === false) continue;
       if (!hasAuditRuntime && (cfgEnabled !== true || !hasDirectRuntime)) continue;
@@ -619,7 +619,8 @@
     return { items, total: items.length, chargingCount, errorCount, warningCount, waitingCount, globalSafety, paraFallbackActive, summary, systemText, overallLevel };
   }
 
-  function render(getter: StateGetter, evcsAvailable: boolean, displayMaxAgeMs?: number): ChargingStatusModel {
+  const renderedStatus = new WeakMap<HTMLElement, ChargingStatusModel>();
+  function render(getter: StateGetter, evcsAvailable: boolean, displayMaxAgeMs?: number, statusOnly = false): ChargingStatusModel {
     const block = document.getElementById('sideEvcsStatusBlock');
     const list = document.getElementById('sideEvcsStatusList');
     const summaryElement = document.getElementById('sideEvcsStatusSummary');
@@ -629,6 +630,12 @@
       globalSafety: false, paraFallbackActive: false, summary: '', systemText: '', overallLevel: 'ok' as const,
     };
     if (!block || !list || !summaryElement) return model;
+    const previous = renderedStatus.get(list);
+    if (statusOnly && previous && previous.summary === model.summary && previous.total === model.total &&
+        previous.items.every((item, index) => {
+          const next = model.items.at(index);
+          return next && item.safe === next.safe && item.level === next.level && item.powerFeedbackMissing === next.powerFeedbackMissing;
+        })) return model;
     block.classList.toggle('hidden', !evcsAvailable || model.items.length === 0);
     const detailsAvailable = evcsAvailable && model.items.length > 1;
     if (detailsLink) {
@@ -669,6 +676,7 @@
     } else {
       summaryElement.textContent = text('noPoints');
     }
+    renderedStatus.set(list, model);
     return model;
   }
 

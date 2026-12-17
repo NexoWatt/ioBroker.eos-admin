@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/main.ts
- * Quell-Hash: sha256:1917303dd46ed8dee674fc2ee9370c23a2c5ab16432adb7915ea2820dd3262b3
+ * Quell-Hash: sha256:bbf31066404974a56e9254e2f62d994fea771b1c79ca2b5fa679046a2ac93880
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -10081,11 +10081,11 @@ class NexoWattVis extends HostedAdapter {
       const discovery = normalizeOcppDiscovery(rawList[normalized.index - 1]?.ocppDiscovery);
       if (discovery) normalized.ocppDiscovery = discovery;
     }
+    const previousWallboxes = this.evcsList;
     this.evcsList = evcsList;
     // Connectors can share one station-wide meter. Keep a slot with no meter
     // in the list so it cannot silently turn an incomplete sum into a measurement.
     const evcsPowerSources = new Set();
-    const previousMeters = this._nwEvcsDisplayMeters || [];
     const displayMeters = [];
     this._nwEvcsPowerSumKeys = [];
     for (const wb of evcsList) {
@@ -10103,10 +10103,19 @@ class NexoWattVis extends HostedAdapter {
       displayMeters.push({ powerId: wb.powerId, powerKey, idleKey: wb.displayIdleId ? `evcsIdle.${wb.index}` : '' });
     }
     this._nwEvcsDisplayMeters = displayMeters.some(meter => meter.idleKey) ? displayMeters : null;
-    for (const previous of previousMeters) {
-      if (!displayMeters.some(meter => meter.powerKey === previous.powerKey && meter.powerId === previous.powerId && meter.idleKey === previous.idleKey)) {
-        if (previous.idleKey) delete this.stateCache[previous.idleKey];
-        delete this.stateCache[previous.powerKey];
+    if (Array.isArray(previousWallboxes)) {
+      let changed = previousWallboxes.length !== evcsList.length;
+      for (const previous of previousWallboxes) {
+        const current = evcsList[previous.index - 1];
+        if (previous.displayIdleId !== current?.displayIdleId || previous.powerId !== current?.powerId) {
+          delete this.stateCache[`evcsIdle.${previous.index}`];
+          delete this.stateCache[`evcs.${previous.index}.powerW`];
+          changed = true;
+        }
+      }
+      if (changed && this.stateCache['evcs.totalPowerW']) {
+        const total = sumFlowMeasurements(this.stateCache, this._nwEvcsPowerSumKeys, Date.now(), this._nwLiveInputMaxAgeMs());
+        this.updateValue('evcs.totalPowerW', total?.value ?? null, total?.ts ?? null);
       }
     }
     if (this._nwEvcsDisplayMeters || this.stateCache['evcs.displayPowerW']) this._nwUpdateEvcsDisplay();
@@ -10323,8 +10332,21 @@ class NexoWattVis extends HostedAdapter {
     const ts = (typeof state.ts === 'number' && Number.isFinite(state.ts))
       ? state.ts
       : ((typeof state.lc === 'number' && Number.isFinite(state.lc)) ? state.lc : null);
-    const normalized = this._nwScaleMappedValue(binding.key, configuredId, state.val, state.ack);
     const prev = (this.stateCache && this.stateCache[binding.key]) ? this.stateCache[binding.key] : null;
+    const power = /^evcs\.(\d+)\.powerW$/.exec(binding.key);
+    if (power) {
+      if (Array.isArray(this.evcsList) && this.evcsList[Number(power[1]) - 1]?.powerId !== configuredId) return false;
+      if (Number.isSafeInteger(ts) && ts > 0 && Number.isSafeInteger(prev?.ts) && ts < prev.ts && prev.ts <= Date.now()) {
+        const proof = this.stateCache[`evcsIdle.${power[1]}`];
+        const idleStart = proof?.value || proof?.priorIdle;
+        const clearingIdle = prev.value === null && (prev.q ?? 0) === 0 && proof?.ack === true && (proof.q ?? 0) === 0
+          && Number.isSafeInteger(idleStart) && idleStart > 0 && ts > idleStart
+          && state.ack === true && state.from === 'system.adapter.' + (this.hostNamespace || this.namespace)
+          && (state.q ?? 0) === 0 && Number.isFinite(state.val) && state.val > 0;
+        if (!clearingIdle) return false;
+      }
+    }
+    const normalized = this._nwScaleMappedValue(binding.key, configuredId, state.val, state.ack);
     const cacheChanged = !(prev && prev.ts === ts && Object.is(prev.value, normalized) && prev.q === state.q);
     if (cacheChanged) this.updateValue(binding.key, normalized, ts, { q: state.q });
 
@@ -27606,10 +27628,21 @@ return res.json(out);
       if (k) entry.keys.add(k);
     };
 
+    const stationInputs = new Map([
+      ['status', '.info.status'], ['online', '.info.socketConnected'],
+      ['chargingState', '.transactions.chargingState'], ['active', '.transactions.transactionActive'],
+      ['dataFresh', '.health.dataFresh'], ['heartbeat', '.health.lastSeenMs'],
+    ]);
     const addEvcsBinding = (binding) => {
       if (!binding || !binding.configuredId || !binding.key) return;
       const sid = String(binding.configuredId).trim();
-      if (!sid || (this._nwIsOwnStateId(sid) && !isSharedDeviceInput(sid, this.namespace))) return;
+      if (!sid) return;
+      if (this._nwIsOwnStateId(sid) && !isSharedDeviceInput(sid, this.namespace)) {
+        const field = /^evcs\.\d+\.(\w+)$/.exec(binding.key)?.[1];
+        const suffix = stationInputs.get(field);
+        const root = ocppStationRoot(sid);
+        if (!suffix || !root.startsWith(this.namespace + '.ocpp.') || sid !== root + suffix) return;
+      }
       let entry = byId.get(sid);
       if (!entry) {
         entry = { id: sid, keys: new Set(), evcsBindings: new Map() };

@@ -1067,8 +1067,9 @@ class EosModuleHost {
             const prefix = entry.id === 'devices' ? `${this.namespace(entry.id)}.devices.` : `${this.namespace(entry.id)}.`;
             if (entry.module && id.startsWith(prefix)) {
                 try {
-                    Promise.resolve(entry.module.onStateChange?.(id, state)).catch(() => this.owner.log.warn(`EOS_MODULE_EVENT_FAILED: ${entry.id}`));
-                } catch { this.owner.log.warn(`EOS_MODULE_EVENT_FAILED: ${entry.id}`); }
+                    Promise.resolve(entry.module.onStateChange?.(id, state)).catch(error =>
+                        this.owner.log.warn(`EOS_MODULE_EVENT_FAILED: ${entry.id} (${errorCode(error)})`));
+                } catch (error) { this.owner.log.warn(`EOS_MODULE_EVENT_FAILED: ${entry.id} (${errorCode(error)})`); }
             }
         }
     }

@@ -35,6 +35,24 @@ function setup(configs = { devices: { enabled: true }, eebus: { enabled: false }
     return { host, owner, objects, states, instances, writes, factory };
 }
 
+test('module event failures retain the diagnostic code without user data', async t => {
+    const x = setup();
+    t.after(() => x.host.stop());
+    await x.host.start();
+    const warnings = [];
+    x.owner.log.warn = warning => warnings.push(warning);
+    const instance = x.instances[0];
+    instance.onStateChange = async () => { throw Object.assign(new Error('private data'), { code: 'EOS_MODULE_PROCESS_TIMEOUT' }); };
+    x.host.onStateChange('eos-admin.0.devices.test', { val: 'private value', ack: false });
+    await new Promise(resolve => setImmediate(resolve));
+    instance.onStateChange = () => { throw new Error('private data'); };
+    x.host.onStateChange('eos-admin.0.devices.test', { val: 'private value', ack: false });
+    assert.deepEqual(warnings, [
+        'EOS_MODULE_EVENT_FAILED: devices (EOS_MODULE_PROCESS_TIMEOUT)',
+        'EOS_MODULE_EVENT_FAILED: devices (EOS_MODULE_PROCESS_OPERATION_FAILED)',
+    ]);
+});
+
 test('one central entitlement starts the integrated module without a second adapter or license', async t => {
     const x = setup(); t.after(() => x.host.stop()); await x.host.start();
     assert.equal(x.instances.length, 1); assert.equal(x.instances[0].options.adapter.namespace, 'eos-admin.0');

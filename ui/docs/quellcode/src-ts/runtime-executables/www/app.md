@@ -110,7 +110,7 @@ Parameter sind die Namen aus der Signatur, keine geratenen Datenverträge. Die A
 | [`translate`](../../../../../src-ts/runtime-executables/www/app.ts#L1885) | text | window.NexoWattI18n?.translateText |
 | [`format`](../../../../../src-ts/runtime-executables/www/app.ts#L1905) | item | Number, Number.isInteger, item.differenceW.toFixed, message.replace, rounded.toLocaleString |
 | [`format`](../../../../../src-ts/runtime-executables/www/app.ts#L1918) | shown | line.replace |
-| [`nwRefreshDashboardStatus`](../../../../../src-ts/runtime-executables/www/app.ts#L1950) | – | Date.now, document.getElementById, getFlowFreshMaxAgeMs, nwEvcsFeatureFromConfig, nwRenderDashboardStatus, read, window.NexoWattLiveDisplay?.status, window.NexoWattLpStatusPresenter?.read |
+| [`nwRefreshDashboardStatus`](../../../../../src-ts/runtime-executables/www/app.ts#L1950) | – | Date.now, document.getElementById, getFlowFreshMaxAgeMs, nwEvcsFeatureFromConfig, nwRenderDashboardStatus, read, window.NexoWattLiveDisplay?.status, window.NexoWattLpStatusPresenter?.render |
 | [`read`](../../../../../src-ts/runtime-executables/www/app.ts#L1956) | key | – |
 | [`nwDashboardAlarmChanged`](../../../../../src-ts/runtime-executables/www/app.ts#L1965) | patch, previous | Date.now, window.NexoWattLiveDisplay?.farmWarningChanged, window.NexoWattLiveDisplay?.reportChanged |
 | [`nwSetLiveOnline`](../../../../../src-ts/runtime-executables/www/app.ts#L1992) | isOnline | document.getElementById, dot.classList.toggle, nwRenderDashboardStatus, setText, updateEmsControlUi |

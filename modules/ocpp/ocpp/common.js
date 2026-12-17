@@ -530,7 +530,8 @@ async function applyMeterValues(ctx, identity, evseId, connectorId, meterValueAr
   const arr = meterRecords(supplied, protocol, scoped, evseId === 0 || connectorId === 0, allowShared, receiveTime, maxAge, phaseReport, phaseCandidates, reportedInlet);
   const publishReportedInlet = async () => {
     if (reportedInlet?.watts !== undefined && ctx.runtime.getClient?.(id) === reportingClient) {
-      await ctx.runtime.publishReportedInletPower(id, connectorId, reportedInlet.watts, reportedInlet.time);
+      await ctx.runtime.publishReportedInletPower(id, connectorId, reportedInlet.watts, reportedInlet.time,
+        arr.length ? undefined : receiveTime);
     }
   };
   if (scoped && !arr.length) {
