@@ -1,4 +1,8 @@
 {
+  "9.0.38": {
+    "de": "Die Bestandsübernahme lässt sich im Admin starten oder erneut prüfen. Auch bei bereits beendeten Altadaptern prüft EOS Konfiguration und Historienanbindung.",
+    "en": "Administrators can start or recheck migration. EOS checks the configuration and history connection even when the legacy adapters have already stopped."
+  },
   "9.0.37": {
     "de": "Das Dashboard benennt offene Betriebszustände. Die Speicherfarm zeigt die aktuelle Reglerentscheidung und meldet Leistungsabweichungen über 200 W je beauftragtem Speicher.",
     "en": "The dashboard identifies pending operating states. The storage farm shows the current control decision and reports power deviations above 200 W per dispatched storage unit."

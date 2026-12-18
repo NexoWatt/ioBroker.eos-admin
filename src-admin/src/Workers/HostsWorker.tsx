@@ -6,6 +6,30 @@ export type HostEventType = EventType;
 
 export type NotificationAnswer = { result: FilteredNotificationInformation } | null;
 
+// Earlier EOS versions and parallel Admin instances can leave provider bulletins
+// on the controller. Filter before caching, counting or rendering, without
+// acknowledging the originals or changing another client's notification list.
+function operationalNotifications(answer: NotificationAnswer | void): NotificationAnswer {
+    const admin = answer?.result?.admin;
+    if (!answer || !admin?.categories) {
+        return answer || null;
+    }
+
+    const result = { ...answer.result };
+    const categories = { ...admin.categories };
+    for (const category of Object.keys(categories)) {
+        if (category.endsWith('News')) {
+            delete categories[category];
+        }
+    }
+    if (Object.keys(categories).length) {
+        result.admin = { ...admin, categories };
+    } else {
+        delete result.admin;
+    }
+    return { ...answer, result };
+}
+
 export type HostEvent = GenericEvent<'host'>;
 
 export interface HostAliveEvent {
@@ -139,7 +163,9 @@ export class HostsWorker extends GenericWorker<'host'> {
                 if (state?.val) {
                     return this.socket
                         .getNotifications(hostId, '')
-                        .then((notifications: NotificationAnswer | void) => ({ [hostId]: notifications || null }))
+                        .then((notifications: NotificationAnswer | void) => ({
+                            [hostId]: operationalNotifications(notifications),
+                        }))
                         .catch((e: unknown): Record<string, NotificationAnswer | null> => {
                             console.warn(`Cannot read notifications from "${hostId}": ${e as Error}`);
                             return { [hostId]: null };

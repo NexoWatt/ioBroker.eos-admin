@@ -173,7 +173,7 @@ function fixture(
         async getObjectAsync() {
             return {};
         },
-        async updateNews() {},
+        startNodeVersionChecks() {},
         getData() {},
     });
     return { target, clock, writes, warnings, errors, instance, original, context, subscriptionCleanup };

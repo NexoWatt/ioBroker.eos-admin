@@ -1,0 +1,350 @@
+TAP version 13
+# (node:334325) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: kiosk configuration defaults closed, requires admin Origin/CSRF, persists outside instance and revokes existing admin
+ok 1 - kiosk configuration defaults closed, requires admin Origin/CSRF, persists outside instance and revokes existing admin
+  ---
+  duration_ms: 5874.017772
+  type: 'test'
+  ...
+# Subtest: anonymous kiosk can read dashboard indefinitely but never obtains settings, arbitrary DP or forged admin authority
+ok 2 - anonymous kiosk can read dashboard indefinitely but never obtains settings, arbitrary DP or forged admin authority
+  ---
+  duration_ms: 856.73991
+  type: 'test'
+  ...
+# Subtest: fresh password proof unlocks admin with ordinary idle limit; logout and disable revoke capabilities immediately
+ok 3 - fresh password proof unlocks admin with ordinary idle limit; logout and disable revoke capabilities immediately
+  ---
+  duration_ms: 660.583507
+  type: 'test'
+  ...
+# Subtest: kiosk cannot bypass license or first password gates; station token URLs retain their independent capability checks
+ok 4 - kiosk cannot bypass license or first password gates; station token URLs retain their independent capability checks
+  ---
+  duration_ms: 488.328806
+  type: 'test'
+  ...
+# (node:334326) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: kiosk settings navigation requests fresh account credentials and returns to settings
+ok 5 - kiosk settings navigation requests fresh account credentials and returns to settings
+  ---
+  duration_ms: 5702.91497
+  type: 'test'
+  ...
+# Subtest: actual HTTP kiosk cannot inherit admin authority, expose protected settings or mutate module/token configuration
+ok 6 - actual HTTP kiosk cannot inherit admin authority, expose protected settings or mutate module/token configuration
+  ---
+  duration_ms: 792.243309
+  type: 'test'
+  ...
+# Subtest: actual HTTP kiosk requires its own same-origin CSRF and disable revokes old cookies immediately
+ok 7 - actual HTTP kiosk requires its own same-origin CSRF and disable revokes old cookies immediately
+  ---
+  duration_ms: 686.880108
+  type: 'test'
+  ...
+# Subtest: pending kiosk readiness cannot revive a bootstrap request after token rotation or account revocation
+ok 8 - pending kiosk readiness cannot revive a bootstrap request after token rotation or account revocation
+  ---
+  duration_ms: 532.500606
+  type: 'test'
+  ...
+# Subtest: login keeps the Safari sharing guide and does not offer a profile directly
+ok 9 - login keeps the Safari sharing guide and does not offer a profile directly
+  ---
+  duration_ms: 4.4434
+  type: 'test'
+  ...
+# Subtest: LIVE menu and general settings omit home-screen help and keep navigation and kiosk controls
+ok 10 - LIVE menu and general settings omit home-screen help and keep navigation and kiosk controls
+  ---
+  duration_ms: 2.818601
+  type: 'test'
+  ...
+# Subtest: the customer guide returns to the dashboard for sharing and puts the legacy profile in an optional section
+ok 11 - the customer guide returns to the dashboard for sharing and puts the legacy profile in an optional section
+  ---
+  duration_ms: 1.0907
+  type: 'test'
+  ...
+# Subtest: adding a station from Safari uses the dedicated icon and preserves the station URL
+ok 12 - adding a station from Safari uses the dedicated icon and preserves the station URL
+  ---
+  duration_ms: 3.3516
+  type: 'test'
+  ...
+# Subtest: standalone console touch-icon files reuse the original 180px branding without changing the 1024px master
+ok 13 - standalone console touch-icon files reuse the original 180px branding without changing the 1024px master
+  ---
+  duration_ms: 12.0562
+  type: 'test'
+  ...
+# Subtest: customer dashboard pages and their manifest advertise the same original iPhone PNG
+ok 14 - customer dashboard pages and their manifest advertise the same original iPhone PNG
+  ---
+  duration_ms: 9.4859
+  type: 'test'
+  ...
+# Subtest: login form has the supplied uncropped emblem before its heading, independent of the story wordmark
+ok 15 - login form has the supplied uncropped emblem before its heading, independent of the story wordmark
+  ---
+  duration_ms: 1.6167
+  type: 'test'
+  ...
+# Subtest: actual console build rebasing keeps the new touch icon at the public EOS root and leaves scripts untouched
+ok 16 - actual console build rebasing keeps the new touch icon at the public EOS root and leaves scripts untouched
+  ---
+  duration_ms: 6.6399
+  type: 'test'
+  ...
+# Subtest: existing validated hosted-prefix HTML projection keeps anonymous logo and installation links in that instance
+ok 17 - existing validated hosted-prefix HTML projection keeps anonymous logo and installation links in that instance
+  ---
+  duration_ms: 316.756103
+  type: 'test'
+  ...
+# (node:334424) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: backend and frontend compare data and reject executable/malformed conditions
+ok 18 - backend and frontend compare data and reject executable/malformed conditions
+  ---
+  duration_ms: 2.6437
+  type: 'test'
+  ...
+# Subtest: shipped Admin chunks have no subscriber or evaluator for provider news
+ok 19 - shipped Admin chunks have no subscriber or evaluator for provider news
+  ---
+  duration_ms: 169.127502
+  type: 'test'
+  ...
+# Subtest: shipped adapter checks Node versions once per day without provider news, even after errors
+ok 20 - shipped adapter checks Node versions once per day without provider news, even after errors
+  ---
+  duration_ms: 28.8
+  type: 'test'
+  ...
+# Subtest: Node index validates bounded schema and strips unused data
+ok 21 - Node index validates bounded schema and strips unused data
+  ---
+  duration_ms: 5.9134
+  type: 'test'
+  ...
+# (node:334432) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a configured HTTPS proxy keeps per-site WebClip identifiers across app restarts
+ok 22 - a configured HTTPS proxy keeps per-site WebClip identifiers across app restarts
+  ---
+  duration_ms: 376.0458
+  type: 'test'
+  ...
+# Subtest: fresh anonymous HTTPS launch exposes actual login branding and PWA icons while configuration remains protected
+ok 23 - fresh anonymous HTTPS launch exposes actual login branding and PWA icons while configuration remains protected
+  ---
+  duration_ms: 4275.9516
+  type: 'test'
+  ...
+# Subtest: instance messages before Socket startup do not interrupt initial reconciliation
+ok 24 - instance messages before Socket startup do not interrupt initial reconciliation
+  ---
+  duration_ms: 8.1236
+  type: 'test'
+  ...
+# Subtest: malformed instance message bodies are ignored after Socket startup
+ok 25 - malformed instance message bodies are ignored after Socket startup
+  ---
+  duration_ms: 3.4534
+  type: 'test'
+  ...
+# Subtest: valid instance message bodies are forwarded unchanged once Socket is ready
+ok 26 - valid instance message bodies are forwarded unchanged once Socket is ready
+  ---
+  duration_ms: 4.3122
+  type: 'test'
+  ...
+# Subtest: license service messages remain available before Socket startup
+ok 27 - license service messages remain available before Socket startup
+  ---
+  duration_ms: 14.1356
+  type: 'test'
+  ...
+# Subtest: Web creation waits for EOS roles without changing platform ACLs
+ok 28 - Web creation waits for EOS roles without changing platform ACLs
+  ---
+  duration_ms: 5.7282
+  type: 'test'
+  ...
+# Subtest: failed initial role reconciliation denies Web startup and leaves Admin access intact
+ok 29 - failed initial role reconciliation denies Web startup and leaves Admin access intact
+  ---
+  duration_ms: 4.7136
+  type: 'test'
+  ...
+# Subtest: a busy initial guard fails closed while periodic failures retain their recovery behavior
+ok 30 - a busy initial guard fails closed while periodic failures retain their recovery behavior
+  ---
+  duration_ms: 3.761
+  type: 'test'
+  ...
+# Subtest: startup and periodic enforcement preserve existing Admin endpoint even with stale lock=true
+ok 31 - startup and periodic enforcement preserve existing Admin endpoint even with stale lock=true
+  ---
+  duration_ms: 14.832
+  type: 'test'
+  ...
+# Subtest: actual startup timer and object-change debounce cannot reinstate an old Admin lock
+ok 32 - actual startup timer and object-change debounce cannot reinstate an old Admin lock
+  ---
+  duration_ms: 7.7035
+  type: 'test'
+  ...
+# Subtest: already-disabled or customized Admin settings are not guessed or silently restored
+ok 33 - already-disabled or customized Admin settings are not guessed or silently restored
+  ---
+  duration_ms: 9.0163
+  type: 'test'
+  ...
+# Subtest: early sentry state change before Web initialization does not crash startup
+ok 34 - early sentry state change before Web initialization does not crash startup
+  ---
+  duration_ms: 3.1757
+  type: 'test'
+  ...
+# Subtest: unload continues and completes once when a service stop throws
+ok 35 - unload continues and completes once when a service stop throws
+  ---
+  duration_ms: 5.1706
+  type: 'test'
+  ...
+# Subtest: unload deadline bounds a stuck UI stop and ignores late duplicate completion
+ok 36 - unload deadline bounds a stuck UI stop and ignores late duplicate completion
+  ---
+  duration_ms: 4.2659
+  type: 'test'
+  ...
+# Subtest: unload diagnoses rejected subscription cleanup and still completes once
+ok 37 - unload diagnoses rejected subscription cleanup and still completes once
+  ---
+  duration_ms: 5.077
+  type: 'test'
+  ...
+# Subtest: ownership and EMS receive state changes before browser publication
+ok 38 - ownership and EMS receive state changes before browser publication
+  ---
+  duration_ms: 3.0806
+  type: 'test'
+  ...
+# Subtest: passwordless legacy admin gets a bounded diagnostic, never a credential or access mutation
+ok 39 - passwordless legacy admin gets a bounded diagnostic, never a credential or access mutation
+  ---
+  duration_ms: 3.0637
+  type: 'test'
+  ...
+# Subtest: existing password or missing account does not produce a false passwordless diagnostic
+ok 40 - existing password or missing account does not produce a false passwordless diagnostic
+  ---
+  duration_ms: 4.4153
+  type: 'test'
+  ...
+# Subtest: unavailable account read is diagnosed without leaking exception content or stopping startup
+ok 41 - unavailable account read is diagnosed without leaking exception content or stopping startup
+  ---
+  duration_ms: 2.3722
+  type: 'test'
+  ...
+# Subtest: unified metadata validates against the unchanged upstream schema
+ok 42 - unified metadata validates against the unchanged upstream schema
+  ---
+  duration_ms: 524.7662
+  type: 'test'
+  ...
+# Subtest: ioBroker JSON configuration remains valid
+ok 43 - ioBroker JSON configuration remains valid
+  ---
+  duration_ms: 1648.2382
+  type: 'test'
+  ...
+# Subtest: release version synchronization preserves the ioBroker schema and news limit
+ok 44 - release version synchronization preserves the ioBroker schema and news limit
+  ---
+  duration_ms: 273.589
+  type: 'test'
+  ...
+# Subtest: own instance states have meaningful roles without changing existing state types
+ok 45 - own instance states have meaningful roles without changing existing state types
+  ---
+  duration_ms: 0.9128
+  type: 'test'
+  ...
+# Subtest: one installable adapter and a retained Express4 UI runtime
+ok 46 - one installable adapter and a retained Express4 UI runtime
+  ---
+  duration_ms: 1.2137
+  type: 'test'
+  ...
+# Subtest: EOS does not subscribe to, show or acknowledge even a previously cached provider feed
+ok 47 - EOS does not subscribe to, show or acknowledge even a previously cached provider feed
+  ---
+  duration_ms: 2.5025
+  type: 'test'
+  ...
+# Subtest: host cache and bell exclude provider bulletins but retain password, update, system and device alerts
+ok 48 - host cache and bell exclude provider bulletins but retain password, update, system and device alerts
+  ---
+  duration_ms: 115.5054
+  type: 'test'
+  ...
+# Subtest: a later controller event cannot restore a news-only category or leave a phantom notification
+ok 49 - a later controller event cannot restore a news-only category or leave a phantom notification
+  ---
+  duration_ms: 59.3385
+  type: 'test'
+  ...
+# (node:334530) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: one root app identity and the exact uploaded icon are shared by dashboard, login and system console
+ok 50 - one root app identity and the exact uploaded icon are shared by dashboard, login and system console
+  ---
+  duration_ms: 32.2417
+  type: 'test'
+  ...
+# Subtest: actual owner mount serves install metadata publicly while root launch retains session, password and license gates
+ok 51 - actual owner mount serves install metadata publicly while root launch retains session, password and license gates
+  ---
+  duration_ms: 3411.733771
+  type: 'test'
+  ...
+# Subtest: default and non-boolean choices never read UUID or fetch ratings through direct or real RPC handlers
+ok 52 - default and non-boolean choices never read UUID or fetch ratings through direct or real RPC handlers
+  ---
+  duration_ms: 705.6103
+  type: 'test'
+  ...
+# Subtest: explicit opt-in restores upstream ratings; revocation blocks future direct and RPC fetches
+ok 53 - explicit opt-in restores upstream ratings; revocation blocks future direct and RPC fetches
+  ---
+  duration_ms: 50.6455
+  type: 'test'
+  ...
+# Subtest: actual initSocket startup skips UUID and ratings by default and requests only after explicit opt-in
+ok 54 - actual initSocket startup skips UUID and ratings by default and requests only after explicit opt-in
+  ---
+  duration_ms: 446.9457
+  type: 'test'
+  ...
+# Subtest: package and administrator configuration disclose the optional UUID transfer and keep it disabled
+ok 55 - package and administrator configuration disclose the optional UUID transfer and keep it disabled
+  ---
+  duration_ms: 29.480801
+  type: 'test'
+  ...
+1..55
+# tests 55
+# suites 0
+# pass 55
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 18075.498582

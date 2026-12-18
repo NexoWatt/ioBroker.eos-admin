@@ -19,7 +19,6 @@ import WizardStepFrame from './WizardStepFrame';
 
 /** Adapters, which are offered in the wizard, grouped by category */
 const CATEGORIES: { name: string; description: string; adapters: string[] }[] = [
-    { name: 'Cloud', description: 'cloud wizard category', adapters: ['iot', 'cloud'] },
     { name: 'Logic', description: 'logic wizard category', adapters: ['javascript', 'scenes'] },
     {
         name: 'Notifications',

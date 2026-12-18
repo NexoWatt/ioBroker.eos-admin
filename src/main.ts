@@ -10,7 +10,6 @@
 
 import * as semver from 'semver';
 import { readFileSync, existsSync } from 'node:fs';
-import { platform } from 'node:os';
 import { join } from 'node:path';
 import { randomBytes } from 'node:crypto';
 
@@ -46,7 +45,7 @@ import { EosUiSessionRegistry, type EosUiIdentity, type EosUiSession } from './l
 import { requestHttpsJson } from './lib/eosHttpsClient';
 import { EosSocketAdmin } from './lib/eosSocketAdmin';
 import { installEosStateSubscriptions, type EosStateSubscriptionManager } from './lib/eosStateSubscriptions';
-import { matchesObjectCount, validateNodeReleaseIndex } from './lib/eosNewsSecurity';
+import { validateNodeReleaseIndex } from './lib/eosNewsSecurity';
 import {
     createLocalLogFiles,
     createRemoteLogFiles,
@@ -215,24 +214,6 @@ interface UpdateInfo {
     installedVersion: string;
 }
 
-interface NewsMessage {
-    id: string;
-    'date-start': string;
-    'date-end': string;
-    created: string;
-    'node-version': string;
-    'npm-version': string;
-    conditions: Record<string, string>;
-    os: string;
-    repo: string;
-    uuid: string;
-    'number-of-objects': string;
-    'objects-db-type': string;
-    class: string;
-    title: ioBroker.Translated;
-    content: ioBroker.Translated;
-}
-
 const EOS_STABLE_INITIAL_PASSWORD = 'nexowatt';
 const EOS_STABLE_ACCOUNTS = [
     { user: 'installer', role: 'installer' },
@@ -347,7 +328,8 @@ class Admin extends Adapter {
 
     private ratingTimeout: ioBroker.Timeout | undefined;
 
-    private timerNews: ioBroker.Timeout | undefined;
+    private nodeVersionTimer: ioBroker.Timeout | undefined;
+    private nodeVersionSchedule: 'active' | 'stopped' | undefined;
 
     private _tasks: ioBroker.AnyObject[] = [];
 
@@ -1156,6 +1138,7 @@ class Admin extends Adapter {
      * @param callback Callback after unloading
      */
     onUnload = (callback: () => void): void => {
+        this.nodeVersionSchedule = 'stopped';
         this.waitingForMigrationLicense = false;
         clearTimeout(this.migrationRestartTimer);
         this.migrationRestartTimer = undefined;
@@ -1194,7 +1177,7 @@ class Admin extends Adapter {
         cleanup(() => this.uiPushSessions.clear());
         for (const timer of [
             this.timerRepo,
-            this.timerNews,
+            this.nodeVersionTimer,
             this.ratingTimeout,
             this.updaterTimeout,
             this.eosSecurityDebounce,
@@ -1204,7 +1187,7 @@ class Admin extends Adapter {
             }
         }
         this.timerRepo = undefined;
-        this.timerNews = undefined;
+        this.nodeVersionTimer = undefined;
         this.ratingTimeout = undefined;
         this.updaterTimeout = undefined;
         this.eosSecurityDebounce = null;
@@ -2172,304 +2155,28 @@ class Admin extends Adapter {
         }
     }
 
-    /**
-     * Read news from the server and register them as notifications
-     */
-    async updateNews(): Promise<void> {
-        if (this.timerNews) {
-            clearTimeout(this.timerNews);
-            this.timerNews = undefined;
+    /** Keep the local Node/npm status current independently of repository updates. */
+    private startNodeVersionChecks(): void {
+        if (this.nodeVersionSchedule) {
+            return;
         }
-
-        this.checkNodeJsVersion().catch(() =>
-            this.log.warn('Cannot check Node.js versions; bounded request or local update failed'),
-        );
-
-        let oldNews: NewsMessage[];
-        let newEtag;
-
-        const oldEtag = (await this.getStateAsync('info.newsETag'))?.val;
-
-        let etag;
-        // Both sequential news requests share one monotonic five-second network budget.
-        const newsRequestStarted = performance.now();
-        const newsRemainingBudget = (): number => {
-            const remaining = Math.floor(5000 - (performance.now() - newsRequestStarted));
-            if (remaining <= 0) {
-                throw new Error('EOS_NEWS_REQUEST_DEADLINE');
+        this.nodeVersionSchedule = 'active';
+        const run = (): void => {
+            if (this.nodeVersionSchedule !== 'active') {
+                return;
             }
-            return remaining;
+            this.nodeVersionTimer = undefined;
+            void this.checkNodeJsVersion()
+                .catch(() => this.log.warn('Cannot check Node.js versions; bounded request or local update failed'))
+                .then(() => {
+                    // A check may finish after unload. Never restart its timer in that case.
+                    if (this.nodeVersionSchedule === 'active') {
+                        this.nodeVersionTimer = this.setTimeout(run, 24 * ONE_HOUR_MS + 1);
+                    }
+                })
+                .catch(() => this.log.warn('Cannot schedule Node.js version check'));
         };
-
-        try {
-            etag = await requestHttpsJson('https://iobroker.live/repo/news-hash.json', {
-                allowedHosts: ['iobroker.live'],
-                maxBytes: 16_384,
-                budgetMs: newsRemainingBudget(),
-            });
-        } catch {
-            this.log.warn('Cannot update news; bounded request or local update failed');
-        }
-
-        let _newNews;
-
-        if (etag && etag.hash !== oldEtag) {
-            newEtag = etag.hash;
-
-            try {
-                _newNews = await requestHttpsJson('https://iobroker.live/repo/news.json', {
-                    allowedHosts: ['iobroker.live'],
-                    maxBytes: 1_048_576,
-                    budgetMs: newsRemainingBudget(),
-                });
-            } catch {
-                this.log.warn('Cannot fetch news feed; bounded HTTPS request failed');
-            }
-        } else {
-            newEtag = oldEtag;
-            _newNews = [];
-        }
-
-        const newNews = Array.isArray(_newNews) ? _newNews : [];
-
-        const newsState = await this.getStateAsync('info.newsFeed');
-
-        try {
-            oldNews = newsState?.val ? JSON.parse(newsState.val as string) : [];
-        } catch {
-            oldNews = [];
-        }
-
-        const originalOldNews = JSON.stringify(oldNews);
-
-        const lastState = await this.getStateAsync('info.newsLastId');
-
-        // find time of last ID
-        let time = '';
-        if (lastState?.val) {
-            const item = oldNews.find(item => item.id === lastState.val);
-            if (item) {
-                time = item.created;
-            }
-        }
-
-        try {
-            // add all IDs newer than last seen
-            newNews.forEach(item => {
-                if (!lastState || !time || item.created > time) {
-                    if (!oldNews.find(it => it.created === item.created)) {
-                        oldNews.push(item);
-                    }
-                }
-            });
-
-            oldNews.sort((a, b) => (a.created > b.created ? -1 : a.created < b.created ? 1 : 0));
-
-            // delete news older than 3 months
-            let i;
-            for (i = oldNews.length - 1; i >= 0; i--) {
-                if (Date.now() - new Date(oldNews[i].created).getTime() > 180 * 24 * 3_600_000) {
-                    oldNews.splice(i, 1);
-                }
-            }
-
-            if (originalOldNews !== JSON.stringify(oldNews)) {
-                await this.registerNewsNotifications(oldNews, lastState?.val as string);
-                await this.setStateAsync('info.newsFeed', JSON.stringify(oldNews), true);
-            }
-
-            if (newEtag !== oldEtag) {
-                await this.setStateAsync('info.newsETag', newEtag, true);
-            }
-        } catch {
-            this.log.warn('Cannot update news; bounded request or local update failed');
-        }
-
-        this.timerNews = this.setTimeout(
-            () => {
-                this.updateNews().catch(() => this.log.warn('Cannot update news'));
-            },
-            24 * ONE_HOUR_MS + 1,
-        );
-    }
-
-    /**
-     * Add the news to the notification system
-     *
-     * @param messages sorted news
-     * @param lastMessageId lastMessageId, all after this has already been seen
-     */
-    async registerNewsNotifications(messages: NewsMessage[], lastMessageId?: string): Promise<void> {
-        const adapters = await this.getObjectViewAsync('system', 'adapter', {
-            startkey: 'system.adapter.\u0000',
-            endkey: 'system.adapter.\u9999',
-        });
-
-        const operatingSystem = platform();
-
-        const instances = await this.getObjectViewAsync('system', 'instance', {
-            startkey: 'system.adapter.\u0000',
-            endkey: 'system.adapter.\u9999',
-        });
-
-        const activeRepo = (await this.getForeignObjectAsync('system.config'))?.common.activeRepo;
-        const uuid = (await this.getForeignObjectAsync('system.meta.uuid'))?.native.uuid;
-        const nodeVersion = process.version;
-        const npmVersion = await this.getNpmVersion();
-
-        const today = Date.now();
-        let objectCount: number | undefined;
-        for (const message of messages) {
-            if (!message) {
-                continue;
-            }
-
-            if (message.id === lastMessageId) {
-                break;
-            }
-            let showIt = true;
-
-            if (showIt && message['date-start'] && new Date(message['date-start']).getTime() > today) {
-                showIt = false;
-            } else if (showIt && message['date-end'] && new Date(message['date-end']).getTime() < today) {
-                showIt = false;
-            } else if (showIt && message.conditions && Object.keys(message.conditions).length > 0) {
-                Object.keys(message.conditions).forEach(key => {
-                    if (showIt) {
-                        const adapter = adapters.rows.find(adapter => adapter.id === `system.adapter.${key}`);
-                        const condition = message.conditions[key];
-
-                        if (!adapter && condition !== '!installed') {
-                            showIt = false;
-                        } else if (adapter && condition === '!installed') {
-                            showIt = false;
-                        } else if (adapter && condition === 'active') {
-                            showIt = this.checkActive(key, instances);
-                        } else if (adapter && condition === '!active') {
-                            showIt = !this.checkActive(key, instances);
-                        } else if (adapter?.value) {
-                            showIt = this.checkConditions(condition, adapter.value.common.version);
-                        }
-                    }
-                });
-            }
-
-            if (showIt && message['node-version']) {
-                showIt = this.checkConditions(message['node-version'], nodeVersion);
-            }
-            if (showIt && message['npm-version']) {
-                showIt = this.checkConditions(message['npm-version'], npmVersion);
-            }
-            if (showIt && message.os) {
-                showIt = operatingSystem === message.os;
-            }
-            if (showIt && message.repo) {
-                // If multi-repo
-                if (Array.isArray(activeRepo)) {
-                    showIt = activeRepo.includes(message.repo);
-                } else {
-                    showIt = activeRepo === message.repo;
-                }
-            }
-            if (showIt && message.uuid) {
-                if (Array.isArray(message.uuid)) {
-                    showIt = uuid && message.uuid.find(msgUuid => uuid === msgUuid);
-                } else {
-                    showIt = !!(uuid && uuid === message.uuid);
-                }
-            }
-
-            if (showIt && message['number-of-objects'] !== undefined) {
-                if (objectCount === undefined) {
-                    const res = await this.getObjectListAsync({ include_docs: false });
-                    objectCount = res.rows.length;
-                }
-                showIt = matchesObjectCount(objectCount, message['number-of-objects']);
-            }
-
-            if (showIt && message['objects-db-type']) {
-                const objectsDbType = await this.getObjectsDbType();
-
-                if (!message['objects-db-type'].includes(objectsDbType)) {
-                    showIt = false;
-                }
-            }
-
-            if (showIt) {
-                this.log.info(`register notification ${message.class}`);
-                await this.registerNotification(
-                    'admin',
-                    `${message.class}News`,
-                    `${message.title.en}\n${message.content.en}`,
-                );
-            }
-        }
-    }
-
-    /**
-     * Check if the adapter is active
-     *
-     * @param adapterName name of the adapter
-     * @param instances list of instances
-     */
-    checkActive(
-        adapterName: string,
-        instances: Awaited<ioBroker.GetObjectViewPromise<ioBroker.InstanceObject>>,
-    ): boolean {
-        return !!Object.keys(instances)
-            .filter(id => id.startsWith(`adapter.system.${adapterName}.`))
-            .find(id => instances.rows.find(row => id === row.id)?.value?.common.enabled);
-    }
-
-    /**
-     * Check if conditions met
-     *
-     * @param condition condition to check
-     * @param installedVersion installed version
-     */
-    checkConditions(condition: string, installedVersion: string): boolean {
-        if (condition.startsWith('equals')) {
-            const vers = condition.substring(7, condition.length - 1).trim();
-            return installedVersion === vers;
-        }
-        if (condition.startsWith('bigger') || condition.startsWith('greater')) {
-            const vers = condition.substring(7, condition.length - 1).trim();
-            try {
-                return semver.gt(vers, installedVersion);
-            } catch {
-                return false;
-            }
-        } else if (condition.startsWith('smaller')) {
-            const vers = condition.substring(8, condition.length - 1).trim();
-            try {
-                return semver.lt(installedVersion, vers);
-            } catch {
-                return false;
-            }
-        } else if (condition.startsWith('between')) {
-            const vers1 = condition.substring(8, condition.indexOf(',')).trim();
-            const vers2 = condition.substring(condition.indexOf(',') + 1, condition.length - 1).trim();
-            try {
-                return semver.gte(installedVersion, vers1) && semver.lte(installedVersion, vers2);
-            } catch {
-                return false;
-            }
-        } else {
-            return true;
-        }
-    }
-
-    /**
-     * Get the objects db type
-     */
-    async getObjectsDbType(): Promise<'jsonl' | 'file' | 'redis'> {
-        const hostAlive = await this.getForeignStateAsync(`system.host.${this.host}.alive`);
-        if (!hostAlive?.val) {
-            return 'jsonl';
-        }
-        const diagData: unknown = await this.sendToHostAsync(this.host, 'getDiagData', 'normal');
-        const type = isRecord(diagData) ? diagData.objectsType : undefined;
-        return type === 'file' || type === 'redis' ? type : 'jsonl';
+        run();
     }
 
     /**
@@ -3093,9 +2800,7 @@ class Admin extends Adapter {
             void this.updateRegister().catch(e => this.log.error(`Cannot update repository: ${e}`));
         }
 
-        void this.updateNews().catch(() =>
-            this.log.error('Cannot update news; bounded request or local update failed'),
-        );
+        this.startNodeVersionChecks();
         this.log.info(
             'Operating-system password testing and changes are disabled in EOS; use authorized OS maintenance.',
         );

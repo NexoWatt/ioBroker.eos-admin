@@ -25,32 +25,16 @@ test('backend and frontend compare data and reject executable/malformed conditio
     }
     assert.equal(globalThis.eosAuditMarker, undefined);
 });
-test('shipped frontend expression has the same outcomes and contains no news eval', () => {
-    let found = 0;
-    for (const file of fs.readdirSync(path.join(root, 'adminWww/assets')).filter(name => /^bootstrap-.*\.js$/.test(name))) {
-        const bundle = fs.readFileSync(path.join(root, 'adminWww/assets', file), 'utf8');
-        assert.ok(!/eval\([^\n;]*number-of-objects/.test(bundle));
-        // Locate the actual emitted standalone comparison function. This does not require a
-        // TypeScript parser/dev dependency during a VS Code publish check.
-        const functions = bundle.matchAll(/function\s+([$\w]+)\([^)]*\)\{[^{}]*Number\.isSafeInteger[\s\S]*?default:return[^{}]*\}\}/g);
-        for (const match of functions) {
-            const expression = match[0];
-            if (!expression.includes('length>64') || !expression.includes('(<=|>=|===|!==|==|!=|<|>)')) continue;
-            const name = match[1].replace(/[$]/g, '\\$&');
-            const caller = new RegExp(name + '\\([^,;]+\\.noObjects,[^,;]+\\[(?:`|"|\')number-of-objects(?:`|"|\')\\]\\)');
-            assert.match(bundle, caller, 'Actual news component must call the bounded emitted comparator');
-            assert.match(bundle, /\[(?:`|"|')number-of-objects(?:`|"|')\]!==void 0/);
-            found++;
-            for (const [count, condition, expected] of cases) {
-                const context = { count, condition };
-                assert.equal(vm.runInNewContext('(' + expression + ')(count,condition)', context, { timeout: 100 }), expected);
-                assert.equal(context.eosAuditMarker, undefined);
-            }
-        }
+test('shipped Admin chunks have no subscriber or evaluator for provider news', () => {
+    const dir = path.join(root, 'adminWww/assets');
+    const files = fs.readdirSync(dir).filter(name => name.endsWith('.js'));
+    assert.ok(files.some(name => /^bootstrap-/.test(name)), 'Missing admin bootstrap');
+    for (const file of files) {
+        const bundle = fs.readFileSync(path.join(dir, file), 'utf8');
+        assert.doesNotMatch(bundle, /number-of-objects|\.info\.newsFeed|["'\x60]newsFeed["'\x60]|iobroker\.live\/repo\/news/, file);
     }
-    assert.ok(found > 0, 'Actual shipped bootstrap must contain and call the bounded news comparator');
 });
-test('actual shipped news method refuses marker and preserves numeric behavior', async () => {
+test('shipped adapter checks Node versions once per day without provider news, even after errors', async () => {
     const built = fs.readFileSync(path.join(root, 'build/main.js'), 'utf8');
     // Evaluate the emitted class against an isolated ioBroker boundary. No compiler or
     // development dependency is needed, and no startup handler is invoked.
@@ -64,24 +48,49 @@ test('actual shipped news method refuses marker and preserves numeric behavior',
             if (name.startsWith('node:')) return require(name);
             if (name === '@iobroker/adapter-core') return { Adapter: class { on() {} }, commonTools: {} };
             if (name === './lib/eosNewsSecurity') return backend;
+            if (name === './lib/eosStateSubscriptions') return { installEosStateSubscriptions: () => ({}) };
             if (name === './lib/eosUiSessionRegistry') return require('../build/lib/eosUiSessionRegistry.js');
             return {};
         },
     };
     vm.runInNewContext(built, sandbox, { timeout: 5000, filename: 'build/main.js' });
     assert.equal(typeof module.exports, 'function');
-    const method = module.exports({}).registerNewsNotifications;
-    assert.equal(typeof method, 'function', 'Compiled Admin class must contain the news method');
-    let notifications = 0, queries = 0;
-    const adapter = { getObjectViewAsync: async () => ({ rows: [] }), getForeignObjectAsync: async () => null,
-        getNpmVersion: async () => '11.9.0', log: { info() {} },
-        getObjectListAsync: async options => { assert.equal(options.include_docs, false); queries++; return { rows: [{}, {}] }; },
-        registerNotification: async () => { notifications++; } };
-    const msg = condition => ({ id: 'audit', class: 'info', title: { en: 'test' }, content: { en: 'test' }, 'number-of-objects': condition });
-    await method.call(adapter, [msg('; globalThis.eosAuditMarker = true; true'), msg('>= 2'), msg('> 100'), msg(''), msg(false), msg(0), msg(null)]);
-    assert.equal(sandbox.eosAuditMarker, undefined);
-    assert.equal(notifications, 1);
-    assert.equal(queries, 1);
+    const instance = module.exports({});
+    assert.equal(instance.registerNewsNotifications, undefined);
+    assert.equal(instance.updateNews, undefined);
+    assert.doesNotMatch(built, /iobroker\.live\/repo\/news|info\.news(?:ETag|Feed|LastId)|number-of-objects/);
+    const tasks = [];
+    let checks = 0, warnings = 0;
+    let finish;
+    const target = {
+        log: { warn() { warnings++; } },
+        setTimeout(fn, ms) { tasks.push({ fn, ms }); return tasks.length; },
+        async checkNodeJsVersion() {
+            checks++;
+            if (checks === 1) throw new Error('test outage');
+            if (checks === 3) await new Promise(resolve => { finish = resolve; });
+        },
+    };
+    const flush = () => new Promise(resolve => setImmediate(resolve));
+    const start = () => instance.startNodeVersionChecks.call(target);
+    start();
+    start();
+    await flush();
+    assert.equal(checks, 1);
+    assert.equal(warnings, 1);
+    assert.equal(tasks.length, 1);
+    assert.equal(tasks[0].ms, 24 * 3600000 + 1);
+    tasks.shift().fn();
+    await flush();
+    assert.equal(checks, 2);
+    assert.equal(tasks.length, 1);
+    tasks.shift().fn();
+    target.nodeVersionSchedule = 'stopped';
+    finish();
+    await flush();
+    start();
+    assert.equal(checks, 3);
+    assert.equal(tasks.length, 0);
 });
 test('Node index validates bounded schema and strips unused data', () => {
     assert.throws(() => backend.validateNodeReleaseIndex({}), /SCHEMA/);

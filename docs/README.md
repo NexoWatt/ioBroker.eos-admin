@@ -2,6 +2,7 @@
 
 | Thema | Einstieg |
 | --- | --- |
+| Anbieternachrichten und Dashboard prüfen | [Anleitung für 9.0.58](start/START_HIER_9.0.58.md) · [Prüfbericht](reports/unified-9.0.58/PRUEFBERICHT.md) |
 | OCPP-Wiederanlauf, Leistung und Systemupdates prüfen | [Anleitung für 9.0.57](start/START_HIER_9.0.57.md) · [Prüfbericht](reports/unified-9.0.57/PRUEFBERICHT.md) |
 | Ladestart, Messwerte und Wiederverbindung prüfen | [Anleitung für 9.0.56](start/START_HIER_9.0.56.md) · [Prüfbericht](reports/unified-9.0.56/PRUEFBERICHT.md) |
 | Wallbox im Leerlauf, Hausverbrauch und Geräteerreichbarkeit prüfen | [Anleitung für 9.0.55](start/START_HIER_9.0.55.md) · [Prüfbericht](reports/unified-9.0.55/PRUEFBERICHT.md) |

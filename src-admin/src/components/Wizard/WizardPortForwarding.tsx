@@ -1,8 +1,8 @@
 import React, { Component, type JSX } from 'react';
 
-import { Button, Box, Alert, AlertTitle, Typography } from '@mui/material';
+import { Button, Box, Alert, AlertTitle } from '@mui/material';
 
-import { Public as IconCloud, Language as IconCloudPro, Check as IconCheck } from '@mui/icons-material';
+import { Check as IconCheck } from '@mui/icons-material';
 
 import { type Translate } from '@iobroker/gui-components';
 
@@ -48,39 +48,13 @@ export default class WizardPortForwarding extends Component<WizardPortForwarding
                     </Button>
                 }
             >
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, maxWidth: 700 }}>
+                <Box sx={{ maxWidth: 700 }}>
                     <Alert severity={severity}>
                         <AlertTitle>{title}</AlertTitle>
                         {this.props.t(
                             'Do not expose iobroker Admin or Web interfaces to the internet directly via the port forwarding!',
                         )}
                     </Alert>
-
-                    <Box>
-                        <Typography sx={{ mb: 2 }}>
-                            {this.props.t(
-                                'The Cloud services from iobroker.net/pro can help here to do that securely:',
-                            )}
-                        </Typography>
-                        <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
-                            <Button
-                                color="secondary"
-                                variant="contained"
-                                onClick={() => window.open('https://iobroker.pro', 'help')}
-                                startIcon={<IconCloudPro />}
-                            >
-                                ioBroker.pro
-                            </Button>
-                            <Button
-                                color="secondary"
-                                variant="contained"
-                                onClick={() => window.open('https://iobroker.net', 'help')}
-                                startIcon={<IconCloud />}
-                            >
-                                ioBroker.net
-                            </Button>
-                        </Box>
-                    </Box>
                 </Box>
             </WizardStepFrame>
         );

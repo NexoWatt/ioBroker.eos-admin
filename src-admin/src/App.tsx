@@ -49,7 +49,6 @@ import {
 import {
     AdminConnection as Connection,
     type FilteredNotificationInformation,
-    type HostInfo,
     type OAuth2Response,
     PROGRESS,
 } from '@iobroker/socket-client';
@@ -94,7 +93,6 @@ import { logoutUnifiedSession } from './helpers/eosUnifiedSession';
 import { adminInstanceHost, runningEosAdminUpdate } from './helpers/eosAdminUpdateNotice';
 import HostSelectors from './components/HostSelectors';
 import ExpertModeDialog from './dialogs/ExpertModeDialog';
-import NewsAdminDialog, { checkMessages, type DbType, type ShowMessage } from './dialogs/NewsAdminDialog';
 import HostWarningDialog from './dialogs/HostWarningDialog';
 import { LogsWorker } from './Workers/LogsWorker';
 import { InstancesWorker } from './Workers/InstancesWorker';
@@ -107,7 +105,6 @@ import { countUnhandledProposals } from './helpers/discovery';
 import SlowConnectionWarningDialog, { SlowConnectionWarningDialogClass } from './dialogs/SlowConnectionWarningDialog';
 import TipsDialog from './dialogs/TipsDialog';
 import IsVisible from './components/IsVisible';
-import type { CompactInstanceInfo } from './components/Adapters/AdapterUpdateDialog';
 import { adminHref } from './helpers/utils';
 
 import enLocal from './i18n/en.json';
@@ -588,11 +585,6 @@ interface AppState {
     guiSettings?: boolean;
     strictEasyMode?: boolean;
     easyModeConfigs?: InstanceConfig[];
-    adapters: Record<string, CompactAdapterInfo>;
-    showNews?: {
-        checkNews: ShowMessage[];
-        lastNewsId: string | undefined;
-    } | null;
     /** The "Did you know ...?" dialog is open */
     showTips: boolean;
     askForTokenRefresh: { expireAt: number; resolve: (prolong: boolean) => void; doNotAsk: boolean } | null;
@@ -610,9 +602,6 @@ class App extends Router<AppProps, AppState> {
     private hostsWorker: HostsWorker | null = null;
     private adaptersWorker: AdaptersWorker | null = null;
     private objectsWorker: ObjectsWorker | null = null;
-
-    /** The latest read of repository, installed versions and adapters. The start does not wait for it, the news do */
-    private repoInfoPromise: Promise<void> | null = null;
 
     /** Number of the latest `readRepoAndInstalledInfo` run. A slower, older run must not overwrite a newer one */
     private repoInfoRun = 0;
@@ -633,8 +622,6 @@ class App extends Router<AppProps, AppState> {
     private languageSet: boolean = false;
     private socket: AdminConnection | null = null;
     private adminInstance: string = '';
-    private newsSubscription: string | undefined;
-    private newsSubscribeTimer: ReturnType<typeof setTimeout> | null = null;
     private doNotAskSessionExpiration: number = 0;
     private tabsInfo: AdminTab[] | null = null;
     private pendingCommandTimer: ReturnType<typeof setTimeout> | null = null;
@@ -848,7 +835,6 @@ class App extends Router<AppProps, AppState> {
                 configNotSaved: false,
                 login: false,
                 showHostWarning: null,
-                adapters: {},
                 askForTokenRefresh: null,
             };
             this.logsWorker = null;
@@ -1574,16 +1560,6 @@ class App extends Router<AppProps, AppState> {
                         // Give some time for communication
                         setTimeout(() => this.logsWorkerChanged(this.state.currentHost), 1000);
 
-                        if (this.newsSubscribeTimer) {
-                            clearTimeout(this.newsSubscribeTimer);
-                        }
-                        this.newsSubscribeTimer = setTimeout(() => {
-                            this.newsSubscribeTimer = null;
-                            void this.subscribeOwnNews().catch(error =>
-                                console.warn(`Cannot subscribe EOS news: ${error}`),
-                            );
-                        }, 5_000);
-
                         setTimeout(async () => {
                             const notifications = await this.hostsWorker?.getNotifications(newState.currentHost);
                             await this.handleNewNotifications(notifications);
@@ -1638,15 +1614,6 @@ class App extends Router<AppProps, AppState> {
         window.removeEventListener('nexowatt-eos-policy', this.onEosPolicyChanged);
         this.socket?.unsubscribeState('system.adapter.discovery.0.alive', this.onDiscoveryAlive);
         void this.socket?.unsubscribeObject('system.discovery', this.onDiscoveryObject);
-        if (this.newsSubscribeTimer) {
-            clearTimeout(this.newsSubscribeTimer);
-            this.newsSubscribeTimer = null;
-        }
-        if (this.newsSubscription) {
-            void this.socket?.unsubscribeState(this.newsSubscription, this.onNews);
-            this.newsSubscription = undefined;
-        }
-
         this.adaptersWorker?.unregisterRepositoryHandler(this.repoChangeHandler);
         this.adaptersWorker?.unregisterHandler(this.adaptersChangeHandler);
         this.hostsWorker?.unregisterHandler(this.updateHosts);
@@ -1901,25 +1868,6 @@ class App extends Router<AppProps, AppState> {
             />
         ) : null;
 
-    private ownNewsState(field: 'newsFeed' | 'newsLastId'): string {
-        if (!/^eos-admin\.(0|[1-9]\d*)$/.test(this.adminInstance)) {
-            throw new Error('EOS_NEWS_INSTANCE_UNAVAILABLE');
-        }
-        return `${this.adminInstance}.info.${field}`;
-    }
-
-    private async subscribeOwnNews(): Promise<void> {
-        if (!this.socket) {
-            return;
-        }
-        const id = this.ownNewsState('newsFeed');
-        if (this.newsSubscription && this.newsSubscription !== id) {
-            this.socket.unsubscribeState(this.newsSubscription, this.onNews);
-        }
-        this.newsSubscription = id;
-        await this.socket.subscribeState(id, this.onNews);
-    }
-
     /**
      * Render the notification dialog
      */
@@ -2031,111 +1979,13 @@ class App extends Router<AppProps, AppState> {
         }
     };
 
-    /**
-     * Get news for a specific adapter instance
-     */
-    onNews = async (_id: string, newsFeed: ioBroker.State | null | undefined): Promise<void> => {
-        if (!this.socket) {
-            throw new Error('Socket not initialized');
-        }
-        try {
-            if (!this.state.systemConfig?.common.licenseConfirmed) {
-                return;
-            }
-
-            const lastNewsId = await this.socket.getState(this.ownNewsState('newsLastId'));
-            if (newsFeed?.val) {
-                let news = null;
-                try {
-                    news = JSON.parse(newsFeed.val as string);
-                } catch {
-                    console.error(`Cannot parse news: ${newsFeed.val}`);
-                }
-
-                if (news?.length && news[0].id !== lastNewsId?.val) {
-                    const uuid: string = await this.socket.getUuid();
-                    const info: HostInfo | null = await this.socket
-                        .getHostInfo(this.state.currentHost)
-                        .catch((): null => null);
-
-                    const instances: Record<string, CompactInstanceInfo> | null = await this.socket
-                        .getCompactInstances()
-                        .catch((): null => null);
-
-                    let objectsDbType: DbType | undefined;
-                    if (this.state.currentHost) {
-                        const diagData = await this.socket.getDiagData(this.state.currentHost, 'normal');
-                        objectsDbType = diagData?.objectsType;
-                    }
-
-                    // Whatever the worker has is good enough for the number in a news condition. A
-                    // forced read pulled the whole object database a second time, right after the
-                    // start page had read it - tens of megabytes through a busy host (#3656)
-                    const objects = await this.objectsWorker?.getObjects();
-                    const noObjects = Object.keys(objects || {}).length;
-
-                    // The conditions of the news check the adapters and the version of js-controller. The start
-                    // does not wait for them, and with empty ones a news for "not installed" would reach everybody
-                    await this.repoInfoPromise?.catch(() => {});
-
-                    const checkNews = checkMessages(news, lastNewsId?.val as string, {
-                        lang: I18n.getLanguage(),
-                        adapters: this.state.adapters,
-                        instances: instances || {},
-                        nodeVersion: info ? info['Node.js'] || '?' : '?',
-                        npmVersion: info ? info.NPM || '?' : '?',
-                        jsControllerVersion: this.state.installed?.['js-controller']?.version || '',
-                        os: info ? info.os || '?' : '?',
-                        activeRepo: this.state.systemConfig.common.activeRepo,
-                        uuid,
-                        objectsDbType: objectsDbType || 'jsonl',
-                        noObjects,
-                    });
-
-                    if (checkNews?.length) {
-                        this.setState({
-                            showNews: {
-                                checkNews,
-                                lastNewsId: lastNewsId?.val as string,
-                            },
-                        });
-                    }
-                }
-            }
-        } catch (e) {
-            console.error(`Could not process news: ${(e as Error).stack}`);
-            this.showAlert(`Could not process news: ${(e as Error).stack}`, 'error');
-        }
-    };
-
-    renderNewsDialog(): JSX.Element | null {
-        if (!this.state.showNews || !this.socket) {
-            return null;
-        }
-        return (
-            <NewsAdminDialog
-                newsArr={this.state.showNews.checkNews}
-                current={this.state.showNews.lastNewsId}
-                onSetLastNewsId={async id => {
-                    if (id) {
-                        await this.socket!.setState(this.ownNewsState('newsLastId'), {
-                            val: id,
-                            ack: true,
-                        });
-                    }
-                    this.setState({ showNews: null });
-                }}
-            />
-        );
-    }
-
     /** Key under which the tip that was shown the last time is remembered, per browser */
     static readonly LAST_TIP_ID = 'App.lastTipId';
 
     renderTipsDialog(): JSX.Element | null {
         // A tip is the least important thing on the screen. It waits until the dialogs that the start
         // may bring along are gone, and appears by itself afterwards, as this is rendered again.
-        if (!this.state.showTips || this.state.wizard || this.state.showNews || this.state.showHostWarning) {
+        if (!this.state.showTips || this.state.wizard || this.state.showHostWarning) {
             return null;
         }
 
@@ -2208,7 +2058,7 @@ class App extends Router<AppProps, AppState> {
     }
 
     /**
-     * Reads the repository, the installed versions and the adapters of the host into the state.
+     * Reads the repository and installed versions, including ignored versions from adapter objects.
      * The hosts are not part of it: they are kept up to date by the hosts worker, and a list taken
      * before the reads would overwrite its changes when a slow read finishes
      *
@@ -2223,9 +2073,7 @@ class App extends Router<AppProps, AppState> {
         currentHost: string,
         options?: { update?: boolean; offerLongerTimeout?: boolean },
     ): Promise<void> {
-        const promise = this.readRepoAndInstalledInfoRun(currentHost, ++this.repoInfoRun, options);
-        this.repoInfoPromise = promise;
-        return promise;
+        return this.readRepoAndInstalledInfoRun(currentHost, ++this.repoInfoRun, options);
     }
 
     private async readRepoAndInstalledInfoRun(
@@ -2270,20 +2118,10 @@ class App extends Router<AppProps, AppState> {
                     }
                     return {};
                 }),
-            // The adapters come fast, also from a host that cannot reach the repository server: they are
-            // shown at once instead of waiting for the two slow reads
-            this.socket
-                .getCompactAdapters(update)
-                .then(adapters => {
-                    if (run === this.repoInfoRun) {
-                        this.setState({ adapters });
-                    }
-                    return adapters;
-                })
-                .catch((e: unknown): Record<string, CompactAdapterInfo> => {
-                    window.alert(`Cannot read adapters: ${e as Error}`);
-                    return {};
-                }),
+            this.socket.getCompactAdapters(update).catch((e: unknown): Record<string, CompactAdapterInfo> => {
+                window.alert(`Cannot read adapters: ${e as Error}`);
+                return {};
+            }),
         ]);
 
         if (run !== this.repoInfoRun) {
@@ -2302,7 +2140,6 @@ class App extends Router<AppProps, AppState> {
         this.setState({
             repository,
             installed,
-            adapters,
         });
     }
 
@@ -4128,7 +3965,6 @@ class App extends Router<AppProps, AppState> {
                     {this.renderWizardDialog()}
                     {this.showRedirectDialog()}
                     {this.renderSlowConnectionWarning()}
-                    {this.renderNewsDialog()}
                     {this.renderTipsDialog()}
                     {this.renderHostWarningDialog()}
                     {this.renderNotificationsDialog()}

@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "nexowatt-ui",
-    "version": "9.0.57",
+    "version": "9.0.58",
     "news": {
+      "9.0.58": {
+        "de": "EOS ruft keine ioBroker-Anbieternachrichten mehr ab und blendet bereits gespeicherte Beiträge aus. Betriebswarnungen bleiben sichtbar. Die Hilfe zum Home-Bildschirm entfällt im Live-Menü und in den allgemeinen Einstellungen.",
+        "en": "EOS stops fetching ioBroker provider news and hides previously stored items. Operational alerts remain visible. Home screen help has been removed from the live menu and general settings."
+      },
       "9.0.57": {
         "de": "EOS berücksichtigt neuere OCPP-Leistungsmessungen und prüft beim Wiederverbinden den Verbindungsstatus. Für Debian und Raspberry Pi OS lassen sich Systemupdates prüfen und nach Bestätigung starten.",
         "en": "EOS uses newer OCPP power readings and checks connection status on reconnect. On Debian and Raspberry Pi OS, administrators can review system updates and manually confirm installation."

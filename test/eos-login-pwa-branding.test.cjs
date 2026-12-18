@@ -15,18 +15,25 @@ function attrs(tag) { return Object.fromEntries([...tag.matchAll(/([a-z-]+)\s*=\
 function tags(html, name) { return [...html.matchAll(new RegExp('<' + name + '\\b[^>]*>', 'gi'))].map(m => attrs(m[0])); }
 const touch = html => tags(html, 'link').filter(tag => tag.rel === 'apple-touch-icon');
 const pages = ['login', 'index', 'history', 'settings', 'smarthome', 'smarthome-config', 'storagefarm', 'ems-apps', 'evcs', 'energy-ledger', 'logic', 'simulation'].map(p => `ui/www/${p}.html`).concat('src-admin/index.html');
-test('login, settings and LIVE point iPhone users to native Safari sharing', () => {
-  for (const [page, container] of [['login', /<section\b[^>]*id="anmeldung"[\s\S]*?<\/section>/],
-    ['settings', /<section\b[^>]*data-settings-panel="general"[\s\S]*?<\/section>/],
-    ['index', /<div\b[^>]*id="menuDropdown"[\s\S]*?<\/div>/]]) {
-    const markup = read(`ui/www/${page}.html`).toString().match(container)?.[0];
-    assert.ok(markup, page);
-    const links = tags(markup, 'a').filter(link => link.id === 'eosIphoneHomeHelp');
-    assert.equal(links.length, 1, page);
-    assert.equal(links[0].href, '/security/trust/#iphone');
-    assert.ok(!markup.includes('.mobileconfig'), page);
-    if (page !== 'index') assert.match(markup, /Teilen → Zum Home-Bildschirm → Hinzufügen/);
+test('login keeps the Safari sharing guide and does not offer a profile directly', () => {
+  const login = read('ui/www/login.html').toString().match(/<section\b[^>]*id="anmeldung"[\s\S]*?<\/section>/)?.[0];
+  assert.ok(login);
+  const links = tags(login, 'a').filter(link => link.id === 'eosIphoneHomeHelp');
+  assert.equal(links.length, 1);
+  assert.equal(links[0].href, '/security/trust/#iphone');
+  assert.ok(!login.includes('.mobileconfig'));
+  assert.match(login, /Teilen → Zum Home-Bildschirm → Hinzufügen/);
+});
+test('LIVE menu and general settings omit home-screen help and keep navigation and kiosk controls', () => {
+  const dashboard = read('ui/www/index.html').toString();
+  const settings = read('ui/www/settings.html').toString();
+  for (const html of [dashboard, settings]) {
+    assert.doesNotMatch(html, /eosIphoneHome(?:Help|Hint)|\/security\/trust\/#iphone|Home-Bildschirm|\.mobileconfig/i);
   }
+  const menu = dashboard.match(/<div\b[^>]*id="menuDropdown"[\s\S]*?<\/div>/)?.[0];
+  assert.ok(menu && tags(menu, 'a').some(link => link.href === 'settings.html'));
+  const general = settings.match(/<section\b[^>]*data-settings-panel="general"[\s\S]*?<\/section>/)?.[0];
+  assert.ok(general && tags(general, 'button').some(button => button.id === 'eosKioskToggle'));
 });
 test('the customer guide returns to the dashboard for sharing and puts the legacy profile in an optional section', () => {
   const help = read('public/eos-tls/trust.html').toString();

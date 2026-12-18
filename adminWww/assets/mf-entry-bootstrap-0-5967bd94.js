@@ -37,7 +37,7 @@ const __mfImport = (src) =>
 
 
 (async () => {
-  const __mfHostInit = await __mfImport("./hostInit-DUYo5bMX.js");
+  const __mfHostInit = await __mfImport("./hostInit-D8-LTDIo.js");
   await __mfHostInit.__tla;
   const { initHost } = __mfHostInit;
   await initHost();
@@ -50,4 +50,4 @@ const __mfImport = (src) =>
   if (__mfReactServerModuleCache?.pendingShareLoads) {
     await Promise.all(__mfReactServerModuleCache.pendingShareLoads);
   }
-})().then(() => __mfImport("./index-Fc07974f.js"));
+})().then(() => __mfImport("./index-C1h7_SAW.js"));

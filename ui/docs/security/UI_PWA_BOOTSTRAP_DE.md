@@ -10,9 +10,15 @@ Eine Registrierung erfolgt nur im obersten Fenster, wenn `NW_RUNTIME` ausdrückl
 
 Worker-URL und Scope werden absolut aus dem aktuellen eigenen Ursprung aufgebaut. Dadurch verändern weder `/static/login.html`, ein fremdes `base`-Element noch URL-Parameter den Zielworker. Der Scope ist weiterhin die Wurzel des direkten UI-Ursprungs. `updateViaCache: 'none'` verhindert die Verwendung des HTTP-Caches bei der Skriptprüfung durch die Worker-Update-API; dies macht keine Aussage über geschützte Laufzeitdaten oder eine erzwungene sofortige Aktivierung.
 
+## Änderung in 9.0.58 vom 18.12.2026
+
+Im LIVE-Menü entfällt der Hilfelink. Unter „Einstellungen → Allgemein“ entfallen Überschrift, Link und Safari-Anleitung zum Home-Bildschirm. Die Anmeldung, HTTPS-Konfiguration, Symbole, Kiosksteuerung und der Service Worker bleiben unverändert. Die Änderung betrifft statisches HTML und erzeugt keine zusätzlichen Abrufe oder Timer.
+
+Der neue Regressionstest in `test/eos-login-pwa-branding.test.cjs` schlug vor der Änderung erwartungsgemäß fehl. Danach bestanden unter Linux mit Node.js 24.24.0 alle 21 Tests für Anmeldung, Web-App, HTTPS und Kiosk. Unter Windows mit Node.js 24.22.1 bestanden 20 von 21 Tests. Der HTTPS-Test meldete dort `EOS_TLS_STORAGE_UNAVAILABLE`. Die 22 Prüfgruppen von `test:ui-pwa` einschließlich Typprüfung bestanden. Ein Test auf einem physischen Endgerät steht aus.
+
 ## Aktualisierung und Fehler
 
-Das Dashboard wird in Safari über „Teilen → Zum Home-Bildschirm → Hinzufügen“ abgelegt. Anmeldung, allgemeine Einstellungen und LIVE-Menü verlinken die Hilfe. Die Seite liefert die Icon-Metadaten schon vor der Anmeldung und unabhängig vom Service Worker. HTTP, Browserframes und ioBroker-Instanzproxies erhalten einen Hinweis auf die direkte HTTPS-Adresse. Das Stationsdisplay behält seine stationsbezogene URL und sein eigenes Touch-Icon. Für die administrative Verteilung eines Webclip-Profils enthält die Hilfe einen optionalen Download unter der bisherigen Adresse. [Kundenanleitung auf der Anlage unter `/security/trust/#iphone`](../../../public/eos-tls/trust.html)
+Das Dashboard wird in Safari über „Teilen → Zum Home-Bildschirm → Hinzufügen“ abgelegt. Die Hilfe ist auf der Anmeldeseite verlinkt. Bei HTTP, in Browserframes und über ioBroker-Instanzproxies zeigt die Anmeldung stattdessen einen Hinweis auf die direkte HTTPS-Adresse. Die Seite liefert die Icon-Metadaten schon vor der Anmeldung und unabhängig vom Service Worker. Das Stationsdisplay behält seine stationsbezogene URL und sein eigenes Touch-Icon. Für die administrative Verteilung eines Webclip-Profils enthält die Hilfe einen optionalen Download unter der bisherigen Adresse. [Kundenanleitung auf der Anlage unter `/security/trust/#iphone`](../../../public/eos-tls/trust.html)
 
 `pageshow`, erneute Sichtbarkeit und `online` stoßen eine Aktualisierungsprüfung an. Pro Seite gibt es höchstens einen laufenden Browserauftrag und einen zeitlich begrenzten Folgetimer. Wiederholte Ereignisse werden auf einen Versuch je 30 Sekunden zusammengefasst. Verborgene oder als offline gemeldete Seiten beginnen keinen neuen Versuch; beim Verbergen oder Verlassen wird ein geplanter Timer entfernt. Mehrfaches Laden des Bootstraps verdoppelt weder Registrierung noch Ereignisbeobachter.
 

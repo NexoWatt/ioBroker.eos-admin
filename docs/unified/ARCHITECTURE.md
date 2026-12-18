@@ -322,6 +322,38 @@ Authentisierung und TLS-Einstellungen werden nicht still überschrieben.
 Wiederherstellung und Grenzen:
 [ACCESS_RECOVERY_9.0.1.md](ACCESS_RECOVERY_9.0.1.md).
 
+## Meldungen im EOS-Admin
+
+Ab 9.0.58 ruft der Adapter den Nachrichtenfeed von
+`iobroker.live` nicht mehr ab. Er übernimmt daraus keine Beiträge in die
+Hostbenachrichtigungen. Das bisherige Pop-up und das Abonnement von
+`info.newsFeed` entfallen. Die alten Datenpunkte bleiben aus
+Kompatibilitätsgründen erhalten. EOS löscht oder quittiert keine Altbestände.
+
+Der Admin filtert im Bereich `admin` die Kategorien mit dem Suffix `News`,
+bevor er Meldungen zwischenspeichert, zählt oder anzeigt. Das gilt auch bei
+erneuter Verbindung und bei parallel betriebenem Standard-Admin. Andere
+Clients und deren Daten bleiben unverändert. Lokale Systemwarnungen,
+Gerätefehler, `wellKnownPassword` und `adapterUpdates` bleiben sichtbar.
+Die tägliche Node.js-Versionsprüfung läuft unabhängig vom früheren Feed.
+
+Der Einrichtungsassistent behält die Warnung vor öffentlichen Portfreigaben.
+Werbelinks und Installationsvorschläge für die ioBroker-Cloud entfallen.
+Bestehende Integrationen, technische Paketquellen und die Lizenzhinweise
+bleiben erhalten. Die Änderung ist keine Netzwerksperre für Fremdadapter.
+
+**Prüfvermerk vom 18.12.2026 auf Basis von `054f1caf5`.** Backend und Admin
+wurden lokal unter Linux mit Node.js 24.24.0 gebaut. Typprüfung und ESLint
+der geänderten Produktdateien bestanden. Unter Node.js 22.24.0 und 24.24.0
+bestanden jeweils 55 ausgewählte Tests. `eos-unified-news-isolation.test.cjs`
+prüft gemischte und nachträglich eingehende Meldungen mit einem simulierten
+Controller. `eos-news-security.test.cjs` prüft die ausgelieferten Skripte und
+den Versionscheck einschließlich Fehler und Stopp. Der externe Feed und das
+zugehörige Browserabonnement entfallen, es gibt keinen zusätzlichen Timer.
+Zur Abnahme auf der Testanlage nach einem Update den Admin neu laden und
+Glocke, Hostwarnungen und Updateanzeige mit vorhandenen Meldungen prüfen.
+Dieser Stand ist noch nicht veröffentlicht.
+
 ## Daten und Grenzen
 
 Lokale Konten, Gerätekennungen, IP-Adressen, Lizenzmetadaten sowie Energie- und
