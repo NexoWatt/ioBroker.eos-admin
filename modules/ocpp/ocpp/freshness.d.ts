@@ -1,3 +1,4 @@
+export const chargingMeterPeriodMs: 5000;
 export interface ConnectionHealthOptions {
     now: number; socketConnected: boolean; connectedAt: number; lastMessageAt: number;
     lastHeartbeatAt: number; heartbeatIntervalSec: number;

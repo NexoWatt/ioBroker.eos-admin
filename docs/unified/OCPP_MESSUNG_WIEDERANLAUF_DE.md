@@ -2,6 +2,12 @@
 
 Änderungs- und Prüfvermerk vom 17.12.2026 zum lokalen Arbeitsstand auf Basis von EOS Admin 9.0.56 (`bc894d9c0`). Die Änderungen gehören zum [Teststand 9.0.57](../start/START_HIER_9.0.57.md). Die Freigabe für Kundenanlagen steht aus.
 
+## Ergänzung für 9.0.58 vom 18.12.2026
+
+Der frühere ioBroker-Adapter erzeugte aus `Power.Active.Import` den Namen `Power_Active_Import`. Der integrierte 1.6-Pfad verwarf eine Gesamtmessung mit `location=Inlet` und positiver Anschlussnummer vor der Stationsauswertung. Dadurch konnte `reportedInletPowerW_c1` einen Wert enthalten, während `powerW` fehlte. Das war mit 10.547,58 W im Test reproduzierbar.
+
+Bei genau einem bekannten Anschluss übernimmt EOS diese Messung automatisch als `single-inlet`. Es gilt weiterhin nur der gemeinsame Messpunkt `measurements.powerW`. Bei mehreren Anschlüssen ist ein eindeutiger Stationszähler oder eine vollständige Anschlussbilanz erforderlich. Der Eingangszähler bleibt zur Diagnose erhalten. Beim Laden sind nach vier bis fünf Sekunden ohne neue Leistung gezielte Messwertanfragen möglich. Die Aussagen weiter unten zur Anzahl der Abfragen beschreiben den Stand 9.0.57. [Ablauf und Grenzen der Abfrage](../../modules/ocpp/README.md#messort-der-wirkleistung)
+
 ## Beobachtung und Befund
 
 Die Feldanzeige meldete im Modus Min+PV zunächst 4.200 W Soll und 2.804 W Ist. Dazwischen liegt ein Prozessneustart. Danach meldete die Regelung den Ladepunkt offline und übersprang den Schreibvorgang. Eine noch sichtbare Leistung im Energiefluss belegt weder eine aktive Verbindung noch die Bestätigung eines Ladeprofils. Die Aufnahmen enthalten keine zeitgleichen Rohtelegramme oder Referenzmessung. Die tatsächliche Ladeleistung und die konkrete Ursache des Abbruchs an der Anlage bleiben offen.

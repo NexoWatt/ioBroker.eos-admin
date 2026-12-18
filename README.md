@@ -14,6 +14,8 @@ Voraussetzungen sind ioBroker JS-Controller ab 7.2.5 und Node.js `>=22.23.4 <23`
 
 ## Änderungen in 9.0.58
 
+OCPP 1.6 übernimmt die gemessene Eingangsleistung bei einem einzelnen Anschluss automatisch in `measurements.powerW` und fordert beim Laden fehlende Messwerte nach.
+
 EOS ruft keine ioBroker-Anbieternachrichten mehr ab und blendet bereits gespeicherte Beiträge aus. Betriebswarnungen bleiben sichtbar. Die Hilfe zum Home-Bildschirm entfällt im Live-Menü und in den allgemeinen Einstellungen. [Feldtest](docs/start/START_HIER_9.0.58.md) · [Prüfbericht](docs/reports/unified-9.0.58/PRUEFBERICHT.md)
 
 ## Änderungen in 9.0.57

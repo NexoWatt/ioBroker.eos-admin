@@ -1,350 +1,1166 @@
 TAP version 13
-# (node:334325) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+# Subtest: configured OCPP connector details publish measured outlet watts with their device timestamp
+ok 1 - configured OCPP connector details publish measured outlet watts with their device timestamp
+  ---
+  duration_ms: 149.522503
+  type: 'test'
+  ...
+# Subtest: hosted OCPP 1.6 publishes current-session availability independently of the physical inlet meter
+ok 2 - hosted OCPP 1.6 publishes current-session availability independently of the physical inlet meter
+  ---
+  duration_ms: 59.996201
+  type: 'test'
+  ...
+# Subtest: buffered OCPP 1.6 messages before an undated Available cannot reopen its previous charge
+ok 3 - buffered OCPP 1.6 messages before an undated Available cannot reopen its previous charge
+  ---
+  duration_ms: 38.183001
+  type: 'test'
+  ...
+# Subtest: hosted ocpp2.0.1 station and EVSE status cannot confirm a physical outlet
+ok 4 - hosted ocpp2.0.1 station and EVSE status cannot confirm a physical outlet
+  ---
+  duration_ms: 57.282401
+  type: 'test'
+  ...
+# Subtest: hosted ocpp2.1 station and EVSE status cannot confirm a physical outlet
+ok 5 - hosted ocpp2.1 station and EVSE status cannot confirm a physical outlet
+  ---
+  duration_ms: 53.206001
+  type: 'test'
+  ...
+# Subtest: a live OCPP 1.6 Available frame without a timestamp confirms idle until the vehicle starts a transaction
+ok 6 - a live OCPP 1.6 Available frame without a timestamp confirms idle until the vehicle starts a transaction
+  ---
+  duration_ms: 30.0778
+  type: 'test'
+  ...
+# Subtest: hosted ocpp2.0.1 keeps a new vehicle's power, SoC and transaction details when earlier events arrive late
+ok 7 - hosted ocpp2.0.1 keeps a new vehicle's power, SoC and transaction details when earlier events arrive late
+  ---
+  duration_ms: 55.535101
+  type: 'test'
+  ...
+# Subtest: hosted ocpp2.1 keeps a new vehicle's power, SoC and transaction details when earlier events arrive late
+ok 8 - hosted ocpp2.1 keeps a new vehicle's power, SoC and transaction details when earlier events arrive late
+  ---
+  duration_ms: 41.990101
+  type: 'test'
+  ...
+# Subtest: hosted OCPP 1.6 keeps measuring the active vehicle when a buffered older transaction starts and stops
+ok 9 - hosted OCPP 1.6 keeps measuring the active vehicle when a buffered older transaction starts and stops
+  ---
+  duration_ms: 45.535501
+  type: 'test'
+  ...
+# Subtest: hosted OCPP 1.6 ignores transaction-bound readings from a different vehicle while retaining connector-only meters
+ok 10 - hosted OCPP 1.6 ignores transaction-bound readings from a different vehicle while retaining connector-only meters
+  ---
+  duration_ms: 38.773301
+  type: 'test'
+  ...
+# Subtest: hosted ocpp1.6 withdraws idle zero while charging until actual power is measured
+ok 11 - hosted ocpp1.6 withdraws idle zero while charging until actual power is measured
+  ---
+  duration_ms: 27.691
+  type: 'test'
+  ...
+# Subtest: hosted ocpp2.0.1 withdraws idle zero while charging until actual power is measured
+ok 12 - hosted ocpp2.0.1 withdraws idle zero while charging until actual power is measured
+  ---
+  duration_ms: 30.484001
+  type: 'test'
+  ...
+# Subtest: hosted ocpp2.1 withdraws idle zero while charging until actual power is measured
+ok 13 - hosted ocpp2.1 withdraws idle zero while charging until actual power is measured
+  ---
+  duration_ms: 32.3497
+  type: 'test'
+  ...
+# Subtest: a resumed charging session with a persistent idle zero needs its own power sample
+ok 14 - a resumed charging session with a persistent idle zero needs its own power sample
+  ---
+  duration_ms: 27.650401
+  type: 'test'
+  ...
+# Subtest: hosted ocpp1.6 keeps a newer power reading when an earlier Available status arrives late
+ok 15 - hosted ocpp1.6 keeps a newer power reading when an earlier Available status arrives late
+  ---
+  duration_ms: 25.9062
+  type: 'test'
+  ...
+# Subtest: hosted ocpp2.0.1 keeps a newer power reading when an earlier Available status arrives late
+ok 16 - hosted ocpp2.0.1 keeps a newer power reading when an earlier Available status arrives late
+  ---
+  duration_ms: 22.317401
+  type: 'test'
+  ...
+# Subtest: hosted ocpp2.1 keeps a newer power reading when an earlier Available status arrives late
+ok 17 - hosted ocpp2.1 keeps a newer power reading when an earlier Available status arrives late
+  ---
+  duration_ms: 21.6527
+  type: 'test'
+  ...
+# Subtest: hosted OCPP 1.6 retains connector 1 output power when another connector is idle and the same call contains newer body power
+ok 18 - hosted OCPP 1.6 retains connector 1 output power when another connector is idle and the same call contains newer body power
+  ---
+  duration_ms: 19.5735
+  type: 'test'
+  ...
+# Subtest: hosted OCPP 1.6 binds input power only to a single connector and invalidates it on discovery of a second
+ok 19 - hosted OCPP 1.6 binds input power only to a single connector and invalidates it on discovery of a second
+  ---
+  duration_ms: 35.823401
+  type: 'test'
+  ...
+# Subtest: hosted OCPP 1.6 advances unchanged inlet watts on each five-second meter sample only
+ok 20 - hosted OCPP 1.6 advances unchanged inlet watts on each five-second meter sample only
+  ---
+  duration_ms: 41.242401
+  type: 'test'
+  ...
+# Subtest: a fresh EOS station accepts measured inlet and outlet power without waiting for another OCPP 1.6 boot
+ok 21 - a fresh EOS station accepts measured inlet and outlet power without waiting for another OCPP 1.6 boot
+  ---
+  duration_ms: 28.0263
+  type: 'test'
+  ...
+# Subtest: hosted config preserves native defaults and rejects unsafe or unsupported migration settings
+ok 22 - hosted config preserves native defaults and rejects unsafe or unsupported migration settings
+  ---
+  duration_ms: 3.1101
+  type: 'test'
+  ...
+# Subtest: actual hosted ocpp1.6 station keeps W profile, atomic feedback and separate child-alive contract
+ok 23 - actual hosted ocpp1.6 station keeps W profile, atomic feedback and separate child-alive contract
+  ---
+  duration_ms: 33.776601
+  type: 'test'
+  ...
+# Subtest: actual hosted ocpp2.0.1 station keeps W profile, atomic feedback and separate child-alive contract
+ok 24 - actual hosted ocpp2.0.1 station keeps W profile, atomic feedback and separate child-alive contract
+  ---
+  duration_ms: 20.1367
+  type: 'test'
+  ...
+# Subtest: actual hosted ocpp2.1 station keeps W profile, atomic feedback and separate child-alive contract
+ok 25 - actual hosted ocpp2.1 station keeps W profile, atomic feedback and separate child-alive contract
+  ---
+  duration_ms: 22.862501
+  type: 'test'
+  ...
+# Subtest: hosted OCPP 1.6 keeps a 4200 W profile separate from inlet, station and newer single-outlet measurements
+ok 26 - hosted OCPP 1.6 keeps a 4200 W profile separate from inlet, station and newer single-outlet measurements
+  ---
+  duration_ms: 25.8764
+  type: 'test'
+  ...
+# Subtest: a station disconnect while the OCPP host is active still invalidates the applied profile
+ok 27 - a station disconnect while the OCPP host is active still invalidates the applied profile
+  ---
+  duration_ms: 39.214601
+  type: 'test'
+  ...
+# Subtest: the replacement OCPP worker clears the previous session before reconnect and never replays its profile
+ok 28 - the replacement OCPP worker clears the previous session before reconnect and never replays its profile
+  ---
+  duration_ms: 39.180501
+  type: 'test'
+  ...
+# Subtest: hosted ocpp1.6 keeps measured 11 kW and its device timestamp alongside later energy
+ok 29 - hosted ocpp1.6 keeps measured 11 kW and its device timestamp alongside later energy
+  ---
+  duration_ms: 22.8463
+  type: 'test'
+  ...
+# Subtest: hosted ocpp2.0.1 keeps measured 11 kW and its device timestamp alongside later energy
+ok 30 - hosted ocpp2.0.1 keeps measured 11 kW and its device timestamp alongside later energy
+  ---
+  duration_ms: 22.063701
+  type: 'test'
+  ...
+# Subtest: legacy namespace retains native station IDs and needs no separate adapter instance
+ok 31 - legacy namespace retains native station IDs and needs no separate adapter instance
+  ---
+  duration_ms: 22.2421
+  type: 'test'
+  ...
+# Subtest: hosted EOS lease expires independently and actual station confirms zero without automatic resume
+ok 32 - hosted EOS lease expires independently and actual station confirms zero without automatic resume
+  ---
+  duration_ms: 2018.245836
+  type: 'test'
+  ...
+# Subtest: listener bind failure rejects module startup without crashing or affecting another listener
+ok 33 - listener bind failure rejects module startup without crashing or affecting another listener
+  ---
+  duration_ms: 27.372201
+  type: 'test'
+  ...
+# Subtest: unavailable authority never starts a socket and revocation closes an existing station
+ok 34 - unavailable authority never starts a socket and revocation closes an existing station
+  ---
+  duration_ms: 120.597402
+  type: 'test'
+  ...
+# Subtest: immediate revoke and regrant cannot replay a positive command waiting for a configuration read
+ok 35 - immediate revoke and regrant cannot replay a positive command waiting for a configuration read
+  ---
+  duration_ms: 37.1066
+  type: 'test'
+  ...
+# Subtest: hosted status never labels an inactive open idle station as fresh
+ok 36 - hosted status never labels an inactive open idle station as fresh
+  ---
+  duration_ms: 30.819301
+  type: 'test'
+  ...
+# Subtest: dashboard health follows proven OCPP sessions, preserves identity privately and clears after a confirmed reconnect
+ok 37 - dashboard health follows proven OCPP sessions, preserves identity privately and clears after a confirmed reconnect
+  ---
+  duration_ms: 100.438901
+  type: 'test'
+  ...
+# Subtest: ocpp1.6 confirms station reachability on its first accepted StartTransaction or StopTransaction
+ok 38 - ocpp1.6 confirms station reachability on its first accepted StartTransaction or StopTransaction
+  ---
+  duration_ms: 47.046701
+  type: 'test'
+  ...
+# Subtest: ocpp2.0.1 confirms a resumed station from transaction traffic without inventing scope, power or a heartbeat
+ok 39 - ocpp2.0.1 confirms a resumed station from transaction traffic without inventing scope, power or a heartbeat
+  ---
+  duration_ms: 74.818801
+  type: 'test'
+  ...
+# Subtest: ocpp2.1 confirms a resumed station from transaction traffic without inventing scope, power or a heartbeat
+ok 40 - ocpp2.1 confirms a resumed station from transaction traffic without inventing scope, power or a heartbeat
+  ---
+  duration_ms: 75.761201
+  type: 'test'
+  ...
+# Subtest: dashboard reports the offline count and at most twelve synthetic station names
+ok 41 - dashboard reports the offline count and at most twelve synthetic station names
+  ---
+  duration_ms: 324.260205
+  type: 'test'
+  ...
+# Subtest: known stations survive worker replacement with the same native states; inactive admission entries and a bare socket are never promoted
+ok 42 - known stations survive worker replacement with the same native states; inactive admission entries and a bare socket are never promoted
+  ---
+  duration_ms: 59.920101
+  type: 'test'
+  ...
+# Subtest: legacy ocpp21 namespace restores acknowledged Boot evidence and prior physical disconnect, rejects defaults, bad quality and handshakes
+ok 43 - legacy ocpp21 namespace restores acknowledged Boot evidence and prior physical disconnect, rejects defaults, bad quality and handshakes
+  ---
+  duration_ms: 19.134601
+  type: 'test'
+  ...
+# Subtest: an unavailable historical inventory does not prevent the port from accepting stations and cannot declare all devices healthy
+ok 44 - an unavailable historical inventory does not prevent the port from accepting stations and cannot declare all devices healthy
+  ---
+  duration_ms: 4.628
+  type: 'test'
+  ...
+# Subtest: deferred history does not delay the WebSocket listener and is neutral until loaded
+ok 45 - deferred history does not delay the WebSocket listener and is neutral until loaded
+  ---
+  duration_ms: 38.2332
+  type: 'test'
+  ...
+# Subtest: 1.6 routes a sole input meter to the standard W state and ages only the actual sample
+ok 46 - 1.6 routes a sole input meter to the standard W state and ages only the actual sample
+  ---
+  duration_ms: 25.7796
+  type: 'test'
+  ...
+# Subtest: 1.6 input power is never summed across connectors or carried through idle
+ok 47 - 1.6 input power is never summed across connectors or carried through idle
+  ---
+  duration_ms: 5.5994
+  type: 'test'
+  ...
+# Subtest: 1.6 invalid connector numbers never impersonate a station meter
+ok 48 - 1.6 invalid connector numbers never impersonate a station meter
+  ---
+  duration_ms: 3.6918
+  type: 'test'
+  ...
+# Subtest: ocpp1.6 ignores queued and in-flight readings when the same station replaces its socket
+ok 49 - ocpp1.6 ignores queued and in-flight readings when the same station replaces its socket
+  ---
+  duration_ms: 6.7477
+  type: 'test'
+  ...
+# Subtest: ocpp1.6 a delayed final meter cannot stop the replacement session
+ok 50 - ocpp1.6 a delayed final meter cannot stop the replacement session
+  ---
+  duration_ms: 1.996
+  type: 'test'
+  ...
+# Subtest: ocpp1.6 switches between station and a single complete outlet import power by sample time
+ok 51 - ocpp1.6 switches between station and a single complete outlet import power by sample time
+  ---
+  duration_ms: 5.4748
+  type: 'test'
+  ...
+# Subtest: ocpp1.6 a partial or complete multi-port update cannot displace the station meter
+ok 52 - ocpp1.6 a partial or complete multi-port update cannot displace the station meter
+  ---
+  duration_ms: 2.0007
+  type: 'test'
+  ...
+# Subtest: ocpp1.6 idle confirmation does not refresh or override the measured station zero
+ok 53 - ocpp1.6 idle confirmation does not refresh or override the measured station zero
+  ---
+  duration_ms: 2.6477
+  type: 'test'
+  ...
+# Subtest: ocpp1.6 keeps the latest usable outlet reading when a multi-port batch ends in a shared meter
+ok 54 - ocpp1.6 keeps the latest usable outlet reading when a multi-port batch ends in a shared meter
+  ---
+  duration_ms: 6.4035
+  type: 'test'
+  ...
+# Subtest: ocpp1.6 accepts a real Body meter with live voltage and keeps newer partial samples separate
+ok 55 - ocpp1.6 accepts a real Body meter with live voltage and keeps newer partial samples separate
+  ---
+  duration_ms: 2.8108
+  type: 'test'
+  ...
+# Subtest: ocpp1.6 resolves same-time competing locations and split unequal phases in either packet order
+ok 56 - ocpp1.6 resolves same-time competing locations and split unequal phases in either packet order
+  ---
+  duration_ms: 7.8908
+  type: 'test'
+  ...
+# Subtest: ocpp1.6 never sums a shared meter twice or combines different locations or timestamps
+ok 57 - ocpp1.6 never sums a shared meter twice or combines different locations or timestamps
+  ---
+  duration_ms: 3.4303
+  type: 'test'
+  ...
+# Subtest: ocpp2.0.1 ignores queued and in-flight readings when the same station replaces its socket
+ok 58 - ocpp2.0.1 ignores queued and in-flight readings when the same station replaces its socket
+  ---
+  duration_ms: 9.6942
+  type: 'test'
+  ...
+# Subtest: ocpp2.0.1 a delayed final meter cannot stop the replacement session
+ok 59 - ocpp2.0.1 a delayed final meter cannot stop the replacement session
+  ---
+  duration_ms: 2.1489
+  type: 'test'
+  ...
+# Subtest: ocpp2.0.1 transaction metering retains the sender across the transaction write
+ok 60 - ocpp2.0.1 transaction metering retains the sender across the transaction write
+  ---
+  duration_ms: 0.712
+  type: 'test'
+  ...
+# Subtest: ocpp2.0.1 switches between station and a single complete outlet import power by sample time
+ok 61 - ocpp2.0.1 switches between station and a single complete outlet import power by sample time
+  ---
+  duration_ms: 1.3037
+  type: 'test'
+  ...
+# Subtest: ocpp2.0.1 a partial or complete multi-port update cannot displace the station meter
+ok 62 - ocpp2.0.1 a partial or complete multi-port update cannot displace the station meter
+  ---
+  duration_ms: 0.6154
+  type: 'test'
+  ...
+# Subtest: ocpp2.0.1 idle confirmation does not refresh or override the measured station zero
+ok 63 - ocpp2.0.1 idle confirmation does not refresh or override the measured station zero
+  ---
+  duration_ms: 1.0126
+  type: 'test'
+  ...
+# Subtest: ocpp2.0.1 keeps the latest usable outlet reading when a multi-port batch ends in a shared meter
+ok 64 - ocpp2.0.1 keeps the latest usable outlet reading when a multi-port batch ends in a shared meter
+  ---
+  duration_ms: 6.0534
+  type: 'test'
+  ...
+# Subtest: ocpp2.0.1 accepts a real Body meter with live voltage and keeps newer partial samples separate
+ok 65 - ocpp2.0.1 accepts a real Body meter with live voltage and keeps newer partial samples separate
+  ---
+  duration_ms: 2.6064
+  type: 'test'
+  ...
+# Subtest: ocpp2.0.1 resolves same-time competing locations and split unequal phases in either packet order
+ok 66 - ocpp2.0.1 resolves same-time competing locations and split unequal phases in either packet order
+  ---
+  duration_ms: 5.7831
+  type: 'test'
+  ...
+# Subtest: ocpp2.0.1 never sums a shared meter twice or combines different locations or timestamps
+ok 67 - ocpp2.0.1 never sums a shared meter twice or combines different locations or timestamps
+  ---
+  duration_ms: 3.8944
+  type: 'test'
+  ...
+# Subtest: ocpp2.1 ignores queued and in-flight readings when the same station replaces its socket
+ok 68 - ocpp2.1 ignores queued and in-flight readings when the same station replaces its socket
+  ---
+  duration_ms: 16.9098
+  type: 'test'
+  ...
+# Subtest: ocpp2.1 a delayed final meter cannot stop the replacement session
+ok 69 - ocpp2.1 a delayed final meter cannot stop the replacement session
+  ---
+  duration_ms: 1.2024
+  type: 'test'
+  ...
+# Subtest: ocpp2.1 transaction metering retains the sender across the transaction write
+ok 70 - ocpp2.1 transaction metering retains the sender across the transaction write
+  ---
+  duration_ms: 0.896
+  type: 'test'
+  ...
+# Subtest: ocpp2.1 switches between station and a single complete outlet import power by sample time
+ok 71 - ocpp2.1 switches between station and a single complete outlet import power by sample time
+  ---
+  duration_ms: 2.6503
+  type: 'test'
+  ...
+# Subtest: ocpp2.1 a partial or complete multi-port update cannot displace the station meter
+ok 72 - ocpp2.1 a partial or complete multi-port update cannot displace the station meter
+  ---
+  duration_ms: 1.2943
+  type: 'test'
+  ...
+# Subtest: ocpp2.1 idle confirmation does not refresh or override the measured station zero
+ok 73 - ocpp2.1 idle confirmation does not refresh or override the measured station zero
+  ---
+  duration_ms: 1.5847
+  type: 'test'
+  ...
+# Subtest: ocpp2.1 keeps the latest usable outlet reading when a multi-port batch ends in a shared meter
+ok 74 - ocpp2.1 keeps the latest usable outlet reading when a multi-port batch ends in a shared meter
+  ---
+  duration_ms: 4.8047
+  type: 'test'
+  ...
+# Subtest: ocpp2.1 accepts a real Body meter with live voltage and keeps newer partial samples separate
+ok 75 - ocpp2.1 accepts a real Body meter with live voltage and keeps newer partial samples separate
+  ---
+  duration_ms: 2.6579
+  type: 'test'
+  ...
+# Subtest: ocpp2.1 resolves same-time competing locations and split unequal phases in either packet order
+ok 76 - ocpp2.1 resolves same-time competing locations and split unequal phases in either packet order
+  ---
+  duration_ms: 10.049001
+  type: 'test'
+  ...
+# Subtest: ocpp2.1 never sums a shared meter twice or combines different locations or timestamps
+ok 77 - ocpp2.1 never sums a shared meter twice or combines different locations or timestamps
+  ---
+  duration_ms: 1.1916
+  type: 'test'
+  ...
+# Subtest: ocpp1.6 holds timestamped idle against older power and partial phases, accepts an equal-time real reading
+ok 78 - ocpp1.6 holds timestamped idle against older power and partial phases, accepts an equal-time real reading
+  ---
+  duration_ms: 1.7846
+  type: 'test'
+  ...
+# Subtest: ocpp1.6 applies idle evidence per scope and resets station-wide assumptions when another outlet is discovered
+ok 79 - ocpp1.6 applies idle evidence per scope and resets station-wide assumptions when another outlet is discovered
+  ---
+  duration_ms: 1.9303
+  type: 'test'
+  ...
+# Subtest: ocpp2.0.1 holds timestamped idle against older power and partial phases, accepts an equal-time real reading
+ok 80 - ocpp2.0.1 holds timestamped idle against older power and partial phases, accepts an equal-time real reading
+  ---
+  duration_ms: 1.2787
+  type: 'test'
+  ...
+# Subtest: ocpp2.0.1 applies idle evidence per scope and resets station-wide assumptions when another outlet is discovered
+ok 81 - ocpp2.0.1 applies idle evidence per scope and resets station-wide assumptions when another outlet is discovered
+  ---
+  duration_ms: 1.5824
+  type: 'test'
+  ...
+# Subtest: ocpp2.1 holds timestamped idle against older power and partial phases, accepts an equal-time real reading
+ok 82 - ocpp2.1 holds timestamped idle against older power and partial phases, accepts an equal-time real reading
+  ---
+  duration_ms: 1.9121
+  type: 'test'
+  ...
+# Subtest: ocpp2.1 applies idle evidence per scope and resets station-wide assumptions when another outlet is discovered
+ok 83 - ocpp2.1 applies idle evidence per scope and resets station-wide assumptions when another outlet is discovered
+  ---
+  duration_ms: 2.4823
+  type: 'test'
+  ...
+# Subtest: confirmed end of one transaction fences earlier live power and preserves the ending energy counter
+ok 84 - confirmed end of one transaction fences earlier live power and preserves the ending energy counter
+  ---
+  duration_ms: 0.8232
+  type: 'test'
+  ...
+# Subtest: a transaction meter register must be a raw, whole-meter electrical energy reading
+ok 85 - a transaction meter register must be a raw, whole-meter electrical energy reading
+  ---
+  duration_ms: 0.3795
+  type: 'test'
+  ...
+# Subtest: ocpp1.6 keeps the compact temperature in Celsius across unit changes
+ok 86 - ocpp1.6 keeps the compact temperature in Celsius across unit changes
+  ---
+  duration_ms: 1.4084
+  type: 'test'
+  ...
+# Subtest: ocpp1.6 preserves the physical unit of each named meter and accepts vendor measurements
+ok 87 - ocpp1.6 preserves the physical unit of each named meter and accepts vendor measurements
+  ---
+  duration_ms: 2.5563
+  type: 'test'
+  ...
+# Subtest: ocpp1.6 keeps power factor dimensionless
+ok 88 - ocpp1.6 keeps power factor dimensionless
+  ---
+  duration_ms: 1.022
+  type: 'test'
+  ...
+# Subtest: ocpp2.0.1 keeps the compact temperature in Celsius across unit changes
+ok 89 - ocpp2.0.1 keeps the compact temperature in Celsius across unit changes
+  ---
+  duration_ms: 2.8972
+  type: 'test'
+  ...
+# Subtest: ocpp2.0.1 preserves the physical unit of each named meter and accepts vendor measurements
+ok 90 - ocpp2.0.1 preserves the physical unit of each named meter and accepts vendor measurements
+  ---
+  duration_ms: 5.83
+  type: 'test'
+  ...
+# Subtest: ocpp2.0.1 keeps power factor dimensionless
+ok 91 - ocpp2.0.1 keeps power factor dimensionless
+  ---
+  duration_ms: 0.7218
+  type: 'test'
+  ...
+# Subtest: ocpp2.1 keeps the compact temperature in Celsius across unit changes
+ok 92 - ocpp2.1 keeps the compact temperature in Celsius across unit changes
+  ---
+  duration_ms: 3.0739
+  type: 'test'
+  ...
+# Subtest: ocpp2.1 preserves the physical unit of each named meter and accepts vendor measurements
+ok 93 - ocpp2.1 preserves the physical unit of each named meter and accepts vendor measurements
+  ---
+  duration_ms: 1.3994
+  type: 'test'
+  ...
+# Subtest: ocpp2.1 keeps power factor dimensionless
+ok 94 - ocpp2.1 keeps power factor dimensionless
+  ---
+  duration_ms: 0.7727
+  type: 'test'
+  ...
+# Subtest: 1.6 reconnect ignores only genuine previous meter timestamps and never replays their watts
+ok 95 - 1.6 reconnect ignores only genuine previous meter timestamps and never replays their watts
+  ---
+  duration_ms: 70.929701
+  type: 'test'
+  ...
+# Subtest: a late inlet observation cannot overwrite the replacement session while idle confirmation is cleared
+ok 96 - a late inlet observation cannot overwrite the replacement session while idle confirmation is cleared
+  ---
+  duration_ms: 1.7426
+  type: 'test'
+  ...
+# Subtest: a delayed transaction publication cannot start a transaction on a replacement socket
+ok 97 - a delayed transaction publication cannot start a transaction on a replacement socket
+  ---
+  duration_ms: 20.5777
+  type: 'test'
+  ...
+# Subtest: ocpp1.6 requests missing active power on charge start, while real readings and pauses cancel the request
+ok 98 - ocpp1.6 requests missing active power on charge start, while real readings and pauses cancel the request
+  ---
+  duration_ms: 41.758301
+  type: 'test'
+  ...
+# Subtest: ocpp2.0.1 requests missing active power on charge start, while real readings and pauses cancel the request
+ok 99 - ocpp2.0.1 requests missing active power on charge start, while real readings and pauses cancel the request
+  ---
+  duration_ms: 26.411101
+  type: 'test'
+  ...
+# Subtest: ocpp2.1 requests missing active power on charge start, while real readings and pauses cancel the request
+ok 100 - ocpp2.1 requests missing active power on charge start, while real readings and pauses cancel the request
+  ---
+  duration_ms: 11.9005
+  type: 'test'
+  ...
+# Subtest: completed five-second profile updates cannot starve 1.6 power requests
+ok 101 - completed five-second profile updates cannot starve 1.6 power requests
+  ---
+  duration_ms: 17.4291
+  type: 'test'
+  ...
+# Subtest: charging 1.6 requests overdue active power within five seconds without renewing the sample or polling status
+ok 102 - charging 1.6 requests overdue active power within five seconds without renewing the sample or polling status
+  ---
+  duration_ms: 13.3754
+  type: 'test'
+  ...
+# Subtest: slow health checks do not delay the charging meter or add a timer that survives shutdown
+ok 103 - slow health checks do not delay the charging meter or add a timer that survives shutdown
+  ---
+  duration_ms: 17.108801
+  type: 'test'
+  ...
+# Subtest: charging polling respects opt-outs, recovery gates, RPC priority, queue pressure and rejected requests
+ok 104 - charging polling respects opt-outs, recovery gates, RPC priority, queue pressure and rejected requests
+  ---
+  duration_ms: 11.3719
+  type: 'test'
+  ...
+# Subtest: a late power report between scheduling and sending cancels the 1.6 fallback
+ok 105 - a late power report between scheduling and sending cancels the 1.6 fallback
+  ---
+  duration_ms: 8.397
+  type: 'test'
+  ...
+# Subtest: a concurrent watchdog cannot overwrite fresh power or revive the previous idle status
+ok 106 - a concurrent watchdog cannot overwrite fresh power or revive the previous idle status
+  ---
+  duration_ms: 11.1528
+  type: 'test'
+  ...
+# Subtest: a failed ioBroker measurement write cannot be reclassified as fresh by the watchdog
+ok 107 - a failed ioBroker measurement write cannot be reclassified as fresh by the watchdog
+  ---
+  duration_ms: 9.521
+  type: 'test'
+  ...
+# Subtest: idle display evidence expires across an activity gap, boot, disconnect and replacement socket
+ok 108 - idle display evidence expires across an activity gap, boot, disconnect and replacement socket
+  ---
+  duration_ms: 19.900101
+  type: 'test'
+  ...
+# Subtest: a registered station reconnects without Boot and resumes bounded MeterValues queries only after new meter traffic
+ok 109 - a registered station reconnects without Boot and resumes bounded MeterValues queries only after new meter traffic
+  ---
+  duration_ms: 11.12
+  type: 'test'
+  ...
+# Subtest: a late response from the old socket cannot change refresh results or contact the replacement
+ok 110 - a late response from the old socket cannot change refresh results or contact the replacement
+  ---
+  duration_ms: 6.9998
+  type: 'test'
+  ...
+# Subtest: controller restart restores the prior registration and cooldown without treating a saved meter as current
+ok 111 - controller restart restores the prior registration and cooldown without treating a saved meter as current
+  ---
+  duration_ms: 6.4265
+  type: 'test'
+  ...
+# Subtest: unregistered, foreign and disabled sessions cannot initiate diagnostic calls using current or stored meter traffic
+ok 112 - unregistered, foreign and disabled sessions cannot initiate diagnostic calls using current or stored meter traffic
+  ---
+  duration_ms: 24.814301
+  type: 'test'
+  ...
+# Subtest: an addressed 1.6 meter rejection waits for its retry deadline before trying the form without connectorId
+ok 113 - an addressed 1.6 meter rejection waits for its retry deadline before trying the form without connectorId
+  ---
+  duration_ms: 6.8093
+  type: 'test'
+  ...
+# Subtest: 1.6 retries the station-wide meter form after a connector payload CALLERROR; transport timeouts keep their scope
+ok 114 - 1.6 retries the station-wide meter form after a connector payload CALLERROR; transport timeouts keep their scope
+  ---
+  duration_ms: 3.4178
+  type: 'test'
+  ...
+# Subtest: a station-wide query replaces all connector requests for that cycle and respects rejection backoff
+ok 115 - a station-wide query replaces all connector requests for that cycle and respects rejection backoff
+  ---
+  duration_ms: 3.7045
+  type: 'test'
+  ...
+# Subtest: a reconnecting OCPP 1.6 station with voltage-only replies recovers on a station-wide query
+ok 116 - a reconnecting OCPP 1.6 station with voltage-only replies recovers on a station-wide query
+  ---
+  duration_ms: 108.786202
+  type: 'test'
+  ...
+# (node:355193) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
 # (Use `node --trace-warnings ...` to show where the warning was created)
 # Subtest: kiosk configuration defaults closed, requires admin Origin/CSRF, persists outside instance and revokes existing admin
-ok 1 - kiosk configuration defaults closed, requires admin Origin/CSRF, persists outside instance and revokes existing admin
+ok 117 - kiosk configuration defaults closed, requires admin Origin/CSRF, persists outside instance and revokes existing admin
   ---
-  duration_ms: 5874.017772
+  duration_ms: 3794.892763
   type: 'test'
   ...
 # Subtest: anonymous kiosk can read dashboard indefinitely but never obtains settings, arbitrary DP or forged admin authority
-ok 2 - anonymous kiosk can read dashboard indefinitely but never obtains settings, arbitrary DP or forged admin authority
+ok 118 - anonymous kiosk can read dashboard indefinitely but never obtains settings, arbitrary DP or forged admin authority
   ---
-  duration_ms: 856.73991
+  duration_ms: 852.072213
   type: 'test'
   ...
 # Subtest: fresh password proof unlocks admin with ordinary idle limit; logout and disable revoke capabilities immediately
-ok 3 - fresh password proof unlocks admin with ordinary idle limit; logout and disable revoke capabilities immediately
+ok 119 - fresh password proof unlocks admin with ordinary idle limit; logout and disable revoke capabilities immediately
   ---
-  duration_ms: 660.583507
+  duration_ms: 661.02611
   type: 'test'
   ...
 # Subtest: kiosk cannot bypass license or first password gates; station token URLs retain their independent capability checks
-ok 4 - kiosk cannot bypass license or first password gates; station token URLs retain their independent capability checks
+ok 120 - kiosk cannot bypass license or first password gates; station token URLs retain their independent capability checks
   ---
-  duration_ms: 488.328806
+  duration_ms: 462.949607
   type: 'test'
   ...
-# (node:334326) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+# (node:355240) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
 # (Use `node --trace-warnings ...` to show where the warning was created)
 # Subtest: kiosk settings navigation requests fresh account credentials and returns to settings
-ok 5 - kiosk settings navigation requests fresh account credentials and returns to settings
+ok 121 - kiosk settings navigation requests fresh account credentials and returns to settings
   ---
-  duration_ms: 5702.91497
+  duration_ms: 3144.997648
   type: 'test'
   ...
 # Subtest: actual HTTP kiosk cannot inherit admin authority, expose protected settings or mutate module/token configuration
-ok 6 - actual HTTP kiosk cannot inherit admin authority, expose protected settings or mutate module/token configuration
+ok 122 - actual HTTP kiosk cannot inherit admin authority, expose protected settings or mutate module/token configuration
   ---
-  duration_ms: 792.243309
+  duration_ms: 777.119512
   type: 'test'
   ...
 # Subtest: actual HTTP kiosk requires its own same-origin CSRF and disable revokes old cookies immediately
-ok 7 - actual HTTP kiosk requires its own same-origin CSRF and disable revokes old cookies immediately
+ok 123 - actual HTTP kiosk requires its own same-origin CSRF and disable revokes old cookies immediately
   ---
-  duration_ms: 686.880108
+  duration_ms: 765.812311
   type: 'test'
   ...
 # Subtest: pending kiosk readiness cannot revive a bootstrap request after token rotation or account revocation
-ok 8 - pending kiosk readiness cannot revive a bootstrap request after token rotation or account revocation
+ok 124 - pending kiosk readiness cannot revive a bootstrap request after token rotation or account revocation
   ---
-  duration_ms: 532.500606
+  duration_ms: 621.79421
   type: 'test'
   ...
 # Subtest: login keeps the Safari sharing guide and does not offer a profile directly
-ok 9 - login keeps the Safari sharing guide and does not offer a profile directly
+ok 125 - login keeps the Safari sharing guide and does not offer a profile directly
   ---
-  duration_ms: 4.4434
+  duration_ms: 3.8022
   type: 'test'
   ...
 # Subtest: LIVE menu and general settings omit home-screen help and keep navigation and kiosk controls
-ok 10 - LIVE menu and general settings omit home-screen help and keep navigation and kiosk controls
+ok 126 - LIVE menu and general settings omit home-screen help and keep navigation and kiosk controls
   ---
-  duration_ms: 2.818601
+  duration_ms: 2.4355
   type: 'test'
   ...
 # Subtest: the customer guide returns to the dashboard for sharing and puts the legacy profile in an optional section
-ok 11 - the customer guide returns to the dashboard for sharing and puts the legacy profile in an optional section
+ok 127 - the customer guide returns to the dashboard for sharing and puts the legacy profile in an optional section
   ---
-  duration_ms: 1.0907
+  duration_ms: 0.9239
   type: 'test'
   ...
 # Subtest: adding a station from Safari uses the dedicated icon and preserves the station URL
-ok 12 - adding a station from Safari uses the dedicated icon and preserves the station URL
+ok 128 - adding a station from Safari uses the dedicated icon and preserves the station URL
   ---
-  duration_ms: 3.3516
+  duration_ms: 2.3353
   type: 'test'
   ...
 # Subtest: standalone console touch-icon files reuse the original 180px branding without changing the 1024px master
-ok 13 - standalone console touch-icon files reuse the original 180px branding without changing the 1024px master
+ok 129 - standalone console touch-icon files reuse the original 180px branding without changing the 1024px master
   ---
-  duration_ms: 12.0562
+  duration_ms: 9.347601
   type: 'test'
   ...
 # Subtest: customer dashboard pages and their manifest advertise the same original iPhone PNG
-ok 14 - customer dashboard pages and their manifest advertise the same original iPhone PNG
+ok 130 - customer dashboard pages and their manifest advertise the same original iPhone PNG
   ---
-  duration_ms: 9.4859
+  duration_ms: 8.3902
   type: 'test'
   ...
 # Subtest: login form has the supplied uncropped emblem before its heading, independent of the story wordmark
-ok 15 - login form has the supplied uncropped emblem before its heading, independent of the story wordmark
+ok 131 - login form has the supplied uncropped emblem before its heading, independent of the story wordmark
   ---
-  duration_ms: 1.6167
+  duration_ms: 1.403
   type: 'test'
   ...
 # Subtest: actual console build rebasing keeps the new touch icon at the public EOS root and leaves scripts untouched
-ok 16 - actual console build rebasing keeps the new touch icon at the public EOS root and leaves scripts untouched
+ok 132 - actual console build rebasing keeps the new touch icon at the public EOS root and leaves scripts untouched
   ---
-  duration_ms: 6.6399
+  duration_ms: 3.4881
   type: 'test'
   ...
 # Subtest: existing validated hosted-prefix HTML projection keeps anonymous logo and installation links in that instance
-ok 17 - existing validated hosted-prefix HTML projection keeps anonymous logo and installation links in that instance
+ok 133 - existing validated hosted-prefix HTML projection keeps anonymous logo and installation links in that instance
   ---
-  duration_ms: 316.756103
+  duration_ms: 260.579804
   type: 'test'
   ...
-# (node:334424) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+# (node:355292) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
 # (Use `node --trace-warnings ...` to show where the warning was created)
 # Subtest: backend and frontend compare data and reject executable/malformed conditions
-ok 18 - backend and frontend compare data and reject executable/malformed conditions
+ok 134 - backend and frontend compare data and reject executable/malformed conditions
   ---
-  duration_ms: 2.6437
+  duration_ms: 3.5363
   type: 'test'
   ...
 # Subtest: shipped Admin chunks have no subscriber or evaluator for provider news
-ok 19 - shipped Admin chunks have no subscriber or evaluator for provider news
+ok 135 - shipped Admin chunks have no subscriber or evaluator for provider news
   ---
-  duration_ms: 169.127502
+  duration_ms: 181.402303
   type: 'test'
   ...
 # Subtest: shipped adapter checks Node versions once per day without provider news, even after errors
-ok 20 - shipped adapter checks Node versions once per day without provider news, even after errors
+ok 136 - shipped adapter checks Node versions once per day without provider news, even after errors
   ---
-  duration_ms: 28.8
+  duration_ms: 43.1406
   type: 'test'
   ...
 # Subtest: Node index validates bounded schema and strips unused data
-ok 21 - Node index validates bounded schema and strips unused data
+ok 137 - Node index validates bounded schema and strips unused data
   ---
-  duration_ms: 5.9134
+  duration_ms: 7.4724
   type: 'test'
   ...
-# (node:334432) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+# Subtest: registered stations persist complete native mappings; unknown electrical limits never enable a writer
+ok 138 - registered stations persist complete native mappings; unknown electrical limits never enable a writer
+  ---
+  duration_ms: 169.901903
+  type: 'test'
+  ...
+# Subtest: partial contract registration is explicit and completes; invalid directions, units and metadata stay untrusted
+ok 139 - partial contract registration is explicit and completes; invalid directions, units and metadata stay untrusted
+  ---
+  duration_ms: 2.8686
+  type: 'test'
+  ...
+# Subtest: an auto-created row explicitly retained as an active monitor never regains its first writer
+ok 140 - an auto-created row explicitly retained as an active monitor never regains its first writer
+  ---
+  duration_ms: 1.8371
+  type: 'test'
+  ...
+# Subtest: real configuration pipeline retains validated contract failure metadata and never enables an uncommissioned row
+ok 141 - real configuration pipeline retains validated contract failure metadata and never enables an uncommissioned row
+  ---
+  duration_ms: 50.928701
+  type: 'test'
+  ...
+# Subtest: existing aliases deduplicate to one station and manual limits/mappings survive; duplicate control groups are reported
+ok 142 - existing aliases deduplicate to one station and manual limits/mappings survive; duplicate control groups are reported
+  ---
+  duration_ms: 2.4842
+  type: 'test'
+  ...
+# Subtest: discovery preserves the effective meter from older configurations and never duplicates its station
+ok 143 - discovery preserves the effective meter from older configurations and never duplicates its station
+  ---
+  duration_ms: 2.7233
+  type: 'test'
+  ...
+# Subtest: discovery and the EMS keep selection of a connector meter when migrating old station aliases
+ok 144 - discovery and the EMS keep selection of a connector meter when migrating old station aliases
+  ---
+  duration_ms: 5.5955
+  type: 'test'
+  ...
+# Subtest: multi EVSE topology remains one station aggregate writer; connector controls are never invented
+ok 145 - multi EVSE topology remains one station aggregate writer; connector controls are never invented
+  ---
+  duration_ms: 1.3978
+  type: 'test'
+  ...
+# Subtest: an existing active manual monitor does not gain its first writer from discovery, including later rescans
+ok 146 - an existing active manual monitor does not gain its first writer from discovery, including later rescans
+  ---
+  duration_ms: 1.4821
+  type: 'test'
+  ...
+# Subtest: the installer PV-only supplement and zero grid limit survive discovery and reach the charging controller
+ok 147 - the installer PV-only supplement and zero grid limit survive discovery and reach the charging controller
+  ---
+  duration_ms: 31.9802
+  type: 'test'
+  ...
+# Subtest: existing manual monitor crosses real normalization, engine and CM tick without inferred hardware commands
+ok 148 - existing manual monitor crosses real normalization, engine and CM tick without inferred hardware commands
+  ---
+  duration_ms: 179.979503
+  type: 'test'
+  ...
+# Subtest: license capacity exposes pending stations, retains existing mappings and fills a newly available slot
+ok 149 - license capacity exposes pending stations, retains existing mappings and fills a newly available slot
+  ---
+  duration_ms: 1.474
+  type: 'test'
+  ...
+# Subtest: registration bursts, offline and restart are idempotent; concurrent manual saves share the mutation fence
+ok 150 - registration bursts, offline and restart are idempotent; concurrent manual saves share the mutation fence
+  ---
+  duration_ms: 100.389002
+  type: 'test'
+  ...
+# Subtest: persist failures keep prior configuration; failed runtime apply is retried without creating a second row
+ok 151 - persist failures keep prior configuration; failed runtime apply is retried without creating a second row
+  ---
+  duration_ms: 54.314801
+  type: 'test'
+  ...
+# Subtest: stop during discovery cannot commit a late scan
+ok 152 - stop during discovery cannot commit a late scan
+  ---
+  duration_ms: 14.9437
+  type: 'test'
+  ...
+# Subtest: ownership loss after a database read prevents reconciliation and leaves existing configuration untouched
+ok 153 - ownership loss after a database read prevents reconciliation and leaves existing configuration untouched
+  ---
+  duration_ms: 1.8255
+  type: 'test'
+  ...
+# Subtest: actual supplied OCPP adapter registration and station telemetry map through the real EOS persistence path
+ok 154 - actual supplied OCPP adapter registration and station telemetry map through the real EOS persistence path
+  ---
+  duration_ms: 606.222309
+  type: 'test'
+  ...
+# Subtest: embedded OCPP 1.6 binds a single inlet Power.Active.Import to the EMS and counts it once in LIVE
+ok 155 - embedded OCPP 1.6 binds a single inlet Power.Active.Import to the EMS and counts it once in LIVE
+  ---
+  duration_ms: 772.22331
+  type: 'test'
+  ...
+# Subtest: embedded OCPP station registration persists hosted mappings and retains them across bursts and runtime restart
+ok 156 - embedded OCPP station registration persists hosted mappings and retains them across bursts and runtime restart
+  ---
+  duration_ms: 616.9658
+  type: 'test'
+  ...
+# Subtest: discovery scopes hosted trees to the owning EOS and retains legacy migration identities
+ok 157 - discovery scopes hosted trees to the owning EOS and retains legacy migration identities
+  ---
+  duration_ms: 15.451201
+  type: 'test'
+  ...
+# (node:355326) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
 # (Use `node --trace-warnings ...` to show where the warning was created)
 # Subtest: a configured HTTPS proxy keeps per-site WebClip identifiers across app restarts
-ok 22 - a configured HTTPS proxy keeps per-site WebClip identifiers across app restarts
+ok 158 - a configured HTTPS proxy keeps per-site WebClip identifiers across app restarts
   ---
-  duration_ms: 376.0458
+  duration_ms: 404.236007
   type: 'test'
   ...
 # Subtest: fresh anonymous HTTPS launch exposes actual login branding and PWA icons while configuration remains protected
-ok 23 - fresh anonymous HTTPS launch exposes actual login branding and PWA icons while configuration remains protected
+ok 159 - fresh anonymous HTTPS launch exposes actual login branding and PWA icons while configuration remains protected
   ---
-  duration_ms: 4275.9516
+  duration_ms: 4460.840607
   type: 'test'
   ...
 # Subtest: instance messages before Socket startup do not interrupt initial reconciliation
-ok 24 - instance messages before Socket startup do not interrupt initial reconciliation
+ok 160 - instance messages before Socket startup do not interrupt initial reconciliation
   ---
-  duration_ms: 8.1236
+  duration_ms: 6.2536
   type: 'test'
   ...
 # Subtest: malformed instance message bodies are ignored after Socket startup
-ok 25 - malformed instance message bodies are ignored after Socket startup
+ok 161 - malformed instance message bodies are ignored after Socket startup
   ---
-  duration_ms: 3.4534
+  duration_ms: 2.1749
   type: 'test'
   ...
 # Subtest: valid instance message bodies are forwarded unchanged once Socket is ready
-ok 26 - valid instance message bodies are forwarded unchanged once Socket is ready
+ok 162 - valid instance message bodies are forwarded unchanged once Socket is ready
   ---
-  duration_ms: 4.3122
+  duration_ms: 3.912
   type: 'test'
   ...
 # Subtest: license service messages remain available before Socket startup
-ok 27 - license service messages remain available before Socket startup
+ok 163 - license service messages remain available before Socket startup
   ---
-  duration_ms: 14.1356
+  duration_ms: 11.5553
   type: 'test'
   ...
 # Subtest: Web creation waits for EOS roles without changing platform ACLs
-ok 28 - Web creation waits for EOS roles without changing platform ACLs
+ok 164 - Web creation waits for EOS roles without changing platform ACLs
   ---
-  duration_ms: 5.7282
+  duration_ms: 6.0719
   type: 'test'
   ...
 # Subtest: failed initial role reconciliation denies Web startup and leaves Admin access intact
-ok 29 - failed initial role reconciliation denies Web startup and leaves Admin access intact
+ok 165 - failed initial role reconciliation denies Web startup and leaves Admin access intact
   ---
-  duration_ms: 4.7136
+  duration_ms: 3.9746
   type: 'test'
   ...
 # Subtest: a busy initial guard fails closed while periodic failures retain their recovery behavior
-ok 30 - a busy initial guard fails closed while periodic failures retain their recovery behavior
+ok 166 - a busy initial guard fails closed while periodic failures retain their recovery behavior
   ---
-  duration_ms: 3.761
+  duration_ms: 3.7034
   type: 'test'
   ...
 # Subtest: startup and periodic enforcement preserve existing Admin endpoint even with stale lock=true
-ok 31 - startup and periodic enforcement preserve existing Admin endpoint even with stale lock=true
+ok 167 - startup and periodic enforcement preserve existing Admin endpoint even with stale lock=true
   ---
-  duration_ms: 14.832
+  duration_ms: 10.3034
   type: 'test'
   ...
 # Subtest: actual startup timer and object-change debounce cannot reinstate an old Admin lock
-ok 32 - actual startup timer and object-change debounce cannot reinstate an old Admin lock
+ok 168 - actual startup timer and object-change debounce cannot reinstate an old Admin lock
   ---
-  duration_ms: 7.7035
+  duration_ms: 6.4538
   type: 'test'
   ...
 # Subtest: already-disabled or customized Admin settings are not guessed or silently restored
-ok 33 - already-disabled or customized Admin settings are not guessed or silently restored
+ok 169 - already-disabled or customized Admin settings are not guessed or silently restored
   ---
-  duration_ms: 9.0163
+  duration_ms: 11.4852
   type: 'test'
   ...
 # Subtest: early sentry state change before Web initialization does not crash startup
-ok 34 - early sentry state change before Web initialization does not crash startup
+ok 170 - early sentry state change before Web initialization does not crash startup
   ---
-  duration_ms: 3.1757
+  duration_ms: 2.9159
   type: 'test'
   ...
 # Subtest: unload continues and completes once when a service stop throws
-ok 35 - unload continues and completes once when a service stop throws
+ok 171 - unload continues and completes once when a service stop throws
   ---
-  duration_ms: 5.1706
+  duration_ms: 4.024
   type: 'test'
   ...
 # Subtest: unload deadline bounds a stuck UI stop and ignores late duplicate completion
-ok 36 - unload deadline bounds a stuck UI stop and ignores late duplicate completion
+ok 172 - unload deadline bounds a stuck UI stop and ignores late duplicate completion
   ---
-  duration_ms: 4.2659
+  duration_ms: 3.3726
   type: 'test'
   ...
 # Subtest: unload diagnoses rejected subscription cleanup and still completes once
-ok 37 - unload diagnoses rejected subscription cleanup and still completes once
+ok 173 - unload diagnoses rejected subscription cleanup and still completes once
   ---
-  duration_ms: 5.077
+  duration_ms: 4.0119
   type: 'test'
   ...
 # Subtest: ownership and EMS receive state changes before browser publication
-ok 38 - ownership and EMS receive state changes before browser publication
+ok 174 - ownership and EMS receive state changes before browser publication
   ---
-  duration_ms: 3.0806
+  duration_ms: 3.2271
   type: 'test'
   ...
 # Subtest: passwordless legacy admin gets a bounded diagnostic, never a credential or access mutation
-ok 39 - passwordless legacy admin gets a bounded diagnostic, never a credential or access mutation
+ok 175 - passwordless legacy admin gets a bounded diagnostic, never a credential or access mutation
   ---
-  duration_ms: 3.0637
+  duration_ms: 2.3775
   type: 'test'
   ...
 # Subtest: existing password or missing account does not produce a false passwordless diagnostic
-ok 40 - existing password or missing account does not produce a false passwordless diagnostic
+ok 176 - existing password or missing account does not produce a false passwordless diagnostic
   ---
-  duration_ms: 4.4153
+  duration_ms: 5.091
   type: 'test'
   ...
 # Subtest: unavailable account read is diagnosed without leaking exception content or stopping startup
-ok 41 - unavailable account read is diagnosed without leaking exception content or stopping startup
+ok 177 - unavailable account read is diagnosed without leaking exception content or stopping startup
   ---
-  duration_ms: 2.3722
+  duration_ms: 2.9392
   type: 'test'
   ...
 # Subtest: unified metadata validates against the unchanged upstream schema
-ok 42 - unified metadata validates against the unchanged upstream schema
+ok 178 - unified metadata validates against the unchanged upstream schema
   ---
-  duration_ms: 524.7662
+  duration_ms: 381.506201
   type: 'test'
   ...
 # Subtest: ioBroker JSON configuration remains valid
-ok 43 - ioBroker JSON configuration remains valid
+ok 179 - ioBroker JSON configuration remains valid
   ---
-  duration_ms: 1648.2382
+  duration_ms: 1058.171101
   type: 'test'
   ...
 # Subtest: release version synchronization preserves the ioBroker schema and news limit
-ok 44 - release version synchronization preserves the ioBroker schema and news limit
+ok 180 - release version synchronization preserves the ioBroker schema and news limit
   ---
-  duration_ms: 273.589
+  duration_ms: 272.4637
   type: 'test'
   ...
 # Subtest: own instance states have meaningful roles without changing existing state types
-ok 45 - own instance states have meaningful roles without changing existing state types
+ok 181 - own instance states have meaningful roles without changing existing state types
   ---
-  duration_ms: 0.9128
+  duration_ms: 1.0148
   type: 'test'
   ...
 # Subtest: one installable adapter and a retained Express4 UI runtime
-ok 46 - one installable adapter and a retained Express4 UI runtime
+ok 182 - one installable adapter and a retained Express4 UI runtime
   ---
-  duration_ms: 1.2137
+  duration_ms: 1.2649
   type: 'test'
   ...
 # Subtest: EOS does not subscribe to, show or acknowledge even a previously cached provider feed
-ok 47 - EOS does not subscribe to, show or acknowledge even a previously cached provider feed
+ok 183 - EOS does not subscribe to, show or acknowledge even a previously cached provider feed
   ---
-  duration_ms: 2.5025
+  duration_ms: 2.8785
   type: 'test'
   ...
 # Subtest: host cache and bell exclude provider bulletins but retain password, update, system and device alerts
-ok 48 - host cache and bell exclude provider bulletins but retain password, update, system and device alerts
+ok 184 - host cache and bell exclude provider bulletins but retain password, update, system and device alerts
   ---
-  duration_ms: 115.5054
+  duration_ms: 112.351701
   type: 'test'
   ...
 # Subtest: a later controller event cannot restore a news-only category or leave a phantom notification
-ok 49 - a later controller event cannot restore a news-only category or leave a phantom notification
+ok 185 - a later controller event cannot restore a news-only category or leave a phantom notification
   ---
-  duration_ms: 59.3385
+  duration_ms: 49.6935
   type: 'test'
   ...
-# (node:334530) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+# (node:355433) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
 # (Use `node --trace-warnings ...` to show where the warning was created)
 # Subtest: one root app identity and the exact uploaded icon are shared by dashboard, login and system console
-ok 50 - one root app identity and the exact uploaded icon are shared by dashboard, login and system console
+ok 186 - one root app identity and the exact uploaded icon are shared by dashboard, login and system console
   ---
-  duration_ms: 32.2417
+  duration_ms: 31.2797
   type: 'test'
   ...
 # Subtest: actual owner mount serves install metadata publicly while root launch retains session, password and license gates
-ok 51 - actual owner mount serves install metadata publicly while root launch retains session, password and license gates
+ok 187 - actual owner mount serves install metadata publicly while root launch retains session, password and license gates
   ---
-  duration_ms: 3411.733771
+  duration_ms: 3999.960407
   type: 'test'
   ...
 # Subtest: default and non-boolean choices never read UUID or fetch ratings through direct or real RPC handlers
-ok 52 - default and non-boolean choices never read UUID or fetch ratings through direct or real RPC handlers
+ok 188 - default and non-boolean choices never read UUID or fetch ratings through direct or real RPC handlers
   ---
-  duration_ms: 705.6103
+  duration_ms: 1371.706902
   type: 'test'
   ...
 # Subtest: explicit opt-in restores upstream ratings; revocation blocks future direct and RPC fetches
-ok 53 - explicit opt-in restores upstream ratings; revocation blocks future direct and RPC fetches
+ok 189 - explicit opt-in restores upstream ratings; revocation blocks future direct and RPC fetches
   ---
-  duration_ms: 50.6455
+  duration_ms: 60.4875
   type: 'test'
   ...
 # Subtest: actual initSocket startup skips UUID and ratings by default and requests only after explicit opt-in
-ok 54 - actual initSocket startup skips UUID and ratings by default and requests only after explicit opt-in
+ok 190 - actual initSocket startup skips UUID and ratings by default and requests only after explicit opt-in
   ---
-  duration_ms: 446.9457
+  duration_ms: 502.808101
   type: 'test'
   ...
 # Subtest: package and administrator configuration disclose the optional UUID transfer and keep it disabled
-ok 55 - package and administrator configuration disclose the optional UUID transfer and keep it disabled
+ok 191 - package and administrator configuration disclose the optional UUID transfer and keep it disabled
   ---
-  duration_ms: 29.480801
+  duration_ms: 40.3187
   type: 'test'
   ...
-1..55
-# tests 55
+1..191
+# tests 191
 # suites 0
-# pass 55
+# pass 191
 # fail 0
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 18075.498582
+# duration_ms 21081.934207

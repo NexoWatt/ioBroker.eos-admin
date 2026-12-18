@@ -166,17 +166,11 @@ function dataFreshForEos(online, powerFresh, safeZero) {
 
 /**
  * Decide whether a cached datapoint may receive a timestamp refresh.
- * Realtime and SoC datapoints are evaluated per datapoint using the time at
- * which that exact value was received. This prevents a fresh current sample
- * from making an old power value look fresh.
+ * Real measurements retain their original timestamps. Only a still
+ * confirmed idle state can renew a protocol-derived zero.
  */
 function shouldRepublishCachedState(item, options = {}) {
   if (!item || typeof item !== 'object') return false;
-  const now = Number.isFinite(Number(options.now)) ? Number(options.now) : Date.now();
-  const telemetryMaxAgeMs = Math.max(15, Number(options.telemetryMaxAgeSec) || 90) * 1000;
-  const socMaxAgeMs = Math.max(30, Number(options.socMaxAgeSec) || 300) * 1000;
-  const updatedAt = Number(item.updatedAt) || 0;
-
   if (item.category === 'safeZero') return Boolean(options.safeZero);
   if (['realtime', 'soc', 'counter'].includes(item.category)) return false;
   return true;
@@ -254,6 +248,7 @@ function parseDeviceModelValue(value, dataType) {
 }
 
 module.exports = {
+  chargingMeterPeriodMs: 5000,
   sanitizeStationIdentity,
   heartbeatTimeoutMs,
   activityTimeoutMs,

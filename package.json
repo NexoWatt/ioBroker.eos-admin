@@ -340,7 +340,7 @@
   },
   "nexowattReleasePolicy": {
     "distTag": "next",
-    "purpose": "NexoWatt EOS 9.0.58 test build for local notifications and streamlined dashboard navigation"
+    "purpose": "NexoWatt EOS 9.0.58 test build for OCPP 1.6 input power, local notifications and dashboard navigation"
   },
   "publisher": "NexoWatt",
   "nexowattUpstream": {

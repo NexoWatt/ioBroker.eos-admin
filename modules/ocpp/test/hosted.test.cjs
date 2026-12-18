@@ -409,7 +409,7 @@ test('hosted OCPP 1.6 retains connector 1 output power when another connector is
   assert.deepEqual(f.limits, []);
 });
 
-test('hosted OCPP 1.6 exposes an actual inlet reading per reported connector without feeding outlet power', async t => {
+test('hosted OCPP 1.6 binds input power only to a single connector and invalidates it on discovery of a second', async t => {
   const f = await startStation(t, 'ocpp1.6', 'ocpp21.2');
   const baseTime = Date.now() - 15000;
   const timestamp = offset => new Date(baseTime + offset).toISOString();
@@ -429,8 +429,11 @@ test('hosted OCPP 1.6 exposes an actual inlet reading per reported connector wit
   assert.equal(f.objects.get(inletId).common.unit, 'W');
   await until(() => f.states.get('cp.measurements.energyIntervalWh'), state => state?.val === 12070);
   assert.equal(f.states.get('cp.measurements.voltageVL1').val, 235.45);
-  assert.equal(f.states.get('cp.measurements.powerW').val, null);
-  assert.equal(f.states.get('cp.health.powerFresh').val, false);
+  assert.equal(f.states.get('cp.measurements.powerW').val, 11000);
+  assert.equal(f.states.get('cp.measurements.powerW').ts, first.ts);
+  assert.equal(f.states.get('cp.health.powerSource').val, 'single-inlet');
+  assert.equal(f.states.get('cp.health.powerFresh').val, true);
+  assert.equal(f.states.get('cp.health.dataFresh').val, true);
 
   await send(1, 1000, [sample('4000')]);
   await send(1, 3000, [sample('18', { phase: 'L1' }), sample('9900', { format: 'SignedData' }), sample('123', { unit: 'Wh' })]);
@@ -441,7 +444,10 @@ test('hosted OCPP 1.6 exposes an actual inlet reading per reported connector wit
   await send(1, 5000, [sample('0')]);
   const zero = await until(() => f.states.get(inletId), state => state?.val === 0);
   assert.equal(zero.ts, baseTime + 5000);
-  assert.equal(f.states.get('cp.info.connectorCount').val, 1);
+  assert.equal(f.states.get('cp.info.connectorCount').val, 2);
+  assert.equal(f.states.get('cp.measurements.powerW').val, null);
+  assert.equal(f.states.get('cp.health.powerFresh').val, false);
+  assert.equal(f.states.get('cp.health.dataFresh').val, false);
   const lastOutletUpdate = f.states.get('cp.measurements.lastUpdate');
   assert.equal(lastOutletUpdate.val, timestamp(2000));
 
@@ -487,15 +493,22 @@ test('hosted OCPP 1.6 advances unchanged inlet watts on each five-second meter s
     await send(offset, inlet('10547.58'));
     const state = await until(() => f.states.get(id), value => value?.ts === base + offset);
     assert.equal(state.val, 10547.58);
+    const canonical = f.states.get('cp.measurements.powerW');
+    assert.equal(canonical.val, state.val);
+    assert.equal(canonical.ts, state.ts);
+    assert.equal(canonical.ack, true);
+    assert.equal(f.states.get('cp.health.powerFresh').val, true);
     assert.equal(state.q, 0);
     assert.equal(state.ack, true);
   }
   const latest = f.states.get(id);
+  const latestPower = f.states.get('cp.measurements.powerW');
   await send(10000, inlet('0'));
   await send(5000, inlet('700'));
   await send(15000, { measurand: 'Voltage', phase: 'L1', unit: 'V', value: '232.28' });
   await until(() => f.states.get('cp.measurements.voltageVL1'), state => state?.val === 232.28);
   assert.deepEqual(f.states.get(id), latest);
+  assert.deepEqual(f.states.get('cp.measurements.powerW'), latestPower);
 });
 
 test('a fresh EOS station accepts measured inlet and outlet power without waiting for another OCPP 1.6 boot', async t => {
@@ -509,8 +522,9 @@ test('a fresh EOS station accepts measured inlet and outlet power without waitin
   assert.equal(f.objects.has(inletId), false);
   await meter(frame(1000, 11000, 'Inlet'));
   await until(() => f.states.get(inletId), s => s?.val === 11000);
-  assert.equal(f.states.get(outletId)?.val ?? null, null);
-  assert.equal(f.states.get('cp.health.powerFresh')?.val, false);
+  assert.equal(f.states.get(outletId).val, 11000);
+  assert.equal(f.states.get(outletId).ts, base + 1000);
+  assert.equal(f.states.get('cp.health.powerFresh')?.val, true);
   await meter(frame(2000, 7200, 'Outlet'), frame(3000, 13000, 'Inlet'));
   await until(() => f.states.get(inletId), s => s?.val === 13000);
   assert.equal(f.states.get(outletId).val, 7200);
@@ -574,7 +588,9 @@ test('hosted OCPP 1.6 keeps a 4200 W profile separate from inlet, station and ne
   await send(1, 'Inlet', 5000, 4137);
   await until(inlet, state => state?.val === 4137);
   assert.equal(inlet().ts, base + 5000);
-  assert.equal(power().val, 2804);
+  assert.equal(power().val, 4137);
+  assert.equal(power().ts, base + 5000);
+  assert.equal(f.states.get('cp.health.powerSource').val, 'single-inlet');
   await send(1, 'Outlet', 10000, 4096);
   await until(power, state => state?.val === 4096);
   assert.equal(power().ts, base + 10000);

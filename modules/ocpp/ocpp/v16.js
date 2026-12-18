@@ -120,7 +120,11 @@ function registerHandlers(client, ctx) {
 
   handle('MeterValues', ({ params }) => {
     const p = params || {};
-    const { evseId, connectorId } = map16Connector(p.connectorId);
+    // Zero addresses the entire station. Never turn malformed input into that scope.
+    const raw = p.connectorId;
+    const connectorId = typeof raw === 'string' && /^\d{1,10}$/.test(raw) ? Number(raw) : raw;
+    if (!Number.isSafeInteger(connectorId) || connectorId < 0) return {};
+    const evseId = 1;
     const receivedAt = Date.now();
     defer('MeterValues', async () => {
       if (!sessionCurrent()) return;

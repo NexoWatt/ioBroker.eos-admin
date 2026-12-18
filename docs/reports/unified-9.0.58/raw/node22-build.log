@@ -151,22 +151,22 @@ build/assets/loadShare-eager-fns9TVOB.js                                        
 - Using dynamic import() to code-split the application
 - Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
 - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
-✓ built in 54.85s
-[33m[PLUGIN_TIMINGS] [0mJavaScript callbacks ran for 49.0s of this 51.7s build (95%).
+✓ built in 58.38s
+[33m[PLUGIN_TIMINGS] [0mJavaScript callbacks ran for 52.3s of this 55.2s build (95%).
 The slowest callbacks, timed inside each callback (the wait before a callback starts is excluded, the time it awaits is included):
-  - plugin vite:module-federation-virtual-modules resolveId (6%, 3.0s, 74700 calls)
-  - plugin parseEnd moduleParsed (4%, 2.3s, 14844 calls)
-  - plugin proxyPreBuildShared:tree-shaking-graph resolveId (4%, 2.1s, 62189 calls)
-  - plugin vite-plugin-commonjs transform (4%, 2.1s, 14845 calls)
-  - plugin vite:css transform (4%, 2.0s, 3 calls)
-  - plugin proxyRemotes resolveId (4%, 1.9s, 62189 calls)
-  - plugin module-federation-esm-shims load (3%, 1.5s, 14817 calls)
-  - plugin proxyPreBuildShared:resolve-prebuild resolveId (3%, 1.4s, 49723 calls)
-  - plugin nexowatt-eos-object-browser-source-guards transform (2%, 1.3s, 14845 calls)
-  - plugin module-federation-dts-build generateBundle (2%, 1.3s, 1 call)
+  - plugin vite:css transform (10%, 5.3s, 3 calls)
+  - plugin vite:module-federation-virtual-modules resolveId (6%, 3.1s, 74700 calls)
+  - plugin proxyPreBuildShared:tree-shaking-graph resolveId (4%, 2.3s, 62189 calls)
+  - plugin parseEnd moduleParsed (4%, 2.0s, 14844 calls)
+  - plugin proxyRemotes resolveId (4%, 2.0s, 62189 calls)
+  - plugin vite-plugin-commonjs transform (3%, 1.9s, 14845 calls)
+  - plugin module-federation-esm-shims load (3%, 1.7s, 14817 calls)
+  - plugin proxyPreBuildShared:resolve-prebuild resolveId (3%, 1.6s, 49723 calls)
+  - plugin module-federation-dts-build generateBundle (2%, 1.4s, 1 call)
   - plugin add-entry transform (2%, 1.3s, 14845 calls)
-  - plugin mf:ssr-remote-entry:pre resolveId (2%, 1.3s, 49723 calls)
-  … and 2 more callbacks over 1s
+  - plugin mf:ssr-remote-entry:pre resolveId (2%, 1.2s, 49723 calls)
+  - plugin add-entry transform (2%, 1.2s, 14845 calls)
+  … and 3 more callbacks over 1s
 Additional callback time came from the callbacks below and from the callbacks not listed.
 4 callbacks are listed without a time. Their calls overlapped, so the time inside one call includes work from other calls. To find their cost, profile the build with `node --cpu-prof`:
   - plugin proxyPreBuildShared:resolve-shared-loadShare resolveId (62186 calls)
@@ -198,7 +198,7 @@ computing gzip size...
 ../admin/react/assets/nexowatt-192-43ZwQ44y.png   29.88 kB
 ../admin/react/assets/index-ofLP_Y7y.css          11.10 kB │ gzip:   2.92 kB
 ../admin/react/assets/index-Dh-qablq.js          339.85 kB │ gzip: 104.90 kB
-✓ built in 3.25s
+✓ built in 3.81s
 
 > iobroker.eos-admin@9.0.58 build:unified-backend
 > tsc -p tsconfig.build.json && node --import tsx tasks.mts --backend-i18n
@@ -218,6 +218,6 @@ npm notice New major version of npm available! 10.9.9 -> 12.2.3
 npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
 npm notice To update run: npm install -g npm@12.2.3
 npm notice
-real 162.63
-user 264.59
-sys 36.17
+real 167.87
+user 265.00
+sys 37.88

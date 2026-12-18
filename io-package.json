@@ -19,8 +19,8 @@
     "dataSource": "push",
     "news": {
       "9.0.58": {
-        "de": "EOS ruft keine ioBroker-Anbieternachrichten mehr ab und blendet bereits gespeicherte Beiträge aus. Betriebswarnungen bleiben sichtbar. Die Hilfe zum Home-Bildschirm entfällt im Live-Menü und in den allgemeinen Einstellungen.",
-        "en": "EOS stops fetching ioBroker provider news and hides previously stored items. Operational alerts remain visible. Home screen help has been removed from the live menu and general settings."
+        "de": "OCPP 1.6 übernimmt die gemessene Eingangsleistung bei einem einzelnen Anschluss automatisch in measurements.powerW und fordert beim Laden fehlende Messwerte nach. EOS ruft keine ioBroker-Anbieternachrichten mehr ab und blendet bereits gespeicherte Beiträge aus. Betriebswarnungen bleiben sichtbar. Die Hilfe zum Home-Bildschirm entfällt im Live-Menü und in den allgemeinen Einstellungen.",
+        "en": "OCPP 1.6 maps measured single-connector input power to measurements.powerW and requests overdue power samples while charging. EOS stops fetching ioBroker provider news and hides previously stored items. Operational alerts remain visible. Home screen help has been removed from the live menu and general settings."
       },
       "9.0.57": {
         "de": "EOS berücksichtigt neuere OCPP-Leistungsmessungen und prüft beim Wiederverbinden den Verbindungsstatus. Für Debian und Raspberry Pi OS lassen sich Systemupdates prüfen und nach Bestätigung starten.",

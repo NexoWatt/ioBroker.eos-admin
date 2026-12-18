@@ -1,7 +1,7 @@
 'use strict';
 
 // Native EOS 0.4 contract. No alias dependency or additional command writer.
-const { statusImpliesZero, chargingStateImpliesZero } = require('./freshness');
+const { statusImpliesZero, chargingStateImpliesZero, chargingMeterPeriodMs } = require('./freshness');
 const { ELECTRICAL_LOCATIONS, aggregatePhaseValues } = require('./compact');
 /** @typedef {import('./meter-types').StoredSample} StoredSample */
 /** @typedef {Map<string, StoredSample>} MeterSamples */
@@ -52,6 +52,8 @@ class StationTelemetry {
     this.statuses = new Map(); this.transactions = new Map();
     /** @type {Map<string, MeterSamples>} */
     this.samples = new Map();
+    /** @type {(StoredSample & { scope: string }) | undefined} One physical input, never a summand. */
+    this.inlet = undefined;
     this.idle = new Set();
     /** @type {Map<string, number>} Last confirmed idle device time for this connection, per existing meter scope. */
     this.lastIdleTime = new Map();
@@ -66,6 +68,7 @@ class StationTelemetry {
     if (evse > 0 && connector > 0) this.ports.add(`${evse}:${connector}`);
     if (key && key !== 'station' && !this.scopes.has(key)) {
       this.scopes.add(key);
+      if (this.scopes.size > 1) this.inlet = undefined;
       // Earlier all-idle confirmations only covered the previously known outlets.
       this.lastIdleTime.delete('station');
     }
@@ -107,6 +110,7 @@ class StationTelemetry {
     return confirmedScopes.size === this.scopes.size ? since : 0;
   }
   clearFlow(key) {
+    if (this.inlet?.scope === key || key === 'station') this.inlet = undefined;
     for (const k of [key, 'station']) {
       this.phaseGroups.delete(k);
       const m = this.samples.get(k);
@@ -163,6 +167,7 @@ class StationTelemetry {
     // zero. For Available wait until newer flow evidence has been ruled out.
     if (state !== 'Available') this.statuses.set(port, { state, at });
     if (zero && Number.isFinite(observedAt)) {
+      if (this.inlet?.scope === key && this.inlet.val > 0 && this.inlet.sourceAt > observedAt) return;
       const tx = this.transactions.get(key);
       if (tx?.active && tx.state === 'Charging' && tx.sourceAt > observedAt) return;
       const scopes = this.scopes.size === 1 ? [key, 'station'] : [key];
@@ -288,6 +293,19 @@ class StationTelemetry {
     }
     const multipleMeters = key !== 'station' && this.scopes.size > 1;
     const idleAt = this.lastIdleTime.get(key) ?? 0;
+    const inlet = values?.inletPowerW;
+    if (this.protocol === 'ocpp1.6' && connector > 0 && !this.inventoryMismatch &&
+        this.ports.size === 1 && this.scopes.size === 1 && inlet?.location === 'Inlet' &&
+        Number.isFinite(inlet.val) && inlet.val >= 0 && typeof inlet.deviceTime === 'number' &&
+        Number.isSafeInteger(inlet.deviceTime) && inlet.deviceTime > idleAt &&
+        inlet.deviceTime > (this.inlet?.deviceTime ?? 0)) {
+      this.inlet = { scope: key, val: inlet.val, at, sourceAt: Math.min(at, inlet.deviceTime),
+        deviceTime: inlet.deviceTime, location: 'Inlet', category: 'realtime', derived: false };
+      if (inlet.val > 0) {
+        this.contradictAvailable(key, this.inlet.sourceAt);
+        this.idle.delete(key);
+      }
+    }
     for (const { total, time, required, points } of phaseCandidates?.values() || []) {
       if (time < idleAt) continue;
       for (const { name, val, location } of points) {
@@ -365,6 +383,17 @@ class StationTelemetry {
       result[name] = { val: values.reduce((sum, v) => sum + v.val, 0), at: Math.min(...values.map(v => v.at)),
         sourceAt: Math.min(...values.map(v => v.sourceAt)), category: values.every(v => v.category === 'safeZero') ? 'safeZero' : first.category === 'safeZero' ? 'realtime' : first.category,
         source: scopes.length === 1 ? 'single-outlet' : 'sum-of-outlets' };
+    }
+    // OCPP 1.6 stations can label their only meter Inlet on connector 1.
+    // Use that physical reading once. A direct meter wins within the same
+    // sample cycle, but must not pin the display to an earlier charging level.
+    const input = this.inlet;
+    const measured = result.powerW;
+    if (input && soleOutlet === input.scope && !this.inventoryMismatch && !this.idle.has(soleOutlet) &&
+        now - input.at <= ttl && now - input.sourceAt <= ttl &&
+        (!measured || input.sourceAt - measured.sourceAt >= chargingMeterPeriodMs)) {
+      result.powerW = { val: input.val, at: input.at, sourceAt: input.sourceAt,
+        category: input.category, source: 'single-inlet' };
     }
     const activeTransactions = [...this.transactions.values()].filter(transaction => transaction.active);
     return { result, connectorCount: this.ports.size, evseCount: scopes.length, topologySource: this.inventoryMismatch ? 'inventory-mismatch' : this.declared.size ? 'commissioned' : 'observed',

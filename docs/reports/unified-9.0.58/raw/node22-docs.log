@@ -3,6 +3,6 @@
 > node scripts/verify-code-documentation.cjs
 
 [code-docs] OK: 332 deutsche Modulbeschreibungen und Quellverknüpfungen synchron.
-real 0.35
-user 0.31
-sys 0.05
+real 0.53
+user 0.44
+sys 0.11

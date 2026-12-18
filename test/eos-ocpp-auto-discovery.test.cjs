@@ -369,6 +369,89 @@ test('actual supplied OCPP adapter registration and station telemetry map throug
         assert.equal(row.enabled, false); assert.equal(row.ocppDiscovery.controlScope, 'station');
     });
 
+test('embedded OCPP 1.6 binds a single inlet Power.Active.Import to the EMS and counts it once in LIVE', async t => {
+    const { OcppRpcServer } = require('../modules/ocpp/ocpp/server');
+    const { applyMeterValues } = require('../modules/ocpp/ocpp/common');
+    const h = await runtimeFixture(t);
+    const namespace = 'eos-admin.0.ocpp';
+    const station = 'Garage';
+    const base = `${namespace}.${station}`;
+    const power = base + '.measurements.powerW';
+    const inlet = base + '.measurements.reportedInletPowerW_c1';
+    const objects = {}, states = {};
+    t.mock.method(OcppRpcServer.prototype, 'listen', async () => {});
+    t.mock.method(OcppRpcServer.prototype, 'close', async () => {});
+    const Adapter = require('../modules/ocpp/runtime').createOcppRuntime(class {
+        namespace = namespace;
+        config = { ...require('../modules/ocpp/native-defaults.json'), activeRefresh: false };
+        log = { info() {}, debug() {}, warn() {}, error() {} };
+        on() {}
+        async subscribeStatesAsync() {}
+        async getStateAsync(id) { return states[`${namespace}.${id}`]; }
+        async getObjectAsync(id) { return objects[`${namespace}.${id}`]; }
+        async setStateAsync(id, state) {
+            states[`${namespace}.${id}`] = { ts: Date.now(), q: 0, from: 'system.adapter.eos-admin.0', ...state };
+        }
+        async setStateChangedAsync(id, state) { await this.setStateAsync(id, state); }
+        async setObjectNotExistsAsync(id, object) {
+            const key = `${namespace}.${id}`;
+            objects[key] ||= { ...object, _id: key };
+        }
+        async extendObjectAsync(id, patch) {
+            const key = `${namespace}.${id}`, previous = objects[key];
+            objects[key] = { ...previous, ...patch, _id: key, common: { ...previous?.common, ...patch.common } };
+        }
+    });
+    const adapter = new Adapter({});
+    t.after(() => adapter.onUnload(() => {}));
+    await adapter.onReady();
+    const client = { close() {} };
+    adapter._indexClient(station, 'ocpp1.6', client, station);
+    const ctx = adapter.server.ctx;
+    await ctx.states.setConnection(station, true, { protocol: 'ocpp1.6', rawIdentity: station });
+    await adapter._noteStatus(station, 1, 1, 'Charging', new Date().toISOString());
+    adapter._noteMessage(station, 'MeterValues');
+    const at = Date.now();
+    await applyMeterValues(ctx, station, 1, 1, [{
+        timestamp: new Date(at).toISOString(),
+        sampledValue: [{ measurand: 'Power.Active.Import', location: 'Inlet', unit: 'W', value: '10547.58' }],
+    }], 'ocpp1.6', undefined, client);
+    assert.equal(states[inlet].val, 10547.58);
+    assert.equal(states[power].val, 10547.58);
+    assert.equal(states[power].ts, at);
+    assert.equal(states[base + '.health.powerSource'].val, 'single-inlet');
+    for (const flag of ['powerFresh', 'dataFresh']) assert.equal(states[base + '.health.' + flag].val, true);
+
+    const stations = collectOcppStations(objects, states, 'eos-admin.0');
+    assert.equal(stations.length, 1);
+    await h.a.reconcileOcppDiscovery(stations);
+    const rows = h.persisted().settingsConfig.evcsList;
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].powerId, power);
+    assert.equal(rows[0].enabled, false, 'discovering a meter does not commission a writer');
+    const [wallbox] = EmsEngine.prototype._buildChargingConfig.call({ adapter: h.a }).chargingCfg.wallboxes;
+    assert.equal(wallbox.actualPowerWId, power);
+    // Explicitly enable monitoring in the isolated charging harness, without a hardware writer.
+    const cm = makeHarness({ wallbox: { ...wallbox, enabled: true, minPowerW: 1400, maxPowerW: 11000,
+        setPowerWId: '', setCurrentAId: '', enableId: '', vehicleConnectedId: '', chargeDemandId: '' } });
+    t.after(() => cm.stop());
+    cm.adapter.hostNamespace = 'eos-admin.0';
+    cm.setObject(namespace + '.info.runtimeAlive', true);
+    for (const [id, state] of Object.entries(states)) cm.setObject(id, state.val, state.ts);
+    assert.equal((await cm.tick()).actualPowerW, 10547.58);
+    for (const id of [power, inlet]) {
+        h.states.set(id, states[id]);
+        await h.a.onStateChange(id, states[id]);
+    }
+    assert.equal(h.a.stateCache['evcs.totalPowerW'].value, 10547.58, 'the diagnostic reading is not another charger');
+    for (const powerId of [inlet, 'meter.0.actualPower']) {
+        const row = { ...rows[0], powerId };
+        const rescan = planOcppDiscovery({ settingsConfig: { evcsCount: 1, evcsList: [row] } }, stations);
+        const effectiveRows = rescan.changed ? rescan.patch.settingsConfig.evcsList : [row];
+        assert.deepEqual(effectiveRows.map(item => item.powerId), [powerId]);
+    }
+});
+
 test('embedded OCPP station registration persists hosted mappings and retains them across bursts and runtime restart', async t => {
         const root = 'eos-admin.0.ocpp.ENERGYLINE';
         const Adapter = require('../modules/ocpp/runtime').createOcppRuntime(class { on() {} });

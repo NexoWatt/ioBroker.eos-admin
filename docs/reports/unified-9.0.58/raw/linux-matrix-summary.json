@@ -1,6 +1,6 @@
 {
   "version": "9.0.58",
-  "base": "054f1caf5",
+  "base": "ce1dc20a5",
   "profiles": {
     "node22": {
       "runtime": "v22.24.0",
@@ -8,32 +8,32 @@
       "logs": {
         "build": {
           "file": "node22-build.log",
-          "sha256": "a9e111c7c33b86c8f3ad68b596e6650f2b923529a519d54ddcb6e100a7475042",
+          "sha256": "e7e19734d150ac5fdbeeb6b83c1cf47f9e75d26bb4b4328912fafcf811b20051",
           "exit": 0
         },
         "docs": {
           "file": "node22-docs.log",
-          "sha256": "e2eb43fbbd6212b929a03f3a3b1302d1ef8964c8c71b126165e370d4ceffe116",
+          "sha256": "771ef479665493ebf43704007aecbc730dceacdeba3a0bc8c40cdca15371f367",
           "exit": 0
         },
         "typecheck": {
           "file": "node22-typecheck.log",
-          "sha256": "b47d6dedb530ec34609bb7f1808c2ef5a84f06ded04eac3db143e9e43955fe2e",
+          "sha256": "a8032e1ae5bfce1a0eb92d66a5121cd31b8f548621715ed1c550b57c5d2922d6",
           "exit": 0
         },
         "lint": {
           "file": "node22-lint.log",
-          "sha256": "1b6946c5de38792bf51102c2dc1ffaef9dfcff13d31b5ce936f6364816854ea7",
+          "sha256": "45be9723985fcab735a879f1250c7037b75cfdbec1b58a9fbc2f91c61d9977c7",
           "exit": 0
         },
         "tests": {
           "file": "node22-tests-final.log",
-          "sha256": "5ebc162f32f89986a95f210ce68c7694f5c111a62fdab9146605696d73b8a633",
+          "sha256": "776b65b357be282b1a557eac50b87d1b8de08fecb0fe0dba1861fed5d56013df",
           "exit": 0
         },
         "provider": {
           "file": "node22-provider.log",
-          "sha256": "2eaff840fe834062f81950a1aa79fa65f89b9e37de86851d73ce332b47d34ed7",
+          "sha256": "9eabc3ee23f9d2f4ea835746756823dab5614e5480ea97596ec416e6e9360deb",
           "exit": 0
         }
       },
@@ -45,32 +45,32 @@
       "logs": {
         "build": {
           "file": "node24-build.log",
-          "sha256": "ab4310fa7f5d1b84112fbfb5cbae8f268e8e143c0965a498a8e0bb4d106bb006",
+          "sha256": "b68f9a5fc353df86b051ae61270d2de815bc929a0e7134a7c488e219c7351ee5",
           "exit": 0
         },
         "docs": {
           "file": "node24-docs.log",
-          "sha256": "e28044808e42fb266eae18aa4791f2b4944b74d0c8b8ff0b4f7e73179bf488af",
+          "sha256": "d72f93fa3f4478b87415899c49551e4b70b1d3a8c51db6e5e1b73816982b824b",
           "exit": 0
         },
         "typecheck": {
           "file": "node24-typecheck.log",
-          "sha256": "d1c873a7c4903d291c57c29984311941dbd3e548e62aa1ebc40eb9baf64a54f4",
+          "sha256": "76d5a9443a1ff705aa5ed8f6110e5dbbca1d706f0a5fc055021ee3ff54558664",
           "exit": 0
         },
         "lint": {
           "file": "node24-lint.log",
-          "sha256": "c8aa32df86485e557f2c71b69edf16baca971e1988b6f57c9176abacf83b7ad7",
+          "sha256": "b355faf376caff25a80f1b456903c11fd55a6521c8bd63137a7e257fefb5795e",
           "exit": 0
         },
         "tests": {
           "file": "node24-tests-final.log",
-          "sha256": "b62a34a9b6c59df8844e3eda9398785ae55b79263b5dd42f1aadfe490f4a4bc4",
+          "sha256": "136b105ecd327e8768bc361c6ff277e61909380a8d1604955220fd591374f291",
           "exit": 0
         },
         "provider": {
           "file": "node24-provider.log",
-          "sha256": "8ea63ace145e221bb326727791243ef5a2c1ee1eb3440ca428025e51db9106e8",
+          "sha256": "03500770c5d24790891a587f809eda706f069f2c2ec61918c9cc100325a45ff8",
           "exit": 0
         }
       },
@@ -78,6 +78,6 @@
     }
   },
   "platform": "Linux x86_64 (WSL2), uid 1000",
-  "testSourceFiles": 10492,
-  "sourceInventorySha256": "185a242e83c42dc6c55fa30303e0a0b444a76da62f4f6224a7bf98f63d3de9e2"
+  "testSourceFiles": 10511,
+  "sourceInventorySha256": "1c1c9729e8f2531785536ecc9ca7bae19a56e987801a23d233e438a297ca160d"
 }

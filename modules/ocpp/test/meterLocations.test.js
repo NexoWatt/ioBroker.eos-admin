@@ -40,6 +40,52 @@ function station(protocol, declared = []) {
   return { at, call, frame, meter, sample, snapshot, telemetry, written, client, ctx };
 }
 
+test('1.6 routes a sole input meter to the standard W state and ages only the actual sample', async () => {
+  const s = station('ocpp1.6', ['1:1']);
+  const input = (watts, extra = {}) => s.sample(watts, { location: 'Inlet', ...extra });
+  for (const offset of [0, 5000, 10000]) {
+    await s.meter([s.frame([input('10.54758', { unit: 'kW' }), s.sample(235, { measurand: 'Voltage', unit: 'V' })], offset)]);
+    const power = s.snapshot().powerW;
+    assert.equal(power?.val, 10547.58);
+    assert.equal(power.sourceAt, s.at + offset);
+    assert.equal(power.source, 'single-inlet');
+  }
+  await s.meter([s.frame([input(999)], 5000), s.frame([input(0)], 10000)]);
+  await s.meter([s.frame([input(500), input(501)], 11000)]);
+  await s.meter([s.frame([input(9000, { phase: 'L1' }), input(-42), input(7000, { unit: 'Wh' })], 12000)]);
+  assert.equal(s.snapshot().powerW.val, 10547.58);
+  assert.equal(s.snapshot().powerW.sourceAt, s.at + 10000);
+  assert.equal(s.telemetry.snapshot(s.at + 100001, 90000, 90000).result.powerW, undefined);
+  await s.meter([s.frame([input(0)], 14000)]);
+  assert.equal(s.snapshot().powerW.val, 0);
+  assert.equal(s.snapshot().powerW.category, 'realtime');
+});
+
+test('1.6 input power is never summed across connectors or carried through idle', async () => {
+  const s = station('ocpp1.6');
+  const input = s.sample(10600, { location: 'Inlet' });
+  await s.meter([s.frame([input])]);
+  assert.equal(s.snapshot().powerW?.val, 10600);
+  s.telemetry.status(1, 1, 'Available', new Date(s.at + 1000).toISOString());
+  assert.equal(s.snapshot().powerW.val, 0);
+  s.telemetry.status(1, 1, 'Charging', new Date(s.at + 2000).toISOString());
+  assert.equal(s.snapshot().powerW, undefined);
+  await s.meter([s.frame([input], 3000)]);
+  await s.meter([s.frame([input], 4000)], 2);
+  assert.equal(s.snapshot().powerW, undefined);
+  await s.meter([s.frame([s.sample(3200)], 5000)]);
+  await s.meter([s.frame([s.sample(4100)], 5000)], 2);
+  assert.equal(s.snapshot().powerW.val, 7300);
+});
+
+test('1.6 invalid connector numbers never impersonate a station meter', async () => {
+  const s = station('ocpp1.6');
+  for (const connectorId of [undefined, null, false, '', 'bad', -1, 1.5]) {
+    await s.call('MeterValues', { connectorId, meterValue: [s.frame([s.sample(9900)])] });
+  }
+  assert.equal(s.snapshot().powerW, undefined);
+});
+
 for (const protocol of ['ocpp1.6', 'ocpp2.0.1', 'ocpp2.1']) {
   test(protocol + ' ignores queued and in-flight readings when the same station replaces its socket', async () => {
     for (const when of ['queued', 'during-setup', 'connected']) {

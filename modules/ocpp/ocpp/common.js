@@ -416,7 +416,8 @@ function _metricCategory(measurand, unit) {
 
 // OCPP's omitted location is Outlet. A meter inside the body of the addressed
 // station/EVSE can report actual power too. Its values must not be added to an
-// outlet meter for the same scope. An upstream Inlet remains aggregate-only.
+// outlet meter for the same scope. Connector-addressed 1.6 input power is
+// selected separately so it is never added to an outlet or a phase total.
 const ELECTRICAL_MEASURAND = /^(?:Power\.Active\.(?:Import|Export|Net)|Current\.(?:Import|Export)|Energy\.Active\.(?:Import|Export)\.Register)$/;
 
 /** Select the newest usable reading per measurand within this connector/EVSE call.
@@ -457,8 +458,7 @@ function meterRecords(supplied, protocol, scoped, allowInlet, allowShared, recei
         const location = sample.location ?? 'Outlet';
         const rank = ELECTRICAL_LOCATIONS.indexOf(location);
         // A 1.6 station may identify its input meter with a positive connector
-        // number. Preserve only a reported whole-meter import value for the
-        // diagnostic channel. The outlet aggregation below still excludes it.
+        // number. Only an unambiguous whole-meter import can supply powerW.
         if (reportedInlet && location === 'Inlet' && measurand === 'Power.Active.Import' &&
             sample.phase === undefined && conv.val >= 0) {
           if (time > reportedInlet.time) {
@@ -531,19 +531,10 @@ async function applyMeterValues(ctx, identity, evseId, connectorId, meterValueAr
   const phaseCandidates = new Map();
   const allowShared = ctx.runtime?.allowsSharedMeter?.(id, evseId, connectorId) !== false;
   /** @type {{ time: number, watts: number | undefined } | undefined} */
-  const reportedInlet = protocol === 'ocpp1.6' && connectorId > 0 && ctx.runtime?.publishReportedInletPower
+  const reportedInlet = scoped && protocol === 'ocpp1.6' && Number.isSafeInteger(connectorId) && connectorId > 0
     ? { time: -Infinity, watts: undefined } : undefined;
   const arr = meterRecords(supplied, protocol, scoped, evseId === 0 || connectorId === 0, allowShared, receiveTime, maxAge, phaseReport, phaseCandidates, reportedInlet);
-  const publishReportedInlet = async () => {
-    if (reportedInlet?.watts !== undefined && sessionCurrent()) {
-      await ctx.runtime.publishReportedInletPower(id, connectorId, reportedInlet.watts, reportedInlet.time,
-        arr.length ? undefined : receiveTime);
-    }
-  };
-  if (scoped && !arr.length) {
-    await publishReportedInlet();
-    return;
-  }
+  if (scoped && !arr.length && reportedInlet?.watts === undefined) return;
   const values = {};
   let sourceAt = receiveTime;
   let sampleLocation;
@@ -734,9 +725,17 @@ async function applyMeterValues(ctx, identity, evseId, connectorId, meterValueAr
   }
 
   if (!sessionCurrent()) return;
-  if (scoped && validSampleCount > 0) {
-    await ctx.runtime.publishScopedMeter(id, evseId, connectorId, values, receiveTime, Math.min(latestTsMs, receiveTime), phaseCandidates);
-    await publishReportedInlet();
+  if (scoped && (validSampleCount > 0 || reportedInlet?.watts !== undefined)) {
+    // One snapshot for both pure Inlet and mixed MeterValues packets. The
+    // diagnostic state has no part in selecting or aging the live measurement.
+    if (reportedInlet?.watts !== undefined) {
+      values.inletPowerW = { val: reportedInlet.watts, category: 'realtime', location: 'Inlet',
+        deviceTime: reportedInlet.time, sourceAt: Math.min(receiveTime, reportedInlet.time) };
+    }
+    await ctx.runtime.publishScopedMeter(id, evseId, connectorId, values, receiveTime, Math.min(latestTsMs || receiveTime, receiveTime), phaseCandidates);
+    if (reportedInlet?.watts !== undefined && sessionCurrent() && ctx.runtime.publishReportedInletPower) {
+      await ctx.runtime.publishReportedInletPower(id, connectorId, reportedInlet.watts, reportedInlet.time);
+    }
     return;
   }
   if (validSampleCount > 0 && ctx.runtime && typeof ctx.runtime.noteMeterValue === 'function') {

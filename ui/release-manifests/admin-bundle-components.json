@@ -1,6 +1,6 @@
 {
   "schema": "nexowatt.admin-bundle-components.v1",
-  "generatedAt": "2026-12-18T05:47:17.150Z",
+  "generatedAt": "2026-12-18T06:40:21.691Z",
   "provenance": "Rollup writeBundle module graph; npm modules with renderedLength > 0; hashes of final files",
   "limitations": "Lists npm packages contributing rendered JavaScript. Not a source code review, OS inventory or vulnerability clearance.",
   "packageLockSha256": "378dd83cd67b464cffe0b560f09821f7f5138704e4f347afdc9e63211be9cd13",

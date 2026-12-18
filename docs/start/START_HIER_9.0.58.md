@@ -2,6 +2,13 @@
 
 Das Paket ist für den npm-Testkanal `next` vorgesehen. Vor dem Update Konfiguration und Datenbestand sichern. Das bisherige Paket für den Rückwechsel bereithalten. Ein Wartungsfenster wählen und die Anlage unabhängig vom EMS absichern.
 
+## OCPP 1.6 beim Laden
+
+1. Im EMS die automatische Zuordnung zur Station prüfen. Der Standardpfad lautet `eos-admin.<Instanz>.ocpp.<Station>.measurements.powerW`. Bestehende eigene Zähler bleiben zugeordnet. Ein manuell ausgewählter Eingangszähler folgt weiter nur dem Messort `Inlet`.
+2. Bei einem Anschluss mit Eingangsmessung `health.powerSource`, `health.powerFresh` und `health.dataFresh` kontrollieren. Für `single-inlet` müssen die Wattwerte mit `measurements.reportedInletPowerW_c1` übereinstimmen. Den Gerätezeitstempel mehrerer aufeinanderfolgender Proben prüfen, auch bei gleicher Leistung.
+3. Über eine Minute mit dem Zähler der Wallbox abgleichen. Stehen Messungen aus, `health.refreshStatus`, `health.refreshSupport` und den tatsächlichen Sendetakt prüfen. Für regelmäßige Meldungen braucht die Station `Power.Active.Import` in `MeterValuesSampledData` und ein Intervall von höchstens fünf Sekunden. Eine Konfigurationsänderung nur gezielt am Prüfstand bestätigen.
+4. Bei einer Unterbrechung müssen alte Messwerte ablaufen. Nach dem Wiederverbinden darf erst ein gültiger Messwert die Leistung bestätigen. [Prüfung von Leistung und Wiederanlauf](../unified/OCPP_MESSUNG_WIEDERANLAUF_DE.md)
+
 ## Admin und Dashboard
 
 1. Vor dem Update vorhandene Betriebswarnungen und den Stand der Gerätezuordnungen dokumentieren. Nach dem Neustart Version 9.0.58, Regelbetrieb und bisherige Einstellungen vergleichen.

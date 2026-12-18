@@ -38,6 +38,35 @@ async function meter(runtime) {
   await runtime._publishScopedMeter(station, 1, 1, { voltageVL1: { val: 232, category: 'realtime' } }, Date.now(), Date.now());
 }
 
+test('1.6 reconnect ignores only genuine previous meter timestamps and never replays their watts', async () => {
+  const now = Date.now();
+  const id = 'cp.measurements.reportedInletPowerW_c1';
+  const power = 'cp.measurements.powerW';
+  for (const prior of [{ ack: false }, { q: 32 }, { ts: now + 600000 }, { val: null }, { val: -1 }, {}]) {
+    const runtime = new Runtime({});
+    connect(runtime);
+    runtime.states.set(id, { val: 1234, ts: now - 1000, ack: true, q: 0, ...prior });
+    const send = async (watts, time) => {
+      await runtime._publishScopedMeter(station, 1, 1, {
+        inletPowerW: { val: watts, location: 'Inlet', category: 'realtime', deviceTime: time },
+      }, now, time);
+      await runtime._publishReportedInletPower(station, 1, watts, time);
+    };
+    await send(2804, now - 2000);
+    if (!Object.keys(prior).length) {
+      assert.equal(runtime.states.get(id).val, 1234);
+      assert.equal(runtime.states.has(power), false);
+    } else {
+      assert.equal(runtime.states.get(id).val, 2804);
+      assert.equal(runtime.states.get(power).val, 2804);
+    }
+    await send(4137, now);
+    assert.equal(runtime.states.get(power).ts, now);
+    assert.equal(runtime.states.get(id).ts, now);
+    assert.equal(runtime.states.get(power).val, 4137);
+  }
+});
+
 test('a late inlet observation cannot overwrite the replacement session while idle confirmation is cleared', async t => {
   const runtime = new Runtime({});
   const { entry } = connect(runtime);
@@ -76,7 +105,7 @@ test('a delayed transaction publication cannot start a transaction on a replacem
 });
 
 for (const protocol of ['ocpp1.6', 'ocpp2.0.1', 'ocpp2.1']) {
-  test(`${protocol} asks once for missing active power on charge start, while real readings and pauses cancel the request`, async t => {
+  test(`${protocol} requests missing active power on charge start, while real readings and pauses cancel the request`, async t => {
     t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
     const runtime = new Runtime({});
     const session = connect(runtime, undefined, protocol);
@@ -113,9 +142,162 @@ for (const protocol of ['ocpp1.6', 'ocpp2.0.1', 'ocpp2.1']) {
     await charging();
     t.mock.timers.tick(5000);
     await tick(runtime);
-    assert.equal(session.calls.length, 1);
+    if (protocol === 'ocpp1.6') {
+      assert.deepEqual(session.calls[1], ['TriggerMessage', { requestedMessage: 'MeterValues' }]);
+      t.mock.timers.tick(5000);
+      await tick(runtime);
+      assert.equal(session.calls.length, 2, 'two unproductive requests fall back to the normal schedule');
+      session.entry.nextRefreshAt = Date.now();
+      await runtime._callClient(station, 'SetChargingProfile', { connectorId: 2 });
+      await tick(runtime);
+      assert.equal(session.calls.length, 4, 'the scheduled retry survives regular profile traffic');
+      assert.equal(session.calls[3][1].requestedMessage, 'MeterValues');
+      assert.ok(session.entry.nextRefreshAt > Date.now());
+    } else assert.equal(session.calls.length, 1);
   });
 }
+
+test('completed five-second profile updates cannot starve 1.6 power requests', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+  const runtime = new Runtime({});
+  const session = connect(runtime);
+  runtime._noteBoot(station, 300);
+  await runtime._noteStatus(station, 1, 1, 'Charging', new Date().toISOString());
+  await session.entry.refreshHistory;
+  for (let cycle = 0; cycle < 3; cycle++) {
+    await runtime._publishScopedMeter(station, 1, 1, {
+      inletPowerW: { val: 4137, category: 'realtime', location: 'Inlet', deviceTime: Date.now() },
+    }, Date.now(), Date.now());
+    t.mock.timers.tick(100);
+    await runtime._callClient(station, 'SetChargingProfile', { connectorId: 1 });
+    t.mock.timers.tick(3900);
+    if (cycle === 1) session.entry.nextRefreshAt = Date.now();
+    if (cycle === 0) runtime._pollChargingMeters();
+    else await tick(runtime);
+    await drain();
+    const requests = session.calls.filter(([, payload]) => payload.requestedMessage === 'MeterValues');
+    assert.equal(requests.length, cycle + 1);
+    t.mock.timers.tick(1000);
+  }
+});
+
+test('charging 1.6 requests overdue active power within five seconds without renewing the sample or polling status', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+  const runtime = new Runtime({});
+  runtime.config.refreshStatusNotification = true;
+  const session = connect(runtime);
+  runtime._noteBoot(station, 300);
+  await runtime._noteStatus(station, 1, 1, 'Charging', new Date().toISOString());
+  const power = () => runtime._publishScopedMeter(station, 1, 1, {
+    inletPowerW: { val: 10547.58, category: 'realtime', location: 'Inlet', deviceTime: Date.now() },
+  }, Date.now(), Date.now());
+  const first = Date.now();
+  await power();
+  const regular = session.entry.nextRefreshAt;
+  t.mock.timers.tick(3999);
+  await meter(runtime);
+  await tick(runtime);
+  assert.deepEqual(session.calls, []);
+  t.mock.timers.tick(1);
+  await tick(runtime);
+  const request = ['TriggerMessage', { requestedMessage: 'MeterValues', connectorId: 1 }];
+  assert.deepEqual(session.calls, [request]);
+  assert.equal(session.entry.nextRefreshAt, regular);
+  assert.equal(runtime.states.get('cp.measurements.powerW').ts, first);
+  assert.equal(session.entry.lastPowerAt, first);
+  t.mock.timers.tick(500);
+  await power();
+  t.mock.timers.tick(3500);
+  await tick(runtime);
+  assert.deepEqual(session.calls, [request]);
+  t.mock.timers.tick(500);
+  await tick(runtime);
+  assert.deepEqual(session.calls, [request, request], 'a genuine response keeps the working connector scope');
+  await runtime._noteStatus(station, 1, 1, 'Available', new Date().toISOString());
+  t.mock.timers.tick(5000);
+  await tick(runtime);
+  assert.deepEqual(session.calls, [request, request]);
+});
+
+test('slow health checks do not delay the charging meter or add a timer that survives shutdown', async t => {
+  t.mock.timers.enable({ apis: ['Date', 'setInterval'], now: Date.now() });
+  const { OcppRpcServer } = require('../ocpp/server');
+  t.mock.method(OcppRpcServer.prototype, 'listen', async () => {});
+  t.mock.method(OcppRpcServer.prototype, 'close', async () => {});
+  const runtime = new Runtime({});
+  runtime.config.healthCheckIntervalSec = 60;
+  const health = t.mock.method(runtime, '_watchdogCycle');
+  const meters = t.mock.method(runtime, '_pollChargingMeters');
+  await runtime.onReady();
+  const session = connect(runtime);
+  runtime._noteBoot(station, 300);
+  await runtime._noteStatus(station, 1, 1, 'Charging', new Date().toISOString());
+  await runtime._publishScopedMeter(station, 1, 1, { powerW: { val: 4200, category: 'realtime' } }, Date.now(), Date.now());
+  t.mock.timers.tick(3999);
+  await drain();
+  assert.deepEqual(session.calls, []);
+  t.mock.timers.tick(1);
+  await drain();
+  assert.deepEqual(session.calls, [['TriggerMessage', { requestedMessage: 'MeterValues', connectorId: 1 }]]);
+  assert.equal(health.mock.callCount(), 1, 'full health publication still runs on the configured schedule');
+  await runtime.onUnload(() => {});
+  const before = meters.mock.callCount();
+  t.mock.timers.tick(120000);
+  await drain();
+  assert.equal(meters.mock.callCount(), before);
+  assert.equal(health.mock.callCount(), 1);
+});
+
+test('charging polling respects opt-outs, recovery gates, RPC priority, queue pressure and rejected requests', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+  const runtime = new Runtime({});
+  const session = connect(runtime, () => ({ status: 'Rejected' }));
+  runtime._noteBoot(station, 300);
+  await runtime._noteStatus(station, 1, 1, 'Charging', new Date().toISOString());
+  await session.entry.refreshHistory;
+  const { entry } = session;
+  const poll = async () => { runtime._pollChargingMeters(); await drain(); };
+  for (const [object, key, value] of [
+    [runtime.config, 'activeRefresh', false], [runtime.config, 'refreshMeterValues', false],
+    [entry, 'refreshHistoryPending', true], [entry, 'refreshSuppressedUntil', Date.now() + 50000],
+    [entry, 'smartChargingPending', 1], [entry, 'configurationPending', 1],
+    [entry, 'configurationRefreshInFlight', true], [entry, 'deferredDepth', 200],
+    [entry, 'refreshInFlight', true], [entry, 'lastMeterTriggerAt', Date.now() - 3999],
+    [entry, 'socketConnected', false], [runtime, '_shuttingDown', true],
+  ]) {
+    const old = object[key];
+    object[key] = value;
+    await poll();
+    assert.deepEqual(session.calls, [], key);
+    object[key] = old;
+  }
+  await poll();
+  assert.equal(session.calls.length, 1);
+  t.mock.timers.tick(5000);
+  await poll();
+  await tick(runtime);
+  assert.equal(session.calls.length, 1);
+  assert.equal(entry.triggerRetryAt.MeterValues, Date.now() + 595000);
+});
+
+test('a late power report between scheduling and sending cancels the 1.6 fallback', async t => {
+  const runtime = new Runtime({});
+  const session = connect(runtime);
+  runtime._noteBoot(station, 300);
+  await runtime._noteStatus(station, 1, 1, 'Charging', new Date().toISOString());
+  await session.entry.refreshHistory;
+  const write = runtime.setStateAsync.bind(runtime);
+  t.mock.method(runtime, 'setStateAsync', async (id, value) => {
+    if (id === 'cp.health.refreshLastAttempt') {
+      await runtime._publishScopedMeter(station, 1, 1, { powerW: { val: 4200, category: 'realtime' } }, Date.now(), Date.now());
+    }
+    return write(id, value);
+  });
+  await runtime._requestFreshData(station, session.entry);
+  assert.deepEqual(session.calls, []);
+  assert.equal(read(runtime, 'measurements.powerW'), 4200);
+  assert.equal(session.entry.refreshInFlight, false);
+});
 
 test('a concurrent watchdog cannot overwrite fresh power or revive the previous idle status', async () => {
   const runtime = new Runtime({});
@@ -404,7 +586,7 @@ test('a station-wide query replaces all connector requests for that cycle and re
   assert.deepEqual(queries.slice(3), [{ requestedMessage: 'MeterValues' }]);
 });
 
-test('a reconnecting OCPP 1.6 station with inlet-only readings and voltage-only replies recovers on a station-wide query', async t => {
+test('a reconnecting OCPP 1.6 station with voltage-only replies recovers on a station-wide query', async t => {
   const runtime = new Runtime({});
   const availablePort = net.createServer();
   await new Promise(resolve => availablePort.listen(0, '127.0.0.1', resolve));
@@ -443,8 +625,8 @@ test('a reconnecting OCPP 1.6 station with inlet-only readings and voltage-only 
   assert.equal(read(runtime, 'health.refreshStatus'), 'awaiting-meter');
   assert.deepEqual(calls, []);
   await replacement.call('MeterValues', { connectorId: 1, meterValue: [{ timestamp: new Date().toISOString(),
-    sampledValue: [{ measurand: 'Power.Active.Import', location: 'Inlet', value: '4200', unit: 'W' }] }] });
-  await until(() => read(runtime, 'measurements.reportedInletPowerW_c1') === 4200);
+    sampledValue: [{ measurand: 'Voltage', phase: 'L1', value: '232', unit: 'V' }] }] });
+  await until(() => read(runtime, 'measurements.voltageVL1') === 232);
   await tick(runtime);
   await until(() => read(runtime, 'health.refreshStatus') === 'requested');
   assert.deepEqual(calls, [{ requestedMessage: 'MeterValues', connectorId: 1 }]);
