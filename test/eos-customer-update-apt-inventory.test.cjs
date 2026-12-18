@@ -150,7 +150,11 @@ async function inspect(overrides = {}) {
             const stdout = 'nodejs: /usr/bin/node\n' + (overrides.owner ?? 'nodejs') + ': ' + (overrides.reportedCli ?? cli) + '\n';
             return { stdout, stderr: overrides.dpkgWarning ?? '' };
         }
-        if (file === '/usr/bin/apt-get') return { stdout: overrides.stdout ?? one + '\n' + node, stderr: overrides.stderr ?? '' };
+        if (file === '/usr/bin/apt-get') {
+            if (args.includes('install')) return { stdout: overrides.target ?? '', stderr: overrides.targetWarning ?? '' };
+            if (overrides.abortAfterScan) overrides.abortAfterScan.abort();
+            return { stdout: overrides.stdout ?? one + '\n' + node, stderr: overrides.stderr ?? '' };
+        }
         throw new Error('unexpected executable');
     };
     const loaded = new Module(filename, module);
@@ -165,8 +169,8 @@ async function inspect(overrides = {}) {
         return modules.get(name);
     };
     loaded._compile('"use strict"; const process = module.host;\n' + source, filename);
-    const signal = new AbortController().signal;
-    const result = await loaded.exports.inspectApt(signal);
+    const signal = (overrides.abortAfterScan ?? new AbortController()).signal;
+    const result = await loaded.exports.inspectApt(signal, overrides.selection);
     return { result, calls, signal };
 }
 
@@ -191,6 +195,82 @@ test('Debian and Raspberry Pi OS only use a local simulation, distinguishing bun
             assert.ok(options.timeout > 0 && options.timeout <= 8000);
             assert.ok(options.maxBuffer > 0 && options.maxBuffer <= 1024 * 1024);
         }
+    }
+});
+
+const security = debian.split('\n')[2];
+const dependency = debian.split('\n')[3];
+const mixed = [one.replace('1 upgraded', '4 upgraded'), node, npm, security, dependency].join('\n');
+
+test('Node.js and bundled npm use the selected installed package only, regardless of unrelated incompatible updates', async () => {
+    const stdout = mixed.replace('11.19.2', '12.0.0').replace('0 not upgraded', '1 not upgraded');
+    const target = one.replace('0 not upgraded', '4 not upgraded') + '\n' + node;
+    for (const selection of ['node', 'npm']) {
+        const { result, calls, signal } = await inspect({ selection, stdout, target });
+        assert.equal(result.reason, null);
+        assert.deepEqual(result.packages.map(row => row.name), ['nodejs']);
+        assert.equal(calls.length, 3);
+        assert.equal(calls[2].file, '/usr/bin/apt-get');
+        assert.deepEqual(calls[2].args, ['--simulate', '--no-remove', '--only-upgrade', 'install', '--', 'nodejs=24.24.0-1nodesource1']);
+        assert.equal(calls[2].options.signal, signal);
+        assert.equal(calls[2].options.shell, false);
+        assert.ok(calls[2].options.timeout <= calls[1].options.timeout);
+    }
+    assert.equal((await inspect({ stdout: mixed })).result.reason, 'EXTERNAL_RUNTIME');
+});
+
+test('separate npm and Linux security selection simulate only their own targets and retain verified dependencies', async () => {
+    const separate = await inspect({ selection: 'npm', stdout: mixed, target: one + '\n' + npm,
+        owner: 'npm', cli: '/usr/share/nodejs/npm/bin/npm-cli.js' });
+    assert.equal(separate.result.reason, null);
+    assert.deepEqual(separate.result.packages.map(row => row.name), ['npm']);
+    assert.deepEqual(separate.calls[2].args.slice(5), ['npm=11.19.2+ds-1']);
+    const linux = await inspect({ selection: 'security',
+        stdout: mixed.replace('Node Source:nodistro', 'Debian-Security:13/stable-security').replace('24.24.0', '26.0.0'),
+        target: [one.replace('1 upgraded', '2 upgraded').replace('0 not upgraded', '2 not upgraded'), security, dependency].join('\n') });
+    assert.equal(linux.result.reason, null);
+    assert.deepEqual(linux.calls[2].args.slice(5), ['openssl=3.0.17-1~deb12u2']);
+    assert.deepEqual(linux.result.packages.map(row => row.name), ['libssl3:amd64', 'openssl']);
+    assert.deepEqual(linux.result.packages.map(row => row.security), [false, true]);
+});
+
+test('selected plans cannot omit or change targets, add unknown dependencies, override holds or smuggle another runtime', async () => {
+    const two = one.replace('1 upgraded', '2 upgraded');
+    for (const target of [
+        empty, one + '\n' + npm, one + '\n' + node.replace('24.24.0', '24.23.0'),
+        one + '\n' + node.replace('arm64', 'amd64'), one + '\n' + node.replace('24.22.1', '24.22.3'),
+        [two, node, npm].join('\n'), [two, node, dependency.replace('libssl3', 'unknown')].join('\n'),
+        ['The following held packages will be changed:', one, node].join('\n'),
+        [one, node, 'Remv npm'].join('\n'),
+    ]) {
+        const { result } = await inspect({ selection: 'node', stdout: mixed, target });
+        assert.ok(['MANUAL_REVIEW', 'CHECK_FAILED'].includes(result.reason), target);
+    }
+    const cross = await inspect({ selection: 'security', stdout: mixed, target: [two, security, node].join('\n') });
+    assert.equal(cross.result.reason, 'MANUAL_REVIEW');
+    const changed = await inspect({ selection: 'security', stdout: mixed, target: one + '\n' + security.replaceAll('-security', '').replace('-Security', '') });
+    assert.equal(changed.result.reason, 'MANUAL_REVIEW');
+    const warn = await inspect({ selection: 'node', stdout: mixed, target: one + '\n' + node, targetWarning: 'W: partial' });
+    assert.equal(warn.result.reason, 'MANUAL_REVIEW');
+});
+
+test('selected previews are read-only and fail closed on invalid input, stale lists, unknown owners or interruption', async () => {
+    for (const selection of ['nodejs', 'node --reinstall', null, ['npm']]) {
+        const { result, calls } = await inspect({ selection });
+        assert.equal(result.reason, 'CHECK_FAILED');
+        assert.equal(calls.length, 0);
+    }
+    for (const [extra, expected] of [
+        [{ stdout: empty }, null], [{ stdout: one + '\n' + security }, null],
+        [{ stdout: empty.replace('0 not upgraded', '1 not upgraded') }, 'MANUAL_REVIEW'],
+        [{ stdout: empty, owner: 'external' }, 'EXTERNAL_RUNTIME'],
+        [{ indexAt: 1 }, 'INDEX_STALE'], [{ replaced: true }, 'NODE_RESTART'],
+        [{ stderr: 'W: bad list' }, 'MANUAL_REVIEW'], [{ abortAfterScan: new AbortController() }, 'CHECK_FAILED'],
+    ]) {
+        const { result, calls } = await inspect({ selection: 'node', ...extra });
+        assert.equal(result.reason, expected);
+        if (!expected) assert.deepEqual(result.packages, []);
+        assert.equal(calls.length, 2);
     }
 });
 
@@ -221,6 +301,12 @@ test('only trusted success markers or bounded release lists count, and a fresh t
     assert.equal((await inspect({ ...fixture, stamp: { mode: 0o666 } })).result.reason, 'INDEX_STALE');
     assert.equal((await inspect({ noStamp: true })).result.reason, null);
     assert.equal((await inspect({ stamp: { mtimeMs: stale } })).result.reason, 'INDEX_STALE');
+    const afterRefresh = { lists: [deb, sec, extra], stamp: { mtimeMs: stale } };
+    assert.equal((await inspect(afterRefresh)).result.reason, null);
+    assert.equal((await inspect({ ...afterRefresh, files: fixture.files })).result.reason, 'INDEX_STALE');
+    const secondary = 'debian.example_debian-security_dists_trixie-security_InRelease';
+    assert.equal((await inspect({ ...afterRefresh, lists: [sec, secondary], files: fixture.files })).result.reason, 'INDEX_STALE');
+    assert.equal((await inspect({ ...afterRefresh, files: { [sec]: { mode: 0o666 } } })).result.reason, 'INDEX_STALE');
     for (const file of [{ size: 0 }, { uid: 1000 }, { mode: 0o666 }, { isFile: () => false }]) {
         assert.equal((await inspect({ noStamp: true, files: { [deb]: file } })).result.reason, 'INDEX_STALE');
     }

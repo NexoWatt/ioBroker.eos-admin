@@ -1,0 +1,13 @@
+// Nur der isolierte, gehärtete Systemdienst darf die beiden Wartungsaktionen
+// ausführen. Unbekannte Merkmale oder andere PackageKit-Aktionen bleiben gesperrt.
+polkit.addRule(function(action, subject) {
+    if (subject.user !== "eos-maintenance" || action.id.indexOf("org.freedesktop.packagekit.") !== 0) {
+        return polkit.Result.NOT_HANDLED;
+    }
+    if (subject.system_unit === "nexowatt-updates.service" && subject.no_new_privileges === true &&
+        (action.id === "org.freedesktop.packagekit.system-sources-refresh" ||
+         action.id === "org.freedesktop.packagekit.system-update")) {
+        return polkit.Result.YES;
+    }
+    return polkit.Result.NO;
+});

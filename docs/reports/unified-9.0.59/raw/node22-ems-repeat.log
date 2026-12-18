@@ -1,0 +1,49 @@
+v22.24.0
+TAP version 13
+# Subtest: an EMS crash blocks manual starts until its accepted write completes, then recovers automatically
+ok 1 - an EMS crash blocks manual starts until its accepted write completes, then recovers automatically
+  ---
+  duration_ms: 10235.495446
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 10645.627148
+TAP version 13
+# Subtest: an EMS crash blocks manual starts until its accepted write completes, then recovers automatically
+ok 1 - an EMS crash blocks manual starts until its accepted write completes, then recovers automatically
+  ---
+  duration_ms: 7935.1287
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 8188.852706
+TAP version 13
+# Subtest: an EMS crash blocks manual starts until its accepted write completes, then recovers automatically
+ok 1 - an EMS crash blocks manual starts until its accepted write completes, then recovers automatically
+  ---
+  duration_ms: 10840.681586
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 11067.201699

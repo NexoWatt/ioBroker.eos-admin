@@ -1,0 +1,39 @@
+{
+  "version": "9.0.59",
+  "node22Concurrent": {
+    "exit": 1,
+    "sha256": "5093ad587cebd64cba5b1901c473cbd6c2fc21d61b0219d1521bc1c738452d60",
+    "failures": [
+      "pending auth database work retains bounded admission after HTTP timeout until it really settles",
+      "an EMS crash blocks manual starts until its accepted write completes, then recovers automatically"
+    ]
+  },
+  "reruns": {
+    "http": {
+      "passed": 8,
+      "exit": 0,
+      "log": "node22-http-repeat.log"
+    },
+    "ems": {
+      "passed": 3,
+      "exit": 0,
+      "log": "node22-ems-repeat.log"
+    }
+  },
+  "documentation": {
+    "changed": [
+      "ui/docs/QUELLCODE_VERKNUEPFUNGEN_DE.md",
+      "ui/docs/code-documentation-manifest.json",
+      "ui/docs/quellcode/src-ts/runtime-executables/www/eos-updates.md"
+    ],
+    "node22-docs-before-refresh": {
+      "exit": 1,
+      "sha256": "fa27a0816ddb0f7d55c054dc796ae345168b5afa22d525f8fcd30601f4ab744d"
+    },
+    "node24-docs-before-refresh": {
+      "exit": 1,
+      "sha256": "0cd2987843430dd57146c2cdbd6bb47f7784ed8d60322cdf241b7198e0025948"
+    }
+  },
+  "assessment": "Zeitüberschreitungen unter paralleler Last. Die Ursache ist nicht abschließend belegt. Bestätigung unter Last auf Zielhardware bleibt offen."
+}

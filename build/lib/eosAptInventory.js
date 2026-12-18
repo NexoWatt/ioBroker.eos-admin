@@ -6,6 +6,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.emptyInventory = void 0;
 exports.parseAptPreview = parseAptPreview;
 exports.inventoryBlock = inventoryBlock;
+exports.supportedAptHost = supportedAptHost;
 exports.inspectApt = inspectApt;
 /**
  * NexoWatt Quellcode-Erklärung (DE)
@@ -29,7 +30,9 @@ function parseAptPreview(output) {
     let totals = null;
     let added = 0;
     for (const line of output.split('\n')) {
-        if (line.length > 8192 || /^(?:Remv|Purg|E:|Err:|WARNING:|W:)\s/.test(line)) {
+        if (line.length > 8192 ||
+            /^(?:Remv|Purg|E:|Err:|WARNING:|W:)\s/.test(line) ||
+            /^The following held packages will be changed:/.test(line)) {
             throw new Error('APT_UNSAFE');
         }
         const summary = /^(\d+) upgraded, (\d+) newly installed, 0 to remove and (\d+) not upgraded\.$/.exec(line);
@@ -53,11 +56,11 @@ function parseAptPreview(output) {
             !arch ||
             (name.includes(':') && !name.endsWith(`:${arch}`)) ||
             !origin ||
-            names.has(name) ||
+            names.has(`${name.split(':')[0]}:${arch}`) ||
             packages.length >= 256) {
             throw new Error('APT_PACKAGE');
         }
-        names.add(name);
+        names.add(`${name.split(':')[0]}:${arch}`);
         if (!installed) {
             added++;
         }
@@ -118,16 +121,22 @@ async function localIndex() {
     // Minimal installations often lack that marker. Then use only dated release metadata,
     // never a new directory time or only a recent third-party source over stale security lists.
     const stamp = await (0, promises_1.stat)('/var/lib/apt/periodic/update-success-stamp').catch(() => null);
-    if (stamp?.isFile() && stamp.uid === 0 && !(stamp.mode & 0o022)) {
-        return Math.trunc(stamp.mtimeMs);
-    }
+    const successAt = stamp?.isFile() && stamp.uid === 0 && !(stamp.mode & 0o022) ? Math.trunc(stamp.mtimeMs) : null;
     const security = files.filter(file => /(?:^|[-_/])security[_-]/.test(file));
+    // Not every frontend updates the periodic stamp. A newer set of security
+    // indexes is also evidence. A lone vendor feed cannot override a stale stamp.
+    if (successAt !== null && (!security.length || Date.now() - successAt <= maxAge)) {
+        return successAt;
+    }
     const indexes = await Promise.all((security.length ? security : files).map(file => (0, promises_1.stat)((0, node_path_1.join)(dir, file))));
     if (indexes.some(info => !info.isFile() || !info.size || info.uid !== 0 || info.mode & 0o022)) {
         return null;
     }
     const dates = indexes.map(info => info.mtimeMs);
-    return Math.trunc(security.length ? Math.min(...dates) : Math.max(...dates));
+    if (dates.some(date => !Number.isFinite(date) || date > Date.now() + 60_000)) {
+        return null;
+    }
+    return Math.trunc(security.length ? Math.max(successAt ?? 0, Math.min(...dates)) : Math.max(...dates));
 }
 /** Resolve the service's npm without running npm, user scripts or shell profiles. */
 async function runtime(data, signal) {
@@ -193,29 +202,92 @@ const emptyInventory = () => ({
     reason: 'UNSUPPORTED',
 });
 exports.emptyInventory = emptyInventory;
-async function inspectApt(signal) {
-    const data = (0, exports.emptyInventory)();
-    if (process.platform !== 'linux' || !process.getuid || process.getuid() === 0) {
-        return data;
+/** Both simulations share the time budget. No apt-get invocation can install or remove packages. */
+async function simulate(args, signal, deadline) {
+    signal.throwIfAborted();
+    const timeout = Math.floor(deadline - performance.now());
+    if (timeout <= 0) {
+        throw new Error('APT_TIMEOUT');
     }
+    const result = await execute('/usr/bin/apt-get', ['--simulate', '--no-remove', ...args], {
+        cwd: '/',
+        env,
+        signal,
+        timeout,
+        maxBuffer: 1024 * 1024,
+        shell: false,
+    });
+    signal.throwIfAborted();
+    return { ...parseAptPreview(result.stdout), warning: !!result.stderr.trim() };
+}
+const runtimeName = (item) => {
+    const base = item.name.split(':')[0];
+    return base === 'nodejs' || base === 'npm' ? base : null;
+};
+/** Re-solve the chosen upgrades with APT. A filtered list alone would drop required dependencies. */
+async function selectedPlan(selection, data, full, signal, deadline) {
+    const desired = selection === 'npm' && data.npmSource === 'separate' ? 'npm' : 'nodejs';
+    const targets = full.packages.filter(item => {
+        const runtime = runtimeName(item);
+        return item.installed !== 'neu' && (selection === 'security' ? item.security && !runtime : runtime === desired);
+    });
+    data.packages = targets;
+    // The full upgrade excludes held packages. Do not claim a clean result if an
+    // absent target or a further security update could have been kept back.
+    if (full.held && (selection === 'security' || !targets.length)) {
+        return 'MANUAL_REVIEW';
+    }
+    if (!targets.length) {
+        return null;
+    }
+    const named = targets.map(item => `${item.name}=${item.version}`);
+    const subset = await simulate(['--only-upgrade', 'install', '--', ...named], signal, deadline);
+    // A targeted install counts every unrelated update as "not upgraded".
+    // Check the actual transaction against the first simulation instead.
+    const allowed = new Map(full.packages.map(item => [item.name, item]));
+    const missing = new Set(targets.map(item => item.name));
+    for (const item of subset.packages) {
+        const match = allowed.get(item.name);
+        if (!match ||
+            match.arch !== item.arch ||
+            match.installed !== item.installed ||
+            match.version !== item.version ||
+            match.security !== item.security ||
+            (runtimeName(item) && !missing.has(item.name))) {
+            return 'MANUAL_REVIEW';
+        }
+        missing.delete(item.name);
+    }
+    if (subset.warning || missing.size) {
+        return 'MANUAL_REVIEW';
+    }
+    data.packages = subset.packages;
+    return null;
+}
+async function supportedAptHost(signal) {
+    if (process.platform !== 'linux' || !process.getuid || process.getuid() === 0) {
+        return false;
+    }
+    const os = await (0, promises_1.readFile)('/etc/os-release', { encoding: 'utf8', signal });
+    return /^ID=(?:debian|raspbian|"debian"|"raspbian")$/m.test(os);
+}
+async function inspectApt(signal, selection = 'all') {
+    const data = (0, exports.emptyInventory)();
     try {
-        const os = await (0, promises_1.readFile)('/etc/os-release', { encoding: 'utf8', signal });
-        if (!/^ID=(?:debian|raspbian|"debian"|"raspbian")$/m.test(os)) {
+        if (!['all', 'node', 'security', 'npm'].includes(selection)) {
+            throw new Error('APT_SELECTION');
+        }
+        const deadline = performance.now() + 8000;
+        if (!(await supportedAptHost(signal))) {
             return data;
         }
         data.indexAt = await localIndex();
         data.rebootRequired = await (0, promises_1.stat)('/run/reboot-required').then(() => true, () => false);
         const managed = await runtime(data, signal).catch(() => false);
-        const result = await execute('/usr/bin/apt-get', ['--simulate', '--no-remove', '--with-new-pkgs', 'upgrade'], {
-            cwd: '/',
-            env,
-            signal,
-            timeout: 8000,
-            maxBuffer: 1024 * 1024,
-            shell: false,
-        });
-        const preview = parseAptPreview(result.stdout);
-        data.packages = preview.packages;
+        const preview = await simulate(['--with-new-pkgs', 'upgrade'], signal, deadline);
+        if (selection === 'all') {
+            data.packages = preview.packages;
+        }
         if (process.execPath === '/usr/bin/node') {
             // APT can replace the file while the old process and its libraries remain active.
             const [running, disk] = await Promise.all([(0, promises_1.stat)('/proc/self/exe'), (0, promises_1.stat)('/usr/bin/node')]);
@@ -224,10 +296,21 @@ async function inspectApt(signal) {
                 return data;
             }
         }
-        data.reason =
-            result.stderr.trim() || data.indexAt !== (await localIndex())
-                ? 'MANUAL_REVIEW'
-                : inventoryBlock(data, managed, preview.held, Date.now());
+        data.reason = preview.warning
+            ? 'MANUAL_REVIEW'
+            : inventoryBlock(data, managed, selection === 'all' && preview.held, Date.now());
+        if (!data.reason && selection !== 'all') {
+            data.reason =
+                !managed && selection !== 'security'
+                    ? 'EXTERNAL_RUNTIME'
+                    : await selectedPlan(selection, data, preview, signal, deadline);
+        }
+        if (!data.reason) {
+            data.reason =
+                data.indexAt !== (await localIndex())
+                    ? 'MANUAL_REVIEW'
+                    : inventoryBlock(data, managed, false, Date.now());
+        }
     }
     catch {
         data.reason = 'CHECK_FAILED';

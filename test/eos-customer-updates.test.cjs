@@ -106,6 +106,23 @@ test('metadata and registry signatures accept the exact stable package and rejec
     assert.throws(() => transport.parseCandidate(Buffer.from(JSON.stringify({ ...item.metadata, dist: { ...item.metadata.dist, tarball: 'https://evil.example/a.tgz' } })), '9.0.21', process.versions.node), /SIGNATURE_METADATA/);
 });
 
+test('a Node requirement and an EOS major change get distinct actionable reasons and a check time', async t => {
+    for (const [item, reason] of [
+        [release('9.0.22', [], { engines: { node: '>=26' } }), 'EOS_UPDATE_NODE_UNSUPPORTED'],
+        [release('10.0.0'), 'EOS_UPDATE_INCOMPATIBLE'],
+    ]) {
+        const f = await fixture(t, { release: item });
+        const view = await f.service.check();
+        assert.equal(view.state, 'incompatible');
+        assert.equal(view.reason, reason);
+        assert.ok(view.checkedAt > 0);
+        assert.equal(view.canStart, false);
+        assert.equal(view.availableVersion, null);
+        assert.equal(await f.service.permitsSystemMaintenance(), true);
+        assert.equal(f.spawned.length, 0);
+    }
+});
+
 test('expired, wrong-curve, missing and malformed registry keys fail closed', () => {
     const parsed = transport.parseCandidate(release().encoded, '9.0.21', process.versions.node);
     for (const item of [{ keys: [] }, { keys: [{ keyid, key: publicKey, keytype: 'rsa', scheme: 'rsa', expires: null }] },

@@ -1,0 +1,44 @@
+# Keine Shell und keine Netzwerkverbindung. Nur PackageKit führt Systemänderungen aus.
+[Unit]
+Description=NexoWatt EOS signed system maintenance
+Requires=nexowatt-updates.socket
+After=nexowatt-updates.socket dbus.service
+
+[Service]
+Type=notify
+NotifyAccess=main
+User=eos-maintenance
+Group=eos-maintenance
+WorkingDirectory=/
+ExecStartPre=/usr/bin/python3 -I -B /usr/local/lib/nexowatt-updates/broker.py --check-permissions
+ExecStart=/usr/bin/python3 -I -B /usr/local/lib/nexowatt-updates/broker.py
+KillMode=control-group
+Restart=no
+TimeoutStartSec=25s
+TimeoutStopSec=10s
+UMask=0077
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectControlGroups=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_UNIX
+IPAddressDeny=any
+SystemCallArchitectures=native
+SystemCallFilter=~@mount @reboot @swap @raw-io @module @clock @debug @obsolete @cpu-emulation
+LimitNOFILE=128
+TasksMax=24
+MemoryMax=192M

@@ -1,0 +1,107 @@
+{
+  "checkedAt": "2026-12-18T15:50:15Z",
+  "version": "9.0.59",
+  "files": [
+    {
+      "path": "release-manifests/unified/build-environment.cdx.json",
+      "sha256": "5039ee4df4a3d92d35e0c9ec73689a810832c369bb4059c45ee7edbd2a61ca66",
+      "components": 866,
+      "packageSha256": "9ac5482fdd10f1c0eaabd0898e229a8c1d3643dea8430809750218d268b92f19",
+      "lockSha256": "885bb0aa3d07ee8e99e935edfc3364dac632c3a8b2d619f7ddaa8a2a311b4827",
+      "command": [
+        "npm.cmd",
+        "sbom",
+        "--sbom-format=cyclonedx",
+        "--package-lock-only",
+        "--offline",
+        "--include=dev"
+      ],
+      "scope": "."
+    },
+    {
+      "path": "release-manifests/unified/frontend.cdx.json",
+      "sha256": "76187ae6919dd9b1fb14d61a96faa9e484d6c747690212a9ad4c819d8d049ca0",
+      "components": 580,
+      "packageSha256": "e51fee7860f42f73fe4ece6fafa8e383b99b083b1096204e0405ee033430c169",
+      "lockSha256": "ee708479975140727c6a44feb06d1fe5f6cd5305b7bfdb9cb5b1f56325cc8aae",
+      "command": [
+        "npm.cmd",
+        "sbom",
+        "--sbom-format=cyclonedx",
+        "--package-lock-only",
+        "--offline",
+        "--include=dev"
+      ],
+      "scope": "src-admin"
+    },
+    {
+      "path": "release-manifests/unified/installer.cdx.json",
+      "sha256": "0e621f4d931e724dc5b68114a8e920e9b15f4ddfaf3be4a91e7545bd50d1c89f",
+      "components": 127,
+      "packageSha256": "a9f839f7651b4808ecea2359afb27cd179fc37b0161c30e63b9b0ec7fc748e75",
+      "lockSha256": "f310fbfdb667314a61ea05108129e61d2bffd8ec6cf2ecea2ec23dc5e0e7dc87",
+      "command": [
+        "npm.cmd",
+        "sbom",
+        "--sbom-format=cyclonedx",
+        "--package-lock-only",
+        "--offline",
+        "--include=dev"
+      ],
+      "scope": "ui/src-admin-tab"
+    },
+    {
+      "path": "release-manifests/unified/runtime.cdx.json",
+      "sha256": "75132361a94c28ff71089ea4040fc0e3c68e4fa98e60d7a98a0cf2fb3bf83a01",
+      "components": 434,
+      "version": "9.0.59",
+      "boundVendoredAndBrowserComponents": [
+        "nexowatt:browser:jquery@3.8.0",
+        "nexowatt:integrated:backup@9.0.59",
+        "nexowatt:integrated:devices@9.0.59",
+        "nexowatt:integrated:eebus@9.0.59",
+        "nexowatt:integrated:ocpp@9.0.59",
+        "nexowatt:vendored:webserver@3.4.0+nexowatt.9.0.59"
+      ],
+      "verified": {
+        "changed": false,
+        "component": "nexowatt:vendored:webserver@3.4.0+nexowatt.9.0.59",
+        "fullComponents": 866,
+        "runtimeDirectDependencies": 35,
+        "components": 434,
+        "bomVersion": 2
+      },
+      "command": [
+        "node",
+        "tools/eos-sbom-vendored.cjs",
+        "--check"
+      ]
+    }
+  ],
+  "optionalHostMaintenance": {
+    "scope": "Optional Linux host maintenance. Deployment assets are included in the EOS package. The administrator provisions the service separately.",
+    "externalPackages": [
+      "python3",
+      "python3-cryptography",
+      "python3-apt",
+      "python3-gi",
+      "gir1.2-packagekitglib-1.0",
+      "packagekit",
+      "apt",
+      "polkitd",
+      "dbus",
+      "systemd"
+    ],
+    "packageKitMinimumVersion": "1.4.1",
+    "packageKitAdvisory": "https://github.com/PackageKit/PackageKit/security/advisories/GHSA-rrjq-gjgq-xvgj",
+    "limitation": "External system packages are supplied by the target OS. Versions and transitive dependencies must be inventoried on each provisioned host.",
+    "files": {
+      "deploy/eos-packagekit.py": "3ee401dc874aaa478c1c5a75bde69f2fe250a3058d6d220e778696441b02040d",
+      "deploy/maintenance/broker.py": "dfd15168d1e12843ee83107a3ca3a01925b89b6cd7bac7962231f427a27359d5",
+      "deploy/maintenance/setup.py": "55152a96a040ec4bdb501c1064c7b3ddecd609af97d033314d13552fcdcbf3c3",
+      "deploy/maintenance/nexowatt-updates.service": "e37c67052d7daa14ff7d458c8660bd999923879bd5f728987ab8867b2fa43c42",
+      "deploy/maintenance/nexowatt-updates.socket": "090a21cc6a30560045d9219a9a6f939a3d7d7a72aa08b692fda4024fc6714c9f",
+      "deploy/maintenance/00-nexowatt-updates.rules": "f353b0a3ac40ce7d00cb9c9755e42864d8aa80b28e13a8fbf51231a1a8d58217"
+    }
+  }
+}

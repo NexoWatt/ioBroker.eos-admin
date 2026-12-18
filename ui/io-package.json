@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "nexowatt-ui",
-    "version": "9.0.58",
+    "version": "9.0.59",
     "news": {
+      "9.0.59": {
+        "de": "Unter EOS-Updates können Administratoren die Paketlisten aktualisieren und Linux-Sicherheitsupdates, Node.js oder npm gezielt prüfen und bestätigen. Der optionale Wartungsdienst bindet die Freigabe an einen eingerichteten Browser.",
+        "en": "Administrators can refresh package lists, review Linux security updates, Node.js or npm, and confirm the selected changes. The optional maintenance service verifies approval from a registered browser."
+      },
       "9.0.58": {
         "de": "OCPP 1.6 übernimmt die gemessene Eingangsleistung bei einem einzelnen Anschluss automatisch in measurements.powerW und fordert beim Laden fehlende Messwerte nach. EOS ruft keine ioBroker-Anbieternachrichten mehr ab und blendet bereits gespeicherte Beiträge aus. Betriebswarnungen bleiben sichtbar. Die Hilfe zum Home-Bildschirm entfällt im Live-Menü und in den allgemeinen Einstellungen.",
         "en": "OCPP 1.6 maps measured single-connector input power to measurements.powerW and requests overdue power samples while charging. EOS stops fetching ioBroker provider news and hides previously stored items. Operational alerts remain visible. Home screen help has been removed from the live menu and general settings."

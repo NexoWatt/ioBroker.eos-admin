@@ -1,0 +1,21 @@
+v24.24.0
+
+> iobroker.eos-admin@9.0.59 build:unified-backend
+> tsc -p tsconfig.build.json && node --import tsx tasks.mts --backend-i18n
+
+npm notice
+npm notice New major version of npm available! 11.21.3 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice
+
+> iobroker.eos-admin@9.0.59 build:ui-runtime
+> node ui/scripts/build-smarthome-markdown.cjs && node ui/scripts/build-ts-runtime-executables.js
+
+SmartHome GFM parser: 48 existing dependency licenses retained.
+[ts-runtime-executables] OK: 218 produktive Runtime-Dateien bereits aktuell; TS ist die kanonische Runtime-Quelle.
+
+> iobroker.eos-admin@9.0.59 build:modules
+> tsc -p modules/eebus/tsconfig.json && tsc -p modules/backup/tsconfig.json && tsc -p modules/ocpp/tsconfig.json
+
+Final build artifacts identical to source inventory: 997

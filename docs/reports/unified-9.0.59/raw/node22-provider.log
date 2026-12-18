@@ -1,0 +1,834 @@
+TAP version 13
+# Subtest: Debian preview distinguishes new packages, security origin and multiarch, sorted deterministically
+ok 1 - Debian preview distinguishes new packages, security origin and multiarch, sorted deterministically
+  ---
+  duration_ms: 38.8011
+  type: 'test'
+  ...
+# Subtest: non-root apt-get simulation can include notes, multiple origins, epochs and dependency annotations
+ok 2 - non-root apt-get simulation can include notes, multiple origins, epochs and dependency annotations
+  ---
+  duration_ms: 0.5722
+  type: 'test'
+  ...
+# Subtest: untrusted, incomplete, duplicate, contradictory and oversized APT plans fail closed
+ok 3 - untrusted, incomplete, duplicate, contradictory and oversized APT plans fail closed
+  ---
+  duration_ms: 12.1059
+  type: 'test'
+  ...
+# Subtest: only fresh complete APT metadata can lead to confirmation
+ok 4 - only fresh complete APT metadata can lead to confirmation
+  ---
+  duration_ms: 0.8398
+  type: 'test'
+  ...
+# Subtest: runtime packages require known ownership, matching installed versions and supported major lines
+ok 5 - runtime packages require known ownership, matching installed versions and supported major lines
+  ---
+  duration_ms: 17.7066
+  type: 'test'
+  ...
+# Subtest: Debian and Raspberry Pi OS only use a local simulation, distinguishing bundled and standalone npm
+ok 6 - Debian and Raspberry Pi OS only use a local simulation, distinguishing bundled and standalone npm
+  ---
+  duration_ms: 20.9127
+  type: 'test'
+  ...
+# Subtest: Node.js and bundled npm use the selected installed package only, regardless of unrelated incompatible updates
+ok 7 - Node.js and bundled npm use the selected installed package only, regardless of unrelated incompatible updates
+  ---
+  duration_ms: 6.571699
+  type: 'test'
+  ...
+# Subtest: separate npm and Linux security selection simulate only their own targets and retain verified dependencies
+ok 8 - separate npm and Linux security selection simulate only their own targets and retain verified dependencies
+  ---
+  duration_ms: 5.7753
+  type: 'test'
+  ...
+# Subtest: selected plans cannot omit or change targets, add unknown dependencies, override holds or smuggle another runtime
+ok 9 - selected plans cannot omit or change targets, add unknown dependencies, override holds or smuggle another runtime
+  ---
+  duration_ms: 28.4459
+  type: 'test'
+  ...
+# Subtest: selected previews are read-only and fail closed on invalid input, stale lists, unknown owners or interruption
+ok 10 - selected previews are read-only and fail closed on invalid input, stale lists, unknown owners or interruption
+  ---
+  duration_ms: 15.3283
+  type: 'test'
+  ...
+# Subtest: root and unsupported hosts skip commands. Suspicious runtimes and uncertain simulations block installation
+ok 11 - root and unsupported hosts skip commands. Suspicious runtimes and uncertain simulations block installation
+  ---
+  duration_ms: 18.4018
+  type: 'test'
+  ...
+# Subtest: only trusted success markers or bounded release lists count, and a fresh third-party feed cannot mask stale security data
+ok 12 - only trusted success markers or bounded release lists count, and a fresh third-party feed cannot mask stale security data
+  ---
+  duration_ms: 22.6446
+  type: 'test'
+  ...
+# (node:376133) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: actual UnifiedSessions permits the explicit customer update capability without general administrator rights
+ok 13 - actual UnifiedSessions permits the explicit customer update capability without general administrator rights
+  ---
+  duration_ms: 278.247599
+  type: 'test'
+  ...
+# Subtest: maintenance challenge and signed operations enforce origin, role, CSRF, exact schemas and session binding
+ok 14 - maintenance challenge and signed operations enforce origin, role, CSRF, exact schemas and session binding
+  ---
+  duration_ms: 166.517099
+  type: 'test'
+  ...
+# Subtest: only an admin with a current same-origin session and CSRF can check and confirm system maintenance
+ok 15 - only an admin with a current same-origin session and CSRF can check and confirm system maintenance
+  ---
+  duration_ms: 275.111499
+  type: 'test'
+  ...
+# Subtest: system maintenance rejects package input, query parameters, missing confirmation and malformed plans
+ok 16 - system maintenance rejects package input, query parameters, missing confirmation and malformed plans
+  ---
+  duration_ms: 163.0478
+  type: 'test'
+  ...
+# Subtest: only the four named scopes reach the server, no user-selected packages or scope on start
+ok 17 - only the four named scopes reach the server, no user-selected packages or scope on start
+  ---
+  duration_ms: 99.601599
+  type: 'test'
+  ...
+# Subtest: customer sees read-only system summary, cache refresh requires same-origin admin confirmation
+ok 18 - customer sees read-only system summary, cache refresh requires same-origin admin confirmation
+  ---
+  duration_ms: 84.965
+  type: 'test'
+  ...
+# Subtest: system plans stay bound to the same admin session and recheck it before dispatch
+ok 19 - system plans stay bound to the same admin session and recheck it before dispatch
+  ---
+  duration_ms: 45.0455
+  type: 'test'
+  ...
+# Subtest: system service absence, internal errors and loss of admin authority never fall back to adapter actions
+ok 20 - system service absence, internal errors and loss of admin authority never fall back to adapter actions
+  ---
+  duration_ms: 57.5746
+  type: 'test'
+  ...
+# Subtest: system confirmation loses authority and receives an abort signal at the HTTP deadline
+ok 21 - system confirmation loses authority and receives an abort signal at the HTTP deadline
+  ---
+  duration_ms: 136.022799
+  type: 'test'
+  ...
+# Subtest: anonymous, cross-origin, CSRF, initial-password and unapproved roles never reach update actions
+ok 22 - anonymous, cross-origin, CSRF, initial-password and unapproved roles never reach update actions
+  ---
+  duration_ms: 60.0799
+  type: 'test'
+  ...
+# Subtest: no update route accepts arbitrary URLs, paths, commands, alternate versions or extra fields
+ok 23 - no update route accepts arbitrary URLs, paths, commands, alternate versions or extra fields
+  ---
+  duration_ms: 155.816099
+  type: 'test'
+  ...
+# Subtest: malformed and oversized JSON have bounded JSON errors without stack paths or request secrets
+ok 24 - malformed and oversized JSON have bounded JSON errors without stack paths or request secrets
+  ---
+  duration_ms: 28.9247
+  type: 'test'
+  ...
+# Subtest: fresh session revocation, role changes and mandatory password changes are checked at the final service fence
+ok 25 - fresh session revocation, role changes and mandatory password changes are checked at the final service fence
+  ---
+  duration_ms: 137.5934
+  type: 'test'
+  ...
+# Subtest: status is reauthorized after a slow service read and internal error details never enter responses
+ok 26 - status is reauthorized after a slow service read and internal error details never enter responses
+  ---
+  duration_ms: 75.393299
+  type: 'test'
+  ...
+# Subtest: HTTP timeout revokes late prepare/start authority even when the service operation cannot be cancelled
+ok 27 - HTTP timeout revokes late prepare/start authority even when the service operation cannot be cancelled
+  ---
+  duration_ms: 77.3121
+  type: 'test'
+  ...
+# Subtest: client disconnect revokes the callback before any later prepare/start effect
+ok 28 - client disconnect revokes the callback before any later prepare/start effect
+  ---
+  duration_ms: 70.7936
+  type: 'test'
+  ...
+# Subtest: pending auth database work retains bounded admission after HTTP timeout until it really settles
+ok 29 - pending auth database work retains bounded admission after HTTP timeout until it really settles
+  ---
+  duration_ms: 148.012099
+  type: 'test'
+  ...
+# Subtest: incomplete JSON bodies are cancelled on timeout or disconnect and cannot retain every admission slot
+ok 30 - incomplete JSON bodies are cancelled on timeout or disconnect and cannot retain every admission slot
+  ---
+  duration_ms: 193.0185
+  type: 'test'
+  ...
+# Subtest: snapshot preserves every configured module and false/zero/empty customer values without any write API
+ok 31 - snapshot preserves every configured module and false/zero/empty customer values without any write API
+  ---
+  duration_ms: 26.2416
+  type: 'test'
+  ...
+# Subtest: OCPP update snapshot retains protected station config and original namespace without replaying live control states
+ok 32 - OCPP update snapshot retains protected station config and original namespace without replaying live control states
+  ---
+  duration_ms: 5.0898
+  type: 'test'
+  ...
+# Subtest: changing or damaged OCPP config blocks update capture and never falls back to an old native envelope
+ok 33 - changing or damaged OCPP config blocks update capture and never falls back to an old native envelope
+  ---
+  duration_ms: 5.3169
+  type: 'test'
+  ...
+# Subtest: protected kiosk activation, enabling account and revision survive the update snapshot
+ok 34 - protected kiosk activation, enabling account and revision survive the update snapshot
+  ---
+  duration_ms: 6.2813
+  type: 'test'
+  ...
+# Subtest: invalid or concurrently changed kiosk authority blocks the update snapshot
+ok 35 - invalid or concurrently changed kiosk authority blocks the update snapshot
+  ---
+  duration_ms: 6.8115
+  type: 'test'
+  ...
+# Subtest: protected UI-store migration selects the real legacy installer and customer namespace
+ok 36 - protected UI-store migration selects the real legacy installer and customer namespace
+  ---
+  duration_ms: 9.5439
+  type: 'test'
+  ...
+# Subtest: old native module envelope remains supported only in the absence of its authoritative store
+ok 37 - old native module envelope remains supported only in the absence of its authoritative store
+  ---
+  duration_ms: 14.8173
+  type: 'test'
+  ...
+# Subtest: legacy namespace and protected store identity are validated before reading unrelated data
+ok 38 - legacy namespace and protected store identity are validated before reading unrelated data
+  ---
+  duration_ms: 4.4311
+  type: 'test'
+  ...
+# Subtest: configured legacy required states cannot silently disappear from the update snapshot
+ok 39 - configured legacy required states cannot silently disappear from the update snapshot
+  ---
+  duration_ms: 8.5264
+  type: 'test'
+  ...
+# Subtest: busy and changing customer configuration fail closed rather than returning a mixed snapshot
+ok 40 - busy and changing customer configuration fail closed rather than returning a mixed snapshot
+  ---
+  duration_ms: 7.515
+  type: 'test'
+  ...
+# Subtest: bounded decoder refuses nested v2 chains and malformed ciphertext without exposing plaintext errors
+ok 41 - bounded decoder refuses nested v2 chains and malformed ciphertext without exposing plaintext errors
+  ---
+  duration_ms: 1.8616
+  type: 'test'
+  ...
+# Subtest: normalization bounds size/depth/node count and rejects dangerous keys or non-JSON values
+ok 42 - normalization bounds size/depth/node count and rejects dangerous keys or non-JSON values
+  ---
+  duration_ms: 24.325099
+  type: 'test'
+  ...
+# Subtest: settings scope and count are bounded without an all-state database scan
+ok 43 - settings scope and count are bounded without an all-state database scan
+  ---
+  duration_ms: 4.6472
+  type: 'test'
+  ...
+# Subtest: runtime opt-outs and standby are captured from the authoritative object including the old combined pause
+ok 44 - runtime opt-outs and standby are captured from the authoritative object including the old combined pause
+  ---
+  duration_ms: 6.9452
+  type: 'test'
+  ...
+# Subtest: capture retains genuine individual operator choices under the migrated UI namespace and never reads external targets
+ok 45 - capture retains genuine individual operator choices under the migrated UI namespace and never reads external targets
+  ---
+  duration_ms: 8.0183
+  type: 'test'
+  ...
+# Subtest: mixed, invalid, overbroad and failed preference reads cannot produce a successful snapshot
+ok 46 - mixed, invalid, overbroad and failed preference reads cannot produce a successful snapshot
+  ---
+  duration_ms: 6.7284
+  type: 'test'
+  ...
+# Subtest: active charging identity transfer fences capture; completed ownership is part of comparison
+ok 47 - active charging identity transfer fences capture; completed ownership is part of comparison
+  ---
+  duration_ms: 5.8767
+  type: 'test'
+  ...
+# Subtest: cumulative encoded JSON bytes are bounded before serialization or configuration JSON parsing
+ok 48 - cumulative encoded JSON bytes are bounded before serialization or configuration JSON parsing
+  ---
+  duration_ms: 283.861099
+  type: 'test'
+  ...
+# Subtest: check is read only, plan is one-use and session-bound, installation has a separate receipt
+ok 49 - check is read only, plan is one-use and session-bound, installation has a separate receipt
+  ---
+  duration_ms: 17.5777
+  type: 'test'
+  ...
+# Subtest: no plan for unavailable PackageKit, interrupted maintenance, stale lists or an empty preview
+ok 50 - no plan for unavailable PackageKit, interrupted maintenance, stale lists or an empty preview
+  ---
+  duration_ms: 12.3809
+  type: 'test'
+  ...
+# Subtest: selected scope is held by the server through confirmation and the second APT preview
+ok 51 - selected scope is held by the server through confirmation and the second APT preview
+  ---
+  duration_ms: 3.8563
+  type: 'test'
+  ...
+# Subtest: summary is coalesced, excludes package details and never prepares or authorizes installation
+ok 52 - summary is coalesced, excludes package details and never prepares or authorizes installation
+  ---
+  duration_ms: 35.4569
+  type: 'test'
+  ...
+# Subtest: a late read cannot replace a newer admin check and stale metadata never presents a clean host
+ok 53 - a late read cannot replace a newer admin check and stale metadata never presents a clean host
+  ---
+  duration_ms: 6.3827
+  type: 'test'
+  ...
+# Subtest: refresh is a separate, rate-limited maintenance action. It retires plans and checks rights again
+ok 54 - refresh is a separate, rate-limited maintenance action. It retires plans and checks rights again
+  ---
+  duration_ms: 3.6093
+  type: 'test'
+  ...
+# Subtest: 24 November stale index → December refresh → new Node preview → separate install confirmation
+ok 55 - 24 November stale index → December refresh → new Node preview → separate install confirmation
+  ---
+  duration_ms: 6.0122
+  type: 'test'
+  ...
+# Subtest: unknown or unreadable OS cannot refresh. No APT simulation is required for a supported refresh
+ok 56 - unknown or unreadable OS cannot refresh. No APT simulation is required for a supported refresh
+  ---
+  duration_ms: 1.5561
+  type: 'test'
+  ...
+# Subtest: a different selection is immediately checkable and a successful refresh cannot clear a lost install result
+ok 57 - a different selection is immediately checkable and a successful refresh cannot clear a lost install result
+  ---
+  duration_ms: 4.5683
+  type: 'test'
+  ...
+# Subtest: changed package, index or running Node.js invalidates confirmation before the effect
+ok 58 - changed package, index or running Node.js invalidates confirmation before the effect
+  ---
+  duration_ms: 5.0087
+  type: 'test'
+  ...
+# Subtest: cancel, lost admin, expiry and process stop fail closed even after a valid check
+ok 59 - cancel, lost admin, expiry and process stop fail closed even after a valid check
+  ---
+  duration_ms: 4.7606
+  type: 'test'
+  ...
+# Subtest: signed confirmation belongs to the reviewed plan, session and action, then expires on use
+ok 60 - signed confirmation belongs to the reviewed plan, session and action, then expires on use
+  ---
+  duration_ms: 3.4219
+  type: 'test'
+  ...
+# Subtest: signed cache refresh refuses a different session, expired authorization and stopped service
+ok 61 - signed cache refresh refuses a different session, expired authorization and stopped service
+  ---
+  duration_ms: 4.4499
+  type: 'test'
+  ...
+# Subtest: only stdin carries the signed proof and a separate renewed authorization permits CONFIRM
+ok 62 - only stdin carries the signed proof and a separate renewed authorization permits CONFIRM
+  ---
+  duration_ms: 1236.130395
+  type: 'test'
+  ...
+# Subtest: PackageKit refresh cannot accept package input and exposes specific host denials only
+ok 63 - PackageKit refresh cannot accept package input and exposes specific host denials only
+  ---
+  duration_ms: 2021.061
+  type: 'test'
+  ...
+# Subtest: bridge sends just the preview, waits for READY and sends CONFIRM only after renewed authorization
+ok 64 - bridge sends just the preview, waits for READY and sends CONFIRM only after renewed authorization
+  ---
+  duration_ms: 485.013703
+  type: 'test'
+  ...
+# Subtest: missing permissions, revoked access, truncated output and interrupted updates never report success
+ok 65 - missing permissions, revoked access, truncated output and interrupted updates never report success
+  ---
+  duration_ms: 681.578904
+  type: 'test'
+  ...
+# Subtest: update notice performs no automatic action and links directly to the update settings
+ok 66 - update notice performs no automatic action and links directly to the update settings
+  ---
+  duration_ms: 195.772399
+  type: 'test'
+  ...
+# Subtest: EOS incompatibility gives one concrete reason and never repeats the installer prompt
+ok 67 - EOS incompatibility gives one concrete reason and never repeats the installer prompt
+  ---
+  duration_ms: 28.3062
+  type: 'test'
+  ...
+# Subtest: failed check keeps its error and restores explicit retry controls
+ok 68 - failed check keeps its error and restores explicit retry controls
+  ---
+  duration_ms: 20.3043
+  type: 'test'
+  ...
+# Subtest: prepare and start need separate clicks, fresh CSRF and the exact version/plan; duplicate clicks cannot start twice
+ok 69 - prepare and start need separate clicks, fresh CSRF and the exact version/plan; duplicate clicks cannot start twice
+  ---
+  duration_ms: 26.8635
+  type: 'test'
+  ...
+# Subtest: lost start response stays indeterminate, blocks repeats and recovers only from an authoritative status
+ok 70 - lost start response stays indeterminate, blocks repeats and recovers only from an authoritative status
+  ---
+  duration_ms: 17.903999
+  type: 'test'
+  ...
+# Subtest: expired authentication before sending the start issues no order and keeps an explicit sign-in notice
+ok 71 - expired authentication before sending the start issues no order and keeps an explicit sign-in notice
+  ---
+  duration_ms: 13.7401
+  type: 'test'
+  ...
+# Subtest: an open tab keeps the last confirmed update on a lost connection, retries reads and confirms the target version
+ok 72 - an open tab keeps the last confirmed update on a lost connection, retries reads and confirms the target version
+  ---
+  duration_ms: 27.0463
+  type: 'test'
+  ...
+# Subtest: responding again on the old version cannot confirm the requested update
+ok 73 - responding again on the old version cannot confirm the requested update
+  ---
+  duration_ms: 16.9588
+  type: 'test'
+  ...
+# Subtest: expired session after lost start never falsely declares the earlier order unissued
+ok 74 - expired session after lost start never falsely declares the earlier order unissued
+  ---
+  duration_ms: 22.6103
+  type: 'test'
+  ...
+# Subtest: repeated visibility events cannot overlap status reads or actions
+ok 75 - repeated visibility events cannot overlap status reads or actions
+  ---
+  duration_ms: 20.5917
+  type: 'test'
+  ...
+# Subtest: pagehide aborts outstanding work and pageshow resumes; stale responses cannot overwrite the new page state
+ok 76 - pagehide aborts outstanding work and pageshow resumes; stale responses cannot overwrite the new page state
+  ---
+  duration_ms: 25.5601
+  type: 'test'
+  ...
+# Subtest: malformed metadata and executable-looking versions never enter HTML or authorize starts
+ok 77 - malformed metadata and executable-looking versions never enter HTML or authorize starts
+  ---
+  duration_ms: 21.2821
+  type: 'test'
+  ...
+# Subtest: conflicting plans and expired plan timestamps cannot be submitted again
+ok 78 - conflicting plans and expired plan timestamps cannot be submitted again
+  ---
+  duration_ms: 33.0144
+  type: 'test'
+  ...
+# Subtest: offline/current states do not advertise installation and modal cancellation never mutates the system
+ok 79 - offline/current states do not advertise installation and modal cancellation never mutates the system
+  ---
+  duration_ms: 19.1884
+  type: 'test'
+  ...
+# Subtest: mobile markup and stylesheet retain explicit containment and live status semantics
+ok 80 - mobile markup and stylesheet retain explicit containment and live status semantics
+  ---
+  duration_ms: 2.098
+  type: 'test'
+  ...
+# Subtest: password-change requirement and missing or malformed CSRF prevent every mutating request
+ok 81 - password-change requirement and missing or malformed CSRF prevent every mutating request
+  ---
+  duration_ms: 82.884399
+  type: 'test'
+  ...
+# Subtest: hidden document stops polling until visibility returns and an in-flight action remains single
+ok 82 - hidden document stops polling until visibility returns and an in-flight action remains single
+  ---
+  duration_ms: 58.7804
+  type: 'test'
+  ...
+# Subtest: selected Node.js, Linux security and npm plans show package targets and send only the reviewed plan ID
+ok 83 - selected Node.js, Linux security and npm plans show package targets and send only the reviewed plan ID
+  ---
+  duration_ms: 47.4386
+  type: 'test'
+  ...
+# Subtest: switching scope, a mismatched reply or an invalid selection can never submit a previous system plan
+ok 84 - switching scope, a mismatched reply or an invalid selection can never submit a previous system plan
+  ---
+  duration_ms: 12.3543
+  type: 'test'
+  ...
+# Subtest: a replaced Node.js executable prompts a maintenance restart and cannot start another update
+ok 85 - a replaced Node.js executable prompts a maintenance restart and cannot start another update
+  ---
+  duration_ms: 9.711
+  type: 'test'
+  ...
+# Subtest: customers get a bounded read-only update notice and gear badge without an administrative check or package list
+ok 86 - customers get a bounded read-only update notice and gear badge without an administrative check or package list
+  ---
+  duration_ms: 19.8284
+  type: 'test'
+  ...
+# Subtest: one gear badge shows a stale index or pending restart without claiming package availability
+ok 87 - one gear badge shows a stale index or pending restart without claiming package availability
+  ---
+  duration_ms: 18.0168
+  type: 'test'
+  ...
+# Subtest: refresh is manual, clears the reviewed plan, follows status only and allows a new check when finished
+ok 88 - refresh is manual, clears the reviewed plan, follows status only and allows a new check when finished
+  ---
+  duration_ms: 15.5818
+  type: 'test'
+  ...
+# Subtest: a stale index after refresh calls for host diagnostics, failures end progress and never loop
+ok 89 - a stale index after refresh calls for host diagnostics, failures end progress and never loop
+  ---
+  duration_ms: 32.1927
+  type: 'test'
+  ...
+# Subtest: busy, timeout and missing status stop progress without resending the cache refresh
+ok 90 - busy, timeout and missing status stop progress without resending the cache refresh
+  ---
+  duration_ms: 41.6848
+  type: 'test'
+  ...
+# Subtest: a read-only status check cannot overlap a new system check and fast polls end after two minutes
+ok 91 - a read-only status check cannot overlap a new system check and fast polls end after two minutes
+  ---
+  duration_ms: 19.908899
+  type: 'test'
+  ...
+# Subtest: server denials show a reason and a disabled installation action, never a fallback or automatic retry
+ok 92 - server denials show a reason and a disabled installation action, never a fallback or automatic retry
+  ---
+  duration_ms: 40.2983
+  type: 'test'
+  ...
+# Subtest: bundled npm names Node.js in the confirmation and never invents an npm target version
+ok 93 - bundled npm names Node.js in the confirmation and never invents an npm target version
+  ---
+  duration_ms: 16.3207
+  type: 'test'
+  ...
+# Subtest: maintenance approval fails closed on denials, malformed challenges or an insecure browser
+ok 94 - maintenance approval fails closed on denials, malformed challenges or an insecure browser
+  ---
+  duration_ms: 25.8049
+  type: 'test'
+  ...
+# Subtest: no change requests after logout, a role change or plan expiry while waiting for the host challenge
+ok 95 - no change requests after logout, a role change or plan expiry while waiting for the host challenge
+  ---
+  duration_ms: 32.8494
+  type: 'test'
+  ...
+# Subtest: missing, contradictory and invalid processor architectures cannot be reviewed or signed
+ok 96 - missing, contradictory and invalid processor architectures cannot be reviewed or signed
+  ---
+  duration_ms: 48.7542
+  type: 'test'
+  ...
+# Subtest: system updates require an admin, exact APT review and explicit confirmation with a fresh CSRF token
+ok 97 - system updates require an admin, exact APT review and explicit confirmation with a fresh CSRF token
+  ---
+  duration_ms: 22.5596
+  type: 'test'
+  ...
+# Subtest: system plan cannot survive malformed metadata, a block, stale packages, role loss or missing authorization
+ok 98 - system plan cannot survive malformed metadata, a block, stale packages, role loss or missing authorization
+  ---
+  duration_ms: 19.943
+  type: 'test'
+  ...
+# Subtest: lost host replies, pagehide and changes during review do not retry an installation or retain the plan
+ok 99 - lost host replies, pagehide and changes during review do not retry an installation or retain the plan
+  ---
+  duration_ms: 25.1635
+  type: 'test'
+  ...
+# Subtest: worker refuses unsafe scope, paths, versions, duplicate files and mutable manifests before commands
+ok 100 - worker refuses unsafe scope, paths, versions, duplicate files and mutable manifests before commands
+  ---
+  duration_ms: 1293.798108
+  type: 'test'
+  ...
+# Subtest: confirmed stop precedes install; exact artifact and actual restart precede success
+ok 101 - confirmed stop precedes install; exact artifact and actual restart precede success
+  ---
+  duration_ms: 788.371104
+  type: 'test'
+  ...
+# Subtest: copied standalone worker uses only built-in dependencies and exits after its durable receipt
+ok 102 - copied standalone worker uses only built-in dependencies and exits after its durable receipt
+  ---
+  duration_ms: 930.914706
+  type: 'test'
+  ...
+# Subtest: changed staging content never reaches a stop or install command
+ok 103 - changed staging content never reaches a stop or install command
+  ---
+  duration_ms: 270.438402
+  type: 'test'
+  ...
+# Subtest: pre-install storage failure restores only the confirmed-stopped unchanged old code
+ok 104 - pre-install storage failure restores only the confirmed-stopped unchanged old code
+  ---
+  duration_ms: 1527.583109
+  type: 'test'
+  ...
+# Subtest: bounded encrypted configuration larger than 2 MiB is supported
+ok 105 - bounded encrypted configuration larger than 2 MiB is supported
+  ---
+  duration_ms: 2033.470612
+  type: 'test'
+  ...
+# Subtest: controller success without new package or with changed runtime never starts EOS
+ok 106 - controller success without new package or with changed runtime never starts EOS
+  ---
+  duration_ms: 1524.706169
+  type: 'test'
+  ...
+# Subtest: missing controller state is not treated as a confirmed stop
+ok 107 - missing controller state is not treated as a confirmed stop
+  ---
+  duration_ms: 657.383456
+  type: 'test'
+  ...
+# Subtest: unconfirmed stop never installs and unconfirmed restart never reports success
+ok 108 - unconfirmed stop never installs and unconfirmed restart never reports success
+  ---
+  duration_ms: 3978.468632
+  type: 'test'
+  ...
+# Subtest: timed-out install kills its process group, leaves receipt uncertain and never retries
+ok 109 - timed-out install kills its process group, leaves receipt uncertain and never retries
+  ---
+  duration_ms: 1951.927868
+  type: 'test'
+  ...
+# Subtest: worker abort during install kills descendants and records uncertainty without restart
+ok 110 - worker abort during install kills descendants and records uncertainty without restart
+  ---
+  duration_ms: 670.910155
+  type: 'test'
+  ...
+# Subtest: nonprivate job directory and symlinked archive are refused
+ok 111 - nonprivate job directory and symlinked archive are refused
+  ---
+  duration_ms: 73.869595
+  type: 'test'
+  ...
+# Subtest: system and adapter maintenance exclude each other, even across a prepared EOS plan
+ok 112 - system and adapter maintenance exclude each other, even across a prepared EOS plan
+  ---
+  duration_ms: 604.862403
+  type: 'test'
+  ...
+# Subtest: metadata and registry signatures accept the exact stable package and reject tampering
+ok 113 - metadata and registry signatures accept the exact stable package and reject tampering
+  ---
+  duration_ms: 7.6746
+  type: 'test'
+  ...
+# Subtest: a Node requirement and an EOS major change get distinct actionable reasons and a check time
+ok 114 - a Node requirement and an EOS major change get distinct actionable reasons and a check time
+  ---
+  duration_ms: 641.126604
+  type: 'test'
+  ...
+# Subtest: expired, wrong-curve, missing and malformed registry keys fail closed
+ok 115 - expired, wrong-curve, missing and malformed registry keys fail closed
+  ---
+  duration_ms: 3.5844
+  type: 'test'
+  ...
+# Subtest: archive identity, member hashes, path traversal, links, duplicate and incomplete streams
+ok 116 - archive identity, member hashes, path traversal, links, duplicate and incomplete streams
+  ---
+  duration_ms: 271.865202
+  type: 'test'
+  ...
+# Subtest: npm PAX long paths and matching sizes are supported, dangling or conflicting overrides rejected
+ok 117 - npm PAX long paths and matching sizes are supported, dangling or conflicting overrides rejected
+  ---
+  duration_ms: 166.874601
+  type: 'test'
+  ...
+# Subtest: archive read errors and cancellation reject without leaving source streams running
+ok 118 - archive read errors and cancellation reject without leaving source streams running
+  ---
+  duration_ms: 306.652702
+  type: 'test'
+  ...
+# Subtest: availability is cached, preparation verifies and encrypts without starting a process
+ok 119 - availability is cached, preparation verifies and encrypts without starting a process
+  ---
+  duration_ms: 523.555603
+  type: 'test'
+  ...
+# Subtest: signature and integrity failures cannot produce an installable plan
+ok 120 - signature and integrity failures cannot produce an installable plan
+  ---
+  duration_ms: 657.382904
+  type: 'test'
+  ...
+# Subtest: published metadata with a missing npm tarball cannot stop EOS; a later download needs an explicit start
+ok 121 - published metadata with a missing npm tarball cannot stop EOS; a later download needs an explicit start
+  ---
+  duration_ms: 994.053106
+  type: 'test'
+  ...
+# Subtest: authorization, one host instance, controller contract and configuration changes are enforced before launch
+ok 122 - authorization, one host instance, controller contract and configuration changes are enforced before launch
+  ---
+  duration_ms: 876.34179
+  type: 'test'
+  ...
+# Subtest: one-use start launches only the fixed worker, survives loss of response and never replays after restart
+ok 123 - one-use start launches only the fixed worker, survives loss of response and never replays after restart
+  ---
+  duration_ms: 404.246672
+  type: 'test'
+  ...
+# Subtest: only known pre-install failures allow a new explicit preparation; uncertainty stays locked across restart
+ok 124 - only known pre-install failures allow a new explicit preparation; uncertainty stays locked across restart
+  ---
+  duration_ms: 1529.141497
+  type: 'test'
+  ...
+# Subtest: revocation at final start fence does not spawn or leave an executable retry marker
+ok 125 - revocation at final start fence does not spawn or leave an executable retry marker
+  ---
+  duration_ms: 207.403186
+  type: 'test'
+  ...
+# Subtest: slow snapshot keeps a single admission slot; stop prevents a late preparation from becoming executable
+ok 126 - slow snapshot keeps a single admission slot; stop prevents a late preparation from becoming executable
+  ---
+  duration_ms: 197.212187
+  type: 'test'
+  ...
+# Subtest: expired preparation can be replaced after the metadata cache expires, from automatic or explicit check
+ok 127 - expired preparation can be replaced after the metadata cache expires, from automatic or explicit check
+  ---
+  duration_ms: 714.204452
+  type: 'test'
+  ...
+# Subtest: configuration comparison preserves existing values while allowing added defaults only
+ok 128 - configuration comparison preserves existing values while allowing added defaults only
+  ---
+  duration_ms: 124.958891
+  type: 'test'
+  ...
+# Subtest: a verified worker result requires new running version and preserved configuration before success
+ok 129 - a verified worker result requires new running version and preserved configuration before success
+  ---
+  duration_ms: 809.769246
+  type: 'test'
+  ...
+# Subtest: an update prepared with old settings coverage confirms only the captured values and retains its notice after restart
+ok 130 - an update prepared with old settings coverage confirms only the captured values and retains its notice after restart
+  ---
+  duration_ms: 208.286286
+  type: 'test'
+  ...
+# Subtest: only independently explained mirror corrections are accepted when finishing an older update
+ok 131 - only independently explained mirror corrections are accepted when finishing an older update
+  ---
+  duration_ms: 111.946392
+  type: 'test'
+  ...
+# Subtest: the next process reads confirmed pauses from the matching update before startup and rejects a replaced snapshot
+ok 132 - the next process reads confirmed pauses from the matching update before startup and rejects a replaced snapshot
+  ---
+  duration_ms: 233.654984
+  type: 'test'
+  ...
+# Subtest: failed private storage remains closed and does not turn into an apparently available update
+ok 133 - failed private storage remains closed and does not turn into an apparently available update
+  ---
+  duration_ms: 92.431694
+  type: 'test'
+  ...
+# Subtest: real HTTPS transport rejects redirects, invalid TLS and oversized bodies and aborts a stalled body
+ok 134 - real HTTPS transport rejects redirects, invalid TLS and oversized bodies and aborts a stalled body
+  ---
+  duration_ms: 643.598657
+  type: 'test'
+  ...
+# Subtest: only the hardened service unit may ask for refresh and system update
+ok 135 - only the hardened service unit may ask for refresh and system update
+  ---
+  duration_ms: 3.0614
+  type: 'test'
+  ...
+# Subtest: the service cannot install arbitrary packages, change sources or install untrusted payloads
+ok 136 - the service cannot install arbitrary packages, change sources or install untrusted payloads
+  ---
+  duration_ms: 0.6837
+  type: 'test'
+  ...
+# Subtest: the dedicated service cannot gain privileges and only the local socket is exposed
+ok 137 - the dedicated service cannot gain privileges and only the local socket is exposed
+  ---
+  duration_ms: 2.9839
+  type: 'test'
+  ...
+1..137
+# tests 137
+# suites 0
+# pass 137
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 23942.770885

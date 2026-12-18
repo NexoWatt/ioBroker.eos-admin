@@ -73,6 +73,54 @@ test('actual UnifiedSessions permits the explicit customer update capability wit
 const systemPlan = { planId: '0123456789ab'.repeat(4), confirm: true };
 const systemActions = [['system/check', {}], ['system/start', systemPlan]];
 
+test('maintenance challenge and signed operations enforce origin, role, CSRF, exact schemas and session binding', async t => {
+    const calls = [];
+    const proof = {nonce: '12'.repeat(32), signature: 'bd'.repeat(64)};
+    const f = await fixture(t, 20000, {
+        async challenge(action, plan, authorize, signal, session) {
+            assert.equal(await authorize(),true);
+            calls.push([action, plan, session]);
+            return {mode:'signed', nonce:proof.nonce};
+        },
+        async refresh(authorize, signal, session, evidence) {
+            assert.equal(await authorize(),true);
+            calls.push(['refresh', evidence, session]);
+            return {state:'refreshing'};
+        },
+        async start(plan, authorize, signal, session, evidence) {
+            assert.equal(await authorize(),true);
+            calls.push([plan, evidence, session]);
+            return {state:'submitted'};
+        },
+    });
+    const operation = {action:'install', planId:systemPlan.planId};
+    for (const [path, body] of [['system/challenge',operation],['system/refresh',{confirm:true,proof}],['system/start',{...systemPlan,proof}]]) {
+        f.role('installer');
+        assert.equal((await f.request(path,{body})).status,403);
+        f.role('admin');
+        for (const headers of [{origin:'https://other.invalid'},{'x-nw-csrf':'bad'}]) {
+            assert.equal((await f.request(path,{body,headers})).status,403);
+        }
+        assert.equal((await f.request(path+'?x=1',{body})).status,400);
+        assert.equal((await f.request(path,{body:{...body,cmd:'unknown'}})).status,400);
+    }
+    for (const body of [{action:'refresh',planId:systemPlan.planId},{action:'install'},{action:'shell'}, {...operation,proof}]) {
+        assert.equal((await f.request('system/challenge',{body})).status,400);
+    }
+    for (const value of [null, [], {...proof,nonce:'wrong'}, {...proof,signature:proof.signature+'0'}, {...proof,key:'a'}]) {
+        assert.equal((await f.request('system/start',{body:{...systemPlan,proof:value}})).status,400);
+    }
+    assert.deepEqual(calls,[]);
+    const reply = await f.request('system/challenge',{body:operation});
+    assert.deepEqual(reply.json(),{mode:'signed', nonce:proof.nonce});
+    assert.equal(reply.headers['cache-control'],'no-store');
+    assert.equal((await f.request('system/start',{body:{...systemPlan,proof}})).json().state,'submitted');
+    assert.equal((await f.request('system/refresh',{body:{confirm:true,proof}})).json().state,'refreshing');
+    const session = calls[0][2];
+    assert.ok(session);
+    assert.deepEqual(calls,[['install',systemPlan.planId,session],[systemPlan.planId,proof,session],['refresh',proof,session]]);
+});
+
 test('only an admin with a current same-origin session and CSRF can check and confirm system maintenance', async t => {
     const calls = [];
     const system = {
@@ -120,6 +168,55 @@ test('system maintenance rejects package input, query parameters, missing confir
         assert.equal((await f.request('system/start', { body })).status, 400);
     }
     assert.equal(effects, 0); assert.deepEqual(f.calls, []);
+});
+
+test('only the four named scopes reach the server, no user-selected packages or scope on start', async t => {
+    const calls = [];
+    const f = await fixture(t, 20000, {
+        async check(_auth, _signal, _binding, selection) { calls.push(selection); return { selection }; },
+        async start() { throw new Error('must never enter this method'); },
+    });
+    f.role('admin');
+    for (const body of [{}, { selection: 'node' }, { selection: 'npm' }, { selection: 'security' }, { selection: 'all' }]) {
+        assert.equal((await f.request('system/check', {body})).status,200);
+    }
+    for (const selection of ['nodejs', '../node', 'all ', '', true, null, ['security'], {name:'node'}]) {
+        assert.equal((await f.request('system/check', {body:{selection}})).status,400);
+    }
+    assert.equal((await f.request('system/check',{body:{selection:'node',version:'22.24.0'}})).status,400);
+    assert.equal((await f.request('system/start',{body:{...systemPlan,selection:'all'}})).status,400);
+    assert.deepEqual(calls,['all','node','npm','security','all']);
+});
+
+test('customer sees read-only system summary, cache refresh requires same-origin admin confirmation', async t => {
+    let effects=0;
+    const f=await fixture(t,20000,{
+        summary:()=>({state:'available',nodeAvailable:true,securityCount:1}),
+        async refresh(authorize,signal) {
+            assert.equal(signal.aborted,false);
+            assert.equal(await authorize(),true);
+            effects++;
+            return {state:'refreshing',reason:null};
+        },
+    });
+    const body={confirm:true};
+    for (const role of ['installer','customer','enduser']) {
+        f.role(role);
+        const view=await f.request('status');
+        assert.deepEqual(view.json().systemSummary,{state:'available',nodeAvailable:true,securityCount:1});
+        assert.equal((await f.request('system/refresh',{body})).status,403);
+    }
+    f.role('admin');
+    for (const headers of [{origin:'https://foreign.invalid'},{'x-nw-csrf':''},{cookie:''}]) {
+        assert.equal((await f.request('system/refresh',{body,headers})).status,403);
+    }
+    for (const invalid of [{},{confirm:false},{confirm:'true'},{...body,package:'npm'},{...body,command:'update'}]) {
+        assert.equal((await f.request('system/refresh',{body:invalid})).status,400);
+    }
+    assert.equal((await f.request('system/refresh?all=true',{body})).status,400);
+    assert.equal(effects,0);
+    assert.equal((await f.request('system/refresh',{body})).json().state,'refreshing');
+    assert.equal(effects,1);
 });
 
 test('system plans stay bound to the same admin session and recheck it before dispatch', async t => {

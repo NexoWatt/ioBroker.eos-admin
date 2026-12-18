@@ -10,6 +10,18 @@ exports.registerEosCustomerUpdateRoutes = registerEosCustomerUpdateRoutes;
 const node_crypto_1 = require("node:crypto");
 const express_1 = require("express");
 const record = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
+const own = (data, key) => Object.prototype.hasOwnProperty.call(data, key);
+const validPlan = (id) => typeof id === 'string' && /^[a-f0-9]{48}$/.test(id);
+function validProof(value) {
+    return (record(value) &&
+        Object.keys(value).length === 2 &&
+        own(value, 'nonce') &&
+        own(value, 'signature') &&
+        typeof value.nonce === 'string' &&
+        /^[0-9a-f]{64}$/.test(value.nonce) &&
+        typeof value.signature === 'string' &&
+        /^[0-9a-f]{128}$/.test(value.signature));
+}
 function registerEosCustomerUpdateRoutes(app, options) {
     const prefix = '/api/eos-update';
     const requestedTimeout = options.responseTimeoutMs;
@@ -25,6 +37,11 @@ function registerEosCustomerUpdateRoutes(app, options) {
         const access = await options.access(req);
         if (!record(access) || access.authenticated !== true || access.mustChangePassword !== false) {
             return null;
+        }
+        if (scope === 'status' && access.kiosk === true) {
+            return access.role === 'admin' || access.role === 'installer' || access.role === 'customer'
+                ? 'kiosk'
+                : null;
         }
         if (scope !== 'system') {
             return access.role === 'admin' || access.role === 'installer' || access.role === 'customer' ? scope : null;
@@ -164,17 +181,31 @@ function registerEosCustomerUpdateRoutes(app, options) {
         });
     }
     app.get(`${prefix}/status`, (req, res) => {
-        perform(req, res, 'status', async (authorize) => {
+        perform(req, res, 'status', async (authorize, _signal, binding) => {
             const result = await options.service.status();
             if (!(await authorize())) {
                 replyError(res, new Error('UPDATE_AUTH'));
                 return;
             }
-            res.json(result);
+            // A summary is deliberately independent of the administrator's install plan.
+            if (binding === 'status' && options.system?.summary) {
+                res.json({ ...result, systemSummary: options.system.summary() });
+            }
+            else {
+                res.json(result);
+            }
         });
     });
-    for (const action of ['check', 'prepare', 'start', 'system/check', 'system/start']) {
-        const systemAction = action === 'system/check' || action === 'system/start';
+    for (const action of [
+        'check',
+        'prepare',
+        'start',
+        'system/check',
+        'system/start',
+        'system/refresh',
+        'system/challenge',
+    ]) {
+        const systemAction = action.startsWith('system/');
         app.post(`${prefix}/${action}`, (req, res) => {
             perform(req, res, systemAction ? 'system' : 'adapter', async (authorize, cancelled, binding) => {
                 if (!(await bodyAllowed(req, res, cancelled))) {
@@ -185,15 +216,30 @@ function registerEosCustomerUpdateRoutes(app, options) {
                     return;
                 }
                 const body = req.body;
-                const keys = action === 'check' || action === 'system/check'
-                    ? []
-                    : action === 'prepare'
-                        ? ['version']
-                        : ['planId', 'confirm'];
-                if (!record(body) ||
-                    (systemAction && req.originalUrl.includes('?')) ||
-                    Object.keys(body).length !== keys.length ||
-                    Object.keys(body).some(key => !keys.includes(key))) {
+                if (!record(body) || (systemAction && req.originalUrl.includes('?'))) {
+                    res.status(400).json({ error: 'UPDATE_REQUEST' });
+                    return;
+                }
+                const hasSelection = action === 'system/check' && own(body, 'selection');
+                const keys = {
+                    check: [],
+                    prepare: ['version'],
+                    start: ['planId', 'confirm'],
+                    'system/check': hasSelection ? ['selection'] : [],
+                    'system/challenge': body.action === 'install' ? ['action', 'planId'] : ['action'],
+                    'system/refresh': ['confirm'],
+                    'system/start': ['planId', 'confirm'],
+                }[action];
+                let proof;
+                if ((action === 'system/refresh' || action === 'system/start') && own(body, 'proof')) {
+                    if (!validProof(body.proof) || !req.headers.origin?.startsWith('https://')) {
+                        res.status(400).json({ error: 'UPDATE_REQUEST' });
+                        return;
+                    }
+                    keys.push('proof');
+                    proof = { nonce: body.proof.nonce, signature: body.proof.signature };
+                }
+                if (Object.keys(body).length !== keys.length || keys.some(key => !own(body, key))) {
                     res.status(400).json({ error: 'UPDATE_REQUEST' });
                     return;
                 }
@@ -202,13 +248,39 @@ function registerEosCustomerUpdateRoutes(app, options) {
                     if (!options.system) {
                         throw new Error('UPDATE_UNAVAILABLE');
                     }
-                    if (action === 'system/check') {
-                        result = await options.system.check(authorize, cancelled, binding);
+                    if (action === 'system/challenge') {
+                        if (body.action !== 'refresh' && !(body.action === 'install' && validPlan(body.planId))) {
+                            res.status(400).json({ error: 'UPDATE_REQUEST' });
+                            return;
+                        }
+                        if (!options.system.challenge) {
+                            throw new Error('UPDATE_UNAVAILABLE');
+                        }
+                        result = await options.system.challenge(body.action, validPlan(body.planId) ? body.planId : null, authorize, cancelled, binding);
                     }
-                    else if (body.confirm === true &&
-                        typeof body.planId === 'string' &&
-                        /^[a-f0-9]{48}$/.test(body.planId)) {
-                        result = await options.system.start(body.planId, authorize, cancelled, binding);
+                    else if (action === 'system/refresh') {
+                        if (body.confirm !== true) {
+                            res.status(400).json({ error: 'UPDATE_REQUEST' });
+                            return;
+                        }
+                        if (!options.system.refresh) {
+                            throw new Error('UPDATE_UNAVAILABLE');
+                        }
+                        result = await options.system.refresh(authorize, cancelled, binding, proof);
+                    }
+                    else if (action === 'system/check') {
+                        const selection = hasSelection ? body.selection : 'all';
+                        if (selection !== 'all' &&
+                            selection !== 'node' &&
+                            selection !== 'security' &&
+                            selection !== 'npm') {
+                            res.status(400).json({ error: 'UPDATE_REQUEST' });
+                            return;
+                        }
+                        result = await options.system.check(authorize, cancelled, binding, selection);
+                    }
+                    else if (action === 'system/start' && body.confirm === true && validPlan(body.planId)) {
+                        result = await options.system.start(body.planId, authorize, cancelled, binding, proof);
                     }
                     else {
                         res.status(400).json({ error: 'UPDATE_REQUEST' });

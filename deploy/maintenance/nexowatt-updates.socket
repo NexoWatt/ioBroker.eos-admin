@@ -1,0 +1,18 @@
+# Nur das lokale Dienstkonto erreicht die vom System verwaltete Buchse.
+[Unit]
+Description=NexoWatt EOS local maintenance socket
+
+[Socket]
+ListenStream=/run/nexowatt-updates/control.sock
+SocketUser=root
+SocketGroup=iobroker
+SocketMode=0660
+DirectoryMode=0755
+Accept=no
+RemoveOnStop=yes
+Backlog=8
+TriggerLimitIntervalSec=60s
+TriggerLimitBurst=8
+
+[Install]
+WantedBy=sockets.target

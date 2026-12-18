@@ -153,9 +153,11 @@ function parseCandidate(data, currentVersion, nodeVersion) {
     if (!(0, exports.stableVersion)(currentVersion) || !semver_1.default.valid(nodeVersion)) {
         throw (0, exports.updateError)('RUNTIME');
     }
-    if (semver_1.default.major(value.version) !== semver_1.default.major(currentVersion) ||
-        !semver_1.default.satisfies(nodeVersion, value.engines.node)) {
+    if (semver_1.default.major(value.version) !== semver_1.default.major(currentVersion)) {
         throw (0, exports.updateError)('INCOMPATIBLE');
+    }
+    if (!semver_1.default.satisfies(nodeVersion, value.engines.node)) {
+        throw (0, exports.updateError)('NODE_UNSUPPORTED');
     }
     const integrity = value.dist.integrity;
     if (typeof integrity !== 'string' ||

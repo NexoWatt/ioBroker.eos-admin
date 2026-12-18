@@ -62,7 +62,7 @@ test('check is read only, plan is one-use and session-bound, installation has a 
 });
 
 test('no plan for unavailable PackageKit, interrupted maintenance, stale lists or an empty preview', async () => {
-    for (const reason of ['NO_INSTALLER', 'MANUAL_REVIEW', 'INDEX_STALE', 'BUSY', null]) {
+    for (const reason of ['NO_INSTALLER', 'NO_PACKAGEKIT', 'NO_BACKEND', 'NOT_AUTHORIZED', 'MANUAL_REVIEW', 'INDEX_STALE', 'BUSY', null]) {
         const f = fixture();
         if (reason === 'BUSY') f.counter.available = false;
         else if (reason === 'INDEX_STALE') f.data.reason = reason;
@@ -74,6 +74,172 @@ test('no plan for unavailable PackageKit, interrupted maintenance, stale lists o
         assert.equal(result.planId, null);
         assert.equal(f.counter.handovers, 0);
     }
+});
+
+test('selected scope is held by the server through confirmation and the second APT preview', async () => {
+    for (const selection of ['node', 'security', 'npm', 'all']) {
+        const scopes = [];
+        const service = new EosSystemUpdates({
+            permitted: allow, log() {},
+            inspect: async (_, selected) => { scopes.push(selected); return input(); },
+            bridge: async (_, __, permit) => permit && await permit() ? { completion: Promise.resolve('SUCCESS') } : 'READY',
+        });
+        const signal = new AbortController().signal;
+        const plan = await service.check(allow, signal, binding, selection);
+        assert.equal(plan.selection, selection);
+        const result = await service.start(plan.planId, allow, signal, binding);
+        assert.equal(result.selection, selection);
+        assert.equal(result.state, 'submitted');
+        assert.deepEqual(scopes, [selection, selection]);
+    }
+});
+
+test('summary is coalesced, excludes package details and never prepares or authorizes installation', async () => {
+    const f = fixture();
+    f.data.packages.push({ name:'nodejs:arm64', arch:'arm64', version:'24.24.0-1', installed:'24.22.1-1', security:false });
+    f.data.packages.push({ name:'new-lib', arch:'all', version:'1.0', installed:'neu', security:false });
+    for (let i=0; i<10; i++) assert.equal(f.service.summary().state, 'checking');
+    await new Promise(resolve => setImmediate(resolve));
+    const summary = f.service.summary();
+    assert.deepEqual(summary, { state:'available', checkedAt:summary.checkedAt, count:2, securityCount:1,
+        nodeAvailable:true, npmAvailable:false, rebootRequired:false });
+    assert.equal(f.counter.scans, 1);
+    assert.equal(f.counter.handovers, 0);
+    assert.equal(f.service.busy, false);
+    const plan = await f.check();
+    assert.equal(f.service.summary().state,'available');
+    assert.equal((await f.start(plan.planId)).state, 'submitted');
+    assert.equal(f.service.summary().state, 'installing');
+    f.job.resolve('UNKNOWN');
+    await f.job.promise;
+    assert.equal(f.service.summary().state,'unconfirmed');
+});
+
+test('a late read cannot replace a newer admin check and stale metadata never presents a clean host', async () => {
+    const pending = Promise.withResolvers();
+    let first = true;
+    const service = new EosSystemUpdates({ permitted:allow, log() {}, inspect: async signal => {
+        if (first) { first = false; return pending.promise; }
+        assert.equal(signal.aborted,false);
+        return {...input(), reason:'INDEX_STALE'};
+    } });
+    assert.equal(service.summary().state,'checking');
+    const view = await service.check(allow, new AbortController().signal, binding);
+    assert.equal(view.reason,'INDEX_STALE');
+    pending.resolve({...input(), packages:[]});
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(service.summary().state, 'stale');
+    service.stop();
+    assert.equal(service.summary().state, 'unknown');
+});
+
+test('refresh is a separate, rate-limited maintenance action. It retires plans and checks rights again', async () => {
+    const job=Promise.withResolvers(), signal=new AbortController().signal;
+    const logs=[];
+    let valid=true, submissions=0;
+    const service = new EosSystemUpdates({
+        inspect: async () => input(), supported:allow, permitted:allow, log:event=>logs.push(event),
+        bridge:async ()=>'READY',
+        refresh: async (_, permit) => {
+            if (!await permit()) throw new Error('UPDATE_AUTH');
+            submissions++;
+            return {completion:job.promise};
+        },
+    });
+    const { planId } = await service.check(allow, signal, binding);
+    await assert.rejects(service.refresh(async () => { const result=valid;valid=false;return result; }, signal), /UPDATE_AUTH/);
+    assert.equal(submissions,0);
+    await assert.rejects(service.start(planId, allow, signal, binding), /PLAN_EXPIRED/);
+    assert.equal((await service.refresh(allow,signal)).state, 'refreshing');
+    assert.equal(service.summary().state,'refreshing');
+    await assert.rejects(service.check(allow,signal,binding), /UPDATE_BUSY/);
+    job.resolve('SUCCESS');
+    await job.promise;
+    await assert.rejects(service.refresh(allow,signal), /UPDATE_BUSY/);
+    assert.deepEqual(logs,['INDEX_SUBMITTED','INDEX_SUCCESS']);
+    assert.equal(service.busy,false);
+    assert.equal(submissions,1);
+});
+
+test('24 November stale index → December refresh → new Node preview → separate install confirmation', async () => {
+    const signal = new AbortController().signal;
+    for (const updated of [false, true]) {
+        let fresh = false, installs = 0, previews = 0;
+        const job = Promise.withResolvers();
+        const service = new EosSystemUpdates({
+            supported: allow, permitted: allow, log() {},
+            inspect: async (_, selection) => ({
+                ...input(), nodeVersion: '24.22.3',
+                indexAt: fresh ? Date.parse('2026-12-18T12:23Z') : Date.parse('2026-11-24T18:43Z'),
+                reason: fresh ? null : 'INDEX_STALE',
+                packages: selection === 'node' && fresh ? [
+                    { name:'nodejs', arch:'arm64', installed:'24.22.3-1', version:'24.24.0-1', security:false },
+                ] : [],
+            }),
+            refresh: async (_, permit) => {
+                assert.equal(await permit(), true);
+                return { completion: job.promise };
+            },
+            bridge: async (rows, _, permit) => {
+                assert.equal(rows[0].name, 'nodejs');
+                if (!permit) { previews++; return 'READY'; }
+                assert.equal(await permit(), true);
+                installs++;
+                return { completion: Promise.resolve('SUCCESS') };
+            },
+        });
+        const check = () => service.check(allow, signal, binding, 'node');
+        assert.equal((await check()).reason, 'INDEX_STALE');
+        assert.equal((await service.refresh(allow, signal)).state, 'refreshing');
+        fresh = updated;
+        job.resolve('SUCCESS');
+        await job.promise;
+        assert.equal(previews, 0);
+        assert.equal(installs, 0);
+        const plan = await check();
+        assert.equal(installs, 0);
+        if (updated) {
+            assert.equal(plan.state, 'ready');
+            assert.equal(previews, 1);
+            assert.equal((await service.start(plan.planId, allow, signal, binding)).state, 'submitted');
+            assert.equal(installs, 1);
+        } else {
+            assert.equal(plan.reason, 'INDEX_STALE');
+            assert.equal(plan.planId, null);
+            assert.equal(previews, 0);
+        }
+    }
+});
+
+test('unknown or unreadable OS cannot refresh. No APT simulation is required for a supported refresh', async () => {
+    for (const [supported, reason] of [[async () => false, 'UNSUPPORTED'],
+        [async () => { throw new Error('IO'); }, 'CHECK_FAILED'], [allow, 'NOT_AUTHORIZED']]) {
+        let called = 0;
+        const service = new EosSystemUpdates({
+            supported, permitted: allow, log() {}, inspect: async () => assert.fail('unnecessary simulation'),
+            refresh: async () => { called++; return 'NOT_AUTHORIZED'; },
+        });
+        assert.equal((await service.refresh(allow, new AbortController().signal)).reason, reason);
+        assert.equal(called, reason === 'NOT_AUTHORIZED' ? 1 : 0);
+    }
+});
+
+test('a different selection is immediately checkable and a successful refresh cannot clear a lost install result', async () => {
+    const signal = new AbortController().signal;
+    const service = new EosSystemUpdates({
+        supported: allow, permitted: allow, log() {}, inspect: async () => input(),
+        bridge: async (_, __, permit) => permit && await permit() ? { completion: Promise.resolve('UNKNOWN') } : 'READY',
+        refresh: async (_, permit) => await permit() ? { completion: Promise.resolve('SUCCESS') } : 'NOT_AUTHORIZED',
+    });
+    const previous = await service.check(allow, signal, binding);
+    const scoped = await service.check(allow, signal, binding, 'security');
+    await assert.rejects(service.check(allow, signal, binding, 'security'), /BUSY/);
+    await assert.rejects(service.start(previous.planId, allow, signal, binding), /PLAN_EXPIRED/);
+    await service.start(scoped.planId, allow, signal, binding);
+    assert.equal(service.summary().state, 'unconfirmed');
+    await service.refresh(allow, signal);
+    assert.equal(service.summary().state, 'unconfirmed');
+    assert.equal((await service.check(allow, signal, binding)).reason, 'MANUAL_REVIEW');
 });
 
 test('changed package, index or running Node.js invalidates confirmation before the effect', async () => {
@@ -114,12 +280,14 @@ function pipeFixture() {
     const mod = new Module(filename, module);
     mod.filename = filename;
     const original = mod.require.bind(mod);
+    let argumentsPassed;
     mod.require = id => id === './eosAptInventory' ? {} : id === 'node:child_process' ? {
         spawn(program, args, options) {
             assert.equal(program, '/usr/bin/python3');
             assert.deepEqual(args.slice(0, 2), ['-I', '-B']);
             assert.match(args[2], /eos-packagekit\.py$/);
             assert.equal(options.shell, false);
+            argumentsPassed = args.slice(3);
             return child;
         },
     } : original(id);
@@ -128,8 +296,109 @@ function pipeFixture() {
             module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022,
         }}).outputText, filename);
     const request = new AbortController();
-    return { child, request, written: () => written, run: auth => mod.exports.runPackageKit(input().packages, request.signal, auth) };
+    return { child, request, written: () => written, args:()=>argumentsPassed,
+        refresh: (auth, proof) => mod.exports.refreshPackageLists(request.signal,auth,proof),
+        run: (auth, proof) => mod.exports.runPackageKit(input().packages, request.signal, auth,proof) };
 }
+
+const proof = { nonce: '0a'.repeat(32), signature: 'bc'.repeat(64) };
+function signedFixture() {
+    const calls = [];
+    const signal = new AbortController().signal;
+    const service = new EosSystemUpdates({
+        inspect: async () => input(), permitted: allow, supported: allow, log: () => {},
+        async challenge() { return { mode: 'signed', nonce: proof.nonce }; },
+        async bridge(rows, unused, authorize, evidence) {
+            if (!authorize) return 'READY';
+            assert.equal(await authorize(), true);
+            calls.push(['install', evidence]);
+            return { completion: Promise.resolve('SUCCESS') };
+        },
+        async refresh(unused, authorize, evidence) {
+            assert.equal(await authorize(), true);
+            calls.push(['refresh', evidence]);
+            return { completion: Promise.resolve('SUCCESS') };
+        },
+    });
+    return {service, calls, signal};
+}
+
+test('signed confirmation belongs to the reviewed plan, session and action, then expires on use', async () => {
+    const {service, calls, signal} = signedFixture();
+    const {planId} = await service.check(allow, signal, binding);
+    await assert.rejects(service.challenge('install', planId, allow, signal, 'other'), /PLAN_EXPIRED/);
+    await assert.rejects(service.challenge('refresh', planId, allow, signal, binding), /PLAN_EXPIRED/);
+    assert.deepEqual(await service.challenge('install', planId, allow, signal, binding), {mode:'signed', nonce:proof.nonce});
+    assert.equal((await service.challenge('install', planId, allow, signal, binding)).reason, 'BUSY');
+    await assert.rejects(service.refresh(allow, signal, binding, proof), /PLAN_EXPIRED/);
+    await assert.rejects(service.start(planId, allow, signal, binding), /PLAN_EXPIRED/);
+    await assert.rejects(service.start(planId, allow, signal, binding, {...proof, nonce:'1'.repeat(64)}), /PLAN_EXPIRED/);
+    assert.deepEqual(calls, []);
+    assert.equal((await service.start(planId, allow, signal, binding, proof)).state, 'submitted');
+    await assert.rejects(service.start(planId, allow, signal, binding, proof), /PLAN_EXPIRED/);
+    assert.deepEqual(calls, [['install',proof]]);
+});
+
+test('signed cache refresh refuses a different session, expired authorization and stopped service', async () => {
+    for (const reason of ['ok', 'expired', 'revoked', 'stopped']) {
+        const {service, calls, signal} = signedFixture();
+        if (reason === 'revoked') {
+            let n = 0;
+            await assert.rejects(service.challenge('refresh', null, async () => ++n === 1, signal, binding), /UPDATE_AUTH/);
+        } else {
+            await service.challenge('refresh', null, allow, signal, binding);
+            await assert.rejects(service.refresh(allow,signal,'other',proof), /PLAN_EXPIRED/);
+        }
+        if (reason === 'expired') service.pending.deadline = 0;
+        if (reason === 'stopped') service.stop();
+        const sending = service.refresh(allow,signal,binding,proof);
+        if (reason === 'ok') {
+            assert.equal((await sending).state,'refreshing');
+            assert.deepEqual(calls,[['refresh',proof]]);
+        } else {
+            await assert.rejects(sending, /UPDATE_(AUTH|PLAN_EXPIRED|BUSY)/);
+            assert.deepEqual(calls,[]);
+        }
+    }
+});
+
+test('only stdin carries the signed proof and a separate renewed authorization permits CONFIRM', async () => {
+    for (const method of ['refresh','run']) {
+        const f = pipeFixture();
+        const dispatch = f[method](allow,proof);
+        assert.deepEqual(f.args(),[method === 'refresh' ? '--signed-refresh' : '--signed-install']);
+        const lines = f.written().trim().split('\n').map(line => JSON.parse(line));
+        assert.deepEqual(lines[0],proof);
+        assert.equal(lines.length,method === 'refresh' ? 1 : 2);
+        f.child.stdout.write('READY\n');
+        const receipt = await dispatch;
+        assert.match(f.written(),/\nCONFIRM\n$/);
+        f.child.stdout.write('SUCCESS\n');
+        f.child.emit('close',0);
+        assert.equal(await receipt.completion,'SUCCESS');
+    }
+});
+
+test('PackageKit refresh cannot accept package input and exposes specific host denials only', async () => {
+    const f=pipeFixture();
+    const accepted=f.refresh(allow);
+    assert.deepEqual(f.args(),['--refresh-index']);
+    assert.equal(f.written(),'');
+    f.child.stdout.write('READY\n');
+    const receipt=await accepted;
+    assert.equal(f.written(),'CONFIRM\n');
+    f.child.stdout.write('SUCCESS\n');
+    f.child.emit('close',0);
+    assert.equal(await receipt.completion,'SUCCESS');
+    for (const reason of ['NO_PACKAGEKIT','PACKAGEKIT_SECURITY','NO_BACKEND','NOT_AUTHORIZED','host_details']) {
+        const denied=pipeFixture();
+        const pending=denied.run();
+        assert.deepEqual(denied.args(),[]);
+        denied.child.stdout.write(reason+'\n');
+        denied.child.emit('close',0);
+        assert.equal(await pending,reason==='host_details'?'CHECK_FAILED':reason);
+    }
+});
 
 test('bridge sends just the preview, waits for READY and sends CONFIRM only after renewed authorization', async () => {
     const preview = pipeFixture();

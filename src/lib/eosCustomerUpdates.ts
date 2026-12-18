@@ -434,7 +434,13 @@ export class EosCustomerUpdates {
                 this.state = semver.gt(candidate.version, this.options.currentVersion) ? 'available' : 'current';
             } catch (error) {
                 this.reason = safeReason(error);
-                this.state = this.reason === 'EOS_UPDATE_INCOMPATIBLE' ? 'incompatible' : 'offline';
+                if (this.reason === 'EOS_UPDATE_INCOMPATIBLE' || this.reason === 'EOS_UPDATE_NODE_UNSUPPORTED') {
+                    this.candidate = null;
+                    this.checkedAt = Date.now();
+                    this.state = 'incompatible';
+                } else {
+                    this.state = 'offline';
+                }
             }
             return this.view();
         });

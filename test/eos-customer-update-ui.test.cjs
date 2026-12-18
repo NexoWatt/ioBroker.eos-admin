@@ -24,12 +24,14 @@ class EventTargetFixture {
 class Element extends EventTargetFixture {
     dataset = {}; children = []; parent = null; textContent = ''; className = ''; title = ''; hidden = false; attributes = new Map();
     setAttribute(key, value) { this.attributes.set(key, String(value)); }
+    removeAttribute(key) { this.attributes.delete(key); }
     getAttribute(key) { return this.attributes.get(key) ?? null; }
     appendChild(child) { child.parent = this; this.children.push(child); }
     remove() { if (this.parent) this.parent.children = this.parent.children.filter(child => child !== this); this.parent = null; }
     set innerHTML(_value) { throw new Error('untrusted HTML insertion is prohibited'); }
 }
 class Button extends Element { disabled = false; click(force = false) { if (force || (!this.disabled && !this.hidden)) this.dispatch('click'); } }
+class Select extends Element { disabled = false; value = 'all'; }
 class Anchor extends Element { get href() { return this.getAttribute('href'); } set href(value) { this.setAttribute('href', value); } }
 class Span extends Element {}
 class Dialog extends Element { open = false; showModal() { assert.equal(this.open, false, 'must not reopen an open modal'); this.open = true; } close() { this.open = false; } }
@@ -38,7 +40,8 @@ function fixture(t, initialHandler) {
     const html = fs.readFileSync(path.join(root, 'ui/www/settings.html'), 'utf8');
     const elements = new Map();
     for (const match of html.matchAll(/<(\w+)\b[^>]*\bid="(eosUpdate\w+)"[^>]*>/g)) {
-        const node = match[1] === 'button' ? new Button() : match[1] === 'dialog' ? new Dialog() : new Element();
+        const node = match[1] === 'button' ? new Button() : match[1] === 'dialog' ? new Dialog()
+            : match[1] === 'select' ? new Select() : new Element();
         node.id = match[2]; elements.set(node.id, node);
     }
     const gear = new Anchor(); gear.href = 'settings.html';
@@ -60,7 +63,7 @@ function fixture(t, initialHandler) {
         return Promise.resolve().then(() => handler?.(call)).then(result => result || response(call.path === '/api/auth/status' ? { authenticated: true, mustChangePassword: false, csrfToken: csrf } : status));
     };
     vm.runInNewContext(source, { window, document, fetch, AbortSignal, AbortController, Error, Date: ClockDate,
-        HTMLButtonElement: Button, HTMLDialogElement: Dialog, HTMLAnchorElement: Anchor, HTMLSpanElement: Span,
+        HTMLButtonElement: Button, HTMLSelectElement: Select, HTMLDialogElement: Dialog, HTMLAnchorElement: Anchor, HTMLSpanElement: Span,
         setTimeout(fn, ms) { const id = ++timerId; timers.set(id, { fn, ms }); return id; }, clearTimeout(id) { timers.delete(id); },
     }, { filename: sourceFile });
     t.after(() => { window.dispatch('pagehide'); });
@@ -83,6 +86,17 @@ test('update notice performs no automatic action and links directly to the updat
     assert.equal(x.calls.some(call => call.method !== 'GET'), false);
     assert.equal(x.gear.children.length, 1); assert.equal(x.gear.href, 'settings.html#updates');
     assert.equal(x.get('eosUpdateAvailable').textContent, '9.0.22'); assert.equal(x.get('eosUpdateConfirm').open, false);
+});
+test('EOS incompatibility gives one concrete reason and never repeats the installer prompt', async t => {
+    const x = fixture(t); await ready(x);
+    for (const [reason, expected] of [['EOS_UPDATE_NODE_UNSUPPORTED', /Node\.js-Updates/],
+        ['EOS_UPDATE_INCOMPATIBLE', /EOS-Hauptversion/], ['UNRECOGNIZED_REASON', /Update-Diagnose/]]) {
+        x.setStatus(responseView('incompatible', { reason })); await x.refresh();
+        const message = x.get('eosUpdateStatus').textContent;
+        assert.match(message, expected);
+        assert.doesNotMatch(message, /gesonderte Prüfung|UNRECOGNIZED_REASON/);
+        assert.equal(x.get('eosUpdatePrepare').hidden, true);
+    }
 });
 test('failed check keeps its error and restores explicit retry controls', async t => {
     const x = fixture(t); await ready(x);
@@ -244,21 +258,253 @@ const systemSession = { authenticated: true, role: 'admin', mustChangePassword: 
 function systemView(extra = {}) {
     return { state: 'ready', reason: null, checkedAt: Date.now(), indexAt: Date.now() - 600000,
         nodeVersion: '24.22.1', npmVersion: '11.19.1', npmSource: 'bundled', rebootRequired: true,
-        packages: [{ name: 'libssl3:arm64', installed: '3.0.17-1~deb12u1', version: '3.0.17-1~deb12u2', security: true },
-            { name: 'nodejs', installed: '24.22.1-1nodesource1', version: '24.24.0-1nodesource1', security: false }],
+        packages: [{ name: 'libssl3:arm64', arch: 'arm64', installed: '3.0.17-1~deb12u1', version: '3.0.17-1~deb12u2', security: true },
+            { name: 'nodejs', arch: 'arm64', installed: '24.22.1-1nodesource1', version: '24.24.0-1nodesource1', security: false }],
         planId: systemPlan, expiresAt: Date.now() + 120000, ...extra };
 }
-const systemCalls = x => x.calls.filter(call => call.path.includes('/system/'));
+const systemCalls = x => x.calls.filter(call => call.path.includes('/system/') && !call.path.endsWith('/challenge'));
+const challengeCalls = x => x.calls.filter(call => call.path === '/api/eos-update/system/challenge');
 const systemHandler = (view = systemView(), session = systemSession) => call => {
     if (call.path === '/api/auth/status') return response(session);
     if (call.path === '/api/eos-update/system/check') return response(view);
+    if (call.path === '/api/eos-update/system/challenge') return response({ mode: 'direct' });
 };
+function chooseSystem(x, selection) {
+    const select = x.get('eosUpdateSystemSelection');
+    select.value = selection;
+    select.dispatch('change');
+}
+test('selected Node.js, Linux security and npm plans show package targets and send only the reviewed plan ID', async t => {
+    const extra = { name: 'libnode-dev', arch: 'arm64', installed: 'neu', version: '24.24.0', security: false };
+    const npm = { name: 'npm:arm64', arch: 'arm64', installed: '11.19.1', version: '11.21.1', security: false };
+    const [ssl, node] = systemView().packages;
+    for (const [selection, pkg, title] of [['node', node, /Node\.js/], ['security', ssl, /Linux-Sicherheitsupdates/], ['npm', npm, /npm/]]) {
+        const view = systemView({ selection, npmSource: 'separate', packages: [pkg, extra] });
+        const x = fixture(t, systemHandler(view)); await ready(x);
+        chooseSystem(x, selection);
+        assert.equal(systemCalls(x).length, 0);
+        await x.click('eosUpdateSystemCheck');
+        assert.deepEqual(systemCalls(x)[0].body, { selection });
+        assert.match(x.get('eosUpdateSystemOverview').textContent, /2 Pakete/);
+        assert.match(x.get('eosUpdateSystemPackages').textContent, /libnode-dev/);
+        if (selection === 'node') assert.match(x.get('eosUpdateSystemNode').textContent, /24\.22\.1.*24\.24\.0/);
+        if (selection === 'npm') assert.match(x.get('eosUpdateSystemNpm').textContent, /11\.19\.1.*11\.21\.1/);
+        await x.click('eosUpdateSystemReview');
+        assert.match(x.get('eosUpdateSystemQuestion').textContent, title);
+        assert.match(x.get('eosUpdateSystemQuestion').textContent, /2.*Abhängigkeiten/);
+        x.handle(call => call.path.endsWith('/system/start') ? response({ ...view, state: 'submitted', planId: null, expiresAt: null }) : systemHandler(view)(call));
+        await x.click('eosUpdateSystemStart');
+        assert.deepEqual(systemCalls(x)[1].body, { confirm: true, planId: systemPlan });
+        assert.match(x.get('eosUpdateSystemStatus').textContent, /übergeben/);
+    }
+});
+test('switching scope, a mismatched reply or an invalid selection can never submit a previous system plan', async t => {
+    const x = fixture(t, systemHandler(systemView({ selection: 'node' }))); await ready(x);
+    chooseSystem(x, 'node');
+    await x.click('eosUpdateSystemCheck'); await x.click('eosUpdateSystemReview');
+    assert.equal(x.get('eosUpdateSystemConfirm').hidden, false);
+    chooseSystem(x, 'security');
+    assert.equal(x.get('eosUpdateSystemConfirm').hidden, true);
+    assert.equal(x.get('eosUpdateSystemResult').hidden, true);
+    await x.click('eosUpdateSystemStart', true);
+    await x.click('eosUpdateSystemCheck');
+    assert.equal(x.get('eosUpdateSystemReview').disabled, true);
+    x.handle(systemHandler()); await x.click('eosUpdateSystemCheck');
+    assert.equal(x.get('eosUpdateSystemReview').disabled, true);
+    chooseSystem(x, 'other'); await x.click('eosUpdateSystemCheck', true);
+    assert.equal(systemCalls(x).length, 3);
+    assert.equal(systemCalls(x).some(call => call.path.endsWith('/start')), false);
+});
 test('a replaced Node.js executable prompts a maintenance restart and cannot start another update', async t => {
     const x = fixture(t, systemHandler()); await ready(x);
     x.handle(systemHandler(systemView({ state: 'blocked', reason: 'NODE_RESTART', packages: [], planId: null })));
     await x.click('eosUpdateSystemCheck');
     assert.match(x.get('eosUpdateSystemStatus').textContent, /ioBroker im Wartungsfenster neu starten/);
-    assert.equal(x.get('eosUpdateSystemReview').hidden, true);
+    assert.equal(x.get('eosUpdateSystemReview').hidden, false);
+    assert.equal(x.get('eosUpdateSystemReview').disabled, true);
+});
+const summary = (state, extra = {}) => responseView('current', { availableVersion: null, systemSummary: {
+    state, checkedAt: Date.now(), count: 0, securityCount: 0, nodeAvailable: false, npmAvailable: false, rebootRequired: false, ...extra,
+} });
+test('customers get a bounded read-only update notice and gear badge without an administrative check or package list', async t => {
+    const x = fixture(t); await ready(x);
+    x.get('eosUpdateSystem').hidden = true;
+    x.setStatus(summary('checking', { checkedAt: null })); await x.refresh();
+    assert.equal(x.gear.children.length, 0);
+    x.setStatus(summary('available', { count: 7, securityCount: 2, nodeAvailable: true, npmAvailable: true, rebootRequired: true,
+        packages: ['hidden-internal-package'], planId: systemPlan }));
+    await x.fireTimer(5000);
+    const notice = x.get('eosUpdateSystemNotice');
+    assert.equal(notice.hidden, false);
+    assert.match(notice.textContent, /7 Pakete.*2 aus Sicherheitsquellen.*Node\.js.*npm.*Neustart/);
+    assert.doesNotMatch(notice.textContent, /hidden-internal-package|ddddddd/);
+    assert.equal(x.gear.children.length, 1); assert.equal(x.gear.href, 'settings.html#updates');
+    assert.match(x.gear.title, /Systemupdates verfügbar/);
+    await x.click('eosUpdateSystemRefresh', true); await x.click('eosUpdateSystemCheck', true);
+    assert.equal(systemCalls(x).length, 0);
+    x.setStatus(summary('stale')); await x.refresh();
+    assert.equal(x.gear.children.length, 1); assert.match(notice.textContent, /Paketliste.*aktualisiert/);
+    x.setStatus(summary('available', { count: 1, securityCount: 2 })); await x.refresh();
+    assert.equal(notice.hidden, true); assert.equal(x.gear.children.length, 0);
+    assert.ok(x.calls.every(call => call.method === 'GET'));
+});
+test('one gear badge shows a stale index or pending restart without claiming package availability', async t => {
+    const x = fixture(t); await ready(x);
+    for (const [state, extra, expected] of [['stale', { count: 8, nodeAvailable: true }, /Paketlisten aktualisieren/],
+        ['stale', { rebootRequired: true }, /Paketlisten aktualisieren.*Neustart/],
+        ['restart', {}, /Neustart/], ['current', { rebootRequired: true }, /Neustart/]]) {
+        x.setStatus(summary(state, extra)); await x.refresh();
+        assert.equal(x.gear.children.length, 1); assert.equal(x.gear.href, 'settings.html#updates');
+        assert.match(x.gear.title, expected);
+        assert.equal(x.gear.getAttribute('aria-label'), x.gear.title);
+        assert.doesNotMatch(x.gear.title + x.get('eosUpdateSystemNotice').textContent, /verfügbar|8 Pakete|Node\.js/);
+    }
+    x.setStatus(summary('current')); await x.refresh();
+    assert.equal(x.gear.children.length, 0); assert.equal(x.gear.href, 'settings.html');
+    assert.ok(x.calls.every(call => call.method === 'GET'));
+});
+test('refresh is manual, clears the reviewed plan, follows status only and allows a new check when finished', async t => {
+    const x = fixture(t, systemHandler()); await ready(x);
+    await x.click('eosUpdateSystemCheck'); await x.click('eosUpdateSystemReview');
+    x.handle(call => call.path.endsWith('/system/refresh') ? response({ state: 'refreshing', reason: null }) : systemHandler()(call));
+    await x.click('eosUpdateSystemRefresh');
+    assert.equal(x.get('eosUpdateSystemConfirm').hidden, true);
+    assert.equal(x.get('eosUpdateSystemCheck').disabled, true);
+    assert.deepEqual(systemCalls(x)[1].body, { confirm: true });
+    assert.deepEqual(challengeCalls(x).map(c => [c.method, c.headers['X-NW-CSRF'], c.body]), [['POST', csrf, { action: 'refresh' }]]);
+    assert.equal(systemCalls(x)[1].headers['X-NW-CSRF'], csrf);
+    x.setStatus(summary('refreshing')); await x.fireTimer(5000);
+    await x.click('eosUpdateSystemRefresh', true); await x.click('eosUpdateSystemStart', true);
+    x.setStatus(summary('available', { count: 1, nodeAvailable: true })); await x.fireTimer(5000);
+    assert.equal(x.get('eosUpdateSystemCheck').disabled, false);
+    assert.match(x.get('eosUpdateSystemStatus').textContent, /Paketlisten sind aktualisiert.*Systemupdates prüfen/);
+    await x.click('eosUpdateSystemReview', true); await x.click('eosUpdateSystemStart', true);
+    assert.deepEqual(systemCalls(x).map(c => c.path), ['/api/eos-update/system/check', '/api/eos-update/system/refresh']);
+    await x.click('eosUpdateSystemCheck');
+    assert.equal(x.get('eosUpdateSystemReview').disabled, false);
+});
+test('a stale index after refresh calls for host diagnostics, failures end progress and never loop', async t => {
+    for (const [state, expected] of [['stale', /Paketquellen und Systemzeit/], ['failed', /fehlgeschlagen/],
+        ['unconfirmed', /unbestätigt/], ['unknown', /unbestätigt/]]) {
+        const x = fixture(t, call => call.path.endsWith('/system/refresh') ? response({ state: 'refreshing', reason: null })
+            : systemHandler()(call)); await ready(x);
+        await x.click('eosUpdateSystemRefresh');
+        x.setStatus(summary(state)); await x.fireTimer(5000);
+        assert.match(x.get('eosUpdateSystemStatus').textContent, expected);
+        assert.doesNotMatch(x.get('eosUpdateSystemStatus').textContent, /„Paketlisten aktualisieren“/);
+        assert.equal(x.get('eosUpdateSystemCheck').disabled, false);
+        assert.equal(x.get('eosUpdateSystemStart').disabled, true);
+        await x.fireTimer(60000);
+        assert.equal(systemCalls(x).length, 1);
+    }
+});
+test('busy, timeout and missing status stop progress without resending the cache refresh', async t => {
+    for (const phase of ['busy', 'timeout', 'lost']) {
+        const x = fixture(t, call => {
+            if (!call.path.endsWith('/system/refresh')) return systemHandler()(call);
+            if (phase === 'busy') return response({}, 409);
+            if (phase === 'timeout') return new Promise((_, reject) => call.signal.addEventListener('abort', () => reject(new Error('timeout'))));
+            return response({ state: 'refreshing', reason: null });
+        });
+        await ready(x); await x.click('eosUpdateSystemRefresh');
+        if (phase === 'timeout') await x.fireTimer(20000);
+        if (phase === 'lost') { x.handle(() => response({}, 503)); await x.fireTimer(5000); }
+        assert.match(x.get('eosUpdateSystemStatus').textContent, /gesperrt|Keine sichere Rückmeldung|unbestätigt/);
+        assert.equal(x.get('eosUpdateSystemCheck').disabled, false);
+        assert.equal(x.get('eosUpdateSystemStart').disabled, true);
+        assert.equal(systemCalls(x).length, 1);
+    }
+});
+test('a read-only status check cannot overlap a new system check and fast polls end after two minutes', async t => {
+    const x = fixture(t, systemHandler()); await ready(x);
+    const pending = deferred();
+    x.handle(call => call.path.endsWith('/status') ? pending.promise : systemHandler()(call));
+    await x.refresh(); await x.refresh();
+    await x.click('eosUpdateSystemCheck', true);
+    assert.equal(x.calls.length, 2);
+    pending.resolve(response(summary('checking', { checkedAt: null }))); await flush();
+    x.clock.now += 125000; x.handle(systemHandler()); x.setStatus(summary('checking', { checkedAt: null }));
+    await x.fireTimer(5000);
+    assert.deepEqual([...x.timers.values()].map(timer => timer.ms), [60000]);
+    x.setStatus(summary('current')); await x.fireTimer(60000);
+    assert.equal(x.get('eosUpdateSystemCheck').disabled, false);
+    assert.equal(systemCalls(x).length, 0);
+});
+test('server denials show a reason and a disabled installation action, never a fallback or automatic retry', async t => {
+    const x = fixture(t); await ready(x);
+    for (const [reason, text] of [['INDEX_STALE', /Paketlisten aktualisieren/], ['NO_PACKAGEKIT', /Python-Module/],
+        ['PACKAGEKIT_SECURITY', /Systemwartung gesperrt.*1\.4\.1/], ['NO_BACKEND', /APT-Backend/], ['NOT_AUTHORIZED', /EOS-Dienstkonto/]]) {
+        const blocked = systemView({ state: 'blocked', reason, planId: null, expiresAt: null });
+        x.handle(call => call.path.endsWith('/system/refresh') ? response({ state: 'blocked', reason }) : systemHandler(blocked)(call));
+        await x.click('eosUpdateSystemCheck');
+        assert.match(x.get('eosUpdateSystemStatus').textContent, text);
+        assert.equal(x.get('eosUpdateSystemReview').disabled, true);
+        assert.equal(x.get('eosUpdateSystemReview').hidden, false);
+        await x.click('eosUpdateSystemReview', true); await x.click('eosUpdateSystemStart', true);
+        await x.click('eosUpdateSystemRefresh');
+        assert.match(x.get('eosUpdateSystemStatus').textContent, text);
+        assert.equal(x.get('eosUpdateSystemReview').hidden, false);
+        assert.equal(x.get('eosUpdateSystemReview').disabled, true);
+    }
+    assert.equal(systemCalls(x).length, 10); // One check and one refresh for each of the five denials.
+    assert.equal(systemCalls(x).some(call => call.path.endsWith('/start')), false);
+});
+test('bundled npm names Node.js in the confirmation and never invents an npm target version', async t => {
+    const x = fixture(t, systemHandler(systemView({ selection: 'npm', packages: [systemView().packages[1]] }))); await ready(x);
+    chooseSystem(x, 'npm'); await x.click('eosUpdateSystemCheck'); await x.click('eosUpdateSystemReview');
+    assert.match(x.get('eosUpdateSystemQuestion').textContent, /Node\.js.*npm/);
+    assert.equal(x.get('eosUpdateSystemNpm').textContent, '11.19.1');
+    assert.match(x.get('eosUpdateSystemNode').textContent, /24\.24\.0/);
+});
+test('maintenance approval fails closed on denials, malformed challenges or an insecure browser', async t => {
+    const x = fixture(t); await ready(x);
+    for (const [challenge, expected] of [
+        [{ mode: 'blocked', reason: 'AUTHORIZATION_FAILED' }, /öffentlichen Schlüssel/],
+        [{ mode: 'blocked', reason: 'SERVICE_UNAVAILABLE' }, /Wartungsdienst/],
+        [{ mode: 'blocked', reason: 'BUSY' }, /gesperrt/],
+        [{ mode: 'direct', nonce: '0'.repeat(64) }, /kein Auftrag/],
+        [{ mode: 'signed', nonce: 'F'.repeat(64) }, /kein Auftrag/],
+        [{ mode: 'signed', nonce: '0'.repeat(63) }, /kein Auftrag/],
+        [{ mode: 'signed', nonce: 'e'.repeat(64) }, /HTTPS/],
+        [{ mode: 'other' }, /kein Auftrag/],
+        [null, /kein Auftrag/],
+    ]) {
+        x.handle(call => call.path.endsWith('/system/challenge') ? response(challenge) : systemHandler()(call));
+        await x.click('eosUpdateSystemRefresh');
+        assert.match(x.get('eosUpdateSystemStatus').textContent, expected);
+        assert.equal(systemCalls(x).length, 0);
+    }
+    x.handle(systemHandler(systemView(), { ...systemSession, role: 'installer' }));
+    await x.click('eosUpdateSystemKeyShow', true);
+    assert.match(x.get('eosUpdateSystemKeyStatus').textContent, /Administrator/);
+    assert.equal(x.get('eosUpdateSystemKeyCreate').hidden, true);
+});
+test('no change requests after logout, a role change or plan expiry while waiting for the host challenge', async t => {
+    for (const interrupt of ['logout', 'role', 'expiry', 'selection']) {
+        const x = fixture(t, systemHandler()); await ready(x);
+        await x.click('eosUpdateSystemCheck'); await x.click('eosUpdateSystemReview');
+        const gate = deferred();
+        x.handle(call => call.path.endsWith('/system/challenge') ? gate.promise : systemHandler()(call));
+        await x.click('eosUpdateSystemStart');
+        assert.equal(challengeCalls(x).length, 1);
+        if (interrupt === 'logout') x.window.dispatch('nw-auth-logout');
+        if (interrupt === 'role') x.handle(systemHandler(systemView(), { ...systemSession, role: 'customer' }));
+        if (interrupt === 'expiry') x.clock.now += 130000;
+        if (interrupt === 'selection') chooseSystem(x, 'security');
+        gate.resolve(response({ mode: 'direct' }));
+        await flush();
+        assert.deepEqual(systemCalls(x).map(c => c.path), ['/api/eos-update/system/check']);
+        assert.equal(x.get('eosUpdateSystemStart').disabled, true);
+    }
+});
+test('missing, contradictory and invalid processor architectures cannot be reviewed or signed', async t => {
+    for (const arch of [undefined, 'amd64', 'a-b\n', 'arm64:', 'ärmel']) {
+        const x = fixture(t, systemHandler(systemView({ packages: [{ ...systemView().packages[0], arch }] })));
+        await ready(x);
+        await x.click('eosUpdateSystemCheck'); await x.click('eosUpdateSystemReview', true); await x.click('eosUpdateSystemStart', true);
+        assert.equal(x.get('eosUpdateSystemStart').disabled, true);
+        assert.equal(challengeCalls(x).length, 0);
+    }
 });
 test('system updates require an admin, exact APT review and explicit confirmation with a fresh CSRF token', async t => {
     const x = fixture(t, systemHandler()); await ready(x);
@@ -275,11 +521,14 @@ test('system updates require an admin, exact APT review and explicit confirmatio
     assert.equal(systemCalls(x).length, 1);
     await x.click('eosUpdateSystemReview');
     const gate = deferred();
-    x.handle(call => call.path === '/api/auth/status' ? response({ ...systemSession, csrfToken: 'b'.repeat(64) }) : gate.promise);
+    x.handle(call => call.path === '/api/auth/status' ? response({ ...systemSession, csrfToken: 'b'.repeat(64) })
+        : call.path.endsWith('/system/challenge') ? response({ mode: 'direct' }) : gate.promise);
     x.get('eosUpdateSystemStart').click(true); x.get('eosUpdateSystemStart').click(true);
     await x.click('eosUpdatePrepare', true);
     assert.equal(x.calls.some(call => call.path === '/api/eos-update/prepare'), false);
     const calls = systemCalls(x); assert.equal(calls.length, 2);
+    assert.deepEqual(challengeCalls(x).map(c => [c.method, c.headers['X-NW-CSRF'], c.body]),
+        [['POST', 'b'.repeat(64), { action: 'install', planId: systemPlan }]]);
     assert.equal(calls[1].path, '/api/eos-update/system/start'); assert.equal(calls[1].method, 'POST');
     assert.deepEqual(calls[1].body, { planId: systemPlan, confirm: true });
     assert.equal(calls[1].headers['X-NW-CSRF'], 'b'.repeat(64));

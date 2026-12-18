@@ -2217,7 +2217,7 @@ export default class Web {
                     );
                 },
                 log: event => {
-                    if (event === 'SUBMITTED' || event === 'SUCCESS') {
+                    if (['SUBMITTED', 'SUCCESS', 'INDEX_SUBMITTED', 'INDEX_SUCCESS'].includes(event)) {
                         this.adapter.log.info(`EOS_SYSTEM_UPDATE_${event}`);
                     } else {
                         this.adapter.log.warn(`EOS_SYSTEM_UPDATE_${event}`);

@@ -13,9 +13,54 @@
 (() => {
     'use strict';
     type RecordValue = Record<string, unknown>;
+    const selectionLabels = { all: 'Alle Systemupdates', node: 'Node.js', security: 'Linux-Sicherheitsupdates', npm: 'npm' };
+    type Selection = keyof typeof selectionLabels;
+    const validSelection = (value: unknown): value is Selection => typeof value === 'string' && Object.hasOwn(selectionLabels, value);
+    const selectionHints: Record<Selection, string> = {
+        all: 'Die Prüfung nutzt die lokale APT-Paketliste und umfasst auch reguläre Updates.',
+        node: 'EOS prüft das Node.js-Paket der installierten Hauptversion. Enthaltenes npm wird dabei mitaktualisiert.',
+        security: 'EOS prüft Pakete aus erkannten Linux-Sicherheitsquellen. Prüfe Node.js und npm zusätzlich separat.',
+        npm: 'Bei gebündeltem npm prüft EOS das gemeinsame Node.js-Paket.',
+    };
+    const systemStates = {
+        checking: 'EOS prüft die lokale Paketliste …', unknown: 'Der Stand der Systemupdates ist unbekannt.',
+        current: 'Die lokale Paketliste enthält keine ausstehenden Updates.',
+        available: 'Systemupdates verfügbar', stale: 'Die Paketliste muss aktualisiert werden.',
+        refreshing: 'Der Host aktualisiert die Paketlisten …', installing: 'Der Host installiert Systemupdates …',
+        failed: 'Die Systemwartung ist fehlgeschlagen. Bitte den Host prüfen lassen.',
+        restart: 'Die Laufzeit wurde aktualisiert. Bitte einen Neustart im Wartungsfenster einplanen.',
+        unsupported: 'Die Systempflege über EOS ist auf diesem Host nicht verfügbar.',
+        unconfirmed: 'Der letzte Auftrag ist unbestätigt. Bitte vor einem neuen Start den Host prüfen lassen.',
+    };
+    type SystemState = keyof typeof systemStates;
+    type Summary = { state: SystemState; text: string; available: boolean; restart: boolean };
+    const systemActive = (state?: SystemState): boolean => state === 'checking' || state === 'refreshing' || state === 'installing';
+    const validState = (state: unknown): state is SystemState => typeof state === 'string' && Object.hasOwn(systemStates, state);
+    function decodeSummary(data: unknown): Summary | null {
+        const count = (n: unknown): n is number => typeof n === 'number' && Number.isSafeInteger(n) && n >= 0 && n <= 100000;
+        if (!record(data) || !validState(data.state) || (data.checkedAt !== null && !epoch(data.checkedAt))
+            || !count(data.count) || !count(data.securityCount) || data.securityCount > data.count
+            || typeof data.nodeAvailable !== 'boolean' || typeof data.npmAvailable !== 'boolean'
+            || typeof data.rebootRequired !== 'boolean') return null;
+        const checkedAt = epoch(data.checkedAt);
+        if ((data.state === 'available' || data.state === 'current') && !checkedAt) return null;
+        const available = data.state === 'available' && data.count > 0;
+        if ((data.state === 'available' && !available) || (data.state === 'current' && data.count)) return null;
+        const parts = [systemStates[data.state]];
+        if (available) {
+            parts.push(data.count === 1 ? '1 Paket' : `${data.count} Pakete`);
+            if (data.securityCount) parts.push(`${data.securityCount} aus Sicherheitsquellen`);
+            if (data.nodeAvailable) parts.push('Node.js');
+            if (data.npmAvailable) parts.push('npm');
+        }
+        if (data.rebootRequired && data.state !== 'restart') parts.push('Neustart erforderlich');
+        if (checkedAt) parts.push(`Stand ${new Date(checkedAt).toLocaleString('de-DE')}`);
+        return { state: data.state, text: parts.join(' · '), available, restart: data.rebootRequired || data.state === 'restart' };
+    }
     type UpdateView = {
         installedVersion: string; availableVersion: string | null; checkedAt: number | null;
         state: string; canStart: boolean; reason: string | null; planId: string | null; expiresAt: number | null;
+        systemSummary: Summary | null;
     };
     const endpoint = '/api/eos-update/';
     const versionPattern = /^\d{1,6}\.\d{1,6}\.\d{1,6}(?:-[a-zA-Z0-9.-]{1,60})?$/;
@@ -33,21 +78,25 @@
             reason: typeof value.reason === 'string' && /^[A-Z0-9_]{1,100}$/.test(value.reason) ? value.reason : null,
             planId: typeof value.planId === 'string' && /^[a-zA-Z0-9_-]{16,128}$/.test(value.planId) ? value.planId : null,
             expiresAt: epoch(value.expiresAt),
+            systemSummary: decodeSummary(value.systemSummary),
         };
         if (view.canStart && (view.state !== 'prepared' || !view.planId || !view.availableVersion || !view.expiresAt)) throw new Error('UPDATE_RESPONSE');
         return view;
     }
+    async function authenticatedCsrf(action: string, signal: AbortSignal): Promise<string> {
+        const response = await fetch('/api/auth/status', { cache: 'no-store', credentials: 'same-origin', redirect: 'error', signal });
+        if (!response.ok) throw new Error('UPDATE_AUTH');
+        const access: unknown = await response.json();
+        if (signal.aborted || !record(access) || access.authenticated !== true || access.mustChangePassword === true
+            || (action.startsWith('system/') && (access.role !== 'admin' || access.kiosk === true || access.mustChangePassword !== false))
+            || typeof access.csrfToken !== 'string' || !/^[a-f0-9]{64}$/.test(access.csrfToken)) throw new Error('UPDATE_AUTH');
+        return access.csrfToken;
+    }
     async function requestData(action: string, signal: AbortSignal, body?: RecordValue, dispatched?: () => void): Promise<unknown> {
         const options: RequestInit = { cache: 'no-store', credentials: 'same-origin', redirect: 'error', signal };
         if (body) {
-            const response = await fetch('/api/auth/status', { ...options });
-            if (!response.ok) throw new Error('UPDATE_AUTH');
-            const access: unknown = await response.json();
-            if (!record(access) || access.authenticated !== true || access.mustChangePassword === true
-                || (action.startsWith('system/') && (access.role !== 'admin' || access.kiosk === true || access.mustChangePassword !== false))
-                || typeof access.csrfToken !== 'string' || !/^[a-f0-9]{64}$/.test(access.csrfToken)) throw new Error('UPDATE_AUTH');
             options.method = 'POST';
-            options.headers = { 'Content-Type': 'application/json', 'X-NW-CSRF': access.csrfToken };
+            options.headers = { 'Content-Type': 'application/json', 'X-NW-CSRF': await authenticatedCsrf(action, signal) };
             options.body = JSON.stringify(body);
         }
         if (signal.aborted) throw new Error('UPDATE_CANCELLED');
@@ -60,8 +109,14 @@
     }
     const systemReasons: Record<string, string> = {
         UNSUPPORTED: 'Die Systemprüfung benötigt einen unterstützten Linux-Host mit APT.',
-        INDEX_STALE: 'Die Paketliste ist veraltet oder ihr Stand ist unklar. Bitte auf dem Host aktualisieren und erneut prüfen.',
+        INDEX_STALE: 'Die Paketliste ist veraltet oder ihr Stand ist unklar. Bitte „Paketlisten aktualisieren“ wählen und danach erneut prüfen.',
         NO_INSTALLER: 'PackageKit ist auf diesem Host nicht verfügbar oder für das EOS-Dienstkonto nicht freigegeben. Bitte die Pakete am Host installieren.',
+        NO_PACKAGEKIT: 'PackageKit oder benötigte Python-Module fehlen. Bitte die Systemverwaltung um Einrichtung der Paketverwaltung bitten.',
+        PACKAGEKIT_SECURITY: 'Systemwartung gesperrt. EOS benötigt eine geprüfte PackageKit-Version ab 1.4.1. Die Systemverwaltung muss den installierten und laufenden Dienst prüfen. Die lokale APT-Prüfung bleibt möglich.',
+        NO_BACKEND: 'EOS erreicht den Linux-Systembus oder das APT-Backend von PackageKit nicht. Bitte die Systemverwaltung kontaktieren.',
+        NOT_AUTHORIZED: 'Linux erlaubt dem EOS-Dienstkonto diesen Auftrag nicht. Die Systemverwaltung muss die Berechtigung am Host prüfen.',
+        AUTHORIZATION_FAILED: 'Der Host konnte die Freigabe nicht bestätigen. Bitte den öffentlichen Schlüssel dieses Browsers am Host prüfen lassen und erneut prüfen.',
+        SERVICE_UNAVAILABLE: 'Der Wartungsdienst ist auf dem Linux-Host nicht erreichbar. Bitte die Einrichtung am Host prüfen lassen.',
         NODE_INCOMPATIBLE: 'Die angebotene Node.js-Version passt nicht zur freigegebenen EOS-Laufzeit. Bitte am Host prüfen.',
         NODE_RESTART: 'Node.js wurde auf dem Host ersetzt. EOS verwendet noch die bisherige Programmdatei. Bitte ioBroker im Wartungsfenster neu starten und danach erneut prüfen.',
         EXTERNAL_RUNTIME: 'Die Laufzeit lässt sich nicht sicher über APT aktualisieren. Bitte die Installationsquelle prüfen.',
@@ -77,8 +132,82 @@
         external: 'npm wird außerhalb von APT verwaltet. Bitte separat prüfen.',
         unknown: 'Die Installationsquelle von npm konnte nicht ermittelt werden.',
     };
-    function decodeSystem(data: unknown, starting: boolean) {
+    const keyErrors: Record<string, string> = {
+        KEY_HTTPS: 'Für die Freigabe ist ein Browser mit vertrauenswürdigem HTTPS und lokaler Schlüsselspeicherung erforderlich.',
+        KEY_MISSING: 'In diesem Browser fehlt der Schlüssel. Öffne „Wartungsgerät einrichten“ und lasse den öffentlichen Schlüssel am Host freigeben.',
+        KEY_STORAGE: 'Der gespeicherte Schlüssel ist nicht verfügbar. Bitte Browserprofil und Websitedaten prüfen.',
+        UPDATE_AUTH: 'Bitte erneut als Administrator anmelden.',
+    };
+    const publicKeyPattern = /^04[a-f0-9]{128}$/;
+    const hex = (buffer: ArrayBuffer): string => Array.from(new Uint8Array(buffer), byte => byte.toString(16).padStart(2, '0')).join('');
+    function secureCrypto(): SubtleCrypto {
+        if (!window.isSecureContext || window.location.protocol !== 'https:' || !window.crypto?.subtle || !window.indexedDB) {
+            throw new Error('KEY_HTTPS');
+        }
+        return window.crypto.subtle;
+    }
+    function validKey(key: unknown, usage: 'sign' | 'verify'): key is CryptoKey {
+        return key instanceof CryptoKey && key.type === (usage === 'sign' ? 'private' : 'public')
+            && key.extractable === (usage === 'verify') && key.usages.length === 1 && key.usages.includes(usage)
+            && key.algorithm.name === 'ECDSA' && 'namedCurve' in key.algorithm && key.algorithm.namedCurve === 'P-256';
+    }
+    // Ein Schlüssel pro Browserprofil und Herkunft. add() verhindert auch bei parallelen Tabs das Ersetzen.
+    async function storedKeys(signal: AbortSignal, create?: CryptoKeyPair): Promise<CryptoKeyPair | null> {
+        signal.throwIfAborted();
+        const db = await new Promise<IDBDatabase>((resolve, reject) => {
+            const request = window.indexedDB.open('nexowatt-eos-maintenance-v1', 1);
+            let cancelled = false;
+            const stop = (): void => {
+                cancelled = true;
+                signal.removeEventListener('abort', stop);
+                reject(new Error('KEY_STORAGE'));
+            };
+            signal.addEventListener('abort', stop, { once: true });
+            request.onblocked = request.onerror = stop;
+            request.onupgradeneeded = () => {
+                if (cancelled) request.transaction?.abort();
+                else request.result.createObjectStore('keys');
+            };
+            request.onsuccess = () => {
+                signal.removeEventListener('abort', stop);
+                if (cancelled) request.result.close();
+                else resolve(request.result);
+            };
+        });
+        try {
+            const value = await new Promise<unknown>((resolve, reject) => {
+                signal.throwIfAborted();
+                const tx = db.transaction('keys', create ? 'readwrite' : 'readonly');
+                const store = tx.objectStore('keys');
+                if (create) store.add(create, 'approval');
+                const request = store.get('approval');
+                const stop = (): void => {
+                    try { tx.abort(); } catch { reject(new Error('KEY_STORAGE')); }
+                };
+                signal.addEventListener('abort', stop, { once: true });
+                tx.onabort = () => { signal.removeEventListener('abort', stop); reject(new Error('KEY_STORAGE')); };
+                tx.oncomplete = () => { signal.removeEventListener('abort', stop); resolve(request.result); };
+            });
+            signal.throwIfAborted();
+            if (value === undefined && !create) return null;
+            if (!record(value) || !validKey(value.privateKey, 'sign') || !validKey(value.publicKey, 'verify')) throw new Error('KEY_STORAGE');
+            return { privateKey: value.privateKey, publicKey: value.publicKey };
+        } finally { db.close(); }
+    }
+    async function signApproval(nonce: string, action: 'refresh' | 'install', rows: string[][], signal: AbortSignal) {
+        const crypto = secureCrypto();
+        const keys = await storedKeys(signal);
+        if (!keys) throw new Error('KEY_MISSING');
+        const approved = new TextEncoder().encode(JSON.stringify(['nexowatt-eos-system-v1', nonce, action, rows]));
+        const algorithm = { name: 'ECDSA', hash: 'SHA-256' };
+        const signature = await crypto.sign(algorithm, keys.privateKey, approved);
+        if (signature.byteLength !== 64 || !await crypto.verify(algorithm, keys.publicKey, signature, approved)) throw new Error('KEY_STORAGE');
+        signal.throwIfAborted();
+        return { nonce, signature: hex(signature) };
+    }
+    function decodeSystem(data: unknown, starting: boolean, selection: Selection) {
         if (!record(data) || typeof data.state !== 'string'
+            || (data.selection === undefined ? selection !== 'all' : data.selection !== selection)
             || !(starting ? ['submitted', 'unconfirmed', 'blocked'] : ['ready', 'current', 'blocked']).includes(data.state)
             || !epoch(data.checkedAt) || (data.indexAt !== null && !epoch(data.indexAt))
             || !safeVersion(data.nodeVersion) || (data.npmVersion !== null && !safeVersion(data.npmVersion))
@@ -87,56 +216,91 @@
             || (data.reason !== null && (typeof data.reason !== 'string' || !Object.hasOwn(systemReasons, data.reason)))) {
             throw new Error('UPDATE_RESPONSE');
         }
+        let nodeTarget = '', npmTarget = '', securityCount = 0;
+        const rows: string[][] = [];
         const lines = data.packages.map((pkg: unknown) => {
             const version = /^[a-zA-Z0-9.+:~-]{1,256}$/;
             if (!record(pkg) || typeof pkg.name !== 'string' || !/^[a-z0-9][a-z0-9.+-]{0,127}(?::[a-z0-9-]{1,32})?$/.test(pkg.name)
+                || typeof pkg.arch !== 'string' || !/^[a-z0-9][a-z0-9-]{0,31}$/.test(pkg.arch)
+                || (pkg.name.includes(':') && !pkg.name.endsWith(':' + pkg.arch))
                 || typeof pkg.installed !== 'string' || !version.test(pkg.installed)
                 || typeof pkg.version !== 'string' || !version.test(pkg.version) || typeof pkg.security !== 'boolean') {
                 throw new Error('UPDATE_RESPONSE');
             }
-            return `${pkg.name} · ${pkg.installed} → ${pkg.version} · ${pkg.security ? 'Sicherheitsquelle' : 'weiteres APT-Update'}`;
+            rows.push([pkg.name, pkg.arch, pkg.installed, pkg.version]);
+            const name = pkg.name.split(':')[0];
+            if (name === 'nodejs') nodeTarget = pkg.version;
+            if (name === 'npm') npmTarget = pkg.version;
+            if (pkg.security) securityCount++;
+            const label = pkg.name.includes(':') ? pkg.name : `${pkg.name} (${pkg.arch})`;
+            return `${label} · ${pkg.installed} → ${pkg.version} · ${pkg.security ? 'Sicherheitsquelle' : 'weiteres APT-Update'}`;
         });
         const checkedAt = epoch(data.checkedAt);
         const indexAt = epoch(data.indexAt);
         const expiresAt = epoch(data.expiresAt);
         const planId = typeof data.planId === 'string' && /^[a-f0-9]{48}$/.test(data.planId) ? data.planId : null;
-        if ((data.state === 'ready' && (!planId || !expiresAt || !indexAt || !lines.length || data.reason !== null))
+        const targeted = selection === 'all' || (selection === 'node' && !!nodeTarget && !npmTarget)
+            || (selection === 'npm' && (data.npmSource === 'bundled' ? !!nodeTarget && !npmTarget
+                : data.npmSource === 'separate' && !!npmTarget && !nodeTarget))
+            || (selection === 'security' && securityCount > 0 && !nodeTarget && !npmTarget);
+        if ((data.state === 'ready' && (!targeted || !planId || !expiresAt || !indexAt || !lines.length || data.reason !== null))
             || (data.state === 'current' && (lines.length || data.reason !== null))) throw new Error('UPDATE_RESPONSE');
         return {
-            state: data.state, node: data.nodeVersion, npm: data.npmVersion || 'Unbekannt', source: npmSources[data.npmSource],
+            state: data.state, selection, securityCount,
+            node: nodeTarget ? `${data.nodeVersion} → ${nodeTarget}` : data.nodeVersion,
+            npm: npmTarget ? `${data.npmVersion || 'Unbekannt'} → ${npmTarget}` : data.npmVersion || 'Unbekannt',
+            source: npmSources[data.npmSource], bundled: data.npmSource === 'bundled' && !!nodeTarget,
             reboot: data.rebootRequired, checkedAt, indexAt, lines, reason: data.reason ? systemReasons[data.reason] : null,
-            plan: data.state === 'ready' && planId && expiresAt ? { planId, expiresAt } : null,
+            plan: data.state === 'ready' && planId && expiresAt ? { planId, expiresAt, selection, rows } : null,
         };
     }
 
     /** auth.ts blendet den Bereich rollenabhängig ein. Der Server prüft jede Aktion erneut. */
-    function bindSystemUpdates(eosBusy: () => boolean, refresh: () => void) {
+    function bindSystemUpdates(eosBusy: () => boolean, readingStatus: () => boolean, refresh: () => void, follow: () => void) {
         const element = (id: string) => document.getElementById('eosUpdateSystem' + id);
         const panel = element(''), result = element('Result'), status = element('Status'), confirm = element('Confirm');
         const check = element('Check'), review = element('Review'), start = element('Start'), cancel = element('Cancel');
         const node = element('Node'), npm = element('Npm'), index = element('Index'), source = element('Source');
         const reboot = element('Reboot'), packages = element('Packages'), question = element('Question');
+        const selection = element('Selection'), overview = element('Overview'), hint = element('Hint'), updateIndex = element('Refresh');
+        const keys = element('Keys'), keyStatus = element('KeyStatus'), keyValue = element('KeyValue');
+        const keyShow = element('KeyShow'), keyCreate = element('KeyCreate'), keyCopy = element('KeyCopy');
         if (!panel || !result || !status || !confirm || !node || !npm || !index || !source || !reboot || !packages || !question
+            || !keys || !keyStatus || !keyValue || !(keyShow instanceof HTMLButtonElement)
+            || !(keyCreate instanceof HTMLButtonElement) || !(keyCopy instanceof HTMLButtonElement)
+            || !overview || !hint || !(selection instanceof HTMLSelectElement) || !(updateIndex instanceof HTMLButtonElement)
             || !(check instanceof HTMLButtonElement) || !(review instanceof HTMLButtonElement)
             || !(start instanceof HTMLButtonElement) || !(cancel instanceof HTMLButtonElement)) return;
-        const elements = { panel, result, status, confirm, check, review, start, node, npm, index, source, reboot, packages, question };
+        const elements = { panel, result, status, confirm, check, review, start, node, npm, index, source, reboot, packages, question,
+            selection, overview, hint, updateIndex, keys, keyStatus, keyValue, keyShow, keyCreate, keyCopy };
         let plan: ReturnType<typeof decodeSystem>['plan'] = null;
         let running: AbortController | null = null;
         let timeout: ReturnType<typeof setTimeout> | null = null;
+        let hostBusy = false;
+        let following: 'start' | 'refresh' | null = null;
+        let publicKey = '';
+        keyCreate.hidden = keyCopy.hidden = keyValue.hidden = true;
+        updateIndex.hidden = false;
         function message(text: string, error = false): void {
             elements.status.textContent = text;
             elements.status.dataset.error = String(error);
         }
         function render(): void {
-            if (plan && plan.expiresAt <= Date.now()) {
+            const choice = elements.selection.value;
+            elements.hint.textContent = validSelection(choice) ? selectionHints[choice] : 'Bitte eine gültige Auswahl treffen.';
+            if (plan && (plan.expiresAt <= Date.now() || plan.selection !== choice)) {
                 plan = null;
-                message('Die Bestätigung ist abgelaufen. Bitte erneut prüfen.', true);
+                message('Die Bestätigung ist abgelaufen oder die Auswahl hat sich geändert. Bitte erneut prüfen.', true);
             }
-            const locked = !!running || eosBusy() || !!elements.panel.hidden;
-            if (!plan || locked) elements.confirm.hidden = true;
-            elements.check.disabled = !!running || eosBusy();
-            elements.review.hidden = !plan || !elements.confirm.hidden;
-            elements.review.disabled = locked;
+            const busy = !!running || hostBusy || eosBusy() || !!elements.panel.hidden;
+            if (!plan || busy) elements.confirm.hidden = true;
+            const locked = busy || readingStatus();
+            elements.keyShow.disabled = elements.keyCreate.disabled = elements.keyCopy.disabled = locked;
+            elements.selection.disabled = !!running || hostBusy;
+            elements.check.disabled = locked || !validSelection(choice);
+            elements.updateIndex.disabled = locked;
+            elements.review.hidden = (elements.result.hidden && elements.status.dataset.error !== 'true') || !elements.confirm.hidden;
+            elements.review.disabled = locked || !plan;
             elements.start.disabled = locked || !plan || !!elements.confirm.hidden;
         }
         function show(view: ReturnType<typeof decodeSystem>): void {
@@ -149,34 +313,58 @@
             elements.reboot.hidden = !view.reboot;
             elements.packages.textContent = view.lines.join('\n');
             elements.packages.hidden = !view.lines.length;
-            elements.question.textContent = view.lines.length === 1 ? 'Das angezeigte Paket installieren?' : `Alle ${view.lines.length} angezeigten Pakete installieren?`;
+            const count = view.lines.length === 1 ? '1 Paket' : `${view.lines.length} Pakete`;
+            const label = view.bundled && (view.selection === 'node' || view.selection === 'npm')
+                ? 'Node.js mit enthaltenem npm' : selectionLabels[view.selection];
+            elements.overview.textContent = `${label} · ${count} · ${view.securityCount} aus Sicherheitsquellen`;
+            elements.overview.hidden = !view.lines.length;
+            elements.question.textContent = `„${label}“ installieren? Die Liste umfasst ${count} einschließlich der erforderlichen Abhängigkeiten.`;
             if (view.state === 'submitted') message('Auftrag an den Host übergeben. Nach Abschluss erneut prüfen, ob alle Pakete installiert sind.');
             else if (view.state === 'unconfirmed') message('Der Host hat den Abschluss nicht bestätigt. Bitte vor einem weiteren Auftrag den Installationsstand am Host prüfen.', true);
             else if (view.state === 'blocked') message(view.reason || 'Installation gesperrt. Bitte den Host prüfen.', true);
-            else if (view.state === 'current') message('Die lokale APT-Paketliste enthält keine ausstehenden Updates.');
-            else message('Bitte die Paketliste vor der Installation prüfen. Auch Updates aus anderen APT-Quellen können enthalten sein.');
+            else if (view.state === 'current') message(view.selection === 'security'
+                ? 'Die lokale Paketliste enthält keine Treffer aus erkannten Linux-Sicherheitsquellen. Andere Quellen können ebenfalls Sicherheitskorrekturen enthalten.'
+                : `Die lokale Paketliste enthält keine Updates für „${label}“.`);
+            else message('Prüfe alle angezeigten Pakete und Abhängigkeiten, bevor du die Installation bestätigst.');
         }
-        async function run(starting: boolean): Promise<void> {
+        function resetKeyView(): void {
+            publicKey = '';
+            elements.keyValue.textContent = elements.keyStatus.textContent = '';
+            elements.keyValue.hidden = elements.keyCreate.hidden = elements.keyCopy.hidden = true;
+        }
+        async function displayKey(create: boolean): Promise<void> {
             render();
-            if (running || eosBusy() || elements.panel.hidden || (starting && (!plan || elements.confirm.hidden))) return;
-            const body = starting && plan ? { planId: plan.planId, confirm: true } : {};
-            plan = null;
+            if (elements.keyShow.disabled || (create && elements.keyCreate.hidden)) return;
+            resetKeyView();
             const controller = new AbortController();
             running = controller;
             timeout = setTimeout(() => controller.abort(), 20000);
-            let dispatched = false;
-            elements.result.hidden = true;
-            message(starting ? 'Installationsauftrag wird übermittelt …' : 'Die lokale APT-Paketliste wird geprüft …');
             refresh();
             try {
-                const data = await requestData(starting ? 'system/start' : 'system/check', controller.signal, body, () => { dispatched = true; });
-                if (running === controller && !elements.panel.hidden) show(decodeSystem(data, starting));
+                await authenticatedCsrf('system/challenge', controller.signal);
+                const crypto = secureCrypto();
+                let pair = await storedKeys(controller.signal);
+                if (!pair && create) {
+                    const generated = await crypto.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign', 'verify']);
+                    if (elements.panel.hidden || eosBusy() || running !== controller) return;
+                    pair = await storedKeys(controller.signal, generated);
+                }
+                if (!pair) {
+                    elements.keyStatus.textContent = 'Für diese Anlage ist in diesem Browserprofil noch kein Schlüssel gespeichert.';
+                    elements.keyCreate.hidden = false;
+                    return;
+                }
+                const value = hex(await crypto.exportKey('raw', pair.publicKey));
+                if (!publicKeyPattern.test(value)) throw new Error('KEY_STORAGE');
+                if (running !== controller || elements.panel.hidden || controller.signal.aborted) return;
+                publicKey = value;
+                elements.keyValue.textContent = value;
+                elements.keyCopy.hidden = elements.keyValue.hidden = false;
+                elements.keyStatus.textContent = 'Vergleiche den öffentlichen Schlüssel vor der Freigabe mit dem Eintrag am Host.';
             } catch (error) {
                 if (running !== controller) return;
-                if (error instanceof Error && error.message === 'UPDATE_CONFLICT') message('Der Auftrag ist gesperrt oder abgelaufen. Bitte erneut prüfen.', true);
-                else if (starting && dispatched) message('Keine sichere Rückmeldung. Bitte den Installationsstand am Host prüfen. EOS wiederholt den Auftrag nicht.', true);
-                else if (error instanceof Error && error.message === 'UPDATE_AUTH') message('Bitte erneut als Administrator anmelden.', true);
-                else message('Die Systemprüfung ist nicht verfügbar. Bitte später erneut prüfen.', true);
+                elements.keyStatus.textContent = error instanceof Error && Object.hasOwn(keyErrors, error.message)
+                    ? keyErrors[error.message] || '' : 'Der Schlüssel ist nicht verfügbar. Bitte Browserprofil und Websitedaten prüfen.';
             } finally {
                 if (running === controller) {
                     if (timeout !== null) clearTimeout(timeout);
@@ -186,27 +374,126 @@
                 }
             }
         }
-        check.addEventListener('click', () => { void run(false); });
+        async function copyKey(): Promise<void> {
+            if (elements.panel.hidden || elements.keyCopy.hidden || elements.keyCopy.disabled || !publicKeyPattern.test(publicKey)) return;
+            const value = publicKey;
+            try {
+                await window.navigator.clipboard.writeText(value);
+                if (publicKey === value) elements.keyStatus.textContent = 'Öffentlicher Schlüssel kopiert. Bitte vor der Freigabe am Host vergleichen.';
+            } catch {
+                if (publicKey === value) elements.keyStatus.textContent = 'Bitte den öffentlichen Schlüssel markieren und von Hand kopieren.';
+            }
+        }
+        async function run(action: 'start' | 'check' | 'refresh'): Promise<void> {
+            render();
+            const choice = elements.selection.value;
+            const starting = action === 'start';
+            const refreshing = action === 'refresh';
+            if (running || hostBusy || eosBusy() || readingStatus() || elements.panel.hidden || !validSelection(choice)
+                || (starting && (!plan || plan.selection !== choice || elements.confirm.hidden))) return;
+            const approved = starting ? plan : null;
+            const body: RecordValue = approved ? { planId: approved.planId, confirm: true }
+                : refreshing ? { confirm: true } : choice === 'all' ? {} : { selection: choice };
+            plan = null;
+            const controller = new AbortController();
+            running = controller;
+            timeout = setTimeout(() => controller.abort(), 20000);
+            let dispatched = false;
+            const ensureCurrent = (): void => {
+                if (running !== controller || controller.signal.aborted || elements.panel.hidden || hostBusy || eosBusy()
+                    || choice !== elements.selection.value || (approved && approved.expiresAt <= Date.now())) throw new Error('UPDATE_CONFLICT');
+            };
+            elements.result.hidden = true;
+            message(starting ? 'Installationsauftrag wird übermittelt …'
+                : refreshing ? 'Aktualisierung der Paketlisten wird angefordert …' : 'Die lokale APT-Paketliste wird geprüft …');
+            refresh();
+            try {
+                if (starting || refreshing) {
+                    const purpose = approved ? 'install' : 'refresh';
+                    const intent = approved ? { action: purpose, planId: approved.planId } : { action: purpose };
+                    const challenge = await requestData('system/challenge', controller.signal, intent, ensureCurrent);
+                    ensureCurrent();
+                    if (!record(challenge)) throw new Error('UPDATE_RESPONSE');
+                    if (challenge.mode === 'blocked' && typeof challenge.reason === 'string' && Object.hasOwn(systemReasons, challenge.reason)) {
+                        message(systemReasons[challenge.reason] || 'Freigabe gesperrt.', true);
+                        return;
+                    }
+                    if (challenge.mode === 'signed' && Object.keys(challenge).length === 2
+                        && typeof challenge.nonce === 'string' && /^[a-f0-9]{64}$/.test(challenge.nonce)) {
+                        body.proof = await signApproval(challenge.nonce, purpose, approved?.rows || [], controller.signal);
+                        ensureCurrent();
+                    } else if (challenge.mode !== 'direct' || Object.keys(challenge).length !== 1) throw new Error('UPDATE_RESPONSE');
+                }
+                const data = await requestData('system/' + action, controller.signal, body, () => {
+                    ensureCurrent();
+                    dispatched = true;
+                });
+                if (running !== controller || elements.panel.hidden || choice !== elements.selection.value) return;
+                if (refreshing) {
+                    if (record(data) && data.state === 'refreshing' && data.reason === null) {
+                        message('Die Paketlisten werden aktualisiert. Anschließend die gewünschten Updates erneut prüfen.');
+                        following = action;
+                    } else if (record(data) && data.state === 'blocked' && typeof data.reason === 'string' && Object.hasOwn(systemReasons, data.reason)) {
+                        message(systemReasons[data.reason] || 'Die Paketlisten konnten nicht aktualisiert werden.', true);
+                    } else throw new Error('UPDATE_RESPONSE');
+                } else {
+                    const received = decodeSystem(data, starting, choice);
+                    show(received);
+                    if (received.state === 'submitted') following = 'start';
+                }
+            } catch (error) {
+                if (running !== controller) return;
+                if (error instanceof Error && error.message === 'UPDATE_CONFLICT') message('Der Auftrag ist momentan gesperrt oder abgelaufen. Bitte kurz warten und erneut prüfen.', true);
+                else if ((starting || refreshing) && dispatched) message('Keine sichere Rückmeldung. Bitte den Stand am Host prüfen. EOS wiederholt den Auftrag nicht.', true);
+                else if (error instanceof Error && Object.hasOwn(keyErrors, error.message)) message(keyErrors[error.message] || 'Freigabe nicht möglich.', true);
+                else if (starting || refreshing) message('Die Freigabe ist nicht verfügbar. Es wurde kein Auftrag übermittelt. Bitte erneut prüfen.', true);
+                else message('Die Systemprüfung ist nicht verfügbar. Bitte später erneut prüfen.', true);
+            } finally {
+                if (running === controller) {
+                    if (timeout !== null) clearTimeout(timeout);
+                    timeout = null;
+                    running = null;
+                    if (following) { hostBusy = true; follow(); }
+                    refresh();
+                }
+            }
+        }
+        check.addEventListener('click', () => { void run('check'); });
+        keyShow.addEventListener('click', () => { void displayKey(false); });
+        keyCreate.addEventListener('click', () => { void displayKey(true); });
+        keyCopy.addEventListener('click', () => { void copyKey(); });
+        updateIndex.addEventListener('click', () => { void run('refresh'); });
         review.addEventListener('click', () => {
             render();
             if (plan && !review.disabled) { confirm.hidden = false; render(); }
         });
         cancel.addEventListener('click', () => { confirm.hidden = true; render(); });
-        start.addEventListener('click', () => { void run(true); });
+        start.addEventListener('click', () => { void run('start'); });
         const clear = (): void => {
             running?.abort();
             running = null;
             if (timeout !== null) clearTimeout(timeout);
             timeout = null;
             plan = null;
+            resetKeyView();
+            keys.removeAttribute('open');
+            following = null;
             result.hidden = true;
             packages.textContent = '';
+            question.textContent = '';
+            overview.textContent = '';
             message('');
             render();
         };
+        selection.addEventListener('change', () => {
+            if (!running && !hostBusy) {
+                clear();
+                message('Bitte die gewählte Kategorie prüfen.');
+            }
+        });
         // Rollenentzug durch den gemeinsamen Anmeldedienst verwirft auch die offene Bestätigung.
         if (typeof MutationObserver !== 'undefined') {
-            const observer = new MutationObserver(() => { if (panel.hidden) { clear(); refresh(); } });
+            const observer = new MutationObserver(() => { if (panel.hidden) clear(); refresh(); });
             const observe = (): void => observer.observe(panel, { attributes: true, attributeFilter: ['hidden'] });
             observe();
             window.addEventListener('pagehide', () => observer.disconnect());
@@ -215,12 +502,33 @@
         }
         window.addEventListener('pagehide', clear);
         window.addEventListener('nw-auth-logout', clear);
-        return { render, busy: () => !!running };
+        function setSummary(summary: Summary | null): void {
+            hostBusy = systemActive(summary?.state);
+            if (summary?.state === 'installing' || summary?.state === 'refreshing') {
+                plan = null;
+                elements.result.hidden = true;
+                following = summary.state === 'refreshing' ? 'refresh' : 'start';
+                message(following === 'refresh' ? 'Die Paketlisten werden aktualisiert. Anschließend die gewünschten Updates erneut prüfen.'
+                    : systemStates[summary.state]);
+            } else if (!hostBusy && following) {
+                if (!summary || summary.state === 'unknown') message('Der letzte Auftrag ist noch unbestätigt. Bitte den Stand am Host prüfen lassen.', true);
+                else if (['failed', 'unconfirmed', 'restart', 'unsupported'].includes(summary.state)) message(systemStates[summary.state], true);
+                else if (summary.state === 'stale' && following === 'refresh') {
+                    message('Der Host bestätigt noch keine aktuellen Paketlisten. Bitte Paketquellen und Systemzeit auf dem Host prüfen lassen.', true);
+                }
+                else if (following === 'refresh' && (summary?.state === 'current' || summary?.state === 'available')) {
+                    message('Die Paketlisten sind aktualisiert. Wähle die gewünschte Kategorie und dann „Systemupdates prüfen“.');
+                } else message('Bitte die gewünschten Updates erneut prüfen.');
+                following = null;
+            }
+        }
+        return { render, setSummary, busy: () => !!running || hostBusy, pending: () => !!running };
     }
     function start(): void {
         const panel = document.getElementById('eosUpdatesPanel');
         const status = document.getElementById('eosUpdateStatus');
         const notice = document.getElementById('eosUpdateNotice');
+        const systemNotice = document.getElementById('eosUpdateSystemNotice');
         const installed = document.getElementById('eosUpdateInstalled');
         const available = document.getElementById('eosUpdateAvailable');
         const checked = document.getElementById('eosUpdateChecked');
@@ -244,7 +552,12 @@
         let followedResult = false;
         let authRequired = false;
         let stopped = false;
-        const system = bindSystemUpdates(() => stopped || pendingStart || busy || !!view && ['preparing', 'installing'].includes(view.state), render);
+        let hostSummary: Summary | null = null;
+        let followUntil = 0;
+        const system = bindSystemUpdates(() => stopped || authRequired || pendingStart || busy || !!view && ['preparing', 'installing'].includes(view.state), () => loading, render, () => {
+            followUntil = Date.now() + 120000;
+            schedule();
+        });
         let generation = 0;
         let activeRequest: AbortController | null = null;
         let requestTimeout: ReturnType<typeof setTimeout> | null = null;
@@ -269,7 +582,8 @@
             EOS_UPDATE_VERSION_CHANGED: 'Die angebotene Version hat sich geändert. Bitte erneut prüfen.',
             EOS_UPDATE_BUSY: 'Ein Updateauftrag wird bereits bearbeitet.',
             EOS_UPDATE_PLATFORM_UNSUPPORTED: 'Die automatische Installation ist auf diesem System nicht freigegeben.',
-            EOS_UPDATE_NODE_UNSUPPORTED: 'Die neue Version benötigt eine andere Node.js-Version.',
+            EOS_UPDATE_NODE_UNSUPPORTED: 'Für diese EOS-Version ist eine andere Node.js-Version erforderlich. Bitte als Administrator die Node.js-Updates prüfen.',
+            EOS_UPDATE_INCOMPATIBLE: 'Die neue EOS-Hauptversion muss vor der Installation vom Installateur geprüft werden.',
             EOS_UPDATE_CONTROLLER_UNSUPPORTED: 'Die ioBroker-Version muss zuerst vom Installateur geprüft werden.',
             EOS_UPDATE_MULTI_INSTANCE: 'Mehrere EOS-Instanzen benötigen eine koordinierte Aktualisierung durch den Installateur.',
         };
@@ -281,9 +595,15 @@
             }
             document.documentElement.classList.toggle('nw-update-waiting', !!targetVersion && !authRequired);
         }
-        function accept(received: UpdateView): void {
+        function accept(received: UpdateView, fromStatus = false): void {
             authRequired = false;
             missedReplies = 0;
+            if (fromStatus) {
+                if (!systemActive(received.systemSummary?.state)) followUntil = 0;
+                else if (!followUntil) followUntil = Date.now() + 120000;
+                hostSummary = received.systemSummary;
+                system?.setSummary(hostSummary);
+            }
             if (received.state === 'installing') {
                 targetVersion = targetVersion || received.availableVersion;
                 unconfirmedVersion = null;
@@ -322,17 +642,29 @@
             if (available) available.textContent = view.availableVersion || '—';
             if (checked) checked.textContent = view.checkedAt ? new Date(view.checkedAt).toLocaleString('de-DE') : 'Noch nicht geprüft';
             const explanation = view.reason ? reasons[view.reason] || 'Bitte die Update-Diagnose durch den Installateur prüfen lassen.' : '';
+            const description = view.state === 'incompatible' && explanation ? explanation
+                : (labels[view.state] || 'Updatestatus wird geladen.') + (explanation ? ` ${explanation}` : '');
             if (missedReplies && targetVersion && !authRequired) {
                 const last = confirmedAt ? `Installation von EOS ${targetVersion} zuletzt um ${new Date(confirmedAt).toLocaleTimeString('de-DE')} bestätigt.`
                     : `Die Rückmeldung zum Updateauftrag für EOS ${targetVersion} steht noch aus.`;
                 show(`${last} EOS ist momentan nicht erreichbar. Diesen Tab geöffnet lassen. Die Verbindung wird automatisch geprüft.`);
-            } else show(pendingStart && view.state !== 'installing' ? pendingMessage
-                : (labels[view.state] || 'Updatestatus wird geladen.') + (explanation ? ` ${explanation}` : ''), ['failed', 'interrupted'].includes(view.state));
-            const notice = ['available', 'prepared', 'incompatible'].includes(view.state) && !!view.availableVersion;
-            if (gear && notice) {
+            } else show(pendingStart && view.state !== 'installing' ? pendingMessage : description, ['failed', 'interrupted'].includes(view.state));
+            const eosAvailable = ['available', 'prepared', 'incompatible'].includes(view.state) && !!view.availableVersion;
+            if (systemNotice) {
+                const adminHidden = document.getElementById('eosUpdateSystem')?.hidden;
+                const advice = hostSummary?.available && adminHidden ? '. Bitte einen Wartungstermin mit der Systemverwaltung vereinbaren.' : '';
+                const text = !authRequired && hostSummary ? `Systempflege · ${hostSummary.text}${advice}` : '';
+                if (systemNotice.textContent !== text) systemNotice.textContent = text;
+                systemNotice.hidden = !text;
+            }
+            const alerts = [eosAvailable ? `EOS ${view.availableVersion} verfügbar` : '',
+                hostSummary?.available ? 'Systemupdates verfügbar' : '',
+                hostSummary?.state === 'stale' ? 'Paketlisten aktualisieren' : '',
+                hostSummary?.restart ? 'Neustart erforderlich' : ''].filter(Boolean);
+            if (gear && alerts.length && !authRequired) {
                 if (!badge) { badge = document.createElement('span'); badge.className = 'nw-update-badge'; badge.textContent = '•'; badge.setAttribute('aria-hidden', 'true'); gear.appendChild(badge); }
                 gear.href = 'settings.html#updates';
-                gear.title = `Einstellungen · EOS ${view.availableVersion} verfügbar`; gear.setAttribute('aria-label', gear.title);
+                gear.title = 'Einstellungen · ' + alerts.join(' · '); gear.setAttribute('aria-label', gear.title);
             } else if (gear) {
                 badge?.remove(); badge = null; gear.setAttribute('href', originalGearHref);
                 gear.title = 'Einstellungen'; gear.setAttribute('aria-label', 'Einstellungen');
@@ -345,7 +677,8 @@
             if (stopped || document.hidden) return;
             const active = !authRequired && (pendingStart || (view && ['preparing', 'installing', 'checking'].includes(view.state)));
             const retryDelay = Math.min(15000, 3000 * 2 ** Math.min(missedReplies, 3));
-            poll = setTimeout(() => { poll = null; void load(); }, active ? retryDelay : panel ? 60000 : 15 * 60000);
+            const next = panel && !authRequired && Date.now() < followUntil ? 5000 : panel ? 60000 : 15 * 60000;
+            poll = setTimeout(() => { poll = null; void load(); }, active ? retryDelay : next);
         }
         function errorMessage(error: unknown): void {
             if (error instanceof Error && error.message === 'UPDATE_AUTH') {
@@ -378,15 +711,21 @@
             }
         }
         async function load(): Promise<void> {
-            if (busy || loading || stopped || document.hidden) { schedule(); return; }
+            if (busy || loading || stopped || document.hidden || system?.pending()) { schedule(); return; }
             const current = generation; let error: unknown;
             loading = true; render();
             try {
                 const received = await call('status');
                 if (stopped || current !== generation) return;
-                accept(received);
+                accept(received, true);
                 if (received.state !== 'prepared' && confirm instanceof HTMLDialogElement && confirm.open) confirm.close();
-            } catch (caught) { error = caught; }
+            } catch (caught) {
+                error = caught;
+                if (!stopped && current === generation && system?.busy()) {
+                    hostSummary = null;
+                    system.setSummary(null);
+                }
+            }
             finally {
                 if (!stopped && current === generation) {
                     loading = false; render(); if (error !== undefined) errorMessage(error); schedule();
@@ -443,6 +782,10 @@
         window.addEventListener('nw-auth-logout', () => {
             stopped = true; generation++; activeRequest?.abort(); if (poll !== null) clearTimeout(poll); poll = null;
             targetVersion = null; unconfirmedVersion = null; followedResult = false; confirmedAt = null; pendingStart = false; authRequired = true;
+            hostSummary = null; followUntil = 0;
+            if (systemNotice) { systemNotice.hidden = true; systemNotice.textContent = ''; }
+            badge?.remove(); badge = null;
+            if (gear) { gear.href = originalGearHref; gear.title = 'Einstellungen'; gear.setAttribute('aria-label', gear.title); }
             document.documentElement.classList.remove('nw-update-waiting');
             if (notice) notice.hidden = true;
         });

@@ -1963,7 +1963,7 @@ class Web {
                         (!phase || ['DISABLED', 'NOT_NEEDED', 'COMMITTED'].includes(phase)));
                 },
                 log: event => {
-                    if (event === 'SUBMITTED' || event === 'SUCCESS') {
+                    if (['SUBMITTED', 'SUCCESS', 'INDEX_SUBMITTED', 'INDEX_SUCCESS'].includes(event)) {
                         this.adapter.log.info(`EOS_SYSTEM_UPDATE_${event}`);
                     }
                     else {

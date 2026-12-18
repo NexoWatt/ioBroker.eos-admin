@@ -104,7 +104,7 @@
         </button>
         <button class="nw-settings-nav__item" type="button" data-settings-page-target="updates">
           <span class="nw-settings-nav__title">EOS-Updates</span>
-          <small>Neue Version prüfen und installieren</small>
+          <small>EOS, Linux, Node.js und npm</small>
         </button>
         <button class="nw-settings-nav__item" type="button" data-settings-page-target="notify">
           <span class="nw-settings-nav__title">Benachrichtigungen</span>
@@ -155,9 +155,24 @@
               <button type="button" class="btn" id="eosUpdateStart" disabled>Jetzt aktualisieren</button>
             </div>
           </dialog>
+          <p id="eosUpdateSystemNotice" class="nw-settings-note" role="status" aria-live="polite" hidden></p>
           <section id="eosUpdateSystem" data-nw-admin-link hidden aria-labelledby="eosUpdateSystemTitle">
             <h3 class="nw-settings-section-title" id="eosUpdateSystemTitle">Linux, Node.js und npm</h3>
-            <p>EOS prüft die lokale APT-Paketliste von Debian oder Raspberry Pi OS. Du entscheidest anschließend, ob du die angezeigten Pakete installierst.</p>
+            <p>Wähle die Updates für Debian oder Raspberry Pi OS. EOS zeigt dir vor der Installation alle betroffenen Pakete und nötigen Abhängigkeiten.</p>
+            <div class="nw-update-selection">
+              <label for="eosUpdateSystemSelection">Welche Updates möchtest du prüfen?</label>
+              <select id="eosUpdateSystemSelection" aria-describedby="eosUpdateSystemHint">
+                <option value="all">Alle Systemupdates</option>
+                <option value="node">Node.js</option>
+                <option value="security">Linux-Sicherheitsupdates</option>
+                <option value="npm">npm</option>
+              </select>
+            </div>
+            <p id="eosUpdateSystemHint">Die Prüfung nutzt die lokale APT-Paketliste. Sie installiert keine Pakete.</p>
+            <div class="nw-update-actions">
+              <button type="button" class="btn" id="eosUpdateSystemCheck">Systemupdates prüfen</button>
+              <button type="button" class="btn" id="eosUpdateSystemRefresh" hidden>Paketlisten aktualisieren</button>
+            </div>
             <div id="eosUpdateSystemResult" hidden>
               <dl class="nw-update-values">
                 <div><dt>Node.js</dt><dd id="eosUpdateSystemNode"></dd></div>
@@ -166,11 +181,11 @@
               </dl>
               <p id="eosUpdateSystemSource"></p>
               <p class="nw-settings-note nw-settings-note--warn" id="eosUpdateSystemReboot" hidden>Linux meldet einen ausstehenden Neustart. Plane dafür ein Wartungsfenster ein.</p>
+              <strong id="eosUpdateSystemOverview"></strong>
               <div id="eosUpdateSystemPackages" role="region" aria-label="Pakete mit installierter und angebotener Version" tabindex="0" hidden></div>
             </div>
             <p id="eosUpdateSystemStatus" role="status" aria-live="polite"></p>
             <div class="nw-update-actions">
-              <button type="button" class="btn" id="eosUpdateSystemCheck">Systemupdates prüfen</button>
               <button type="button" class="btn" id="eosUpdateSystemReview" hidden>Installation prüfen …</button>
             </div>
             <div class="nw-settings-note nw-settings-note--warn" id="eosUpdateSystemConfirm" role="group" aria-labelledby="eosUpdateSystemQuestion" hidden>
@@ -181,6 +196,18 @@
                 <button type="button" class="btn" id="eosUpdateSystemStart" disabled>Jetzt installieren</button>
               </div>
             </div>
+            <details id="eosUpdateSystemKeys">
+              <summary>Wartungsgerät einrichten</summary>
+              <p>Nur für Anlagen mit zusätzlicher Freigabe am Linux-Host. Öffne EOS über vertrauenswürdiges HTTPS in deinem eigenen Browserprofil. Lasse den öffentlichen Schlüssel einmalig am Host freigeben.</p>
+              <p>Der private Schlüssel bleibt in diesem Browserprofil. Nach dem Löschen der Websitedaten oder einem Gerätewechsel ist eine neue Freigabe nötig.</p>
+              <div class="nw-update-actions">
+                <button type="button" class="btn" id="eosUpdateSystemKeyShow">Öffentlichen Schlüssel anzeigen</button>
+                <button type="button" class="btn" id="eosUpdateSystemKeyCreate" hidden>Schlüssel für diesen Browser erstellen</button>
+              </div>
+              <code id="eosUpdateSystemKeyValue" hidden></code>
+              <button type="button" class="btn" id="eosUpdateSystemKeyCopy" hidden>Öffentlichen Schlüssel kopieren</button>
+              <p id="eosUpdateSystemKeyStatus" role="status" aria-live="polite"></p>
+            </details>
           </section>
         </div>
       </section>

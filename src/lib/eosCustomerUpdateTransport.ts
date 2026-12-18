@@ -137,11 +137,11 @@ export function parseCandidate(data: Buffer, currentVersion: string, nodeVersion
     if (!stableVersion(currentVersion) || !semver.valid(nodeVersion)) {
         throw updateError('RUNTIME');
     }
-    if (
-        semver.major(value.version) !== semver.major(currentVersion) ||
-        !semver.satisfies(nodeVersion, value.engines.node)
-    ) {
+    if (semver.major(value.version) !== semver.major(currentVersion)) {
         throw updateError('INCOMPATIBLE');
+    }
+    if (!semver.satisfies(nodeVersion, value.engines.node)) {
+        throw updateError('NODE_UNSUPPORTED');
     }
     const integrity = value.dist.integrity;
     if (

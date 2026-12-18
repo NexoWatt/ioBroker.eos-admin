@@ -11,6 +11,14 @@ body:has(#eosUpdatesPanel:not(.hidden)) .nw-update-notice { display: none; }
 #eosUpdateStatus, #eosUpdateSystemStatus { line-height: 1.5; overflow-wrap: anywhere; }
 #eosUpdateStatus[data-error="true"], #eosUpdateSystemStatus[data-error="true"] { color: #ffb5a6; }
 #eosUpdateSystem { min-width: 0; margin-top: 20px; padding-top: 20px; border-top: 1px solid #294354; }
+#eosUpdateSystemKeys { margin-top: 16px; line-height: 1.5; }
+#eosUpdateSystemKeys summary { cursor: pointer; font-weight: 650; }
+#eosUpdateSystemKeyValue { display: block; margin: 12px 0; padding: 10px 12px; border: 1px solid #294354; border-radius: 10px; overflow-wrap: anywhere; user-select: all; }
+.nw-update-selection { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.nw-update-selection select { width: min(100%, 22rem); min-width: 0; box-sizing: border-box; }
+#eosUpdateSystemHint { color: #afc9d0; line-height: 1.5; margin: 8px 0; }
+#eosUpdateSystemNotice, #eosUpdateSystemOverview, #eosUpdateSystemQuestion { overflow-wrap: anywhere; line-height: 1.5; }
+#eosUpdateSystemOverview { display: block; margin: 12px 0 6px; }
 #eosUpdateSystemPackages { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 32vh; overflow-y: auto; line-height: 1.7; padding: 8px 12px; border: 1px solid #294354; border-radius: 12px; }
 #eosUpdateConfirm { color: #ecf7f8; background: #081f2c; border: 1px solid #00896e; border-radius: 18px; max-width: min(560px, calc(100vw - 40px)); max-height: calc(100vh - 48px); overflow-y: auto; padding: 24px; box-sizing: border-box; }
 #eosUpdateConfirm::backdrop { background: rgba(0, 8, 15, .8); }
