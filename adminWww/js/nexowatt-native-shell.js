@@ -49,7 +49,7 @@
     ];
 
     const safe = fn => {
-        try { return fn(); } catch (_) { return undefined; }
+        try { return fn(); } catch { return undefined; }
     };
     const TECHNICAL_SURFACE_KEYS = new Set(['instances', 'objects', 'logs']);
 
@@ -188,10 +188,10 @@
             return;
         }
         const config = role === 'admin'
-            ? { label: 'Admin / Service', text: 'Systemstatus, Module, Dienste und Anlagenzugänge in einer modernen Serviceübersicht.' }
+            ? { label: 'Admin', text: 'Systemstatus, Module, Dienste und Anlagenzugänge in einer modernen Serviceübersicht.' }
             : role === 'installer' || role === 'installateur'
                 ? { label: 'Installateur', text: 'Inbetriebnahme, Fehlersuche, Geräte- und EMS-Diagnose – mit deinen freigegebenen Installateurrechten.' }
-                : { label: 'Endkunde', text: 'Energie, Laden, Gebäude und die aktuellen EMS-Entscheidungen auf einen Blick.' };
+                : { label: 'User', text: 'Energie, Laden, Gebäude und die aktuellen EMS-Entscheidungen auf einen Blick.' };
         let hero = document.getElementById('eos-native-overview-hero');
         // A freshly built Intro.tsx owns this node. Do not rewrite React children.
         if (hero?.dataset.eosNativeReactOverview === 'true') return;

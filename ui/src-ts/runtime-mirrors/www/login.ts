@@ -24,7 +24,7 @@
  * - Der nächste Schritt ist pro Modul echte Typisierung statt pauschalem No-Check.
  * - Fachliche Kommentare markieren die Abschnitte, die später einzeln migriert werden.
  *
- * Original-Hash: e26b8318466350ba04eb35183b7be85d2040bfdcf3dda6dc9aa1d66e3d3ea710
+ * Original-Hash: 5abd157c8ebaa502ad039899509fa4b9e30a934fca06c105ac39d2dc8b79f1dc
  */
 
 /**
@@ -45,7 +45,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/www/login.ts
- * Quell-Hash: sha256:015765e509623bbdbb7a26c2b2fdaac809cbd94ee1dffbf51c3f233c55ded6fb
+ * Quell-Hash: sha256:e5721f3d81cfec1d8ed3d616475b6126a5543e8c762a1275b54f5f462965f36f
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -58,6 +58,7 @@
  * 2. npm run sync:ts-runtime-executables ausführen.
  * 3. npm run test:runtime-executables prüfen.
  */
+"use strict";
 /**
  * NexoWatt Quellcode-Erklärung (DE)
  * Aufgabe: Eigenständige Anmeldeseite für zwei ausdrücklich gewählte Profile.
@@ -65,6 +66,8 @@
  * einmal an die eigene Login-API; das EOS-Profil öffnet ausschließlich die vom
  * Server konfigurierte zentrale Anmeldung. Keine Passwort-/Tokenpersistenz.
  * Rücksprünge bleiben innerhalb bekannter UI-Routen derselben Adapterinstanz.
+ * Der direkte Aufruf von /login.html ermöglicht auch im Kiosk die persönliche
+ * Anmeldung. Automatische Rückleitungen mit Rücksprungziel folgen dem Kiosk.
  * Frames, unbestätigter Status, fehlende Konfiguration und Offlinebetrieb zeigen
  * keine Passwortmaske. Rollen und Seitenzugriffe prüft weiterhin der Server.
  * Bei Änderungen: Passwortübermittlung, Mehrfach-Submit, Profilwechsel und
@@ -86,11 +89,16 @@
     if (!form || !userInput || !passwordInput || !submit || !toggle || !statusNode || !description || !central || !frame || !retry)
         return;
     const elements = { form, userInput, passwordInput, submit, toggle, statusNode, description, central, frame, retry };
+    const adminIntent = new URLSearchParams(window.location.search).get('admin') === '1';
+    // Das Statusflag unterdrückt nur den anonymen Kioskzugang. Die strengere
+    // Rollenprüfung gilt weiterhin ausschließlich beim expliziten Adminaufruf.
+    const accountIntent = adminIntent || (window.location.pathname === '/login.html' && !window.location.search);
     let current = null;
     let busy = false;
     let generation = 0;
     let retryAt = 0;
     let retryTimer;
+    let credentialsConfirmed = false;
 /**
  * Code-Teil: rootPath
  *
@@ -168,7 +176,7 @@
         const controller = new AbortController();
         const timer = window.setTimeout(() => controller.abort(), 6000);
         try {
-            const response = await fetch('/api/auth/status', { credentials: 'same-origin', cache: 'no-store', redirect: 'error', signal: controller.signal });
+            const response = await fetch('/api/auth/status' + (accountIntent ? '?admin=1' : ''), { credentials: 'same-origin', cache: 'no-store', redirect: 'error', signal: controller.signal });
             if (!response.ok || !/^application\/json(?:\s*;|$)/i.test(response.headers.get('content-type') || ''))
                 throw new Error('status_unavailable');
             const reader = response.body?.getReader();
@@ -202,16 +210,20 @@
             if (!value || typeof value !== 'object' || Array.isArray(value))
                 throw new Error('status_invalid');
             const data = value;
-            if (!['iobroker', 'eos'].includes(String(data.mode)) || data.configured !== true || data.enabled !== true || data.protectWrites !== true
+            const kioskIdentity = !accountIntent && data.kiosk === true && data.kioskEnabled === true && data.mode === 'kiosk'
+                && data.role === 'customer' && data.user === null && data.userId === null && data.authed === true
+                && Array.isArray(data.capabilities) && data.capabilities.length === 1 && data.capabilities[0] === 'frontend.open';
+            if (!['iobroker', 'eos', 'kiosk'].includes(String(data.mode)) || (data.mode === 'kiosk' && !kioskIdentity)
+                || (data.kiosk === true && !kioskIdentity) || data.configured !== true || data.enabled !== true || data.protectWrites !== true
                 || typeof data.authed !== 'boolean' || (data.authenticated !== undefined && data.authenticated !== data.authed)
                 || !['none', 'customer', 'installer', 'admin'].includes(String(data.role))
                 || !Array.isArray(data.capabilities) || data.capabilities.length > 128
                 || !data.capabilities.every(cap => typeof cap === 'string' && cap.length <= 128)
-                || (data.authed && (typeof data.user !== 'string' || !data.user || data.user.length > 512 || data.role === 'none')))
+                || (data.authed && !kioskIdentity && (typeof data.user !== 'string' || !data.user || data.user.length > 512 || data.role === 'none')))
                 throw new Error('status_invalid');
             return { mode: data.mode, authed: data.authed, role: data.role,
                 user: typeof data.user === 'string' ? data.user : null, capabilities: data.capabilities,
-                loginUrl: typeof data.loginUrl === 'string' && data.loginUrl.length <= 4096 ? data.loginUrl : '' };
+                loginUrl: typeof data.loginUrl === 'string' && data.loginUrl.length <= 4096 ? data.loginUrl : '', nextUrl: ['/nexowatt/license', '/system/?passwordSetup', '/'].includes(String(data.nextUrl)) ? String(data.nextUrl) : '/' };
         }
         finally {
             window.clearTimeout(timer);
@@ -219,6 +231,8 @@
     }
     /** Rücksprung niemals zu APIs, externen Zielen, einer anderen Instanz oder erneut zum Login. */
     function returnTarget(status) {
+        if (status.nextUrl === '/nexowatt/license' || status.nextUrl === '/system/?passwordSetup')
+            return status.nextUrl;
         const root = rootPath();
         const capabilities = status.capabilities;
         const professional = status.role === 'admin' || status.role === 'installer';
@@ -234,12 +248,18 @@
  * welcher konkrete Code-Abschnitt später typisiert, getestet und übernommen werden muss.
  */
         const allowed = (cap) => capabilities.includes('*') || capabilities.includes(cap);
-        const fallback = root + (professional && allowed('appcenter.open') ? 'ems-apps.html' : '');
+        const fallback = root;
         const requested = new URLSearchParams(window.location.search).get('returnTo');
         if (!requested || requested.length > 2048 || !requested.startsWith('/') || requested.startsWith('//') || /[\\\u0000-\u0020\u007f]/.test(requested))
             return fallback;
         try {
             const target = new URL(requested, window.location.origin);
+            if (target.origin === window.location.origin && !target.username && !target.password
+                && target.pathname === '/system/' && status.role === 'admin')
+                return '/system/';
+            if (target.origin === window.location.origin && !target.username && !target.password
+                && target.pathname === '/runtime/' && status.role === 'admin')
+                return '/runtime/';
             if (target.origin !== window.location.origin || target.username || target.password || !target.pathname.startsWith(root))
                 return fallback;
             const path = '/' + target.pathname.slice(root.length);
@@ -312,7 +332,7 @@
             message('In eingebetteten Ansichten werden keine Passwörter abgefragt.');
             return;
         }
-        if (status.authed) {
+        if (status.authed && (!adminIntent || (credentialsConfirmed && status.role === 'admin'))) {
             message('Angemeldet. Deine Oberfläche wird geöffnet …');
             window.location.replace(returnTarget(status));
             return;
@@ -330,13 +350,14 @@
             message('');
             return;
         }
-        elements.description.textContent = 'Melde dich an, um deine Energie- und SmartHome-Oberfläche zu öffnen.';
+        elements.description.textContent = adminIntent ? 'Melde dich mit Benutzername und Passwort eines Administratorkontos an, um den Admin und die Einstellungen zu öffnen.' : 'Melde dich an, um deine Energie- und SmartHome-Oberfläche zu öffnen.';
         if (!secureBrowser()) {
             message('Bitte die HTTPS-Adresse deiner Oberfläche öffnen. Über diese unverschlüsselte Verbindung werden keine Passwörter gesendet.', true);
             return;
         }
         elements.form.hidden = false;
-        message('');
+        const wrongRole = adminIntent && status.authed && status.role !== 'admin';
+        message(wrongRole ? 'Dieses Konto besitzt keine Administratorrechte. Bitte ein Administratorkonto verwenden.' : '', wrongRole);
         if (!elements.userInput.value)
             elements.userInput.focus();
     }
@@ -397,7 +418,7 @@
         elements.form.setAttribute('aria-busy', String(active));
     }
     /** Passwort exakt übernehmen, nicht trimmen/persistieren und keinen Login automatisch wiederholen. */
-    elements.form.addEventListener('submit', async (event) => {
+    async function submitLogin(event) {
         event.preventDefault();
         if (busy || Date.now() < retryAt || current?.mode !== 'iobroker' || framed() || !secureBrowser())
             return;
@@ -448,6 +469,7 @@
                 message('Die Sitzung konnte nicht bestätigt werden. Bitte den vorgesehenen HTTPS-Zugang verwenden.', true);
                 return;
             }
+            credentialsConfirmed = true;
             render(status);
         }
         catch {
@@ -464,7 +486,8 @@
             window.clearTimeout(timer);
             setBusy(false);
         }
-    });
+    }
+    elements.form.addEventListener('submit', event => { void submitLogin(event); });
     elements.toggle.addEventListener('click', () => {
         const visible = elements.passwordInput.type === 'password';
         elements.passwordInput.type = visible ? 'text' : 'password';

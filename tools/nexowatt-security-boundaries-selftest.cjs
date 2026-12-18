@@ -17,6 +17,8 @@ const copy = value => value === undefined ? undefined : JSON.parse(JSON.stringif
 const tests = [];
 const test = (name, run) => tests.push({ name, run });
 const quietLog = { debug() {}, info() {}, warn() {}, error() {} };
+const accountPolicy = require('../build/lib/eosAccountPolicy.js');
+const rolePolicy = require('../build/lib/eosRolePolicy.js');
 const { isEosSameOriginRequest } = require('../build/lib/eosRequestSecurity.js');
 
 function loadWebPrototype() {
@@ -27,7 +29,11 @@ function loadWebPrototype() {
         module: { exports },
         __dirname: path.dirname(filename),
         __filename: filename,
-        require: name => name.startsWith('node:') ? require(name) : {},
+        require(name) {
+            if (name === './eosAccountPolicy') return accountPolicy;
+            if (name === './eosRolePolicy') return rolePolicy;
+            return name.startsWith('node:') ? require(name) : {};
+        },
         Buffer, URL, console, process: { env: {} },
         setTimeout() { throw new Error('Unexpected timer/server startup in isolated test'); },
         setInterval() { throw new Error('Unexpected timer/server startup in isolated test'); },
@@ -47,7 +53,7 @@ function makeWeb({ sessions = {}, users = {}, settings = {} } = {}) {
         config: web.settings,
         namespace: 'eos-admin.0',
         log: quietLog,
-        eosSessionSecurity: { revoke() {} },
+        eosSessionSecurity: { revoke() {}, idleView(session) { return { authenticated: session.testFamilyActive === true }; } },
         getSession(id, callback) { lookedUp.push(id); callback(copy(sessions[id])); },
         async getForeignObjectAsync(id) { return copy(users[id]); },
     };
@@ -58,33 +64,33 @@ const request = token => ({ headers: token ? { authorization: `Bearer ${token}` 
 
 test('live full-length session authenticates an enabled existing user', async () => {
     for (const token of ['test-full-session-token', 'a:test-full-session-token']) {
-        const { web } = makeWeb({ sessions: { 'a:test-full-session-token': { user: 'guest', aExp: Date.now() + 60_000 } }, users: { 'system.user.guest': guest() } });
+        const { web } = makeWeb({ sessions: { 'a:test-full-session-token': { user: 'guest', testFamilyActive: true, aExp: Date.now() + 60_000 } }, users: { 'system.user.guest': guest() } });
         assert.equal(await web.readEosCurrentUser(request(token)), 'system.user.guest', token);
     }
 });
 
 test('expired, absent, and nonnumeric session expiry fail closed', async () => {
     for (const aExp of [Date.now() - 1, 0, undefined, null, 'invalid', NaN, Infinity]) {
-        const { web } = makeWeb({ sessions: { 'a:test-full-session-token': { user: 'guest', aExp } }, users: { 'system.user.guest': guest() } });
+        const { web } = makeWeb({ sessions: { 'a:test-full-session-token': { user: 'guest', testFamilyActive: true, aExp } }, users: { 'system.user.guest': guest() } });
         assert.equal(await web.readEosCurrentUser(request('test-full-session-token')), null, `Rejected aExp=${String(aExp)}`);
     }
 });
 
 test('one-character session alias cannot authenticate an unrelated bearer token', async () => {
-    const { web, lookedUp } = makeWeb({ sessions: { 'a:e': { user: 'admin', aExp: Date.now() + 60_000 } }, users: { 'system.user.admin': { ...guest(), _id: 'system.user.admin' } } });
+    const { web, lookedUp } = makeWeb({ sessions: { 'a:e': { user: 'admin', testFamilyActive: true, aExp: Date.now() + 60_000 } }, users: { 'system.user.admin': { ...guest(), _id: 'system.user.admin' } } });
     assert.equal(await web.readEosCurrentUser(request('test-full-session-token')), null);
     assert.ok(!lookedUp.includes('a:e'), 'No shortened alias lookup is allowed');
 });
 
 test('disabled, deleted, and non-user objects cannot use otherwise live sessions', async () => {
     for (const user of [undefined, { ...guest(), common: { enabled: false } }, { ...guest(), type: 'state' }]) {
-        const { web } = makeWeb({ sessions: { 'a:test-full-session-token': { user: 'guest', aExp: Date.now() + 60_000 } }, users: { 'system.user.guest': user } });
+        const { web } = makeWeb({ sessions: { 'a:test-full-session-token': { user: 'guest', testFamilyActive: true, aExp: Date.now() + 60_000 } }, users: { 'system.user.guest': user } });
         assert.equal(await web.readEosCurrentUser(request('test-full-session-token')), null);
     }
 });
 
 test('session and user database errors fail closed', async () => {
-    const { web } = makeWeb({ sessions: { 'a:test-full-session-token': { user: 'guest', aExp: Date.now() + 60_000 } }, users: { 'system.user.guest': guest() } });
+    const { web } = makeWeb({ sessions: { 'a:test-full-session-token': { user: 'guest', testFamilyActive: true, aExp: Date.now() + 60_000 } }, users: { 'system.user.guest': guest() } });
     web.adapter.getForeignObjectAsync = async () => { throw new Error('simulated user database failure'); };
     assert.equal(await web.readEosCurrentUser(request('test-full-session-token')), null);
     web.readSession = async () => { throw new Error('simulated session database failure'); };
@@ -93,19 +99,25 @@ test('session and user database errors fail closed', async () => {
 
 test('raw/refresh namespaces and short tokens cannot authenticate a live user', async () => {
     for (const id of ['test-full-session-token', 'r:test-full-session-token']) {
-        const { web } = makeWeb({ sessions: { [id]: { user: 'guest', aExp: Date.now() + 60_000 } }, users: { 'system.user.guest': guest() } });
+        const { web } = makeWeb({ sessions: { [id]: { user: 'guest', testFamilyActive: true, aExp: Date.now() + 60_000 } }, users: { 'system.user.guest': guest() } });
         assert.equal(await web.readEosCurrentUser(request('test-full-session-token')), null);
     }
-    const { web, lookedUp } = makeWeb({ sessions: { 'a:short': { user: 'guest', aExp: Date.now() + 60_000 } }, users: { 'system.user.guest': guest() } });
+    const { web, lookedUp } = makeWeb({ sessions: { 'a:short': { user: 'guest', testFamilyActive: true, aExp: Date.now() + 60_000 } }, users: { 'system.user.guest': guest() } });
     assert.equal(await web.readEosCurrentUser(request('short')), null);
     assert.equal(lookedUp.length, 0, 'Malformed tokens must not hit the session database');
 });
 
-test('upstream authenticated identity still requires an enabled existing user', async () => {
-    const { web } = makeWeb({ users: { 'system.user.guest': guest() } });
-    assert.equal(await web.readEosCurrentUser({ ...request(), user: 'guest' }), 'system.user.guest');
-    web.adapter.getForeignObjectAsync = async () => ({ ...guest(), common: { enabled: false } });
+test('a retained request identity cannot outlive an access token or a revoked family', async () => {
+    const session = { user: 'guest', aExp: Date.now() + 60_000 };
+    const users = { 'system.user.guest': guest() };
+    const { web } = makeWeb({ sessions: { 'a:test-full-session-token': session }, users });
     assert.equal(await web.readEosCurrentUser({ ...request(), user: 'guest' }), null);
+    const req = { ...request('test-full-session-token'), user: 'guest' };
+    assert.equal(await web.readEosCurrentUser(req), null);
+    session.testFamilyActive = true;
+    assert.equal(await web.readEosCurrentUser(req), 'system.user.guest');
+    web.adapter.getForeignObjectAsync = async () => ({ ...guest(), common: { enabled: false } });
+    assert.equal(await web.readEosCurrentUser(req), null);
 });
 
 test('missing credentials never authenticate while auth is required', async () => {
@@ -122,24 +134,31 @@ test('legacy auth=false cannot imply administrator identity without login', asyn
     assert.ok(/auth: true,/.test(read('src/main.ts').slice(read('src/main.ts').indexOf('async initSocket('))));
 });
 
-test('role-looking labels and unconfigured group IDs never elevate authority', () => {
-    const { web } = makeWeb();
+async function resolveRole(userId, groups, settings = {}) {
+    const { web } = makeWeb({ settings });
+    web.adapter.getObjectViewAsync = async () => ({ rows: groups.map(([id, name]) =>
+        ({ value: { _id: id, type: 'group', common: { members: [userId], name } } })) });
+    return (await web.getEosAccessForUserId(userId)).role;
+}
+
+test('role-looking labels and unconfigured group IDs never elevate authority', async () => {
     for (const label of ['NexoWatt Service', 'EOS Service', 'service admin', 'service administrator', 'installer', 'Installateur', 'Techniker', 'Integrator', 'Partner']) {
-        assert.equal(web.resolveEosRole('system.user.guest', ['system.group.custom'], [label], ['system.group.administrator']), 'enduser', label);
+        assert.equal(await resolveRole('system.user.guest', [['system.group.custom', label]]), 'enduser', label);
     }
     for (const id of ['system.group.service-admin', 'system.group.technician', 'system.group.partner']) {
-        assert.equal(web.resolveEosRole('system.user.guest', [id], [], ['system.group.administrator']), 'enduser', id);
+        assert.equal(await resolveRole('system.user.guest', [[id]]), 'enduser', id);
     }
 });
 
-test('explicit administrator and installer membership retains intended authority', () => {
-    const { web } = makeWeb();
-    assert.equal(web.resolveEosRole('system.user.admin', [], [], []), 'admin');
-    assert.equal(web.resolveEosRole('system.user.operator', ['system.group.administrator'], [], []), 'admin');
-    assert.equal(web.resolveEosRole('system.user.operator', ['system.group.custom-trusted-admin'], [], ['system.group.custom-trusted-admin']), 'admin');
-    const installers = web.getEosInstallerGroups();
+test('only explicit administrator and installer membership conveys the corresponding authority', async () => {
+    assert.equal(await resolveRole('system.user.admin', []), 'enduser', 'An account name alone cannot authorize');
+    assert.equal(await resolveRole('system.user.admin', [['system.group.administrator']]), 'admin');
+    assert.equal(await resolveRole('system.user.operator', [['system.group.administrator']]), 'admin');
+    const custom = 'system.group.custom-trusted-admin';
+    assert.equal(await resolveRole('system.user.operator', [[custom]], { eosSecurityAdminGroups: [custom] }), 'admin');
+    const installers = makeWeb().web.getEosInstallerGroups();
     assert.ok(installers.length > 0, 'An explicit installer group must exist');
-    assert.equal(web.resolveEosRole('system.user.operator', [installers[0]], [], []), 'installer');
+    assert.equal(await resolveRole('system.user.operator', [[installers[0]]]), 'installer');
 });
 
 function loadProvisioning() {
@@ -147,7 +166,8 @@ function loadProvisioning() {
     const first = built.search(/const EOS_(?:STABLE|LEGACY)_INITIAL_PASSWORD\s*=/);
     const end = built.indexOf('\nclass Admin ', first);
     assert.ok(first >= 0 && end > first, 'Cannot locate shipped provisioning helpers');
-    const sandbox = { exports: {}, console, Buffer, node_crypto_1: crypto, _nodeCrypto: crypto, randomBytes: crypto.randomBytes };
+    const sandbox = { EOS_INSTALLER_GROUP: 'system.group.installateur', EOS_ENDUSER_GROUP: 'system.group.endkunde',
+        exports: {}, console, Buffer, node_crypto_1: crypto, _nodeCrypto: crypto, randomBytes: crypto.randomBytes };
     vm.runInNewContext(`${built.slice(first, end)}\nexports.provision = ensureEosStableInitialAccounts;`, sandbox, { filename: 'build/main.js:provisioning', timeout: 5000 });
     return sandbox.exports.provision;
 }
@@ -159,7 +179,9 @@ function makeAdapter(initial) {
     const adapter = {
         log: quietLog,
         async getForeignObjectAsync(id) { return copy(objects.get(id)); },
-        async setForeignObjectAsync(id, value) { writes.push(id); objects.set(id, copy(value)); },
+        async setForeignObjectNotExistsAsync(id, value) {
+            if (!objects.has(id)) { writes.push(id); objects.set(id, { ...copy(value), _id: id }); }
+        },
         async extendForeignObjectAsync(id, value) {
             writes.push(id);
             const current = objects.get(id) || {};
@@ -180,20 +202,36 @@ function makeAdapter(initial) {
 test('new, blank, and known shared-password accounts are disabled without setting shared passwords', async () => {
     const provision = loadProvisioning();
     const { adapter, objects, passwordWrites } = makeAdapter({
-        'system.user.installer': { ...guest(), _id: 'system.user.installer', common: { enabled: true, password: '' } },
-        'system.user.guest': { ...guest(), common: { enabled: true, password: 'hash:nexowatt' } },
+        'system.user.installer': { ...guest(), _id: 'system.user.installer', native: { nexowattManaged: true, nexowattRole: 'installer' }, common: { enabled: true, password: '' } },
+        'system.user.guest': { ...guest(), native: { nexowattManaged: true, nexowattRole: 'customer' }, common: { enabled: true, password: 'hash:nexowatt' } },
     });
     await provision(adapter);
     for (const id of ['system.user.installer', 'system.user.guest', 'system.user.user']) {
         assert.equal(objects.get(id)?.common?.enabled, false, `${id} must not remain usable`);
     }
+    assert.equal(passwordWrites.length, 3);
+    assert.equal(new Set(passwordWrites.map(write => write.password)).size, 3);
     assert.ok(passwordWrites.every(write => write.password !== 'nexowatt'), 'Never introduce the known shared bootstrap password');
+});
+
+test('new installations never create a guest or adopt an unrelated account', async () => {
+    const provision = loadProvisioning();
+    const external = { ...guest(), _id: 'system.user.installer', common: { enabled: true, password: 'hash:nexowatt' } };
+    const { adapter, objects, writes, passwordWrites } = makeAdapter({ [external._id]: external });
+    await provision(adapter);
+    assert.equal(objects.has('system.user.guest'), false);
+    assert.deepEqual(objects.get(external._id), external);
+    assert.equal(writes.includes(external._id), false);
+    assert.deepEqual(passwordWrites.map(row => row.id), ['system.user.user']);
+    assert.equal(objects.get('system.user.user').native.nexowattEosAccount.initialProvisioningPending, true);
+    await provision(adapter);
+    assert.equal(passwordWrites.length, 1, 'No rotation on restart');
 });
 
 test('provisioning preserves personal passwords, disabled status, and the administrator', async () => {
     const provision = loadProvisioning();
     const admin = { ...guest(), _id: 'system.user.admin', common: { enabled: true, password: 'admin-personal-hash' }, native: { retained: 'admin' } };
-    const personal = { ...guest(), _id: 'system.user.installer', common: { enabled: true, password: 'installer-personal-hash' }, native: { retained: 'installer' } };
+    const personal = { ...guest(), _id: 'system.user.installer', common: { enabled: true, password: 'installer-personal-hash' }, native: { retained: 'installer', nexowattRole: 'installer', nexowattManaged: true } };
     const disabled = { ...guest(), common: { enabled: false, password: 'guest-personal-hash' } };
     const { adapter, objects, writes, passwordWrites } = makeAdapter({ 'system.user.admin': admin, 'system.user.installer': personal, 'system.user.guest': disabled });
     await provision(adapter);
@@ -209,7 +247,7 @@ test('provisioning preserves personal passwords, disabled status, and the admini
 
 test('password-check failure aborts startup provisioning', async () => {
     const provision = loadProvisioning();
-    const { adapter, objects } = makeAdapter({ 'system.user.guest': { ...guest(), common: { enabled: true, password: 'hash:nexowatt' } } });
+    const { adapter, objects } = makeAdapter({ 'system.user.guest': { ...guest(), native: { nexowattManaged: true, nexowattRole: 'customer' }, common: { enabled: true, password: 'hash:nexowatt' } } });
     adapter.checkPasswordAsync = async () => { throw new Error('simulated password verifier unavailable'); };
     await assert.rejects(() => provision(adapter), /simulated password verifier unavailable/);
     assert.equal(objects.get('system.user.guest').common.password, 'hash:nexowatt', 'An unavailable verifier cannot silently rewrite an existing credential');
@@ -302,10 +340,10 @@ test('cross-site and same-site fetch metadata cannot authorize writes', () => {
 
 function makeSocketGuard({ role = 'installer', userId = 'system.user.test', disabled = false, pending = false, originalAllowed = true, healthy = true, sessionAllowed = true } = {}) {
     const code = read('build/main.js');
-    const start = code.indexOf('installEosSocketCommandGuard(socketAdmin) {');
+    const start = code.indexOf('isEosCachedAccountReady(userId) {');
     const end = code.indexOf('async ensureEosRoleModel()', start);
     assert.ok(start >= 0 && end > start, 'Shipped socket guard is available');
-    const install = vm.runInNewContext(`({ ${code.slice(start, end)} }).installEosSocketCommandGuard`, { ERROR_PERMISSION: 'permissionError', webServer: undefined }, { filename: 'build/main.js:socketGuard', timeout: 5000 });
+    const methods = vm.runInNewContext(`(class { ${code.slice(start, end)} })`, { ERROR_PERMISSION: 'permissionError', webServer: undefined, objects: {}, eosAccountPolicy_1: accountPolicy }, { filename: 'build/main.js:socketGuard', timeout: 5000 });
     const originalCalls = [];
     const replies = [];
     const commands = { _checkPermissions(...args) { originalCalls.push(args); return originalAllowed; } };
@@ -313,6 +351,8 @@ function makeSocketGuard({ role = 'installer', userId = 'system.user.test', disa
         log: quietLog,
         namespace: 'eos-admin.0',
         getEosCachedRole() { return role; },
+        eosRoleCache: new Map([[userId, role]]),
+        isEosCachedAccountReady: methods.prototype.isEosCachedAccountReady,
         eosDisabledUsers: new Set(disabled ? [userId] : []),
         eosPasswordSetupRequired: new Set(pending ? [userId] : []),
         eosRoleCacheHealthy: healthy,
@@ -320,7 +360,7 @@ function makeSocketGuard({ role = 'installer', userId = 'system.user.test', disa
         uiPushSessions: { clear() {} },
         getProtectedAdapterNames() { return ['admin', 'eos-admin', 'nexowatt-ui', 'nexowatt-devices']; },
     };
-    install.call(context, { commands });
+    methods.prototype.installEosSocketCommandGuard.call(context, { commands });
     return {
         originalCalls,
         replies,
@@ -391,11 +431,11 @@ test('socket customer datapoints remain read-only while normal installer writes 
     assert.equal(reader.originalCalls.length, 1);
 });
 
-async function runFirstPassword(currentPassword, passwordMatches = false, verificationAvailable = true) {
+async function runFirstPassword(currentPassword, passwordMatches = false, verificationAvailable = true, confirmed = true) {
     const { web } = makeWeb();
     const calls = { verify: 0, write: 0, metadata: 0, invalidate: 0, clearedCookies: [] };
     web.getEosRequestAccess = async () => ({ userId: 'system.user.guest', role: 'enduser' });
-    web.getEosFirstLoginPasswordState = async () => ({ required: true, minLength: 12 });
+    web.getEosFirstLoginPasswordState = async () => ({ required: calls.metadata === 0 || !confirmed, minLength: 12 });
     web.isEosSameOriginWrite = () => true;
     web.adapter.checkPasswordAsync = async () => { calls.verify++; return passwordMatches; };
     if (!verificationAvailable) delete web.adapter.checkPasswordAsync;
@@ -438,6 +478,10 @@ test('first-password change rejects invalid current credentials and unavailable 
     assert.equal(unavailable.calls.metadata, 0);
 });
 
+test('a successful password API call cannot override an unconfirmed first-login gate', async () => {
+    await assert.rejects(runFirstPassword('current-test-only-credential', true, true, false), /passwordSetupUnconfirmed/);
+});
+
 test('first-password change with correct current credential writes and invalidates the session', async () => {
     const outcome = await runFirstPassword('current-test-only-credential', true);
     assert.equal(outcome.status, 200);
@@ -455,7 +499,7 @@ function roleCacheFixture() {
     const start = code.indexOf('async refreshEosRoleCache() {');
     const end = code.indexOf('getEosCachedRole(', start);
     assert.ok(start >= 0 && end > start, 'Shipped role cache refresh is available');
-    const refresh = vm.runInNewContext(`({ ${code.slice(start, end)} }).refreshEosRoleCache`, {}, { filename: 'build/main.js:roleCache', timeout: 5000 });
+    const refresh = vm.runInNewContext(`({ ${code.slice(start, end)} }).refreshEosRoleCache`, { eosAccountPolicy_1: accountPolicy }, { filename: 'build/main.js:roleCache', timeout: 5000 });
     const objects = {
         'system.group.service': { common: { members: ['system.user.support'] } },
         'system.group.installer': { common: { members: ['system.user.install'] } },
@@ -464,7 +508,7 @@ function roleCacheFixture() {
         'system.user.admin': { ...guest(), _id: 'system.user.admin' },
         'system.user.support': { ...guest(), _id: 'system.user.support', common: { enabled: false } },
         'system.user.install': { ...guest(), _id: 'system.user.install', native: { nexowattEosAccount: { forcePasswordChange: true } } },
-        'system.user.guest': guest(),
+        'system.user.guest': { ...guest(), native: { nexowattEosAccount: { passwordInitialized: true } } },
     };
     const context = {
         eosRoleCacheHealthy: true,
@@ -522,77 +566,119 @@ test('message dispatch denies every chat capability before any privileged MCP co
     assert.ok(replies.every(row => row[2].error.includes('deaktiviert')));
 });
 
-async function runStartupSecret(systemConfig, persistenceFails = false) {
+// Run shipped startup and key persistence in an isolated private instance.
+// Test keys never touch platform configuration or an existing installation.
+async function runStartupSecret(systemConfig, { existing, persistenceFails = false, permissive = false } = {}) {
     const code = read('build/main.js');
     const start = code.indexOf('onReady = async () => {');
-    const followingComment = /\n\s*\/\*\*/.exec(code.slice(start));
-    assert.ok(start >= 0 && followingComment, 'Shipped startup method is available');
-    const body = code.slice(start, start + followingComment.index);
-    const calls = { init: 0, persistence: 0, randomSizes: [], events: [], errors: [] };
-    const random = { randomBytes(size, callback) {
-        calls.randomSizes.push(size);
-        const bytes = crypto.randomBytes(size);
-        if (callback) { void Promise.resolve().then(() => callback(null, bytes)); return; }
-        return bytes;
-    } };
-    const adapterCore = { I18n: { init: async () => {} }, getAbsoluteInstanceDataDir: () => '/isolated-test-data' };
-    const licenseModule = { EosLicenseService: class { async start() { calls.events.push('license-start'); } } };
-    const sessionModule = { EosSessionSecurity: class {} };
-    const sandbox = {
-        console, Buffer, __dirname: path.join(root, 'build'), systemLanguage: 'en',
-        _nodeCrypto: random, node_crypto_1: random,
-        _nodePath: path, node_path_1: path,
-        _adapterCore: adapterCore, adapter_core_1: adapterCore,
-        _eosLicenseService: licenseModule, eosLicenseService_1: licenseModule,
-        _eosSessionSecurity: sessionModule, eosSessionSecurity_1: sessionModule,
-        async ensureEosStableInitialAccounts() { calls.events.push('accounts'); },
-        // Negative control needs only a nonempty old fallback, never its actual bytes.
-        secret: 'negative-control-legacy-fallback-placeholder',
-    };
-    const Startup = vm.runInNewContext(`(class { ${body} })`, sandbox, { filename: 'build/main.js:onReady', timeout: 5000 });
-    const adapter = new Startup();
-    Object.assign(adapter, {
-        config: {},
-        log: { ...quietLog, error(message) { calls.errors.push(String(message)); } },
-        async getForeignObjectAsync(id) { assert.equal(id, 'system.config'); return copy(systemConfig); },
-        async extendForeignObjectAsync(id, value) {
+    const end = code.indexOf('\n    };', start);
+    const warning = code.indexOf('async warnIfLocalAdminPasswordMissing() {');
+    const warningEnd = code.indexOf('\n    }', warning);
+    assert.ok(start >= 0 && end > start && warning > end && warningEnd > warning, 'Shipped startup methods are available');
+    const calls = { init: 0, persistence: 0, randomSizes: [], events: [], errors: [], recovery: [] };
+    const instance = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'eos-secret-fixture-'));
+    const directory = path.join(instance, 'security');
+    const filename = path.join(directory, 'socket-secret');
+    try {
+        if (existing !== undefined) {
+            fs.mkdirSync(directory, { mode: 0o700 });
+            fs.writeFileSync(filename, existing, { mode: 0o600, flag: 'wx' });
+            if (permissive) fs.chmodSync(filename, 0o644);
+        }
+        // Use the real loader and filesystem. Inject only an fsync failure and count random bytes.
+        const secret = {};
+        const scopedFs = Object.create(fs);
+        scopedFs.fsyncSync = fd => {
             calls.persistence++;
-            assert.equal(id, 'system.config');
-            calls.events.push('persist-start');
-            await Promise.resolve();
-            assert.equal(calls.init, 0, 'Web startup cannot race the awaited secret write');
-            if (persistenceFails) throw new Error('simulated secret persistence failure');
-            calls.persistedSecret = value.native.secret;
+            assert.equal(calls.init, 0, 'Web startup cannot race persistence');
+            if (persistenceFails) throw new Error('simulated private key persistence failure');
+            fs.fsyncSync(fd);
             calls.events.push('persist-complete');
-        },
-        init() { assert.equal(this.config.auth, true, 'Web startup always requires authentication'); calls.init++; calls.events.push('init'); },
-    });
-    // Also expose the older callback-era name for a faithful negative control.
-    adapter.extendForeignObject = adapter.extendForeignObjectAsync;
-    await adapter.onReady();
-    await new Promise(resolve => setImmediate(resolve));
-    return { adapter, calls };
+        };
+        vm.runInNewContext(read('build/lib/eosSocketSecret.js'), {
+            module: secret, require(name) {
+                if (name === 'node:fs') return scopedFs;
+                if (name === 'node:path') return path;
+                if (name === 'node:crypto') return { randomBytes(size) { calls.randomSizes.push(size); return crypto.randomBytes(size); } };
+                throw new Error('Unexpected socket secret dependency');
+            }, process: { platform: process.platform, getuid: process.getuid?.bind(process) },
+        }, { filename: 'build/lib/eosSocketSecret.js', timeout: 5000 });
+
+        const sandbox = {
+            console, Buffer, __dirname: path.join(root, 'build'), systemLanguage: 'en', node_path_1: path,
+            adapter_core_1: { I18n: { init: async () => {} }, getAbsoluteInstanceDataDir: () => instance, controllerDir: instance },
+            eosLicenseService_1: { EosLicenseService: class { async start() { calls.events.push('license-start'); } } },
+            eosSessionSecurity_1: { EosSessionSecurity: class {} },
+            eosLegacyMigration_1: { EosLegacyMigration: class {
+                async start() {} status() { return { phase: 'READY' }; } async verifyRuntime() {}
+            } },
+            eosUnifiedOwnership_1: { createOwnershipGuard: () => ({ async start() {} }) },
+            eosSocketSecret_1: secret.exports,
+            async ensureEosStableInitialAccounts() { calls.events.push('accounts'); },
+            secret: 'negative-control-legacy-fallback-placeholder',
+        };
+        const Startup = vm.runInNewContext(`(class { ${code.slice(start, end + 7)}\n${code.slice(warning, warningEnd + 6)} })`,
+            sandbox, { filename: 'build/main.js:onReady', timeout: 5000 });
+        const adapter = new Startup();
+        Object.assign(adapter, {
+            config: {},
+            log: { ...quietLog, error(message) { calls.errors.push(String(message)); } },
+            async getForeignObjectAsync(id) {
+                if (id === 'system.user.admin') return { ...guest(), _id: id };
+                assert.equal(id, 'system.config');
+                return copy(systemConfig);
+            },
+            async extendForeignObjectAsync() { assert.fail('Startup must never rotate a platform secret'); },
+            resumeMigrationAfterActivation() {},
+            async recoverEosMigrationStartup(reason) { calls.recovery.push(reason); },
+            init() {
+                assert.equal(this.config.auth, true, 'Web startup always requires authentication');
+                const stored = fs.readFileSync(filename);
+                assert.equal(stored.length, 32);
+                assert.ok(this.secret === stored.toString('hex'), 'Signing material must be on disk before startup');
+                calls.init++;
+                calls.events.push('init');
+            },
+        });
+        await adapter.onReady();
+        await new Promise(resolve => setImmediate(resolve));
+        if (fs.existsSync(filename)) {
+            calls.persistedSecret = fs.readFileSync(filename).toString('hex');
+            if (process.platform !== 'win32' && !permissive) {
+                assert.equal(fs.statSync(filename).mode & 0o077, 0);
+                assert.equal(fs.statSync(directory).mode & 0o077, 0);
+            }
+        }
+        return { adapter, calls };
+    } finally {
+        if (fs.existsSync(filename)) fs.unlinkSync(filename);
+        // No recursive delete. Leftover temporary key files must fail this test.
+        if (fs.existsSync(directory)) fs.rmdirSync(directory);
+        fs.rmdirSync(instance);
+    }
 }
 
 test('fresh session secret uses 32 random bytes and is persisted before web startup', async () => {
     const first = await runStartupSecret({ common: {}, native: {} });
     const second = await runStartupSecret({ common: {}, native: {} });
     for (const { adapter, calls } of [first, second]) {
-        assert.deepEqual(calls.randomSizes, [32]);
+        assert.equal(calls.randomSizes.filter(size => size === 32).length, 1);
         assert.equal(calls.persistence, 1);
         assert.equal(calls.init, 1);
-        assert.match(adapter.secret, /^[a-f0-9]{64}$/);
-        assert.equal(calls.persistedSecret, adapter.secret);
+        assert.ok(/^[a-f0-9]{64}$/.test(adapter.secret));
+        assert.ok(calls.persistedSecret === adapter.secret);
         assert.ok(calls.events.indexOf('persist-complete') < calls.events.indexOf('init'));
     }
-    assert.notEqual(first.adapter.secret, second.adapter.secret, 'Independent installations receive independent secrets');
+    assert.ok(first.adapter.secret !== second.adapter.secret, 'Independent installations receive independent secrets');
 });
 
 test('session-secret persistence failure denies web startup', async () => {
-    const { calls } = await runStartupSecret({ common: {}, native: {} }, true);
+    const { calls } = await runStartupSecret({ common: {}, native: {} }, { persistenceFails: true });
     assert.equal(calls.persistence, 1);
     assert.equal(calls.init, 0);
+    assert.equal(calls.persistedSecret, undefined);
     assert.ok(calls.errors.some(message => message.includes('startup denied')));
+    assert.deepEqual(calls.recovery, ['EOS_MIGRATION_SESSION_START_FAILED']);
 });
 
 test('missing system.config never selects a built-in fallback session secret', async () => {
@@ -604,21 +690,24 @@ test('missing system.config never selects a built-in fallback session secret', a
 });
 
 test('valid existing installation session secret is preserved without regeneration', async () => {
-    const existing = 'existing-installation-test-secret-123456789';
-    const { adapter, calls } = await runStartupSecret({ common: {}, native: { secret: existing } });
-    assert.equal(adapter.secret, existing);
+    const existing = crypto.randomBytes(32);
+    const { adapter, calls } = await runStartupSecret({ common: {}, native: { secret: 'separate-system-secret' } }, { existing });
+    assert.ok(adapter.secret === existing.toString('hex'));
     assert.equal(calls.init, 1);
     assert.equal(calls.persistence, 0);
     assert.equal(calls.randomSizes.length, 0);
 });
 
-test('invalid nonempty existing installation secret denies web startup', async () => {
-    for (const secret of ['short', 123, { invalid: true }]) {
-        const { calls } = await runStartupSecret({ common: {}, native: { secret } });
+test('invalid or broadly readable existing installation secret denies web startup', async () => {
+    const invalid = [0, 5, 31, 33].map(size => ({ existing: crypto.randomBytes(size) }));
+    if (process.platform !== 'win32') invalid.push({ existing: crypto.randomBytes(32), permissive: true });
+    for (const options of invalid) {
+        const { calls } = await runStartupSecret({ common: {}, native: { secret: 'must-not-be-used-as-fallback' } }, options);
         assert.equal(calls.init, 0);
         assert.equal(calls.persistence, 0);
         assert.equal(calls.randomSizes.length, 0);
-        assert.ok(calls.errors.some(message => message.includes('invalid')));
+        assert.ok(calls.persistedSecret === options.existing.toString('hex'));
+        assert.ok(calls.errors.some(message => message.includes('EOS_SOCKET_SECRET_UNAVAILABLE')));
     }
 });
 

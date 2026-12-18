@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/www/login.ts
- * Quell-Hash: sha256:62816adc56165924d31e7b98d1dc547d34f0e2f90505e8527fa21d8d29281a77
+ * Quell-Hash: sha256:e5721f3d81cfec1d8ed3d616475b6126a5543e8c762a1275b54f5f462965f36f
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -28,6 +28,8 @@
  * einmal an die eigene Login-API; das EOS-Profil öffnet ausschließlich die vom
  * Server konfigurierte zentrale Anmeldung. Keine Passwort-/Tokenpersistenz.
  * Rücksprünge bleiben innerhalb bekannter UI-Routen derselben Adapterinstanz.
+ * Der direkte Aufruf von /login.html ermöglicht auch im Kiosk die persönliche
+ * Anmeldung. Automatische Rückleitungen mit Rücksprungziel folgen dem Kiosk.
  * Frames, unbestätigter Status, fehlende Konfiguration und Offlinebetrieb zeigen
  * keine Passwortmaske. Rollen und Seitenzugriffe prüft weiterhin der Server.
  * Bei Änderungen: Passwortübermittlung, Mehrfach-Submit, Profilwechsel und
@@ -50,6 +52,9 @@
         return;
     const elements = { form, userInput, passwordInput, submit, toggle, statusNode, description, central, frame, retry };
     const adminIntent = new URLSearchParams(window.location.search).get('admin') === '1';
+    // Das Statusflag unterdrückt nur den anonymen Kioskzugang. Die strengere
+    // Rollenprüfung gilt weiterhin ausschließlich beim expliziten Adminaufruf.
+    const accountIntent = adminIntent || (window.location.pathname === '/login.html' && !window.location.search);
     let current = null;
     let busy = false;
     let generation = 0;
@@ -78,7 +83,7 @@
         const controller = new AbortController();
         const timer = window.setTimeout(() => controller.abort(), 6000);
         try {
-            const response = await fetch('/api/auth/status' + (adminIntent ? '?admin=1' : ''), { credentials: 'same-origin', cache: 'no-store', redirect: 'error', signal: controller.signal });
+            const response = await fetch('/api/auth/status' + (accountIntent ? '?admin=1' : ''), { credentials: 'same-origin', cache: 'no-store', redirect: 'error', signal: controller.signal });
             if (!response.ok || !/^application\/json(?:\s*;|$)/i.test(response.headers.get('content-type') || ''))
                 throw new Error('status_unavailable');
             const reader = response.body?.getReader();
@@ -112,7 +117,7 @@
             if (!value || typeof value !== 'object' || Array.isArray(value))
                 throw new Error('status_invalid');
             const data = value;
-            const kioskIdentity = !adminIntent && data.kiosk === true && data.kioskEnabled === true && data.mode === 'kiosk'
+            const kioskIdentity = !accountIntent && data.kiosk === true && data.kioskEnabled === true && data.mode === 'kiosk'
                 && data.role === 'customer' && data.user === null && data.userId === null && data.authed === true
                 && Array.isArray(data.capabilities) && data.capabilities.length === 1 && data.capabilities[0] === 'frontend.open';
             if (!['iobroker', 'eos', 'kiosk'].includes(String(data.mode)) || (data.mode === 'kiosk' && !kioskIdentity)

@@ -2,36 +2,35 @@ import React, { useRef, useEffect } from 'react';
 import { useDrag } from 'react-dnd';
 import { getEmptyImage } from 'react-dnd-html5-backend';
 
-import { Typography, Card, CardContent, IconButton, Checkbox } from '@mui/material';
+import { Typography, Card, CardContent, IconButton, Checkbox, Button } from '@mui/material';
 
-import {
-    Person as PersonIcon,
-    Group as GroupIcon,
-    Clear as ClearIcon,
-    Edit as EditIcon,
-    Delete as DeleteIcon,
-} from '@mui/icons-material';
+import { Person as PersonIcon, Group as GroupIcon, Edit as EditIcon, Delete as DeleteIcon } from '@mui/icons-material';
 
-import { Icon, Utils, type AdminConnection, type Translate, type ThemeType } from '@iobroker/gui-components';
+import { needsStartPassword, type EosRoleView } from './eosRoles';
+import { Icon, Utils, type Translate, type ThemeType } from '@iobroker/gui-components';
 
 interface UserBlockProps {
     t: Translate;
     user: ioBroker.UserObject;
-    groups: ioBroker.GroupObject[];
+    groups: EosRoleView[];
     showUserEditDialog: (user: ioBroker.UserObject, isNew: boolean) => void;
     showUserDeleteDialog: (user: ioBroker.UserObject) => void;
-    updateData: () => void;
-    addUserToGroup?: (userId: string, groupId: string) => void;
-    removeUserFromGroup: (userId: string, groupId: string) => void;
+    setEnabled: (user: ioBroker.UserObject, enabled: boolean) => void;
+    addUserToGroup?: (userId: ioBroker.ObjectIDs.User, groupId: ioBroker.ObjectIDs.Group) => void;
     getText: (text: ioBroker.StringOrTranslated | undefined) => string;
     themeType: ThemeType;
     styles: Record<string, any>;
-    socket: AdminConnection;
     isDragging?: boolean;
 }
 
 const UserBlock: React.FC<UserBlockProps> = props => {
     const opacity = props.isDragging ? 0 : 1;
+    const assignments = props.groups.filter(group => group.members.has(props.user._id));
+    const protectedAccount =
+        props.user.common.dontDelete === true ||
+        props.user._id === 'system.user.admin' ||
+        assignments.some(row => row.key === 'admin');
+    const pending = needsStartPassword(props.user);
 
     const textColor = Utils.getInvertedColor(props.user.common.color, props.themeType, true);
 
@@ -57,16 +56,10 @@ const UserBlock: React.FC<UserBlockProps> = props => {
                     <Checkbox
                         checked={props.user.common.enabled}
                         style={{ color: textColor }}
-                        disabled={props.user.common.dontDelete}
-                        onChange={() => {
-                            void props.socket
-                                .extendObject(props.user._id, {
-                                    common: {
-                                        enabled: !props.user.common.enabled,
-                                    },
-                                })
-                                .then(() => props.updateData());
-                        }}
+                        disabled={
+                            protectedAccount || pending || (!props.user.common.enabled && !props.user.common.password)
+                        }
+                        onChange={() => props.setEnabled(props.user, !props.user.common.enabled)}
                     />
                     <IconButton
                         size="small"
@@ -77,7 +70,7 @@ const UserBlock: React.FC<UserBlockProps> = props => {
                     <IconButton
                         size="small"
                         onClick={() => props.showUserDeleteDialog(props.user)}
-                        disabled={props.user.common.dontDelete}
+                        disabled={protectedAccount}
                     >
                         <DeleteIcon style={props.user.common.dontDelete ? undefined : { color: textColor }} />
                     </IconButton>
@@ -110,51 +103,31 @@ const UserBlock: React.FC<UserBlockProps> = props => {
                             </span>
                         </div>
                     </Typography>
-                    {props.groups.find(
-                        group => group.common.members && group.common.members.includes(props.user._id),
-                    ) ? (
-                        <div>{props.t('In groups')}:</div>
-                    ) : null}
-                    <div>
-                        {props.groups.map(group => {
-                            if (!group.common.members || !group.common.members.includes(props.user._id)) {
-                                return null;
-                            }
-                            const _textColor =
-                                group && group.common?.color
-                                    ? Utils.getInvertedColor(group.common.color, props.themeType, true)
-                                    : textColor;
-
-                            return (
-                                <Card
-                                    key={group._id}
-                                    variant="outlined"
-                                    sx={props.styles.userGroupMember}
-                                    style={{
-                                        color: _textColor,
-                                        borderColor: `${_textColor}80`,
-                                        background: group.common?.color || 'inherit',
-                                    }}
-                                >
-                                    {group.common.icon ? (
-                                        <Icon
-                                            style={props.styles.icon}
-                                            src={group.common.icon}
-                                        />
-                                    ) : (
-                                        <GroupIcon style={props.styles.icon} />
-                                    )}
-                                    {props.getText(group.common.name)}
-                                    <IconButton
-                                        size="small"
-                                        onClick={() => props.removeUserFromGroup(props.user._id, group._id)}
-                                    >
-                                        <ClearIcon style={{ color: _textColor }} />
-                                    </IconButton>
-                                </Card>
-                            );
-                        })}
-                    </div>
+                    {assignments.length ? <div>{props.t('In groups')}</div> : null}
+                    {assignments.map(group => (
+                        <Card
+                            key={group.key}
+                            variant="outlined"
+                            sx={props.styles.userGroupMember}
+                        >
+                            <GroupIcon style={props.styles.icon} />
+                            {group.title}
+                        </Card>
+                    ))}
+                    {pending && !assignments.length
+                        ? props.groups.map(group => {
+                              const target = group.target;
+                              return target ? (
+                                  <Button
+                                      key={group.key}
+                                      size="small"
+                                      onClick={() => props.addUserToGroup?.(props.user._id, target)}
+                                  >
+                                      + {group.title}
+                                  </Button>
+                              ) : null;
+                          })
+                        : null}
                 </CardContent>
             </div>
         </Card>
@@ -175,8 +148,8 @@ const UserBlockDrag: React.FC<UserBlockProps> = props => {
             ),
         }),
         end: (item, monitor) => {
-            const dropResult = monitor.getDropResult<{ groupId: string }>();
-            if (item && dropResult) {
+            const dropResult = monitor.getDropResult<{ groupId: ioBroker.ObjectIDs.Group | null }>();
+            if (item && dropResult?.groupId) {
                 props.addUserToGroup?.(item.userId, dropResult.groupId);
             }
         },

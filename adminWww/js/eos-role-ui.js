@@ -20,7 +20,7 @@
     };
     const abort = new AbortController();
 
-    const safe = fn => { try { return fn(); } catch (_) { return undefined; } };
+    const safe = fn => { try { return fn(); } catch { return undefined; } };
     const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, match => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[match] || match));
     const normalize = value => String(value || '')
         .toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss')
@@ -234,10 +234,10 @@
     const updateNativeOverviewRole = () => {
         if (isLoginView() || currentRoute() !== 'tab-intro') return;
         const config = state.role === 'admin'
-            ? { label: 'Admin / Service', text: 'Systemstatus, Module, Dienste und Anlagenzugänge in einer modernen Serviceübersicht.' }
+            ? { label: 'Admin', text: 'Systemstatus, Module, Dienste und Anlagenzugänge in einer modernen Serviceübersicht.' }
             : state.role === 'installer'
                 ? { label: 'Installateur', text: 'Inbetriebnahme, Fehlersuche, Geräte- und EMS-Diagnose – mit deinen freigegebenen Installateurrechten.' }
-                : { label: 'Endkunde', text: 'Energie, Laden, Gebäude und die aktuellen EMS-Entscheidungen auf einen Blick.' };
+                : { label: 'User', text: 'Energie, Laden, Gebäude und die aktuellen EMS-Entscheidungen auf einen Blick.' };
         const hero = document.getElementById('eos-native-overview-hero');
         const description = hero?.querySelector('p');
         const role = hero?.querySelector('.eos-overview-role');
@@ -464,11 +464,11 @@
         const signature = normalize(textOf(element));
         const href = normalize(element?.getAttribute?.('href') || element?.href || element?.getAttribute?.('data-href') || '');
         if (/^(?:ems apps?(?: offnen| öffnen)?|app center|app-center|appcenter)$/.test(signature)
-            || /(?:^|[\/#?&_.-])(?:appcenter|app-center)(?:$|[\/#?&=_.-])/.test(href)) return 'ems';
+            || /(?:^|[/#?&_.-])(?:appcenter|app-center)(?:$|[/#?&=_.-])/.test(href)) return 'ems';
         if (/^(?:simulation|simulator)$/.test(signature)
-            || /(?:^|[\/#?&_.-])(?:simulation|simulator)(?:$|[\/#?&=_.-])/.test(href)) return 'simulation';
+            || /(?:^|[/#?&_.-])(?:simulation|simulator)(?:$|[/#?&=_.-])/.test(href)) return 'simulation';
         if (/^(?:lizenz|license)$/.test(signature)
-            || /(?:^|[\/#?&_.-])(?:license|lizenz)(?:$|[\/#?&=_.-])/.test(href)) return 'license';
+            || /(?:^|[/#?&_.-])(?:license|lizenz)(?:$|[/#?&=_.-])/.test(href)) return 'license';
         return '';
     };
     const isPrivilegedAction = element => !!privilegedActionKind(element);

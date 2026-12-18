@@ -99,10 +99,6 @@ declare global {
         loginTitle: string;
         /** If the SSO feature is active, it is set to string 'true' */
         ssoActive: string;
-        NEXOWATT_EOS_FIRST_LOGIN?: {
-            start: (account: string) => Promise<boolean> | boolean;
-            check?: (account: string) => Promise<boolean> | boolean;
-        };
         /** Public path of this admin instance, injected by the server */
         socketPath?: string;
     }
@@ -116,15 +112,10 @@ interface LoginState {
     showPassword: boolean;
     error: string;
     loggingIn: boolean;
-    firstLoginEligible: boolean;
-    firstLoginChecking: boolean;
-    firstLoginCheckedAccount: string;
 }
 
 export default class Login extends Component<object, LoginState> {
     private readonly passwordRef: React.RefObject<HTMLInputElement | null>;
-
-    private firstLoginCheckTimer: ReturnType<typeof setTimeout> | null = null;
 
     constructor(props: object) {
         super(props);
@@ -139,9 +130,6 @@ export default class Login extends Component<object, LoginState> {
             password: '',
             error: '',
             loggingIn,
-            firstLoginEligible: false,
-            firstLoginChecking: false,
-            firstLoginCheckedAccount: '',
         };
 
         // apply image
@@ -187,20 +175,26 @@ export default class Login extends Component<object, LoginState> {
 
     /** Go back to the page the user came from */
     private static redirectBack(): void {
-        // Get href from origin
-        // Extract from the URL like "http://localhost:8084/login?href=http://localhost:63342/ioBroker.socketio/example/index.html?_ijt=nqn3c1on9q44elikut4rgr23j8&_ij_reload=RELOAD_ON_SAVE" the href
         const urlObj = new URL(window.location.href);
         const href = urlObj.searchParams.get('href');
-        let origin;
+        // Login and first setup must always return to this installation.
         if (href) {
-            origin = href;
-            if (origin.startsWith('#')) {
-                origin = `./${origin}`;
+            try {
+                const target = new URL(href.startsWith('#') ? `./${href}` : href, urlObj);
+                if (
+                    target.origin === urlObj.origin &&
+                    target.protocol === urlObj.protocol &&
+                    !target.username &&
+                    !target.password
+                ) {
+                    window.location.href = target.href;
+                    return;
+                }
+            } catch {
+                // A malformed return address falls back to the local start page.
             }
-        } else {
-            origin = './';
         }
-        window.location.href = origin;
+        window.location.href = './';
     }
 
     private authenticateWithRefreshToken(): boolean {
@@ -237,108 +231,31 @@ export default class Login extends Component<object, LoginState> {
         return false;
     }
 
-    private getManagedFirstLoginAccount(): string {
-        return this.state.username
-            .trim()
-            .toLowerCase()
-            .replace(/^system\.user\./, '');
-    }
-
-    private isManagedFirstLoginAccount(): boolean {
-        return ['installer', 'guest', 'user'].includes(this.getManagedFirstLoginAccount());
-    }
-
-    private isManagedFirstLogin(): boolean {
-        const account = this.getManagedFirstLoginAccount();
-        return (
-            !this.state.password &&
-            this.isManagedFirstLoginAccount() &&
-            this.state.firstLoginEligible &&
-            this.state.firstLoginCheckedAccount === account
-        );
-    }
-
-    private scheduleFirstLoginEligibilityCheck(): void {
-        if (this.firstLoginCheckTimer) {
-            clearTimeout(this.firstLoginCheckTimer);
-        }
-        const account = this.getManagedFirstLoginAccount();
-        if (this.state.password || !this.isManagedFirstLoginAccount()) {
-            this.setState({
-                firstLoginEligible: false,
-                firstLoginChecking: false,
-                firstLoginCheckedAccount: account,
-            });
-            return;
-        }
-        this.setState({
-            firstLoginEligible: false,
-            firstLoginChecking: true,
-            firstLoginCheckedAccount: account,
-        });
-        this.firstLoginCheckTimer = setTimeout(async () => {
-            const currentAccount = this.getManagedFirstLoginAccount();
-            if (currentAccount !== account || this.state.password) {
-                return;
-            }
-            try {
-                const checker = window.NEXOWATT_EOS_FIRST_LOGIN?.check;
-                const eligible = checker ? !!(await checker(account)) : false;
-                if (this.getManagedFirstLoginAccount() === account && !this.state.password) {
-                    this.setState({
-                        firstLoginEligible: eligible,
-                        firstLoginChecking: false,
-                        firstLoginCheckedAccount: account,
-                    });
-                }
-            } catch {
-                this.setState({
-                    firstLoginEligible: false,
-                    firstLoginChecking: false,
-                    firstLoginCheckedAccount: account,
-                });
-            }
-        }, 120);
-    }
-
-    componentDidMount(): void {
-        // Browser password managers/autofill may populate the account after the first render.
-        [80, 300, 900].forEach(delay => setTimeout(() => this.scheduleFirstLoginEligibilityCheck(), delay));
-    }
-
-    componentWillUnmount(): void {
-        if (this.firstLoginCheckTimer) {
-            clearTimeout(this.firstLoginCheckTimer);
-        }
-    }
-
-    private onLoginAction(): void {
-        if (this.isManagedFirstLogin() && window.NEXOWATT_EOS_FIRST_LOGIN?.start) {
-            void window.NEXOWATT_EOS_FIRST_LOGIN.start(this.state.username);
-            return;
-        }
-        this.onLogin();
-    }
-
     onLogin(): void {
-        this.setState({ inProcess: true, error: '' }, async () => {
-            const response = await fetch(adminHref('oauth/token'), {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/x-www-form-urlencoded',
-                },
-                body: `grant_type=password&username=${encodeURIComponent(this.state.username)}&password=${encodeURIComponent(this.state.password)}&stayloggedin=${this.state.stayLoggedIn}&client_id=ioBroker`,
+        if (this.state.inProcess || !this.state.username || !this.state.password) {
+            return;
+        }
+        this.setState({ inProcess: true, error: '' }, () => {
+            void this.submitCredentials().catch(() => {
+                this.setState({ inProcess: false, error: I18n.t('wrongPassword') });
             });
-            if (await Login.processTokenAnswer(this.state.stayLoggedIn, response)) {
-                // Do not allow entering again as redirection is running
-                // this.setState({ inProcess: false });
-            } else {
-                this.setState({
-                    inProcess: false,
-                    error: I18n.t('wrongPassword'),
-                });
-            }
         });
+    }
+
+    private async submitCredentials(): Promise<void> {
+        const response = await fetch(adminHref('oauth/token'), {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+            },
+            body: `grant_type=password&username=${encodeURIComponent(this.state.username)}&password=${encodeURIComponent(this.state.password)}&stayloggedin=${this.state.stayLoggedIn}&client_id=ioBroker`,
+        });
+        if (!(await Login.processTokenAnswer(this.state.stayLoggedIn, response))) {
+            this.setState({
+                inProcess: false,
+                error: I18n.t('wrongPassword'),
+            });
+        }
     }
 
     render(): JSX.Element {
@@ -374,11 +291,7 @@ export default class Login extends Component<object, LoginState> {
         } else {
             content = (
                 <Paper
-                    className={`eos-login-card-modern${this.isManagedFirstLogin() ? ' eos-login-first-ready' : ''}${
-                        this.state.firstLoginChecking && this.isManagedFirstLoginAccount()
-                            ? ' eos-login-first-checking'
-                            : ''
-                    }`}
+                    className="eos-login-card-modern"
                     sx={styles.paper}
                 >
                     <Grid
@@ -422,24 +335,13 @@ export default class Login extends Component<object, LoginState> {
                         {window.location.search.includes('error') || this.state.error ? (
                             <div style={styles.alert}>{this.state.error || I18n.t('wrongPassword')}</div>
                         ) : null}
-                        {/* Keep the familiar compact login page. Installer/guest/user enter their account
-                            in the normal login field and leave the password empty only for an authorised first login. */}
                         <TextField
                             variant="outlined"
                             margin="normal"
                             disabled={this.state.inProcess}
                             required
                             value={this.state.username}
-                            onChange={e =>
-                                this.setState(
-                                    {
-                                        username: e.target.value,
-                                        firstLoginEligible: false,
-                                        firstLoginChecking: false,
-                                    },
-                                    () => this.scheduleFirstLoginEligibilityCheck(),
-                                )
-                            }
+                            onChange={e => this.setState({ username: e.target.value })}
                             onKeyUp={e => {
                                 if (e.key === 'Enter' && this.state.username) {
                                     e.preventDefault();
@@ -459,27 +361,14 @@ export default class Login extends Component<object, LoginState> {
                             variant="outlined"
                             margin="normal"
                             disabled={this.state.inProcess}
-                            required={!this.isManagedFirstLogin()}
+                            required
                             fullWidth
                             ref={this.passwordRef}
                             value={this.state.password}
-                            onChange={e =>
-                                this.setState(
-                                    {
-                                        password: e.target.value,
-                                        firstLoginEligible: false,
-                                        firstLoginChecking: false,
-                                    },
-                                    () => this.scheduleFirstLoginEligibilityCheck(),
-                                )
-                            }
+                            onChange={e => this.setState({ password: e.target.value })}
                             onKeyUp={e => {
-                                if (
-                                    e.key === 'Enter' &&
-                                    this.state.username &&
-                                    (this.state.password || this.isManagedFirstLogin())
-                                ) {
-                                    this.onLoginAction();
+                                if (e.key === 'Enter') {
+                                    this.onLogin();
                                 }
                             }}
                             slotProps={{
@@ -527,12 +416,8 @@ export default class Login extends Component<object, LoginState> {
                         />
                         <Button
                             type="submit"
-                            disabled={
-                                this.state.inProcess ||
-                                !this.state.username ||
-                                (!this.state.password && !this.isManagedFirstLogin())
-                            }
-                            onClick={() => this.onLoginAction()}
+                            disabled={this.state.inProcess || !this.state.username || !this.state.password}
+                            onClick={() => this.onLogin()}
                             fullWidth
                             variant="contained"
                             color="primary"

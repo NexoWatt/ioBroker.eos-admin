@@ -1,152 +1,87 @@
 import React, { type JSX } from 'react';
-import { useDrop, type DropTargetMonitor } from 'react-dnd';
-import { Typography, Card, CardContent, IconButton } from '@mui/material';
-
-import {
-    Person as PersonIcon,
-    Group as GroupIcon,
-    Clear as ClearIcon,
-    Edit as EditIcon,
-    Delete as DeleteIcon,
-} from '@mui/icons-material';
-
-import { Utils, Icon, type Translate, type ThemeType, type IobTheme } from '@iobroker/gui-components';
+import { useDrop } from 'react-dnd';
+import { Typography, Card, CardContent, IconButton, Box } from '@mui/material';
+import { Group as GroupIcon, Clear as ClearIcon } from '@mui/icons-material';
+import { type IobTheme, type Translate } from '@iobroker/gui-components';
+import { type EosRoleView } from './eosRoles';
 
 interface GroupBlockProps {
     t: Translate;
-    group: ioBroker.GroupObject;
+    group: EosRoleView;
     users: ioBroker.UserObject[];
-    showGroupEditDialog: (group: ioBroker.GroupObject, isNew: boolean) => void;
-    showGroupDeleteDialog: (group: ioBroker.GroupObject) => void;
-    removeUserFromGroup: (userId: string, groupId: string) => void;
+    removeUserFromGroup: (userId: ioBroker.ObjectIDs.User, groupId: ioBroker.ObjectIDs.Group) => void;
     getText: (text: ioBroker.StringOrTranslated | undefined) => string;
-    themeType: ThemeType;
-    styles: Record<string, any>;
     theme: IobTheme;
 }
 
-function canMeDrop(monitor: DropTargetMonitor<{ userId: ioBroker.ObjectIDs.User }>, props: GroupBlockProps): boolean {
-    return props.group.common.members ? !props.group.common.members.includes(monitor.getItem().userId) : true;
-}
-
-const GroupBlock: React.FC<GroupBlockProps> = (props: GroupBlockProps): JSX.Element => {
-    const [{ CanDrop, isOver /* , isCanDrop */ }, drop] = useDrop(
+const GroupBlock = ({ group, users, removeUserFromGroup, getText, theme, t }: GroupBlockProps): JSX.Element => {
+    const [{ isOver }, drop] = useDrop(
         () => ({
             accept: 'user',
-            drop: () => ({ groupId: props.group._id }),
-            canDrop: (item, monitor) => canMeDrop(monitor, props),
-            collect: monitor => ({
-                isOver: monitor.isOver(),
-                CanDrop: monitor.canDrop(),
-            }),
+            drop: () => ({ groupId: group.target }),
+            canDrop: (item: { userId: ioBroker.ObjectIDs.User }) =>
+                !!group.target && item.userId !== 'system.user.admin' && !group.members.has(item.userId),
+            collect: monitor => ({ isOver: monitor.isOver() && monitor.canDrop() }),
         }),
-        [props.group.common.members],
+        [group],
     );
-
-    let opacity = 0.7;
-    let backgroundColor: any;
-    const isActive = CanDrop && isOver;
-
-    if (isActive) {
-        opacity = CanDrop ? 1 : 0.125;
-        backgroundColor = props.styles.userGroupCardSecondary;
-    } else if (CanDrop) {
-        opacity = CanDrop ? 0.75 : 0.25;
-    }
-
-    const textColor = Utils.getInvertedColor(props.group.common.color, props.themeType, true);
-
-    const style: React.CSSProperties = { opacity, overflow: 'hidden', color: textColor };
-
-    if (props.group.common.color) {
-        style.backgroundColor = props.group.common.color;
-    }
-
     return (
         <Card
-            style={style}
+            variant="outlined"
             ref={(node: HTMLElement | null) => {
                 drop(node);
             }}
-            sx={Utils.getStyle(props.theme, props.styles.userGroupCard2, backgroundColor)}
+            sx={{ m: '10px', backgroundColor: isOver ? theme.palette.success.light : theme.palette.background.default }}
         >
-            <div style={props.styles.right}>
-                <IconButton
-                    size="small"
-                    onClick={() => props.showGroupEditDialog(props.group, false)}
-                >
-                    <EditIcon style={{ color: textColor }} />
-                </IconButton>
-                <IconButton
-                    size="small"
-                    onClick={() => props.showGroupDeleteDialog(props.group)}
-                    disabled={props.group.common.dontDelete}
-                >
-                    <DeleteIcon style={props.group.common.dontDelete ? undefined : { color: textColor }} />
-                </IconButton>
-            </div>
             <CardContent>
                 <Typography
-                    gutterBottom
-                    component="div"
-                    style={props.styles.userGroupTitle}
+                    component="h5"
+                    variant="h6"
+                    sx={{ display: 'flex', alignItems: 'center', gap: 1 }}
                 >
-                    {props.group.common.icon ? (
-                        <Icon
-                            style={props.styles.icon}
-                            src={props.group.common.icon}
-                        />
-                    ) : (
-                        <GroupIcon style={props.styles.icon} />
-                    )}
-                    <div>
-                        <div>
-                            <span style={props.styles.userGroupUserName}>{props.getText(props.group.common.name)}</span>
-                            <span>[{props.group._id}]</span>
-                        </div>
-                        {props.group.common.desc ? (
-                            <div style={props.styles.description}>{props.getText(props.group.common.desc)}</div>
-                        ) : null}
-                    </div>
+                    <GroupIcon /> {group.title}
                 </Typography>
-                {props.group.common.members?.length ? <div>{props.t('Group members')}:</div> : null}
-                <div>
-                    {(props.group.common.members || []).map((member, i) => {
-                        const user = props.users.find(u => u._id === member);
-                        const _textColor =
-                            user && user.common?.color
-                                ? Utils.getInvertedColor(user.common.color, props.themeType, true)
-                                : textColor;
-                        return user ? (
-                            <Card
-                                key={i}
-                                variant="outlined"
-                                sx={props.styles.userGroupMember}
-                                style={{
-                                    color: _textColor,
-                                    borderColor: `${_textColor}40`,
-                                    background: user.common?.color || 'inherit',
+                <Typography variant="caption">
+                    {t('Group members')} · {group.members.size}
+                </Typography>
+                <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mt: 1 }}>
+                    {[...group.members].map(([id, sources]) => {
+                        const user = users.find(row => row._id === id);
+                        if (!user) {
+                            return null;
+                        }
+                        return (
+                            <Box
+                                key={id}
+                                sx={{
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: 0.5,
+                                    border: 1,
+                                    borderColor: 'divider',
+                                    borderRadius: 1,
+                                    px: 1,
+                                    py: 0.5,
                                 }}
                             >
-                                {user.common.icon ? (
-                                    <Icon
-                                        style={props.styles.icon}
-                                        src={user.common.icon}
-                                    />
-                                ) : (
-                                    <PersonIcon style={props.styles.icon} />
-                                )}
-                                {props.getText(user.common.name)}
-                                <IconButton
-                                    size="small"
-                                    onClick={() => props.removeUserFromGroup(member, props.group._id)}
-                                >
-                                    <ClearIcon style={{ color: _textColor }} />
-                                </IconButton>
-                            </Card>
-                        ) : null;
+                                <span title={id}>{getText(user.common.name) || id.slice('system.user.'.length)}</span>
+                                {group.key !== 'admin' && id !== 'system.user.admin'
+                                    ? sources.map(groupId => (
+                                          <IconButton
+                                              key={groupId}
+                                              size="small"
+                                              aria-label={`${t('Remove')} ${id} · ${groupId}`}
+                                              title={`${t('Remove')} · ${groupId}`}
+                                              onClick={() => removeUserFromGroup(id, groupId)}
+                                          >
+                                              <ClearIcon fontSize="small" />
+                                          </IconButton>
+                                      ))
+                                    : null}
+                            </Box>
+                        );
                     })}
-                </div>
+                </Box>
             </CardContent>
         </Card>
     );

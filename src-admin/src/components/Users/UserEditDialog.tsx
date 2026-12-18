@@ -51,7 +51,7 @@ interface UserEditDialogProps {
     /** If user creation or edit dialog */
     isNew: boolean;
     onChange: (user: ioBroker.UserObject) => void;
-    saveData: (originalId: string | null) => Promise<void>;
+    saveData: (originalId: string | null, disconnectOidc?: boolean) => Promise<void>;
     innerWidth: number;
     getText: (text: ioBroker.StringOrTranslated | undefined) => string;
     styles: Record<string, React.CSSProperties>;
@@ -59,6 +59,7 @@ interface UserEditDialogProps {
 
 interface UserEditDialogState {
     originalId: string | null;
+    originalPassword: string;
     passwordRepeat: string;
     /** Serialized user as it was when the dialog opened, to detect unsaved changes */
     originalData: string;
@@ -69,6 +70,7 @@ export default class UserEditDialog extends Component<UserEditDialogProps, UserE
         super(props);
         this.state = {
             originalId: props.user._id,
+            originalPassword: props.user.common.password,
             passwordRepeat: props.user.common.password,
             originalData: JSON.stringify(props.user),
         };
@@ -113,16 +115,33 @@ export default class UserEditDialog extends Component<UserEditDialogProps, UserE
         const description = this.props.getText(this.props.user.common.desc);
         const name = this.props.getText(this.props.user.common.name);
 
-        const errorPassword = AdminUtils.checkPassword((this.props.user.common as any).password);
-        const errorPasswordRepeat = AdminUtils.checkPassword(
-            (this.props.user.common as any).password,
-            this.state.passwordRepeat,
-        );
+        const canSetPassword =
+            !this.props.isNew &&
+            this.state.originalId === 'system.user.admin' &&
+            this.props.user._id === this.state.originalId;
+        const errorPassword = canSetPassword ? AdminUtils.checkPassword(this.props.user.common.password) : '';
+        const errorPasswordRepeat = canSetPassword
+            ? AdminUtils.checkPassword(this.props.user.common.password, this.state.passwordRepeat)
+            : '';
+        const invalidId = this.props.isNew && !/^system\.user\.[a-z0-9_@-]{1,128}$/.test(this.props.user._id);
 
         // Offer "save" only once something was actually edited. A new user is always saveable.
         const changed = this.props.isNew || JSON.stringify(this.props.user) !== this.state.originalData;
+        const passwordChanged = canSetPassword && this.props.user.common.password !== this.state.originalPassword;
+        const mixedEdit =
+            passwordChanged &&
+            JSON.stringify({
+                ...this.props.user,
+                common: { ...this.props.user.common, password: this.state.originalPassword },
+            }) !== this.state.originalData;
 
-        let canSave = this.props.user._id !== 'system.user.' && !errorPassword && !errorPasswordRepeat && changed;
+        let canSave =
+            this.props.user._id !== 'system.user.' &&
+            !invalidId &&
+            !errorPassword &&
+            !errorPasswordRepeat &&
+            !mixedEdit &&
+            changed;
 
         if (this.props.isNew && idExists) {
             canSave = false;
@@ -166,6 +185,7 @@ export default class UserEditDialog extends Component<UserEditDialogProps, UserE
                                         this.props.user,
                                     ) as ioBroker.UserObject;
                                     if (
+                                        this.props.isNew &&
                                         !this.props.user.common.dontDelete &&
                                         name2Id(this.props.getText(newData.common.name)) === getShortId(newData._id)
                                     ) {
@@ -186,7 +206,8 @@ export default class UserEditDialog extends Component<UserEditDialogProps, UserE
                             <IOTextField
                                 label="ID edit"
                                 t={this.props.t}
-                                disabled={this.props.user.common.dontDelete}
+                                disabled={!this.props.isNew || this.props.user.common.dontDelete}
+                                error={invalidId ? 'Für die ID sind a–z, 0–9, _, @ und - erlaubt.' : undefined}
                                 value={this.props.user._id.split('.')[this.props.user._id.split('.').length - 1]}
                                 onChange={value => {
                                     const newData: ioBroker.UserObject = Utils.clone(
@@ -225,38 +246,51 @@ export default class UserEditDialog extends Component<UserEditDialogProps, UserE
                                 styles={this.props.styles}
                             />
                         </Grid>
-                        <Grid size={{ xs: 12, md: 6 }}>
-                            <IOTextField
-                                label="Password"
-                                t={this.props.t}
-                                value={this.props.user.common.password}
-                                error={errorPassword ? this.props.t(errorPassword) : undefined}
-                                onChange={value => {
-                                    const newData: ioBroker.UserObject = Utils.clone(
-                                        this.props.user,
-                                    ) as ioBroker.UserObject;
-                                    newData.common.password = value;
-                                    this.props.onChange(newData);
-                                }}
-                                type="password"
-                                autoComplete="new-password"
-                                icon={VpnKeyIcon}
-                                styles={this.props.styles}
-                            />
-                        </Grid>
-                        <Grid size={{ xs: 12, md: 6 }}>
-                            <IOTextField
-                                label="Password repeat"
-                                t={this.props.t}
-                                value={this.state.passwordRepeat}
-                                error={errorPasswordRepeat ? this.props.t(errorPasswordRepeat) : undefined}
-                                onChange={value => this.setState({ passwordRepeat: value })}
-                                type="password"
-                                autoComplete="new-password"
-                                icon={VpnKeyIcon}
-                                styles={this.props.styles}
-                            />
-                        </Grid>
+                        {canSetPassword ? (
+                            <>
+                                {mixedEdit ? (
+                                    <Grid size={12}>Bitte Profil und Admin-Passwort einzeln speichern.</Grid>
+                                ) : null}
+                                <Grid size={{ xs: 12, md: 6 }}>
+                                    <IOTextField
+                                        label="Password"
+                                        t={this.props.t}
+                                        value={this.props.user.common.password}
+                                        error={errorPassword ? this.props.t(errorPassword) : undefined}
+                                        onChange={value => {
+                                            const newData: ioBroker.UserObject = Utils.clone(
+                                                this.props.user,
+                                            ) as ioBroker.UserObject;
+                                            newData.common.password = value;
+                                            this.props.onChange(newData);
+                                        }}
+                                        type="password"
+                                        autoComplete="new-password"
+                                        icon={VpnKeyIcon}
+                                        styles={this.props.styles}
+                                    />
+                                </Grid>
+                                <Grid size={{ xs: 12, md: 6 }}>
+                                    <IOTextField
+                                        label="Password repeat"
+                                        t={this.props.t}
+                                        value={this.state.passwordRepeat}
+                                        error={errorPasswordRepeat ? this.props.t(errorPasswordRepeat) : undefined}
+                                        onChange={value => this.setState({ passwordRepeat: value })}
+                                        type="password"
+                                        autoComplete="new-password"
+                                        icon={VpnKeyIcon}
+                                        styles={this.props.styles}
+                                    />
+                                </Grid>
+                            </>
+                        ) : (
+                            <Grid size={12}>
+                                {this.props.isNew
+                                    ? 'Das Konto bleibt deaktiviert. Nach dem Speichern die Rolle zuordnen und unter „Zugänge & Rollen“ das Startpasswort erstellen.'
+                                    : 'Startpasswörter und Passwort-Reset für User und Installateure stehen unter „Zugänge & Rollen“ zur Verfügung.'}
+                            </Grid>
+                        )}
                         <Grid size={{ xs: 12, md: 6 }}>
                             <IconPicker
                                 icons={USER_ICONS}
@@ -326,7 +360,7 @@ export default class UserEditDialog extends Component<UserEditDialogProps, UserE
      * Render the button for OIDC connect/disconnect
      */
     renderOidcButton(): JSX.Element | null {
-        if (window.ssoActive !== 'true') {
+        if (window.ssoActive !== 'true' || this.props.user.common.enabled !== true) {
             // SSO is not active, do not show the button
             return null;
         }
@@ -353,11 +387,7 @@ export default class UserEditDialog extends Component<UserEditDialogProps, UserE
                 fullWidth
                 startIcon={<PersonOffIcon />}
                 sx={{ marginTop: 2 }}
-                onClick={async () => {
-                    delete this.props.user.common.externalAuthentication?.oidc;
-                    await this.props.saveData(this.state.originalId);
-                    window.alert('Single-Sign On disconnected!');
-                }}
+                onClick={() => this.props.saveData(this.state.originalId, true)}
             >
                 {this.props.t('Disconnect Single-Sign On')}
             </Button>

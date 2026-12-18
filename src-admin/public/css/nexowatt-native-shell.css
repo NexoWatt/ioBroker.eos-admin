@@ -545,6 +545,7 @@ html.eos-security-nonadmin [data-eos-admin-only-control="1"] { display: none !im
 html.eos-first-login-active,html.eos-first-login-active body { min-height: 100%; overflow: hidden !important; background: #020914 !important; }
 .eos-first-login-overlay { position: fixed; inset: 0; z-index: 2147483647; display: grid; place-items: center; box-sizing: border-box; padding: 24px; color: #effbff; background: radial-gradient(circle at 20% 0%,rgba(0,229,138,.15),transparent 38%),linear-gradient(145deg,#020914,#061927); font-family: Inter,Roboto,Arial,sans-serif; }
 .eos-first-login-card { width: min(520px,100%); box-sizing: border-box; padding: 30px; border: 1px solid rgba(0,229,138,.34); border-radius: 22px; background: rgba(4,21,33,.96); box-shadow: 0 28px 90px rgba(0,0,0,.58),0 0 42px rgba(0,229,138,.08); }
+.eos-first-login-overlay { overflow-y: auto; align-items: safe center; }
 .eos-first-login-logo { display: block; width: min(290px,78%); height: 84px; margin: 0 auto 4px; object-fit: contain; }
 .eos-first-login-kicker { margin-bottom: 20px; color: #00e58a; font-size: 11px; font-weight: 900; letter-spacing: .2em; text-align: center; text-transform: uppercase; }
 .eos-first-login-card h1 { margin: 0 0 12px; font-size: clamp(24px,5vw,34px); text-align: center; }
@@ -803,6 +804,11 @@ html.eos-modern-login body::before {
 .eos-account-management-status { min-height: 22px; margin: 14px 26px 0; color: #a8c6d2; }
 .eos-account-management-status[data-kind="success"] { color: #45f2a2; }
 .eos-account-management-status[data-kind="error"] { color: #ff8791; }
+.eos-account-management-status { overflow-wrap: anywhere; }
+.eos-account-result { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin: 12px 26px; }
+.eos-account-result:empty { display: none; }
+.eos-account-result code { flex: 1 1 18rem; padding: 12px; color: #eefaff; border-radius: 9px; background: #020914; overflow-wrap: anywhere; user-select: all; }
+.eos-account-installer-entry { display: block; margin-top: 14px; }
 .eos-account-list { display: grid; gap: 12px; padding: 12px 26px 24px; }
 .eos-account-row {
     display: grid;
@@ -827,7 +833,7 @@ html.eos-modern-login body::before {
 .eos-account-status-badge.disabled { color: #ff9099; background: rgba(255, 94, 108, .10); }
 .eos-account-details { grid-column: 1; display: flex; flex-wrap: wrap; gap: 6px 16px; padding-left: 59px; color: #91afbc; font-size: 12px; }
 .eos-account-actions { grid-column: 2; grid-row: 1 / span 2; display: flex; align-items: center; }
-.eos-account-reset { min-height: 42px; padding: 8px 13px; color: #03151c; font-weight: 900; border: 0; border-radius: 11px; background: linear-gradient(135deg, #00e58a, #45d5ff); cursor: pointer; }
+.eos-account-installer-entry, .eos-account-reset { min-height: 42px; padding: 8px 13px; color: #03151c; font-weight: 900; border: 0; border-radius: 11px; background: linear-gradient(135deg, #00e58a, #45d5ff); cursor: pointer; }
 .eos-account-reset:disabled { opacity: .48; cursor: not-allowed; }
 .eos-account-empty { padding: 30px; color: #97b4c0; text-align: center; border: 1px dashed rgba(133,193,218,.20); border-radius: 15px; }
 .eos-account-management-dialog>footer { position: sticky; bottom: 0; display: flex; justify-content: flex-end; gap: 10px; padding: 16px 26px 22px; border-top: 1px solid rgba(133,193,218,.12); background: rgba(3,18,29,.97); }

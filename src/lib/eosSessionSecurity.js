@@ -35,21 +35,97 @@ function stable(value, depth = 0) {
     }
     return value;
 }
+/**
+ * Keep legacy string and numeric setup versions distinct in the credential proof.
+ * The role policy decides eligibility. Arbitrary nested metadata is never copied.
+ *
+ * @param {unknown} value Stored version marker
+ * @returns {number|string|null} Bounded representation for equality checks
+ */
+function setupVersionMarker(value) {
+    if (value === undefined || value === null) {
+        return null;
+    }
+    if (typeof value === 'string' && /^\d{1,16}$/.test(value)) {
+        return value;
+    }
+    return typeof value === 'number' && Number.isSafeInteger(value) ? value : 'invalid';
+}
+
+/**
+ * Scope only unambiguous credential changes. Unclear identity, a disable, external
+ * authentication or a changed ACL must invalidate the entire security snapshot.
+ *
+ * @typedef {{_id: string, type: string, common: {enabled: boolean, password: string,
+ * externalAuthentication?: unknown}, acl?: unknown, native?: {nexowattManaged?: boolean, nexowattRole?: string,
+ * nexowattEosAccount?: {forcePasswordChange?: boolean, disabledForCredentialMigration?: boolean,
+ * passwordResetMode?: string, provisionedBy?: string}}}} CredentialUser
+ */
+
+/**
+ * @param {string} id Canonical controller object ID
+ * @param {CredentialUser} current Changed user
+ * @param {CredentialUser} previous Previous controller snapshot
+ * @returns {boolean} Whether account-local revocation is sufficient
+ */
+function isCredentialChange(id, current, previous) {
+    if (!/^system\.user\.[A-Za-z0-9_.@-]{1,128}$/.test(id)) {
+        return false;
+    }
+    for (const user of [current, previous]) {
+        if (
+            user?.type !== 'user' ||
+            user._id !== id ||
+            typeof user.common?.enabled !== 'boolean' ||
+            typeof user.common.password !== 'string' ||
+            user.common.externalAuthentication != null
+        ) {
+            return false;
+        }
+    }
+    if (JSON.stringify(stable(current.acl)) !== JSON.stringify(stable(previous.acl))) {
+        return false;
+    }
+    if (previous.common.enabled === current.common.enabled) {
+        return true;
+    }
+    const native = current.native;
+    const account = native?.nexowattEosAccount;
+    return (
+        current.common.enabled === true &&
+        current.common.password.length > 0 &&
+        previous.native?.nexowattEosAccount?.disabledForCredentialMigration === true &&
+        account?.forcePasswordChange === true &&
+        account.passwordResetMode === 'unique-temporary-password' &&
+        (account.provisionedBy === 'NexoWatt EOS' ||
+            (native?.nexowattManaged === true && (native.nexowattRole === 'customer' || native.nexowattRole === 'installer')))
+    );
+}
+
 function securityProjection(id, object) {
     if (!object) {
         return null;
     }
     if (id.startsWith('system.user.')) {
         const native = object.native || {};
+        const account = native.nexowattEosAccount;
         return [
             object.type,
+            object._id === id,
             object.common?.password,
             object.common?.externalAuthentication ?? null,
             object.common?.enabled !== false,
             object.acl,
-            native.nexowattEosAccount?.forcePasswordChange === true,
+            account?.forcePasswordChange === true,
             native.nexowattPasswordChangeRequired === true,
             native.eosPasswordChangeRequired === true,
+            native.nexowattFirstLoginPending === true,
+            native.eosFirstLoginRequired === true,
+            account?.initialProvisioningPending === true,
+            account?.disabledForCredentialMigration === true,
+            account?.passwordInitialized === true,
+            setupVersionMarker(account?.passwordSetupVersion),
+            setupVersionMarker(account?.passwordInitializationVersion),
         ];
     }
     if (id.startsWith('system.group.')) {
@@ -77,6 +153,8 @@ class EosSessionSecurity {
         this.maxPending = options.maxPending || 32;
         this.timeoutMs = options.timeoutMs || 2000;
         this.pending = 0;
+        // Entries exist only for admitted password logins, never for historical users.
+        this.loginAttempts = new Set();
         this.stopped = false;
         this.getOriginal = adapter.getSession.bind(adapter);
         this.setOriginal = adapter.setSession.bind(adapter);
@@ -424,11 +502,20 @@ class EosSessionSecurity {
         const getRefresh = model.getRefreshToken.bind(model);
         const save = model.saveToken.bind(model);
         model.getUser = async (name, password) => {
+            const userId = normalizeUser(name);
+            if (!userId || this.stopped || this.pending >= this.maxPending) {
+                return null;
+            }
+            const attempt = { userId };
+            this.loginAttempts.add(attempt);
             try {
                 return await this.bounded(async () => {
                     const before = await this.snapshot(name);
+                    if (!this.loginAttempts.has(attempt)) {
+                        return null;
+                    }
                     const user = await getUser(name, password);
-                    if (!user || !this.matches(before, await this.snapshot(user.id))) {
+                    if (!user || !this.matches(before, await this.snapshot(user.id)) || !this.loginAttempts.has(attempt)) {
                         return null;
                     }
                     this.proofs.set(user, this.createFamily(before));
@@ -436,6 +523,8 @@ class EosSessionSecurity {
                 });
             } catch {
                 return null;
+            } finally {
+                this.loginAttempts.delete(attempt);
             }
         };
         model.getRefreshToken = async token => {
@@ -486,13 +575,39 @@ class EosSessionSecurity {
             ) {
                 return;
             }
+            if (isCredentialChange(id, object, previous)) {
+                this.revokeAccount(id);
+                return;
+            }
         } catch {
             /* Malformed security objects also revoke all sessions. */
         }
         this.revoke();
     }
 
+    /**
+     * Revoke every login for the target, including unfinished checks and their sockets/streams.
+     * @param {string} userId Canonical account id
+     */
+    revokeAccount(userId) {
+        if (typeof userId !== 'string' || !/^system\.user\.[A-Za-z0-9_.@-]{1,128}$/.test(userId)) {
+            this.revoke();
+            return;
+        }
+        for (const attempt of this.loginAttempts) {
+            if (attempt.userId === userId) {
+                this.loginAttempts.delete(attempt);
+            }
+        }
+        for (const [id, row] of this.families) {
+            if (row.proof.userId === userId) {
+                this.revokeFamily(id);
+            }
+        }
+    }
+
     revoke() {
+        this.loginAttempts.clear();
         this.epoch = randomBytes(32).toString('hex');
         for (const id of this.families.keys()) {
             this.revokeFamily(id);

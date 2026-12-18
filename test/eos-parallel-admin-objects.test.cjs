@@ -8,6 +8,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const ts = require('typescript');
 const crypto = require('node:crypto');
+const { eosPasswordSetupRequired } = require('tsx/cjs/api').require('../src/lib/eosAccountPolicy.ts', __filename);
 const sourcePath = path.resolve(__dirname, '../src/main.ts');
 const source = ts.createSourceFile(sourcePath, fs.readFileSync(sourcePath, 'utf8'), ts.ScriptTarget.Latest, true);
 const cls = source.statements.find(node => ts.isClassDeclaration(node) && node.name.text === 'Admin');
@@ -125,6 +126,7 @@ function fixture(initial = existingObjects(), config = {}) {
         randomBytes: crypto.randomBytes,
         semver: require('semver'),
         getEosRoleGroups: require('../src/lib/eosRolePolicy').getEosRoleGroups,
+        eosPasswordSetupRequired,
         setInterval(fn, ms) {
             timers.push({ fn, ms });
             return { unref() {} };
@@ -186,9 +188,9 @@ function fixture(initial = existingObjects(), config = {}) {
             writes.push(id);
             for (const key of Object.keys(value)) db[id][key] = { ...db[id][key], ...copy(value[key]) };
         },
-        async setPasswordAsync(user) {
-            passwords.push(user);
-            db[`system.user.${user}`].common.password = 'unique-fixture-hash';
+        async setPasswordAsync(userId) {
+            passwords.push(userId);
+            db[userId].common.password = 'unique-fixture-hash';
         },
         async checkPasswordAsync() {
             throw new Error('Foreign account password must not be checked');
@@ -269,14 +271,13 @@ test('new installation creates only missing EOS role groups and disabled EOS acc
         'system.group.endkunde',
         'system.group.installateur',
         'system.group.nexowatt-service',
-        'system.user.guest',
         'system.user.installer',
         'system.user.user',
     ]);
     assert.deepEqual(f.db['system.group.nexowatt-service'].common.members, []);
     assert.deepEqual(f.db['system.group.installateur'].common.members, ['system.user.installer']);
-    assert.deepEqual(f.db['system.group.endkunde'].common.members, ['system.user.guest', 'system.user.user']);
-    for (const user of ['guest', 'installer', 'user']) assert.equal(f.db[`system.user.${user}`].common.enabled, false);
+    assert.deepEqual(f.db['system.group.endkunde'].common.members, ['system.user.user']);
+    for (const user of ['installer', 'user']) assert.equal(f.db[`system.user.${user}`].common.enabled, false);
     const before = copy(f.db);
     f.writes.length = 0;
     await f.target.enforceEosSecurity('periodic');
@@ -312,7 +313,7 @@ test('existing EOS-owned insecure accounts are still retired without touching fo
     const f = fixture(initial);
     await f.stableAccounts();
     assert.equal(f.db['system.user.installer'].common.enabled, false);
-    assert.deepEqual(f.passwords, ['installer']);
+    assert.deepEqual(f.passwords, ['system.user.installer']);
     assert.deepEqual(f.db['system.user.guest'], initial['system.user.guest']);
     assert.deepEqual(f.db['system.user.user'], initial['system.user.user']);
 });

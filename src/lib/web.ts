@@ -18,6 +18,12 @@ import * as bodyParser from 'body-parser';
 import cookieParser from 'cookie-parser';
 import { createEosCookieNamespace } from './eosCookieNamespace';
 import { getEosRoleGroups, resolveEosRole as resolveSharedEosRole } from './eosRolePolicy';
+import {
+    eosAccountTarget,
+    eosPasswordSetupRequired,
+    EosCredentialOperations,
+    type AccountTarget,
+} from './eosAccountPolicy';
 import type { InternalStorageToken } from '@iobroker/socket-classes';
 import type { AdminAdapterConfig } from '../types';
 import { hasEosUrlCredentials, isEosSameOriginRequest, safeEosLoginPrefix } from './eosRequestSecurity';
@@ -410,6 +416,7 @@ export default class Web {
     private readonly instanceProxy: InstanceProxy;
     private detachCookieNamespace: (() => void) | undefined;
     private readonly systemRequests = new WeakSet<Request>();
+    private credentialOperations?: EosCredentialOperations;
     private unified!: UnifiedSessions;
     private startupFailed = false;
     private closed = false;
@@ -1051,8 +1058,8 @@ export default class Web {
         return String(value.de || value.en || Object.values(value)[0] || '');
     }
 
-    private async getEosGroupDetailsForUser(userId: string): Promise<{ id: string; name: string; desc: string }[]> {
-        const groups: { id: string; name: string; desc: string }[] = [];
+    private async readEosAccessGroups(): Promise<ioBroker.GroupObject[]> {
+        const groups: ioBroker.GroupObject[] = [];
         try {
             const result = await this.adapter.getObjectViewAsync('system', 'group', {
                 startkey: 'system.group.',
@@ -1080,21 +1087,25 @@ export default class Web {
                     throw new Error('invalidGroupIdentity');
                 }
                 groupIds.add(groupId);
-                const members = Array.isArray(group?.common?.members) ? group.common.members : [];
-                if (members.includes(userId as ioBroker.ObjectIDs.User)) {
-                    groups.push({
-                        id: groupId,
-                        name: this.getTranslatedName(group?.common?.name),
-                        desc: this.getTranslatedName(group?.common?.desc),
-                    });
-                }
+                groups.push(group);
             }
         } catch {
             // Never return a partial or guessed role after an unavailable/invalid view.
             this.adapter.log.debug('Cannot resolve EOS security groups: group view unavailable or invalid');
             throw new Error('EOS_SECURITY_GROUPS_UNAVAILABLE');
         }
-        return groups.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+        return groups;
+    }
+
+    private async getEosGroupDetailsForUser(userId: string): Promise<{ id: string; name: string; desc: string }[]> {
+        return (await this.readEosAccessGroups())
+            .filter(group => group.common?.members?.includes(userId as ioBroker.ObjectIDs.User))
+            .map(group => ({
+                id: group._id,
+                name: this.getTranslatedName(group.common.name),
+                desc: this.getTranslatedName(group.common.desc),
+            }))
+            .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
     }
 
     private async getEosGroupsForUser(userId: string): Promise<string[]> {
@@ -1171,28 +1182,15 @@ export default class Web {
 
         try {
             const userObject = (await this.adapter.getForeignObjectAsync(userId)) as ioBroker.UserObject | null;
-            const native = (userObject?.native || {}) as Record<string, unknown>;
-            const account = (native.nexowattEosAccount || {}) as Record<string, unknown>;
-            const initialized =
-                account.passwordInitialized === true ||
-                Number(account.passwordSetupVersion || account.passwordInitializationVersion || 0) >= 1;
-            const stableForced =
-                native.nexowattPasswordChangeRequired === true ||
-                native.eosPasswordChangeRequired === true ||
-                native.nexowattFirstLoginPending === true ||
-                native.eosFirstLoginRequired === true;
-            const forced = account.forcePasswordChange === true || stableForced;
-            return {
-                required: forced || (role !== 'admin' && !initialized),
-                initialized: (initialized || role === 'admin') && !forced,
-                minLength,
-                version: 1,
-            };
-        } catch (e) {
-            this.adapter.log.warn(
-                `Cannot read EOS first-login state for ${userId}: ${e instanceof Error ? e.message : 'unknown error'}`,
-            );
-            // Fail closed for non-admin accounts: do not grant the full UI while the account
+            const required =
+                !userObject ||
+                userObject.type !== 'user' ||
+                userObject.common?.enabled !== true ||
+                eosPasswordSetupRequired(userObject.native, role);
+            return { required, initialized: !required, minLength, version: 1 };
+        } catch {
+            this.adapter.log.warn(`Cannot read EOS first-login state for ${userId}`);
+            // Fail closed for every role: do not grant the full UI while the account
             // initialization state cannot be verified.
             return { required: true, initialized: false, minLength, version: 1 };
         }
@@ -1242,56 +1240,71 @@ export default class Web {
         return { valid: true, password: value };
     }
 
-    private getEosPasswordUserName(userId: string): string {
-        const userName = String(userId || '')
-            .trim()
-            .replace(/^system\.user\./, '');
-        if (!/^[A-Za-z0-9_.@-]+$/.test(userName)) {
-            throw new Error('invalidPasswordTarget');
+    private async verifyEosPassword(userId: string, password: string): Promise<boolean> {
+        if (typeof this.adapter.checkPasswordAsync !== 'function') {
+            throw new Error('passwordVerificationUnavailable');
         }
-        return userName;
+        // A short name is resolved through the controller's editable display-name cache.
+        // The authorized object ID must remain the target throughout the operation.
+        const result = await this.adapter.checkPasswordAsync(userId, password, { user: EOS_PASSWORD_SERVICE_USER });
+        return Array.isArray(result) ? result[0] === true : result === true;
     }
 
-    private async setEosUserPassword(userId: string, password: string): Promise<void> {
-        // ioBroker's password API expects the account name (for example "user"), not the
-        // object id ("system.user.user"). Supplying the object id can return without changing
-        // the password on some controller versions. Always normalize to the real account name.
-        const userName = this.getEosPasswordUserName(userId);
-        // The server-side Admin/Service context performs the controller password write, so managed
-        // Installer and End User accounts do not need global users.write rights in the browser.
-        const options = { user: EOS_PASSWORD_SERVICE_USER };
-        if (!this.adapter.eosSessionSecurity) {
-            throw new Error('sessionSecurityUnavailable');
+    private async setEosUserPassword(userId: string, password: string, disabledHash?: string): Promise<void> {
+        if (
+            !/^system\.user\.[a-z0-9_.@-]{1,128}$/i.test(userId) ||
+            !this.adapter.eosSessionSecurity ||
+            typeof this.adapter.checkPasswordAsync !== 'function'
+        ) {
+            throw new Error('passwordVerificationUnavailable');
         }
-        this.adapter.eosSessionSecurity.revoke();
+        const options = { user: EOS_PASSWORD_SERVICE_USER };
+        if (typeof this.adapter.eosSessionSecurity.revokeAccount === 'function') {
+            this.adapter.eosSessionSecurity.revokeAccount(userId);
+        } else {
+            this.adapter.eosSessionSecurity.revoke();
+        }
         this.invalidateProxySessions();
         if (typeof this.adapter.setPasswordAsync === 'function') {
-            await this.adapter.setPasswordAsync(userName, password, options);
+            await this.adapter.setPasswordAsync(userId, password, options);
         } else if (typeof this.adapter.setPassword === 'function') {
             await new Promise<void>((resolve, reject) => {
                 void Promise.resolve(
-                    this.adapter.setPassword(userName, password, options, error => (error ? reject(error) : resolve())),
+                    this.adapter.setPassword(userId, password, options, error => (error ? reject(error) : resolve())),
                 ).catch(reject);
             });
         } else {
             throw new Error('passwordApiUnavailable');
         }
 
-        // Verify the write with the controller API whenever it is exposed. This prevents the
-        // UI from reporting success while the object database still contains the old hash.
-        if (typeof this.adapter.checkPasswordAsync === 'function') {
-            const result = await this.adapter.checkPasswordAsync(userName, password, options);
-            const valid = Array.isArray(result) ? result[0] === true : result === true;
-            if (!valid) {
-                throw new Error('passwordVerificationFailed');
+        if (disabledHash !== undefined) {
+            // The controller rejects checkPassword on disabled accounts. Require a changed hash
+            // and the mandatory setup gate before the first activation. Never enable on a no-op.
+            const written = await this.adapter.getForeignObjectAsync(userId);
+            if (
+                written?.type !== 'user' ||
+                written._id !== userId ||
+                written.common.enabled !== false ||
+                typeof written.common.password !== 'string' ||
+                !written.common.password.trim() ||
+                written.common.password === disabledHash ||
+                written.common.password === password ||
+                written.native?.nexowattEosAccount?.forcePasswordChange !== true ||
+                written.native?.nexowattEosAccount?.disabledForCredentialMigration !== true
+            ) {
+                throw new Error('passwordWriteFailed');
             }
-            return;
-        }
-
-        // Compatibility fallback for older controllers: require a non-empty stored password hash.
-        const userObject = (await this.adapter.getForeignObjectAsync(userId)) as ioBroker.UserObject | null;
-        if (!String(userObject?.common?.password || '').trim()) {
-            throw new Error('passwordWriteFailed');
+            try {
+                await this.adapter.extendForeignObjectAsync(userId, { common: { enabled: true } }, options);
+                if (!(await this.verifyEosPassword(userId, password))) {
+                    throw new Error('passwordVerificationFailed');
+                }
+            } catch (error) {
+                await this.adapter.extendForeignObjectAsync(userId, { common: { enabled: false } }, options);
+                throw error;
+            }
+        } else if (!(await this.verifyEosPassword(userId, password))) {
+            throw new Error('passwordVerificationFailed');
         }
     }
 
@@ -1345,6 +1358,23 @@ export default class Web {
             return;
         }
 
+        const operations = (this.credentialOperations ??= new EosCredentialOperations());
+        if (!operations.acquire(access.userId, access.userId)) {
+            res.status(429).json({ error: 'passwordOperationBusy' });
+            return;
+        }
+        try {
+            await this.completeEosPasswordSetup(req, res, { userId: access.userId, role: access.role });
+        } finally {
+            operations.release(access.userId);
+        }
+    }
+
+    private async completeEosPasswordSetup(
+        req: Request,
+        res: Response,
+        access: { userId: string; role: EosAccessRole },
+    ): Promise<void> {
         const passwordState = await this.getEosFirstLoginPasswordState(access.userId, access.role);
         if (!passwordState.required) {
             res.status(200).json({ success: true, alreadyInitialized: true });
@@ -1362,12 +1392,7 @@ export default class Web {
         }
         // A session issued before administrative reset cannot claim the new password without
         // proving possession of the current random temporary credential.
-        const check = await this.adapter.checkPasswordAsync(
-            this.getEosPasswordUserName(access.userId),
-            body.currentPassword,
-            { user: EOS_PASSWORD_SERVICE_USER },
-        );
-        if (!(Array.isArray(check) ? check[0] === true : check === true)) {
+        if (!(await this.verifyEosPassword(access.userId, body.currentPassword))) {
             res.status(403).json({ error: 'currentPasswordInvalid' });
             return;
         }
@@ -1380,6 +1405,15 @@ export default class Web {
             return;
         }
 
+        if (body.currentPassword === validation.password) {
+            res.status(400).json({ error: 'passwordUnchanged' });
+            return;
+        }
+        const current = await this.getEosRequestAccess(req);
+        if (current.userId !== access.userId || current.role !== access.role) {
+            res.status(403).json({ error: 'passwordSetupNotAllowed' });
+            return;
+        }
         await this.setEosUserPassword(access.userId, validation.password);
         const now = new Date().toISOString();
         await this.updateEosAccountMetadata(access.userId, (native, account) => {
@@ -1391,6 +1425,8 @@ export default class Web {
             account.passwordSetAt = now;
             account.firstLoginCompletedAt = now;
             account.forcePasswordChange = false;
+            account.initialProvisioningPending = false;
+            account.disabledForCredentialMigration = false;
             account.passwordlessFirstLoginAllowed = false;
             native.nexowattPasswordChangeRequired = false;
             native.eosPasswordChangeRequired = false;
@@ -1402,6 +1438,9 @@ export default class Web {
         await this.destroyEosRequestSessions(req);
         for (const cookie of ['access_token', 'refresh_token', 'connect.sid']) {
             res.clearCookie(cookie);
+        }
+        if ((await this.getEosFirstLoginPasswordState(access.userId, access.role)).required) {
+            throw new Error('passwordSetupUnconfirmed');
         }
 
         this.adapter.log.info(`EOS first-login password initialized for ${access.userId}`);
@@ -1427,46 +1466,54 @@ export default class Web {
         return Promise.resolve().then(() => this.denyEosAnonymousActivation(res));
     }
 
-    private async getEosManagedAccounts(requesterRole: EosAccessRole): Promise<Array<Record<string, unknown>>> {
-        const users = new Map<string, 'installer' | 'enduser'>();
-        const collect = async (role: 'installer' | 'enduser', groupIds: string[]): Promise<void> => {
-            for (const groupId of groupIds) {
-                const group = (await this.adapter.getForeignObjectAsync(groupId)) as ioBroker.GroupObject | null;
-                for (const userId of group?.common?.members || []) {
-                    const current = users.get(userId);
-                    if (!current || role === 'installer') {
-                        users.set(userId, role);
-                    }
+    private async getEosManagedAccounts(actor: {
+        userId: string;
+        role: EosAccessRole;
+    }): Promise<Record<string, unknown>[]> {
+        const groups = await this.readEosAccessGroups();
+        const managed = new Set([...this.getEosEndUserGroups(), ...this.getEosInstallerGroups()]);
+        const ids = new Set<string>();
+        for (const group of groups) {
+            if (!managed.has(group._id)) {
+                continue;
+            }
+            for (const member of group.common?.members ?? []) {
+                if (typeof member !== 'string' || !/^system\.user\.[a-z0-9_.@-]{1,128}$/.test(member)) {
+                    continue;
+                }
+                ids.add(member);
+                if (ids.size > 512) {
+                    throw new Error('accountListTooLarge');
                 }
             }
-        };
-        await collect('enduser', this.getEosEndUserGroups());
-        await collect('installer', this.getEosInstallerGroups());
-        const result: Array<Record<string, unknown>> = [];
-        for (const [userId, role] of [...users.entries()].sort(([a], [b]) => a.localeCompare(b))) {
-            if (requesterRole === 'installer' && role !== 'enduser') {
+        }
+        const result: Record<string, unknown>[] = [];
+        const accountText = (value: unknown): string | null =>
+            typeof value === 'string' && value.length > 0 && value.length <= 160 ? value : null;
+        for (const userId of [...ids].sort()) {
+            const user = await this.adapter.getForeignObjectAsync(userId);
+            if (user?.type !== 'user' || user._id !== userId) {
                 continue;
             }
-            const user = (await this.adapter.getForeignObjectAsync(userId)) as ioBroker.UserObject | null;
-            if (!user || userId === 'system.user.admin') {
+            const memberships = groups.filter(group => group.common?.members?.includes(user._id));
+            const target = eosAccountTarget(this.settings, actor, user, memberships);
+            if (!target) {
                 continue;
             }
-            const native = (user.native || {}) as Record<string, unknown>;
-            const account = (native.nexowattEosAccount || {}) as Record<string, unknown>;
-            const setup = await this.getEosFirstLoginPasswordState(userId, role);
+            const account = user.native?.nexowattEosAccount;
+            const required = eosPasswordSetupRequired(user.native, target.role);
             result.push({
                 id: userId,
                 userName: userId.replace(/^system\.user\./, ''),
-                displayName: this.getTranslatedName(user.common?.name),
-                role,
-                enabled: user.common?.enabled !== false,
-                migrationDisabled: account.disabledForCredentialMigration === true,
-                firstLoginRequired: setup.required,
-                passwordInitialized: setup.initialized,
+                displayName: this.getTranslatedName(user.common.name),
+                ...target,
+                enabled: user.common.enabled === true,
+                firstLoginRequired: required,
+                passwordInitialized: !required,
                 passwordlessFirstLoginAllowed: false,
-                passwordSetAt: account.passwordSetAt || account.firstLoginCompletedAt || null,
-                passwordResetAt: account.passwordResetAt || null,
-                passwordResetBy: account.passwordResetBy || null,
+                passwordSetAt: accountText(account?.passwordSetAt) ?? accountText(account?.firstLoginCompletedAt),
+                passwordResetAt: accountText(account?.passwordResetAt),
+                passwordResetBy: accountText(account?.passwordResetBy),
             });
         }
         return result;
@@ -1475,7 +1522,17 @@ export default class Web {
     private async sendEosAccountManagement(req: Request, res: Response): Promise<void> {
         res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
         const access = await this.getEosRequestAccess(req);
-        if (!access.userId || (access.role !== 'admin' && access.role !== 'installer')) {
+        if (
+            !access.userId ||
+            (access.role !== 'admin' && access.role !== 'installer') ||
+            (await this.getEosFirstLoginPasswordState(access.userId, access.role)).required
+        ) {
+            res.status(403).json({ error: 'permissionError' });
+            return;
+        }
+        const accounts = await this.getEosManagedAccounts({ userId: access.userId, role: access.role });
+        const current = await this.getEosRequestAccess(req);
+        if (current.userId !== access.userId || current.role !== access.role) {
             res.status(403).json({ error: 'permissionError' });
             return;
         }
@@ -1483,14 +1540,18 @@ export default class Web {
             role: access.role,
             canResetInstaller: access.role === 'admin',
             canResetEndUser: true,
-            accounts: await this.getEosManagedAccounts(access.role),
+            accounts,
         });
     }
 
     private async resetEosAccountPassword(req: Request, res: Response): Promise<void> {
         res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
         const access = await this.getEosRequestAccess(req);
-        if (!access.userId || (access.role !== 'admin' && access.role !== 'installer')) {
+        if (
+            !access.userId ||
+            (access.role !== 'admin' && access.role !== 'installer') ||
+            (await this.getEosFirstLoginPasswordState(access.userId, access.role)).required
+        ) {
             res.status(403).json({ error: 'permissionError' });
             return;
         }
@@ -1498,46 +1559,65 @@ export default class Web {
             res.status(403).json({ error: 'invalidRequestOrigin' });
             return;
         }
-        const targetUserId = this.normalizeEosUserId((req.body as { user?: unknown } | undefined)?.user);
-        if (!targetUserId || targetUserId === 'system.user.admin' || targetUserId === access.userId) {
+        const body: unknown = req.body;
+        if (
+            !body ||
+            typeof body !== 'object' ||
+            Array.isArray(body) ||
+            !('user' in body) ||
+            Object.keys(body).length !== 1 ||
+            typeof body.user !== 'string'
+        ) {
             res.status(400).json({ error: 'invalidTarget' });
             return;
         }
-        const targetAccess = await this.getEosAccessForUserId(targetUserId);
-        const explicitInstaller = targetAccess.groups.some(group => this.getEosInstallerGroups().includes(group));
-        const explicitEndUser = targetAccess.groups.some(group => this.getEosEndUserGroups().includes(group));
-        const explicitlyManagedRole: 'installer' | 'enduser' | null = explicitInstaller
-            ? 'installer'
-            : explicitEndUser
-              ? 'enduser'
-              : null;
+        const targetUserId = this.normalizeEosUserId(body.user);
         if (
-            targetAccess.role === 'admin' ||
-            !explicitlyManagedRole ||
-            (access.role === 'installer' && explicitlyManagedRole !== 'enduser')
+            !targetUserId ||
+            body.user !== targetUserId ||
+            targetUserId === 'system.user.admin' ||
+            targetUserId === access.userId
         ) {
-            // Never rely on the secure-default "enduser" classification for a password reset. The
-            // target must be an explicit member of a managed EOS installer/end-user group.
-            res.status(403).json({ error: 'permissionError' });
+            res.status(400).json({ error: 'invalidTarget' });
             return;
         }
-        const currentUser = (await this.adapter.getForeignObjectAsync(targetUserId)) as ioBroker.UserObject | null;
-        if (!currentUser) {
-            res.status(404).json({ error: 'accountNotFound' });
+        const operations = (this.credentialOperations ??= new EosCredentialOperations());
+        if (!operations.acquire(targetUserId, access.userId)) {
+            res.status(429).json({ error: 'passwordOperationBusy' });
             return;
         }
-        const accountMetadata: unknown = currentUser.native?.nexowattEosAccount;
-        const migrationDisabled =
-            !!accountMetadata &&
-            typeof accountMetadata === 'object' &&
-            'disabledForCredentialMigration' in accountMetadata &&
-            accountMetadata.disabledForCredentialMigration === true;
-        if (currentUser.common?.enabled === false && (!migrationDisabled || access.role !== 'admin')) {
-            res.status(409).json({ error: 'accountDisabled' });
+        try {
+            await this.issueEosStartPassword(req, res, { userId: access.userId, role: access.role }, targetUserId);
+        } finally {
+            operations.release(targetUserId);
+        }
+    }
+
+    private async issueEosStartPassword(
+        req: Request,
+        res: Response,
+        actor: { userId: string; role: EosAccessRole },
+        targetUserId: string,
+    ): Promise<void> {
+        const readTarget = async (): Promise<(AccountTarget & { user: ioBroker.UserObject }) | null> => {
+            const [user, groups] = await Promise.all([
+                this.adapter.getForeignObjectAsync(targetUserId),
+                this.readEosAccessGroups(),
+            ]);
+            if (user?.type !== 'user' || user._id !== targetUserId) {
+                return null;
+            }
+            const memberships = groups.filter(group => group.common?.members?.includes(user._id));
+            const target = eosAccountTarget(this.settings, actor, user, memberships);
+            return target ? { ...target, user } : null;
+        };
+        const target = await readTarget();
+        if (!target || !target.canReset) {
+            res.status(target ? 409 : 403).json({ error: target ? 'accountDisabled' : 'permissionError' });
             return;
         }
-        const temporaryPassword = `${randomBytes(24).toString('base64url')}!aA1`;
-        await this.setEosUserPassword(targetUserId, temporaryPassword);
+        // Mark setup as mandatory BEFORE the credential can be used. Even a failed
+        // controller write or a process interruption cannot grant access with a start password.
         const now = new Date().toISOString();
         await this.updateEosAccountMetadata(targetUserId, (native, account) => {
             account.passwordInitialized = false;
@@ -1545,12 +1625,7 @@ export default class Web {
             account.passwordInitializationVersion = 0;
             account.forcePasswordChange = true;
             account.passwordlessFirstLoginAllowed = false;
-            account.passwordResetAt = now;
-            account.passwordResetBy = access.userId;
             account.passwordResetMode = 'unique-temporary-password';
-            account.disabledForCredentialMigration = false;
-            account.passwordSetAt = null;
-            account.firstLoginCompletedAt = null;
             native.nexowattPasswordChangeRequired = true;
             native.eosPasswordChangeRequired = true;
             native.nexowattFirstLoginPending = true;
@@ -1559,20 +1634,49 @@ export default class Web {
             native.nexowattInitialPasswordVersion = 1;
             native.nexowattStableInitialCredentialVersion = 1;
         });
-        if (migrationDisabled) {
-            await this.adapter.extendForeignObjectAsync(
-                targetUserId,
-                { common: { enabled: true } },
-                { user: EOS_PASSWORD_SERVICE_USER },
-            );
+        const fresh = await readTarget();
+        const current = await this.getEosRequestAccess(req);
+        if (
+            current.userId !== actor.userId ||
+            current.role !== actor.role ||
+            !fresh?.canReset ||
+            fresh.role !== target.role ||
+            fresh.migrationDisabled !== target.migrationDisabled ||
+            fresh.user.native?.nexowattEosAccount?.forcePasswordChange !== true ||
+            fresh.user.common.password !== target.user.common.password
+        ) {
+            res.status(409).json({ error: 'accountChanged' });
+            return;
         }
-        this.adapter.log.warn(
-            `EOS account ${targetUserId} was reset to the mandatory initial-password flow by ${access.userId}`,
-        );
+        const temporaryPassword = `${randomBytes(24).toString('base64url')}!aA1`;
+        const disabledHash = fresh.migrationDisabled ? (fresh.user.common.password ?? '') : undefined;
+        await this.setEosUserPassword(targetUserId, temporaryPassword, disabledHash);
+        await this.updateEosAccountMetadata(targetUserId, (_native, account) => {
+            account.passwordResetAt = now;
+            account.passwordResetBy = actor.userId;
+            account.disabledForCredentialMigration = false;
+            account.initialProvisioningPending = false;
+            account.passwordSetAt = null;
+            account.firstLoginCompletedAt = null;
+        });
+        const confirmed = await readTarget();
+        const authorized = await this.getEosRequestAccess(req);
+        if (
+            !confirmed?.canReset ||
+            confirmed.role !== target.role ||
+            confirmed.user.common.enabled !== true ||
+            confirmed.user.native?.nexowattEosAccount?.forcePasswordChange !== true ||
+            authorized.userId !== actor.userId ||
+            authorized.role !== actor.role
+        ) {
+            res.status(409).json({ error: 'accountChanged' });
+            return;
+        }
+        this.adapter.log.info(`EOS start password issued for ${targetUserId} by ${actor.userId}`);
         res.status(200).json({
             success: true,
             user: targetUserId,
-            role: explicitlyManagedRole,
+            role: target.role,
             firstLoginRequired: true,
             passwordlessFirstLoginAllowed: false,
             initialPasswordRequired: true,
@@ -3105,10 +3209,8 @@ export default class Web {
                 },
             );
             this.server.app.post('/nexowatt/account/first-password', (req: Request, res: Response): void => {
-                void this.saveEosFirstLoginPassword(req, res).catch(e => {
-                    this.adapter.log.warn(
-                        `Cannot initialize EOS first-login password: ${e instanceof Error ? e.message : 'unknown error'}`,
-                    );
+                void this.saveEosFirstLoginPassword(req, res).catch(() => {
+                    this.adapter.log.warn('Cannot initialize EOS first-login password');
                     res.status(500).json({ error: 'passwordSetupFailed' });
                 });
             });
@@ -3116,10 +3218,8 @@ export default class Web {
                 '/nexowatt/account/manage',
                 this.eosTechnicalRouteGuard(false),
                 (req: Request, res: Response): void => {
-                    void this.sendEosAccountManagement(req, res).catch(e => {
-                        this.adapter.log.warn(
-                            `Cannot read EOS account management: ${e instanceof Error ? e.message : 'unknown error'}`,
-                        );
+                    void this.sendEosAccountManagement(req, res).catch(() => {
+                        this.adapter.log.warn('Cannot read EOS account management');
                         res.status(500).json({ error: 'accountManagementFailed' });
                     });
                 },
@@ -3128,10 +3228,8 @@ export default class Web {
                 '/nexowatt/account/reset',
                 this.eosTechnicalRouteGuard(false, true),
                 (req: Request, res: Response): void => {
-                    void this.resetEosAccountPassword(req, res).catch(e => {
-                        this.adapter.log.warn(
-                            `Cannot reset EOS account: ${e instanceof Error ? e.message : 'unknown error'}`,
-                        );
+                    void this.resetEosAccountPassword(req, res).catch(() => {
+                        this.adapter.log.warn('Cannot reset EOS account');
                         res.status(500).json({ error: 'accountResetFailed' });
                     });
                 },

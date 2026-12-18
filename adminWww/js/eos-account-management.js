@@ -1,56 +1,73 @@
-(() => {
+// @ts-check
+/**
+ * @typedef {{authenticated?: boolean, kiosk?: boolean, user?: string, mustChangePassword?: boolean, role?: string}} AccountPolicy
+ * @typedef {{kind?: string, status?: string|undefined}} PolicyEvent
+ * @typedef {{id:string, userName:string, displayName?:string, enabled:boolean, role:'installer'|'enduser', firstLoginRequired:boolean,
+ *   canReset?:boolean, migrationDisabled?:boolean, passwordSetAt?:number|string, passwordResetAt?:number|string, passwordResetBy?:string}} ManagedAccount
+ * @typedef {{accounts:ManagedAccount[], canResetInstaller:boolean, canResetEndUser:boolean}} AccountListing
+ * @typedef {{getPolicy?:()=>AccountPolicy|null, getStatus?:()=>string,
+ *   subscribe?:(fn:(policy:AccountPolicy|null|undefined, event?:PolicyEvent)=>void)=>unknown}} AccountPolicyClient
+ * @typedef {Window & typeof globalThis & {
+ *   NEXOWATT_EOS_POLICY_CLIENT?: AccountPolicyClient, NEXOWATT_EOS_BOOTSTRAP_POLICY?:AccountPolicy,
+ *   NEXOWATT_EOS_DOM_COORDINATOR?: {subscribe?:(fn:()=>void)=>unknown},
+ *   NEXOWATT_EOS_ACCOUNT_MANAGEMENT?: Readonly<{version:string, open:()=>void, close:()=>void, refresh:()=>Promise<void>, refreshEntry:()=>void}>
+ * }} AccountWindow
+ */
+((/** @type {AccountWindow} */ window) => {
     'use strict';
 
     const VERSION = 'v98-account-management-real-password-write';
-    const script = document.currentScript || document.querySelector('script[src*="eos-account-management.js"]');
     const base = new URL('/', window.location.href);
     const abort = new AbortController();
-    const state = { role: 'unknown', policy: null, overlay: null, entry: null, unsubscribe: null, observer: null };
+    /** @type {{role:string, policy?:AccountPolicy|null, overlay:HTMLElement|null, entry:HTMLElement|null, busy:boolean,
+     *   hideTimer:number, request:AbortController|null, observer?:unknown}} */
+    const state = { role: 'unknown', policy: null, overlay: null, entry: null, busy: false, hideTimer: 0, request: null };
 
-    const normalize = value => String(value || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss');
     const language = () => {
         const value = String(navigator.language || 'de').toLowerCase();
         return value.startsWith('nl') ? 'nl' : value.startsWith('en') ? 'en' : 'de';
     };
     const i18n = {
         de: {
-            launcher: 'Zugänge', titleAdmin: 'Zugänge & Rollen', titleInstaller: 'Endkunden-Zugänge',
-            introAdmin: 'Setze Installateur- oder Endkundenzugänge sicher auf die einmalige Erstanmeldung zurück.',
-            introInstaller: 'Du kannst Endkundenzugänge zurücksetzen. Admin- und Installateurzugänge bleiben NexoWatt Service vorbehalten.',
+            launcher: 'Zugänge', titleAdmin: 'Zugänge & Rollen', titleInstaller: 'User-Zugänge',
+            introAdmin: 'Erstelle ein Startpasswort für einen Installateur oder einen User.',
+            introInstaller: 'Hier kannst du ein Startpasswort für Kunden erstellen oder ihr Passwort zurücksetzen.',
             loading: 'Zugänge werden geladen …', empty: 'Keine passenden Konten gefunden.', close: 'Schließen', refresh: 'Aktualisieren',
-            installer: 'Installateur', enduser: 'Endkunde / Gast', active: 'Passwort aktiv', first: 'Erstanmeldung offen', disabled: 'Deaktiviert',
-            reset: 'Passwort zurücksetzen', resetting: 'Wird zurückgesetzt …', resetConfirm: name => `Soll der Zugang „${name}“ wirklich zurückgesetzt werden? Das bisherige Passwort wird ungültig. Es wird ein neues zufälliges Startpasswort erzeugt und einmalig angezeigt. Beim nächsten Login muss ein persönliches Passwort vergeben werden.`,
-            resetDone: name => `Der Zugang „${name}“ ist zurückgesetzt. Dieses zufällige Startpasswort sicher weitergeben; beim nächsten Login muss ein persönliches Passwort festgelegt werden:`,
+            installer: 'Installateur', enduser: 'User', issue: 'Startpasswort erstellen', hide: 'Ausblenden', issueConfirm: (/** @type {string} */ name) => `Startpasswort für „${name}“ erstellen? Das zufällige Startpasswort wird einmal angezeigt.`, active: 'Passwort aktiv', first: 'Erstanmeldung offen', disabled: 'Deaktiviert',
+            reset: 'Passwort zurücksetzen', resetting: 'Wird zurückgesetzt …', resetConfirm: (/** @type {string} */ name) => `Soll der Zugang „${name}“ wirklich zurückgesetzt werden? Das bisherige Passwort wird ungültig. Es wird ein neues zufälliges Startpasswort erzeugt und einmalig angezeigt. Beim nächsten Login muss ein persönliches Passwort vergeben werden.`,
+            resetDone: (/** @type {string} */ name) => `Gib das Startpasswort für „${name}“ vertraulich weiter. Es wird hier 2 Minuten angezeigt. Bei der nächsten Anmeldung vergibt die Person ihr eigenes Passwort.`,
             resetFailed: 'Der Zugang konnte nicht zurückgesetzt werden.', permissionError: 'Für dieses Konto ist das Zurücksetzen nicht erlaubt.', originError: 'Die Sicherheitsprüfung der Anfrage ist fehlgeschlagen. Seite mit Strg+F5 neu laden.', disabledError: 'Das Konto ist deaktiviert und kann nicht zurückgesetzt werden.', notFoundError: 'Das Konto wurde nicht gefunden.', writeError: 'Das neue Startpasswort konnte nicht in das Benutzerkonto geschrieben werden.', lastSet: 'Letzte Passwortvergabe', lastReset: 'Letzter Reset', by: 'durch',
-            security: 'Admin/Service darf Installateur und Endkunde zurücksetzen. Installateure dürfen ausschließlich Endkunden zurücksetzen.',
+            security: 'Admin (NexoWatt) und Installateur (Fachbetrieb) können User-Zugänge zurücksetzen. Nur der Admin kann Installateur-Zugänge zurücksetzen.',
         },
         en: {
-            launcher: 'Accounts', titleAdmin: 'Accounts & roles', titleInstaller: 'End-user accounts',
-            introAdmin: 'Securely reopen one-time first activation for installer or end-user accounts.',
-            introInstaller: 'You may reset end-user accounts. Admin and installer accounts remain reserved for NexoWatt Service.',
+            launcher: 'Accounts', titleAdmin: 'Accounts & roles', titleInstaller: 'User accounts',
+            introAdmin: 'Create a temporary password for an Installer or User.',
+            introInstaller: 'Create or reset a temporary password for a customer.',
             loading: 'Loading accounts …', empty: 'No matching accounts found.', close: 'Close', refresh: 'Refresh',
-            installer: 'Installer', enduser: 'End user / Guest', active: 'Password active', first: 'First activation open', disabled: 'Disabled',
-            reset: 'Reset password', resetting: 'Resetting …', resetConfirm: name => `Reset account “${name}”? The current password becomes invalid. A random temporary password will be shown once. A personal password is required at the next login.`,
-            resetDone: name => `Account “${name}” was reset. Share this temporary password securely; a personal password is required at the next login:`,
+            installer: 'Installer', enduser: 'User', issue: 'Create temporary password', hide: 'Hide', issueConfirm: (/** @type {string} */ name) => `Create a temporary password for “${name}”? It will be shown once.`, active: 'Password active', first: 'First activation open', disabled: 'Disabled',
+            reset: 'Reset password', resetting: 'Resetting …', resetConfirm: (/** @type {string} */ name) => `Reset account “${name}”? The current password becomes invalid. A random temporary password will be shown once. A personal password is required at the next login.`,
+            resetDone: (/** @type {string} */ name) => `Share the temporary password for “${name}” securely. It is shown for 2 minutes. The account holder must choose a personal password at the next login.`,
             resetFailed: 'The account could not be reset.', permissionError: 'Reset is not permitted for this account.', originError: 'The request security check failed. Reload the page with Ctrl+F5.', disabledError: 'The account is disabled and cannot be reset.', notFoundError: 'The account was not found.', writeError: 'The initial password could not be written to the user account.', lastSet: 'Last password setup', lastReset: 'Last reset', by: 'by',
-            security: 'Admin/Service may reset installer and end-user accounts. Installers may reset end-user accounts only.',
+            security: 'Admin (NexoWatt) and Installer (installation company) can reset User accounts. Only the Admin can reset Installer accounts.',
         },
         nl: {
-            launcher: 'Toegangen', titleAdmin: 'Toegangen & rollen', titleInstaller: 'Eindgebruikerstoegangen',
-            introAdmin: 'Open de eenmalige eerste activering veilig opnieuw voor installateur- of eindgebruikersaccounts.',
-            introInstaller: 'Je kunt eindgebruikersaccounts resetten. Admin- en installateurstoegang blijft voor NexoWatt Service.',
+            launcher: 'Toegangen', titleAdmin: 'Toegangen & rollen', titleInstaller: 'User-accounts',
+            introAdmin: 'Maak een tijdelijk wachtwoord aan voor een Installateur of User.',
+            introInstaller: 'Maak een tijdelijk wachtwoord voor een klant aan of stel het wachtwoord opnieuw in.',
             loading: 'Toegangen worden geladen …', empty: 'Geen passende accounts gevonden.', close: 'Sluiten', refresh: 'Vernieuwen',
-            installer: 'Installateur', enduser: 'Eindgebruiker / Guest', active: 'Wachtwoord actief', first: 'Eerste activering open', disabled: 'Uitgeschakeld',
-            reset: 'Wachtwoord resetten', resetting: 'Wordt gereset …', resetConfirm: name => `Account „${name}“ resetten? Het huidige wachtwoord wordt ongeldig. Een willekeurig tijdelijk wachtwoord wordt eenmaal getoond. Stel bij de volgende aanmelding een persoonlijk wachtwoord in.`,
-            resetDone: name => `Account „${name}“ is gereset. Deel dit tijdelijke wachtwoord veilig; stel bij de volgende aanmelding een persoonlijk wachtwoord in:`,
+            installer: 'Installateur', enduser: 'User', issue: 'Startwachtwoord maken', hide: 'Verbergen', issueConfirm: (/** @type {string} */ name) => `Startwachtwoord voor „${name}“ maken? Het wordt één keer getoond.`, active: 'Wachtwoord actief', first: 'Eerste activering open', disabled: 'Uitgeschakeld',
+            reset: 'Wachtwoord resetten', resetting: 'Wordt gereset …', resetConfirm: (/** @type {string} */ name) => `Account „${name}“ resetten? Het huidige wachtwoord wordt ongeldig. Een willekeurig tijdelijk wachtwoord wordt eenmaal getoond. Stel bij de volgende aanmelding een persoonlijk wachtwoord in.`,
+            resetDone: (/** @type {string} */ name) => `Geef het tijdelijke wachtwoord voor „${name}“ veilig door. Het wordt 2 minuten getoond. De gebruiker kiest bij de volgende aanmelding een eigen wachtwoord.`,
             resetFailed: 'Het account kon niet worden gereset.', permissionError: 'Resetten is voor dit account niet toegestaan.', originError: 'De veiligheidscontrole van het verzoek is mislukt. Herlaad de pagina met Ctrl+F5.', disabledError: 'Het account is uitgeschakeld en kan niet worden gereset.', notFoundError: 'Het account werd niet gevonden.', writeError: 'Het startwachtwoord kon niet naar het gebruikersaccount worden geschreven.', lastSet: 'Laatste wachtwoordinstelling', lastReset: 'Laatste reset', by: 'door',
-            security: 'Admin/service mag installateur- en eindgebruikersaccounts resetten. Installateurs alleen eindgebruikers.',
+            security: 'Admin (NexoWatt) en Installateur (installatiebedrijf) kunnen User-accounts resetten. Alleen de Admin kan Installateur-accounts resetten.',
         },
     };
     const t = () => i18n[language()];
+    /** @param {unknown} code */
     const accountErrorText = code => {
         const text = t();
-        return ({
+        /** @type {Record<string, string>} */
+        const messages = {
             permissionError: text.permissionError,
             invalidRequestOrigin: text.originError,
             accountDisabled: text.disabledError,
@@ -59,37 +76,57 @@
             passwordWriteFailed: text.writeError,
             passwordVerificationFailed: text.writeError,
             userObjectUnavailableAfterPasswordChange: text.writeError,
-        })[String(code || '')] || text.resetFailed;
+        };
+        return typeof code === 'string' && Object.hasOwn(messages, code) ? messages[code] ?? text.resetFailed : text.resetFailed;
     };
-    const roleFromPolicy = policy => {
-        const raw = normalize(policy?.role || '');
-        if (policy?.isAdmin || policy?.isEosAdminGroup || /admin|service/.test(raw)) return 'admin';
-        if (policy?.isInstaller || /installateur|installer|techniker|inbetriebnahme/.test(raw)) return 'installer';
-        return 'enduser';
-    };
+    // The host is the authority for roles. A partial policy, kiosk or an
+    // unfinished password change must never expose customer credentials.
+    /** @param {AccountPolicy|null|undefined} policy */
+    const roleFromPolicy = policy =>
+        policy?.authenticated === true && !policy.kiosk && policy.mustChangePassword === false &&
+        typeof policy.user === 'string' && /^system\.user\.[A-Za-z0-9_.@-]{1,128}$/.test(policy.user) &&
+        (policy.role === 'admin' || policy.role === 'installer') ? policy.role : 'unknown';
     const isLogin = () => /(?:^|[?&])login(?:[=&]|$)/i.test(window.location.search || '');
+    /** @param {string|number} value */
     const formatDate = value => {
         if (!value) return '';
         try { return new Intl.DateTimeFormat(language() === 'de' ? 'de-DE' : language() === 'nl' ? 'nl-NL' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)); }
-        catch (_) { return String(value); }
+        catch { return String(value); }
     };
 
-    const currentRoute = () => String(window.location.hash || '').match(/tab-[a-z0-9_-]+(?:-\d+)?/i)?.[0]?.toLowerCase() || 'tab-intro';
+    const currentRoute = () => {
+        const hash = window.location.hash || '';
+        if (/^#\/?users(?:[/?&]|$)/i.test(hash)) return 'tab-users';
+        return hash.match(/tab-[a-z0-9_-]+/i)?.[0]?.toLowerCase() || 'tab-intro';
+    };
     const removeEntry = () => {
         state.entry?.remove();
         state.entry = null;
         document.documentElement.classList.remove('eos-account-page-active', 'eos-account-page-installer');
     };
     const ensureEntrySurface = () => {
-        if (isLogin() || !['admin', 'installer'].includes(state.role) || currentRoute() !== 'tab-users') {
-            removeEntry();
+        const installer = state.role === 'installer';
+        if (isLogin() || (installer ? currentRoute() !== 'tab-intro' : state.role !== 'admin' || currentRoute() !== 'tab-users')) {
+            if (state.entry) removeEntry();
             return;
         }
         const paper = document.getElementById('app-paper');
-        if (!paper) return;
+        if (!paper || (state.entry?.isConnected && paper.contains(state.entry))) return;
+        if (installer) {
+            // Installer access is scoped to the existing overview. Never expose
+            // the platform's native user/group editors to the installer.
+            const hero = document.getElementById('eos-native-overview-hero');
+            if (!hero || !paper.contains(hero)) return;
+            const button = document.createElement('button');
+            button.className = 'eos-account-installer-entry';
+            button.type = 'button';
+            button.textContent = t().titleInstaller;
+            button.addEventListener('click', open);
+            (hero.firstElementChild || hero).appendChild(button);
+            state.entry = button;
+            return;
+        }
         document.documentElement.classList.add('eos-account-page-active');
-        document.documentElement.classList.toggle('eos-account-page-installer', state.role === 'installer');
-        if (state.entry?.isConnected && paper.contains(state.entry)) return;
         const text = t();
         const entry = document.createElement('section');
         entry.className = 'eos-account-management-entry';
@@ -104,19 +141,83 @@
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0v1H5v-1Zm14.5-8.5h-2v-2h-2v2h-2v2h2v2h2v-2h2v-2Z"/></svg>
                 <span>${state.role === 'admin' ? text.titleAdmin : text.titleInstaller}</span>
             </button>`;
-        entry.querySelector('button').addEventListener('click', open);
-        paper.appendChild(entry);
+        entry.querySelector('button')?.addEventListener('click', open);
+        paper.prepend(entry);
         state.entry = entry;
     };
 
-    const close = () => { state.overlay?.remove(); state.overlay = null; };
+    /** @param {HTMLElement} root @param {string} selector */
+    const part = (root, selector) => {
+        const element = root.querySelector(selector);
+        if (!(element instanceof HTMLElement)) throw new Error('Missing account dialog element');
+        return element;
+    };
+    /** @param {HTMLElement} root */
+    const refreshButton = root => {
+        const element = part(root, '.eos-account-refresh');
+        if (!(element instanceof HTMLButtonElement)) throw new Error('Missing account refresh button');
+        return element;
+    };
+    // Credentials never enter the policy cache, storage or status live region.
+    const forgetPassword = () => {
+        window.clearTimeout(state.hideTimer);
+        state.hideTimer = 0;
+        state.overlay?.querySelector('.eos-account-result')?.replaceChildren();
+    };
+    const close = () => {
+        forgetPassword();
+        state.request?.abort();
+        state.request = null;
+        state.busy = false;
+        state.overlay?.remove();
+        state.overlay = null;
+    };
+    /** @param {HTMLElement} overlay @param {string} label @param {string} password */
+    const showTemporaryPassword = (overlay, label, password) => {
+        const result = part(overlay, '.eos-account-result');
+        const code = document.createElement('code');
+        code.textContent = password;
+        const hide = document.createElement('button');
+        hide.type = 'button';
+        hide.className = 'eos-account-reset';
+        hide.textContent = t().hide;
+        hide.onclick = close;
+        result.replaceChildren(code, hide);
+        part(overlay, '.eos-account-list').replaceChildren();
+        refreshButton(overlay).hidden = true;
+        setStatus(t().resetDone(label), 'success');
+        hide.focus();
+        state.hideTimer = window.setTimeout(close, 120_000);
+    };
+    /** @param {HTMLElement} overlay */
+    const beginRequest = overlay => {
+        state.busy = true;
+        refreshButton(overlay).disabled = true;
+        const controller = new AbortController();
+        state.request = controller;
+        const timeout = window.setTimeout(() => controller.abort(), 20_000);
+        return {
+            signal: controller.signal,
+            current: () => state.overlay === overlay && state.request === controller,
+            done() {
+                window.clearTimeout(timeout);
+                if (state.request === controller) {
+                    state.request = null;
+                    state.busy = false;
+                    refreshButton(overlay).disabled = false;
+                }
+            },
+        };
+    };
+    /** @param {string} message */
     const setStatus = (message, kind = '') => {
         const status = state.overlay?.querySelector('.eos-account-management-status');
-        if (!status) return;
+        if (!(status instanceof HTMLElement)) return;
         status.textContent = message || '';
         status.dataset.kind = kind;
     };
 
+    /** @param {ManagedAccount} account @param {AccountListing} data */
     const createAccountRow = (account, data) => {
         const tr = document.createElement('article');
         tr.className = 'eos-account-row';
@@ -133,8 +234,9 @@
         sub.textContent = `${account.userName} · ${account.role === 'installer' ? t().installer : t().enduser}`;
         meta.append(name, sub);
         const badge = document.createElement('span');
-        badge.className = `eos-account-status-badge ${account.enabled === false ? 'disabled' : account.firstLoginRequired ? 'pending' : 'active'}`;
-        badge.textContent = account.enabled === false ? t().disabled : account.firstLoginRequired ? t().first : t().active;
+        const issue = account.enabled === false && account.migrationDisabled === true && account.canReset === true;
+        badge.className = `eos-account-status-badge ${account.enabled === false && !issue ? 'disabled' : account.firstLoginRequired ? 'pending' : 'active'}`;
+        badge.textContent = account.enabled === false && !issue ? t().disabled : account.firstLoginRequired ? t().first : t().active;
         head.append(avatar, meta, badge);
 
         const details = document.createElement('div');
@@ -148,26 +250,46 @@
         const actions = document.createElement('div');
         actions.className = 'eos-account-actions';
         const reset = document.createElement('button');
-        reset.type = 'button'; reset.className = 'eos-account-reset'; reset.textContent = t().reset;
-        const mayReset = account.role === 'enduser' || data.canResetInstaller === true;
-        reset.disabled = !mayReset || (account.enabled === false && !(account.migrationDisabled && state.role === 'admin'));
+        reset.type = 'button';
+        reset.className = 'eos-account-reset';
+        reset.textContent = issue ? t().issue : t().reset;
+        const mayReset = account.role === 'enduser' ? data.canResetEndUser === true
+            : state.role === 'admin' && data.canResetInstaller === true;
+        reset.disabled = !mayReset || account.canReset !== true ||
+            !(account.enabled === true || issue);
         reset.addEventListener('click', async () => {
-            const label = account.displayName || account.userName;
-            if (!window.confirm(t().resetConfirm(label))) return;
-            reset.disabled = true; reset.textContent = t().resetting; setStatus('', '');
+            const overlay = state.overlay;
+            if (state.busy || reset.disabled || !overlay?.contains(reset)) return;
+            const label = account.displayName && account.displayName !== account.userName
+                ? `${account.displayName} (${account.userName})` : account.userName;
+            if (!window.confirm(issue ? t().issueConfirm(label) : t().resetConfirm(label))) return;
+            const request = beginRequest(overlay);
+            reset.disabled = true;
+            reset.textContent = t().resetting;
+            setStatus('', '');
             try {
                 const response = await fetch(new URL('nexowatt/account/reset', base).href, {
-                    method: 'POST', credentials: 'include', cache: 'no-store',
+                    method: 'POST', credentials: 'include', cache: 'no-store', signal: request.signal,
                     headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-NexoWatt-EOS-Account-Reset': '1' },
                     body: JSON.stringify({ user: account.id }),
                 });
-                const payload = await response.json().catch(() => ({}));
-                if (!response.ok || payload.error) throw new Error(accountErrorText(payload.error));
-                await loadAccounts();
-                setStatus(`${t().resetDone(label)} ${payload.temporaryPassword || ''}`, 'success');
-            } catch (error) {
-                reset.disabled = false; reset.textContent = t().reset;
-                setStatus(error?.message || t().resetFailed, 'error');
+                const payload = await response.json();
+                if (!request.current() || request.signal.aborted) return;
+                if (!response.ok || payload?.error || payload?.success !== true || payload.user !== account.id ||
+                    payload.role !== account.role || payload.firstLoginRequired !== true ||
+                    typeof payload.temporaryPassword !== 'string' || !payload.temporaryPassword || payload.temporaryPassword.length > 128) {
+                    setStatus(accountErrorText(payload?.error), 'error');
+                    return;
+                }
+                // A credential change can revoke the current session. A second request here
+                // could lose the only copy of the temporary password before handover.
+                showTemporaryPassword(overlay, label, payload.temporaryPassword);
+            } catch {
+                if (request.current()) setStatus(t().resetFailed, 'error');
+            } finally {
+                request.done();
+                reset.textContent = issue ? t().issue : t().reset;
+                // Require a fresh list before another attempt. The host may have applied the reset.
             }
         });
         actions.appendChild(reset);
@@ -175,26 +297,44 @@
         return tr;
     };
 
+    /** @param {AccountListing} data */
     const renderAccounts = data => {
         if (!state.overlay) return;
-        const list = state.overlay.querySelector('.eos-account-list');
+        const list = part(state.overlay, '.eos-account-list');
         list.replaceChildren();
-        if (!Array.isArray(data.accounts) || !data.accounts.length) {
+        const accounts = data.accounts.filter(account =>
+            typeof account?.id === 'string' && /^system\.user\.[A-Za-z0-9_.@-]{1,128}$/.test(account.id) &&
+            account.id === 'system.user.' + account.userName && account.id !== state.policy?.user &&
+            account.id !== 'system.user.admin' && (account.role === 'enduser' ||
+            (account.role === 'installer' && state.role === 'admin')));
+        if (!accounts.length) {
             const empty = document.createElement('div'); empty.className = 'eos-account-empty'; empty.textContent = t().empty; list.appendChild(empty); return;
         }
-        data.accounts.forEach(account => list.appendChild(createAccountRow(account, data)));
+        accounts.forEach(account => list.appendChild(createAccountRow(account, data)));
     };
 
     const loadAccounts = async () => {
-        if (!state.overlay) return;
+        const overlay = state.overlay;
+        if (!overlay || state.busy || state.hideTimer) return;
+        const request = beginRequest(overlay);
+        part(overlay, '.eos-account-list').replaceChildren();
         setStatus(t().loading, '');
         try {
-            const response = await fetch(new URL('nexowatt/account/manage', base).href, { credentials: 'include', cache: 'no-store', headers: { Accept: 'application/json' } });
-            const data = await response.json().catch(() => ({}));
-            if (!response.ok || data.error) throw new Error(data.error || t().resetFailed);
-            renderAccounts(data); setStatus('', '');
-        } catch (error) {
-            setStatus(error?.message || t().resetFailed, 'error');
+            const response = await fetch(new URL('nexowatt/account/manage', base).href, {
+                credentials: 'include', cache: 'no-store', signal: request.signal, headers: { Accept: 'application/json' },
+            });
+            const data = await response.json();
+            if (!request.current()) return;
+            if (!response.ok || data?.error || data?.role !== state.role || !Array.isArray(data.accounts)) {
+                setStatus(accountErrorText(data?.error), 'error');
+                return;
+            }
+            renderAccounts(data);
+            setStatus('', '');
+        } catch {
+            if (request.current()) setStatus(t().resetFailed, 'error');
+        } finally {
+            request.done();
         }
     };
 
@@ -208,33 +348,42 @@
                 <header><div><div class="eos-account-management-kicker">NexoWatt EOS</div><h2 id="eos-account-management-title"></h2><p></p></div><button class="eos-account-management-close" type="button" aria-label="${text.close}">×</button></header>
                 <div class="eos-account-management-security"></div>
                 <div class="eos-account-management-status" aria-live="polite"></div>
+                <div class="eos-account-result"></div>
                 <div class="eos-account-list"></div>
                 <footer><button class="eos-account-refresh" type="button"></button><button class="eos-account-close-secondary" type="button"></button></footer>
             </section>`;
         document.body.appendChild(overlay); state.overlay = overlay;
-        overlay.querySelector('h2').textContent = state.role === 'admin' ? text.titleAdmin : text.titleInstaller;
-        overlay.querySelector('header p').textContent = state.role === 'admin' ? text.introAdmin : text.introInstaller;
-        overlay.querySelector('.eos-account-management-security').textContent = text.security;
-        overlay.querySelector('.eos-account-refresh').textContent = text.refresh;
-        overlay.querySelector('.eos-account-close-secondary').textContent = text.close;
-        overlay.querySelector('.eos-account-management-close').onclick = close;
-        overlay.querySelector('.eos-account-close-secondary').onclick = close;
-        overlay.querySelector('.eos-account-refresh').onclick = loadAccounts;
+        part(overlay, 'h2').textContent = state.role === 'admin' ? text.titleAdmin : text.titleInstaller;
+        part(overlay, 'header p').textContent = state.role === 'admin' ? text.introAdmin : text.introInstaller;
+        part(overlay, '.eos-account-management-security').textContent = text.security;
+        refreshButton(overlay).textContent = text.refresh;
+        part(overlay, '.eos-account-close-secondary').textContent = text.close;
+        part(overlay, '.eos-account-management-close').onclick = close;
+        part(overlay, '.eos-account-close-secondary').onclick = close;
+        refreshButton(overlay).onclick = loadAccounts;
         overlay.addEventListener('click', event => { if (event.target === overlay) close(); });
-        window.addEventListener('keydown', event => { if (event.key === 'Escape') close(); }, { once: true });
+        part(overlay, '.eos-account-management-close').focus();
         void loadAccounts();
     };
 
-    const applyPolicy = policy => {
-        if (!policy || policy.authenticated === false) return;
-        state.policy = policy; state.role = roleFromPolicy(policy);
+    /** @param {AccountPolicy|null|undefined} policy @param {PolicyEvent} [detail] */
+    const applyPolicy = (policy, detail) => {
+        // A refresh announces the previous policy before the server replies.
+        // That event must never reopen access after a failed authorization.
+        if (detail?.kind === 'status') return;
+        const role = detail?.kind === 'error' || detail?.status === 'stale' ? 'unknown' : roleFromPolicy(policy);
+        if (state.role !== role || state.policy?.user !== policy?.user) {
+            close();
+            removeEntry();
+        }
+        state.policy = policy ?? null;
+        state.role = role;
         ensureEntrySurface();
     };
     const connect = () => {
         const client = window.NEXOWATT_EOS_POLICY_CLIENT;
-        if (!client) { setTimeout(connect, 180); return; }
-        applyPolicy(client.getPolicy?.() || window.NEXOWATT_EOS_BOOTSTRAP_POLICY);
-        state.unsubscribe?.(); state.unsubscribe = client.subscribe?.(applyPolicy);
+        applyPolicy(client?.getPolicy?.() || window.NEXOWATT_EOS_BOOTSTRAP_POLICY, { status: client?.getStatus?.() });
+        client?.subscribe?.(applyPolicy);
     };
     const observe = () => {
         const coordinator = window.NEXOWATT_EOS_DOM_COORDINATOR;
@@ -246,8 +395,15 @@
         // this optional launcher current without adding a second full-document MutationObserver.
         [400, 1200, 2600, 5000].forEach(delay => window.setTimeout(ensureEntrySurface, delay));
     };
-    const start = () => { connect(); observe(); window.addEventListener('hashchange', ensureEntrySurface, { signal: abort.signal }); [250, 900, 1800].forEach(delay => setTimeout(ensureEntrySurface, delay)); };
+    const start = () => {
+        connect();
+        observe();
+        const options = { signal: abort.signal };
+        window.addEventListener('hashchange', () => { close(); ensureEntrySurface(); }, options);
+        window.addEventListener('keydown', event => { if (event.key === 'Escape') close(); }, options);
+        window.addEventListener('pagehide', close, options);
+    };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true }); else start();
 
     window.NEXOWATT_EOS_ACCOUNT_MANAGEMENT = Object.freeze({ version: VERSION, open, close, refresh: loadAccounts, refreshEntry: ensureEntrySurface });
-})();
+})(window);

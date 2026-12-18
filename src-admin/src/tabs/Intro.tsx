@@ -1916,7 +1916,7 @@ class Intro extends React.Component<IntroProps, IntroState> {
     }
 
     private getOverviewRoleConfig(): { role: string; label: string; text: string; admin: boolean } {
-        const role = String((window as any).NEXOWATT_EOS_ACCESS_ROLE || 'unknown').toLowerCase();
+        const role = String(Reflect.get(window, 'NEXOWATT_EOS_ACCESS_ROLE') || 'unknown').toLowerCase();
         if (role === 'installer' || role === 'installateur') {
             return {
                 role: 'installer',
@@ -1928,14 +1928,14 @@ class Intro extends React.Component<IntroProps, IntroState> {
         if (role !== 'admin' && role !== 'service') {
             return {
                 role: 'enduser',
-                label: 'Endkunde',
+                label: 'User',
                 text: 'Energie, Laden, Gebäude und die aktuellen EMS-Entscheidungen auf einen Blick.',
                 admin: false,
             };
         }
         return {
             role: 'admin',
-            label: 'Admin / Service',
+            label: 'Admin',
             text: 'Systemstatus, Module, Dienste und Anlagenzugänge in einer modernen Serviceübersicht.',
             admin: true,
         };

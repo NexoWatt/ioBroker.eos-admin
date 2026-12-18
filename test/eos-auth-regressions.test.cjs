@@ -9,7 +9,7 @@ const {UnifiedSessions}=require('../src/lib/eosUnifiedBoundary');
 const {installIdleSession}=require('./fixtures/eos-idle-session.cjs');
 const code=fs.readFileSync(path.join(root,'build/lib/web.js'),'utf8');
 const exportsObject={};
-vm.runInNewContext(code,{exports:exportsObject,module:{exports:exportsObject},__dirname:path.join(root,'build/lib'),Buffer,URL,console,process:{env:{}},require:name=>name.startsWith('node:')?require(name):name==='./eosRequestSecurity'?security:{}},{filename:'shipped-build/lib/web.js',timeout:5000});
+vm.runInNewContext(code,{exports:exportsObject,module:{exports:exportsObject},__dirname:path.join(root,'build/lib'),Buffer,URL,console,process:{env:{}},require:name=>name.startsWith('node:')?require(name):name==='./eosRequestSecurity'?security:name==='./eosAccountPolicy'?require('../build/lib/eosAccountPolicy'):{}},{filename:'shipped-build/lib/web.js',timeout:5000});
 const makeWeb=(overrides={})=>{
  const settings={auth:true,secure:true,...overrides};
  return Object.assign(Object.create(exportsObject.default.prototype),{settings,unified:new UnifiedSessions({}, {externalOrigin:settings.eosExternalOrigin||'',secure:settings.secure})});
@@ -126,8 +126,8 @@ test('forced administrator completes first-password flow with current credential
  let current='TemporaryOne!42',writes=0,revoked=0;const destroyed=[];
  web.instanceProxy={invalidate(){}};web.getEosRequestAccess=async()=>({userId:'system.user.operator',role:'admin'});
  web.adapter={eosSessionSecurity:{revoke(){revoked++;}},log:{info(){},debug(){}},
-  async getForeignObjectAsync(){return account;},async checkPasswordAsync(user,password){assert.equal(user,'operator');return password===current;},
-  async setPasswordAsync(user,password){assert.equal(user,'operator');current=password;writes++;},async extendForeignObjectAsync(id,change){Object.assign(account,change);},async destroySession(id){destroyed.push(id);}};
+  async getForeignObjectAsync(){return account;},async checkPasswordAsync(user,password){assert.equal(user,'system.user.operator');return password===current;},
+  async setPasswordAsync(user,password){assert.equal(user,'system.user.operator');current=password;writes++;},async extendForeignObjectAsync(id,change){Object.assign(account,change);},async destroySession(id){destroyed.push(id);}};
  assert.equal((await web.getEosFirstLoginPasswordState('system.user.operator','admin')).required,true);
  const request={headers:{host:'eos.local',origin:'https://eos.local','x-nexowatt-eos-first-login':'1',cookie:'access_token=test-session-first-password'},body:{currentPassword:current,password:'DifferentLong!73',passwordRepeat:'DifferentLong!73'}};
  const res=response();await web.saveEosFirstLoginPassword(request,res);assert.equal(res.code,200);assert.equal(res.body.logoutRequired,true);assert.equal(writes,1);assert.equal(revoked,1);assert.ok(destroyed.length>0);

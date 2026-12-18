@@ -7,7 +7,7 @@ import { usePreview } from 'react-dnd-preview';
 
 import { LinearProgress, Grid, Typography, Fab, Box } from '@mui/material';
 
-import { PersonAdd as PersonAddIcon, GroupAdd as GroupAddIcon } from '@mui/icons-material';
+import { PersonAdd as PersonAddIcon } from '@mui/icons-material';
 
 import { Utils, type AdminConnection, type Translate, type IobTheme, type ThemeType } from '@iobroker/gui-components';
 
@@ -15,9 +15,8 @@ import AdminUtils from '@/helpers/AdminUtils';
 import UserBlock from './UserBlock';
 import GroupBlock from './GroupBlock';
 import UserEditDialog from './UserEditDialog';
-import GroupEditDialog from './GroupEditDialog';
+import { mayManageUsers, membershipPatch, needsStartPassword, newEosAccount, roleViews } from './eosRoles';
 import UserDeleteDialog from './UserDeleteDialog';
-import GroupDeleteDialog from './GroupDeleteDialog';
 
 const PASSWORD_SET = '***********';
 
@@ -217,61 +216,12 @@ const USER_TEMPLATE: ioBroker.UserObject = {
     common: {
         name: '',
         password: '',
-        enabled: true,
+        enabled: false,
         color: '',
         desc: '',
     },
     native: {},
     enums: {},
-};
-
-const GROUP_TEMPLATE: ioBroker.GroupObject = {
-    _id: '' as `system.group.${string}`,
-    native: {},
-    type: 'group',
-    common: {
-        name: '',
-        desc: '',
-        members: [],
-        dontDelete: true,
-        acl: {
-            object: {
-                list: false,
-                read: false,
-                write: false,
-                delete: false,
-                create: false,
-            },
-            state: {
-                list: false,
-                read: false,
-                write: false,
-                create: false,
-                delete: false,
-            },
-            users: {
-                list: false,
-                read: false,
-                write: false,
-                create: false,
-                delete: false,
-            },
-            other: {
-                execute: false,
-                http: false,
-                sendto: false,
-            },
-            file: {
-                list: false,
-                read: false,
-                write: false,
-                create: false,
-                delete: false,
-            },
-        },
-        icon: '',
-        color: '',
-    },
 };
 
 interface UsersListProps {
@@ -290,10 +240,7 @@ interface UsersListState {
     groups: ioBroker.GroupObject[] | null;
     userEditDialog: ioBroker.UserObject | false;
     userEditDialogNew: boolean;
-    groupEditDialog: ioBroker.GroupObject | false;
-    groupEditDialogNew: boolean;
     userDeleteDialog: ioBroker.UserObject | false;
-    groupDeleteDialog: ioBroker.GroupObject | false;
 }
 
 class UsersList extends Component<UsersListProps, UsersListState> {
@@ -305,10 +252,7 @@ class UsersList extends Component<UsersListProps, UsersListState> {
             groups: null,
             userEditDialog: false,
             userEditDialogNew: false,
-            groupEditDialog: false,
-            groupEditDialogNew: false,
             userDeleteDialog: false,
-            groupDeleteDialog: false,
             innerWidth: 0,
         };
     }
@@ -332,161 +276,167 @@ class UsersList extends Component<UsersListProps, UsersListState> {
         this.setState({ userEditDialog: user, userEditDialogNew: isNew });
     };
 
-    showGroupEditDialog = (group: ioBroker.GroupObject, isNew: boolean): void => {
-        group = Utils.clone(group) as ioBroker.GroupObject;
-        this.setState({ groupEditDialog: group, groupEditDialogNew: isNew });
+    private writing = false;
+
+    updateData = async (): Promise<void> => {
+        if (!mayManageUsers(window.NEXOWATT_EOS_BOOTSTRAP_POLICY)) {
+            return;
+        }
+        try {
+            const [users, groups] = await Promise.all([
+                this.props.socket.getForeignObjects('system.user.*', 'user'),
+                this.props.socket.getForeignObjects('system.group.*', 'group'),
+            ]);
+            this.setState({
+                users: Object.values(users).map(user => {
+                    const { common } = user;
+                    const legacy =
+                        'description' in common && typeof common.description === 'string' ? common.description : '';
+                    return {
+                        ...user,
+                        common: {
+                            ...common,
+                            desc: common.desc || legacy,
+                            password: common.password ? PASSWORD_SET : '',
+                        },
+                    };
+                }),
+                groups: Object.values(groups),
+            });
+        } catch {
+            window.alert('Benutzer und Gruppen konnten nicht geladen werden. Bitte neu anmelden und den Stand prüfen.');
+        }
     };
 
-    updateData = (): Promise<void> => {
-        let users: ioBroker.UserObject[];
-        return this.props.socket
-            .getForeignObjects('system.user.*', 'user')
-            .then(_users => {
-                users = Object.values(_users).sort((o1, o2) => (o1._id > o2._id ? 1 : -1));
-                // remove deprecated field "description"
-                users.forEach(user => {
-                    if (user.common && (user.common as any).description) {
-                        if (!user.common.desc) {
-                            user.common.desc = (user.common as any).description;
-                        }
-                        delete (user.common as any).description;
-                    }
-                });
-                return this.props.socket.getForeignObjects('system.group.*', 'group');
-            })
-            .then(groups => {
-                const groupsArray = Object.values(groups).sort((o1, o2) => (o1._id > o2._id ? 1 : -1));
-                // remove deprecated field "description"
-                groupsArray.forEach(group => {
-                    if (group.common && (group.common as any).description) {
-                        if (!group.common.desc) {
-                            group.common.desc = (group.common as any).description;
-                        }
-                        delete (group.common as any).description;
-                    }
-                });
-                this.setState({ groups: groupsArray, users });
-            });
-    };
+    private async change(write: () => Promise<void>): Promise<void> {
+        if (this.writing || !mayManageUsers(window.NEXOWATT_EOS_BOOTSTRAP_POLICY)) {
+            return;
+        }
+        this.writing = true;
+        try {
+            await write();
+        } catch {
+            window.alert(
+                'Änderung nicht bestätigt. Bitte Benutzer und Gruppenzuordnung prüfen und die Seite neu laden.',
+            );
+        } finally {
+            this.writing = false;
+            await this.updateData();
+        }
+    }
 
     changeUserFormData = (user: ioBroker.UserObject): void => this.setState({ userEditDialog: user });
 
-    changeGroupFormData = (group: ioBroker.GroupObject): void => this.setState({ groupEditDialog: group });
-
-    saveUser = async (originalId: string | null): Promise<void> => {
-        const user: ioBroker.UserObject = Utils.clone(
-            this.state.userEditDialog as ioBroker.UserObject,
-        ) as ioBroker.UserObject;
-        const originalUser = this.state.users?.find(element => element._id === user._id);
-        const newPassword = user.common.password && user.common.password !== PASSWORD_SET ? user.common.password : '';
-
-        if (originalUser) {
-            user.common.password = originalUser.common.password;
-        } else {
-            user.common.password = '';
-        }
-
-        await this.props.socket.setObject(user._id, user);
-        if (
-            typeof this.state.userEditDialog === 'object' &&
-            originalId &&
-            originalId !== this.state.userEditDialog._id
-        ) {
-            try {
-                await this.props.socket.delObject(originalId);
-                const groups = this.state.groups || [];
-                for (let i = 0; i < groups.length; i++) {
-                    const group = groups[i];
-                    if (group.common.members.includes(originalId as ioBroker.ObjectIDs.User)) {
-                        const groupChanged: ioBroker.GroupObject = Utils.clone(group) as ioBroker.GroupObject;
-                        groupChanged.common.members[
-                            groupChanged.common.members.indexOf(originalId as ioBroker.ObjectIDs.User)
-                        ] = user._id;
-                        await this.props.socket.setObject(groupChanged._id, groupChanged);
+    saveUser = (originalId: string | null, disconnectOidc = false): Promise<void> =>
+        this.change(async () => {
+            const user = this.state.userEditDialog;
+            if (!user) {
+                return;
+            }
+            const { socket } = this.props;
+            const existing = await socket.getObject(user._id);
+            if (this.state.userEditDialogNew && originalId === null) {
+                const groups = await socket.getForeignObjects('system.group.*', 'group');
+                if (existing || Object.values(groups).some(group => group.common.members.includes(user._id))) {
+                    window.alert(
+                        'Diese Benutzer-ID ist bereits vergeben oder einer Gruppe zugeordnet. Bitte eine andere ID wählen.',
+                    );
+                    return;
+                }
+                await socket.setObject(user._id, newEosAccount(user));
+            } else {
+                if (originalId !== user._id || existing?.type !== 'user' || existing._id !== originalId) {
+                    throw new Error('accountChanged');
+                }
+                const { name, desc, icon, color, password } = user.common;
+                if (disconnectOidc && existing.common.externalAuthentication?.oidc) {
+                    if (Object.keys(existing.common.externalAuthentication).some(key => key !== 'oidc')) {
+                        throw new Error('unexpectedAuthenticationProvider');
                     }
+                    await socket.extendObject(user._id, { common: { externalAuthentication: null } });
+                } else if (user._id === 'system.user.admin' && password && password !== PASSWORD_SET) {
+                    await socket.changePassword(user._id, password);
+                } else {
+                    // A profile edit can never restore an old password hash or overwrite first-login flags.
+                    await socket.extendObject(user._id, { common: { name, desc, icon, color } });
                 }
-            } catch (e) {
-                window.alert(`Cannot delete user: ${e}`);
             }
-        }
-        if (newPassword) {
-            try {
-                await this.props.socket.changePassword(user._id, newPassword);
-            } catch (e) {
-                window.alert(`Cannot change password: ${e}`);
-            }
-        }
-        this.setState({ userEditDialog: false }, () => this.updateData());
-    };
+            this.setState({ userEditDialog: false });
+        });
 
-    saveGroup = async (originalId: string | null): Promise<void> => {
-        if (typeof this.state.groupEditDialog === 'object') {
-            await this.props.socket.setObject(this.state.groupEditDialog._id, this.state.groupEditDialog);
-            if (originalId && originalId !== this.state.groupEditDialog._id) {
-                try {
-                    await this.props.socket.delObject(originalId);
-                } catch (e) {
-                    window.alert(`Cannot delete user: ${e}`);
-                }
+    setEnabled = (user: ioBroker.UserObject, enabled: boolean): void => {
+        void this.change(async () => {
+            const fresh = await this.props.socket.getObject(user._id);
+            if (
+                fresh?.type !== 'user' ||
+                fresh._id !== user._id ||
+                fresh._id === 'system.user.admin' ||
+                fresh.common.dontDelete ||
+                needsStartPassword(fresh) ||
+                (enabled && !fresh.common.password) ||
+                fresh.common.enabled !== user.common.enabled
+            ) {
+                throw new Error('accountChanged');
             }
-            this.setState({ groupEditDialog: false }, () => this.updateData());
-        }
+            await this.props.socket.extendObject(user._id, { common: { enabled } });
+        });
     };
 
     showUserDeleteDialog = (user: ioBroker.UserObject): void => this.setState({ userDeleteDialog: user });
 
-    showGroupDeleteDialog = (group: ioBroker.GroupObject): void => this.setState({ groupDeleteDialog: group });
-
     deleteUser = (userId: string): void => {
-        void this.props.socket
-            .delObject(userId)
-            .then(() =>
-                Promise.all(
-                    (this.state.groups || []).map(group => {
-                        if (group.common.members.includes(userId as ioBroker.ObjectIDs.User)) {
-                            const groupChanged: ioBroker.GroupObject = Utils.clone(group) as ioBroker.GroupObject;
-                            groupChanged.common.members.splice(
-                                groupChanged.common.members.indexOf(userId as ioBroker.ObjectIDs.User),
-                                1,
-                            );
-                            return this.props.socket.setObject(groupChanged._id, groupChanged);
-                        }
-                        return Promise.resolve(null);
-                    }),
-                ),
-            )
-            .catch(e => window.alert(`Cannot delete user: ${e}`))
-            .then(() => {
-                this.setState({ userDeleteDialog: false }, () => this.updateData());
-            });
+        void this.change(async () => {
+            const user = this.state.userDeleteDialog;
+            if (!user || user._id !== userId || userId === 'system.user.admin' || user.common.dontDelete) {
+                return;
+            }
+            const groups = await this.props.socket.getForeignObjects('system.group.*', 'group');
+            if (Object.values(groups).some(group => group.common.members.includes(user._id))) {
+                window.alert('Vor dem Löschen zuerst die bestehenden Gruppenzuordnungen dieses Kontos entfernen.');
+            } else {
+                await this.props.socket.delObject(userId);
+            }
+            this.setState({ userDeleteDialog: false });
+        });
     };
 
-    deleteGroup = (groupId: string): Promise<void> =>
-        this.props.socket
-            .delObject(groupId)
-            .then(() => this.setState({ groupDeleteDialog: false }, () => this.updateData()))
-            .catch(e => window.alert(`Cannot delete user: ${e}`));
-
-    addUserToGroup = (userId: string, groupId: string): void => {
-        const group = this.state.groups?.find(g => g._id === groupId);
-        const members = group?.common.members || [];
-        if (group && !members.includes(userId as ioBroker.ObjectIDs.User)) {
-            members.push(userId as ioBroker.ObjectIDs.User);
-            this.props.socket
-                .setObject(group._id, group)
-                .then(() => this.updateData())
-                .catch(e => window.alert(`Cannot delete user: ${e}`));
+    private changeMembership(
+        userId: ioBroker.ObjectIDs.User,
+        groupId: ioBroker.ObjectIDs.Group,
+        action: 'add' | 'remove',
+    ): void {
+        const policy = window.NEXOWATT_EOS_BOOTSTRAP_POLICY;
+        const view = roleViews(this.state.groups || [], policy).find(row =>
+            action === 'add' ? row.target === groupId : row.members.get(userId)?.includes(groupId),
+        );
+        if (!view || view.key === 'admin' || (action === 'add' && view.members.has(userId))) {
+            return;
         }
-    };
-
-    removeUserFromGroup = (userId: string, groupId: string): void => {
-        const group = this.state.groups?.find(g => g._id === groupId);
-        const members = group?.common.members || [];
-        if (group && members.includes(userId as ioBroker.ObjectIDs.User)) {
-            members.splice(members.indexOf(userId as ioBroker.ObjectIDs.User), 1);
-            void this.props.socket.setObject(group._id, group).then(() => this.updateData());
+        const question = action === 'add' ? `der Rolle ${view.title} zuordnen` : `aus der Gruppe ${groupId} entfernen`;
+        if (!window.confirm(`${userId} ${question}?`)) {
+            return;
         }
-    };
+        void this.change(async () => {
+            const [group, user] = await Promise.all([
+                this.props.socket.getObject(groupId),
+                this.props.socket.getObject(userId),
+            ]);
+            if (group?.type !== 'group' || group._id !== groupId || user?.type !== 'user' || user._id !== userId) {
+                throw new Error('membershipChanged');
+            }
+            const patch = membershipPatch(group, userId, action, policy);
+            if (!patch) {
+                throw new Error('invalidGroup');
+            }
+            await this.props.socket.extendObject(groupId, patch);
+        });
+    }
+
+    addUserToGroup = (userId: ioBroker.ObjectIDs.User, groupId: ioBroker.ObjectIDs.Group): void =>
+        this.changeMembership(userId, groupId, 'add');
+
+    removeUserFromGroup = (userId: ioBroker.ObjectIDs.User, groupId: ioBroker.ObjectIDs.Group): void =>
+        this.changeMembership(userId, groupId, 'remove');
 
     static _isUniqueName(list: ioBroker.Object[], word: string, i: number): boolean {
         return !list.find(
@@ -494,19 +444,23 @@ class UsersList extends Component<UsersListProps, UsersListState> {
         );
     }
 
-    static findNewUniqueName(isGroup: boolean, list: ioBroker.Object[], word: string): { _id: string; name: string } {
+    static findNewUniqueName(list: ioBroker.Object[], word: string): { _id: string; name: string } {
         let i = 1;
         while (!UsersList._isUniqueName(list, word, i)) {
             i++;
         }
-        return { _id: `system.${isGroup ? 'group' : 'user'}.${word.toLowerCase()}_${i}`, name: `${word} ${i}` };
+        return { _id: `system.user.${word.toLowerCase()}_${i}`, name: `${word} ${i}` };
     }
 
     render(): JSX.Element {
+        if (!mayManageUsers(window.NEXOWATT_EOS_BOOTSTRAP_POLICY)) {
+            return <Typography>Die Benutzerverwaltung ist nur für Admins verfügbar.</Typography>;
+        }
         if (!this.state.users || !this.state.groups) {
             return <LinearProgress />;
         }
 
+        const views = roleViews(this.state.groups, window.NEXOWATT_EOS_BOOTSTRAP_POLICY);
         return (
             <DndProvider backend={AdminUtils.isTouchDevice() ? TouchBackend : HTML5Backend}>
                 <DndPreview />
@@ -514,7 +468,9 @@ class UsersList extends Component<UsersListProps, UsersListState> {
                     component="div"
                     sx={styles.descriptionPanel}
                 >
-                    {this.props.t('You can drag users to groups.')}
+                    Neues Konto anlegen und der Rolle User oder Installateur zuordnen. Danach unter „Zugänge & Rollen“
+                    ein Startpasswort erstellen. Bis dahin bleibt das Konto deaktiviert. Bestehende Konten können per
+                    Ziehen zugeordnet werden.
                 </Box>
                 <Grid
                     container
@@ -529,25 +485,6 @@ class UsersList extends Component<UsersListProps, UsersListState> {
                         }}
                     >
                         <div style={styles.headContainer}>
-                            <Fab
-                                size="small"
-                                style={styles.right}
-                                onClick={() => {
-                                    const { _id, name } = UsersList.findNewUniqueName(
-                                        true,
-                                        this.state.groups || [],
-                                        this.props.t('Group'),
-                                    );
-                                    const template: ioBroker.GroupObject = Utils.clone(
-                                        GROUP_TEMPLATE,
-                                    ) as ioBroker.GroupObject;
-                                    template._id = _id as ioBroker.ObjectIDs.Group;
-                                    template.common.name = name;
-                                    this.showGroupEditDialog(template, true);
-                                }}
-                            >
-                                <GroupAddIcon />
-                            </Fab>
                             <Typography
                                 gutterBottom
                                 variant="h4"
@@ -557,31 +494,16 @@ class UsersList extends Component<UsersListProps, UsersListState> {
                             </Typography>
                         </div>
                         <div style={styles.blocksContainer}>
-                            {this.state.groups
-                                .sort((a, b) => {
-                                    const _a = (this.getText(a?.common?.name) || a._id).toLowerCase();
-                                    const _b = (this.getText(b?.common?.name) || b._id).toLowerCase();
-                                    if (_a > _b) {
-                                        return 1;
-                                    }
-                                    if (_a < _b) {
-                                        return -1;
-                                    }
-                                    return 0;
-                                })
-                                .map(group => (
-                                    <GroupBlock
-                                        group={group}
-                                        key={group._id}
-                                        users={this.state.users || []}
-                                        showGroupEditDialog={this.showGroupEditDialog}
-                                        showGroupDeleteDialog={this.showGroupDeleteDialog}
-                                        removeUserFromGroup={this.removeUserFromGroup}
-                                        getText={this.getText}
-                                        styles={styles}
-                                        {...this.props}
-                                    />
-                                ))}
+                            {views.map(group => (
+                                <GroupBlock
+                                    group={group}
+                                    key={group.key}
+                                    users={this.state.users || []}
+                                    removeUserFromGroup={this.removeUserFromGroup}
+                                    getText={this.getText}
+                                    {...this.props}
+                                />
+                            ))}
                         </div>
                     </Grid>
                     <Grid
@@ -596,11 +518,7 @@ class UsersList extends Component<UsersListProps, UsersListState> {
                                 size="small"
                                 style={styles.right}
                                 onClick={() => {
-                                    const { _id, name } = UsersList.findNewUniqueName(
-                                        false,
-                                        this.state.users || [],
-                                        this.props.t('User'),
-                                    );
+                                    const { _id, name } = UsersList.findNewUniqueName(this.state.users || [], 'User');
                                     const template: ioBroker.UserObject = Utils.clone(
                                         USER_TEMPLATE,
                                     ) as ioBroker.UserObject;
@@ -636,12 +554,11 @@ class UsersList extends Component<UsersListProps, UsersListState> {
                                     <UserBlock
                                         user={user}
                                         key={user._id}
-                                        groups={this.state.groups || []}
+                                        groups={views}
                                         showUserEditDialog={this.showUserEditDialog}
                                         showUserDeleteDialog={this.showUserDeleteDialog}
-                                        updateData={this.updateData}
+                                        setEnabled={this.setEnabled}
                                         addUserToGroup={this.addUserToGroup}
-                                        removeUserFromGroup={this.removeUserFromGroup}
                                         getText={this.getText}
                                         styles={styles}
                                         {...this.props}
@@ -664,20 +581,6 @@ class UsersList extends Component<UsersListProps, UsersListState> {
                         innerWidth={this.state.innerWidth}
                     />
                 ) : null}
-                {this.state.groupEditDialog ? (
-                    <GroupEditDialog
-                        onClose={() => this.setState({ groupEditDialog: false })}
-                        groups={this.state.groups}
-                        group={this.state.groupEditDialog}
-                        isNew={this.state.groupEditDialogNew}
-                        t={this.props.t}
-                        getText={this.getText}
-                        styles={styles}
-                        onChange={this.changeGroupFormData}
-                        innerWidth={this.state.innerWidth}
-                        saveData={this.saveGroup}
-                    />
-                ) : null}
                 {this.state.userDeleteDialog ? (
                     <UserDeleteDialog
                         getText={this.getText}
@@ -685,16 +588,6 @@ class UsersList extends Component<UsersListProps, UsersListState> {
                         user={this.state.userDeleteDialog}
                         t={this.props.t}
                         deleteUser={this.deleteUser}
-                    />
-                ) : null}
-                {this.state.groupDeleteDialog ? (
-                    <GroupDeleteDialog
-                        getText={this.getText}
-                        onClose={() => this.setState({ groupDeleteDialog: false })}
-                        group={this.state.groupDeleteDialog}
-                        t={this.props.t}
-                        styles={styles}
-                        deleteGroup={this.deleteGroup}
                     />
                 ) : null}
             </DndProvider>

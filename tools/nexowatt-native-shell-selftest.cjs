@@ -23,8 +23,15 @@ for (const marker of [
   'class="eos-native-shell"',
   `nexowatt-native-shell.css?v=${shellTag}`,
   `nexowatt-native-shell.js?v=${shellTag}`,
-  `eos-native-security.js?v=${shellTag}`,
 ]) if (!index.includes(marker)) fail(`index missing ${marker}`);
+
+// The native security script has its own cache version. Bind it to the actual
+// source URL and verify the release stamp as well as the bytes served to clients.
+const securitySource = read('src-admin/index.html').match(/src="(js\/eos-native-security\.js\?v=\d+)"/);
+if (!securitySource || !index.includes(`src="${securitySource[1]}&amp;eos-release=${info.version}"`) ||
+    read('adminWww/js/eos-native-security.js') !== read('src-admin/public/js/eos-native-security.js')) {
+  fail('native security script differs from source or release');
+}
 
 for (const legacy of ['eos-branding.js', 'eos-security-ui.js', 'eos-console-quiet.js', 'eos-objects-state-tools.js']) {
   if (index.includes(legacy)) fail(`legacy overlay loaded: ${legacy}`);
@@ -48,7 +55,7 @@ for (const marker of ['nexowatt-native-nav-item', 'nexowatt-native-nav-icon', 'N
 if (shell.includes('textNode.textContent = cfg.label') || shell.includes('innerHTML = cfg.svg')) fail('shell still rewrites native navigation content');
 if (!shell.includes('rendered natively by Drawer.tsx')) fail('shell native ownership comment missing');
 if (!shell.includes('ensureNavigationContainer')) fail('shell navigation container setup missing');
-if (!shell.includes('ensureModernOverview') || !shell.includes("label: 'Installateur'") || !shell.includes("label: 'Endkunde'")) fail('role-aware native overview setup missing');
+if (!shell.includes('ensureModernOverview') || !shell.includes("label: 'Installateur'") || !shell.includes("label: 'User'") || !shell.includes("label: 'Admin'")) fail('role-aware native overview setup missing');
 const overviewBridge = shell.slice(shell.indexOf('const ensureModernOverview'), shell.indexOf('const apply'));
 for (const marker of ['eosNativeReactOverview', 'eosRuntimeOverviewHero', 'bundled Admin-7 runtime predates the React hero']) if (!overviewBridge.includes(marker)) fail(`overview ownership marker missing: ${marker}`);
 if (overviewBridge.indexOf('eosNativeReactOverview') > overviewBridge.indexOf('hero.innerHTML')) fail('React-owned overview is rewritten before ownership is checked');

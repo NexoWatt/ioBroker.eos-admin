@@ -35,6 +35,7 @@ import { EosLicenseService } from './lib/eosLicenseService';
 import { EosSessionSecurity } from './lib/eosSessionSecurity';
 import { loadEosSocketSecret } from './lib/eosSocketSecret';
 import { getEosRoleGroups } from './lib/eosRolePolicy';
+import { eosPasswordSetupRequired } from './lib/eosAccountPolicy';
 import { createOwnershipGuard } from './lib/eosUnifiedOwnership';
 import type { EosHostedRuntime } from './lib/eosUnifiedRuntime';
 import type { EosModuleHost } from './lib/eosModuleHost';
@@ -216,10 +217,11 @@ interface UpdateInfo {
 
 const EOS_STABLE_INITIAL_PASSWORD = 'nexowatt';
 const EOS_STABLE_ACCOUNTS = [
-    { user: 'installer', role: 'installer' },
-    { user: 'guest', role: 'customer' },
-    { user: 'user', role: 'customer' },
+    { user: 'installer', role: 'installer', group: EOS_INSTALLER_GROUP },
+    { user: 'user', role: 'customer', group: EOS_ENDUSER_GROUP },
 ] as const;
+// Retire an insecure legacy credential if still present, without creating or assigning a guest.
+const EOS_LEGACY_GUEST = { user: 'guest', role: 'customer' } as const;
 
 function isEosOwnedAccount(object: ioBroker.UserObject | null | undefined): boolean {
     const native = object?.native;
@@ -230,55 +232,29 @@ function isEosOwnedAccount(object: ioBroker.UserObject | null | undefined): bool
 }
 
 async function ensureEosStableInitialAccounts(adapter: ioBroker.Adapter): Promise<void> {
-    for (const account of EOS_STABLE_ACCOUNTS) {
+    for (const account of [...EOS_STABLE_ACCOUNTS, EOS_LEGACY_GUEST]) {
         const id = `system.user.${account.user}` as `system.user.${string}`;
         let object = (await adapter.getForeignObjectAsync(id)) as ioBroker.UserObject | null;
-        const created = !object;
         if (!object) {
+            if (account.user === 'guest') {
+                continue;
+            }
+            // Write the scope of first provisioning atomically with the disabled account. A
+            // concurrent creator's account never receives these attributes from this process.
             await adapter.setForeignObjectNotExistsAsync(
                 id,
                 {
                     type: 'user',
                     common: { name: account.user, enabled: false, password: '' },
-                    native: { nexowattEosAccount: { provisionedBy: 'NexoWatt EOS' } },
-                },
-                { user: 'system.user.admin' },
-            );
-            object = (await adapter.getForeignObjectAsync(id)) as ioBroker.UserObject | null;
-        }
-        if (!object) {
-            throw new Error('eosAccountProvisioningFailed');
-        }
-        // Generic installer/guest/user names may belong to an existing installation. Only
-        // accounts created by EOS may undergo the legacy shared-credential retirement.
-        // Re-read after atomic creation also protects a concurrently created customer account.
-        if (!isEosOwnedAccount(object)) {
-            continue;
-        }
-        let insecure = created || !String(object.common?.password || '').trim();
-        if (!insecure) {
-            // This legacy value is checked solely to retire previously shipped shared credentials.
-            // It must never be assigned to a new or reset account.
-            const result = await adapter.checkPasswordAsync(account.user, EOS_STABLE_INITIAL_PASSWORD, {
-                user: 'system.user.admin',
-            });
-            insecure = Array.isArray(result) ? result[0] === true : result === true;
-        }
-        if (insecure) {
-            // Disable before replacing the password: any write failure remains fail-closed.
-            await adapter.extendForeignObjectAsync(id, { common: { enabled: false } }, { user: 'system.user.admin' });
-            await adapter.setPasswordAsync(account.user, `${randomBytes(32).toString('base64url')}!aA1`, {
-                user: 'system.user.admin',
-            });
-            await adapter.extendForeignObjectAsync(
-                id,
-                {
                     native: {
                         nexowattManaged: true,
                         nexowattRole: account.role,
                         nexowattPasswordChangeRequired: true,
                         eosPasswordChangeRequired: true,
                         nexowattEosAccount: {
+                            provisionedBy: 'NexoWatt EOS',
+                            initialProvisioningPending: account.user === 'user',
+                            initialRoleGroup: account.group,
                             passwordInitialized: false,
                             passwordSetupVersion: 0,
                             forcePasswordChange: true,
@@ -291,7 +267,60 @@ async function ensureEosStableInitialAccounts(adapter: ioBroker.Adapter): Promis
                 },
                 { user: 'system.user.admin' },
             );
-            adapter.log.warn(`EOS account ${account.user} disabled: unique credential provisioning by Admin required`);
+            object = (await adapter.getForeignObjectAsync(id)) as ioBroker.UserObject | null;
+        }
+        if (!object) {
+            throw new Error('eosAccountProvisioningFailed');
+        }
+        // Generic installer/guest/user names may belong to an existing installation. Only
+        // accounts created by EOS may undergo the legacy shared-credential retirement.
+        // Re-read after atomic creation also protects a concurrently created customer account.
+        if (object.type !== 'user' || !isEosOwnedAccount(object)) {
+            continue;
+        }
+        const metadata = object.native?.nexowattEosAccount;
+        let insecure = !String(object.common?.password || '').trim();
+        if (!insecure && object.common.enabled === true) {
+            // This legacy value is checked solely to retire previously shipped shared credentials.
+            // Disabled accounts cannot authenticate. Use the full object ID to avoid matching
+            // another account via its freely chosen display name.
+            const result = await adapter.checkPasswordAsync(id, EOS_STABLE_INITIAL_PASSWORD, {
+                user: 'system.user.admin',
+            });
+            insecure = Array.isArray(result) ? result[0] === true : result === true;
+        }
+        if (insecure) {
+            // Disable and record the reason before touching the credential. An operator's
+            // pre-existing disable must not become a permission to re-enable via password reset.
+            if (object.common.enabled !== false || metadata?.disabledForCredentialMigration !== true) {
+                await adapter.extendForeignObjectAsync(
+                    id,
+                    {
+                        common: { enabled: false },
+                        native: {
+                            nexowattManaged: true,
+                            nexowattRole: account.role,
+                            nexowattPasswordChangeRequired: true,
+                            eosPasswordChangeRequired: true,
+                            nexowattEosAccount: {
+                                passwordInitialized: false,
+                                passwordSetupVersion: 0,
+                                forcePasswordChange: true,
+                                initialProvisioningPending: false,
+                                passwordlessFirstLoginAllowed: false,
+                                standardPasswordMode: false,
+                                disabledForCredentialMigration: object.common.enabled === true,
+                                credentialMigrationAt: new Date().toISOString(),
+                            },
+                        },
+                    },
+                    { user: 'system.user.admin' },
+                );
+            }
+            await adapter.setPasswordAsync(id, `${randomBytes(32).toString('base64url')}!aA1`, {
+                user: 'system.user.admin',
+            });
+            adapter.log.warn(`EOS account ${account.user} disabled: individual credential provisioning required`);
         }
         // Existing individual passwords, memberships and pending-reset metadata are retained.
     }
@@ -369,6 +398,7 @@ class Admin extends Adapter {
     private readonly eosDisabledUsers = new Set<string>();
 
     private eosRoleCacheHealthy = false;
+    private eosRoleRevision = 0;
 
     /** v47: stale delete-lock cleanup is a one-shot migration, not a repeating guard. */
 
@@ -425,6 +455,7 @@ class Admin extends Adapter {
             webServer?.invalidateProxySessions();
         }
         if (/^system\.(?:user|group)\./.test(id)) {
+            this.eosRoleRevision++;
             this.eosRoleCacheHealthy = false;
         }
         if (obj) {
@@ -1025,8 +1056,7 @@ class Admin extends Adapter {
             !client ||
             !user ||
             !this.eosSessionSecurity?.isSocketAllowed(client) ||
-            this.eosDisabledUsers.has(user) ||
-            this.eosPasswordSetupRequired.has(user)
+            !this.isEosCachedAccountReady(user)
         ) {
             return undefined;
         }
@@ -1284,16 +1314,16 @@ class Admin extends Adapter {
 
     private getEosRoleGroupName(role: 'service' | 'installer' | 'enduser'): ioBroker.Translated {
         if (role === 'service') {
-            return { en: 'NexoWatt Admin / Service', de: 'NexoWatt Admin / Service', nl: 'NexoWatt Admin / Service' };
+            return { en: 'Admin', de: 'Admin', nl: 'Admin' };
         }
         if (role === 'installer') {
             return {
-                en: 'Installer / Commissioning',
-                de: 'Installateur / Inbetriebnahme',
-                nl: 'Installateur / inbedrijfstelling',
+                en: 'Installer',
+                de: 'Installateur',
+                nl: 'Installateur',
             };
         }
-        return { en: 'End user / Smart Home', de: 'Endkunde / Smart Home', nl: 'Eindgebruiker / Smart Home' };
+        return { en: 'User', de: 'User', nl: 'Gebruiker' };
     }
 
     private async ensureEosRoleGroup(id: string, role: 'service' | 'installer' | 'enduser'): Promise<boolean> {
@@ -1304,15 +1334,26 @@ class Admin extends Adapter {
             return false;
         }
         const members: ioBroker.ObjectIDs.User[] = [];
-        for (const account of EOS_STABLE_ACCOUNTS) {
-            const applies =
-                role === 'installer' ? account.role === 'installer' : role === 'enduser' && account.role === 'customer';
-            if (applies) {
-                const userId = `system.user.${account.user}` as ioBroker.ObjectIDs.User;
-                const user = (await this.getForeignObjectAsync(userId)) as ioBroker.UserObject | null;
-                if (isEosOwnedAccount(user)) {
-                    members.push(userId);
-                }
+        const account = EOS_STABLE_ACCOUNTS.find(entry => entry.group === id);
+        if (account && this.config.eosAutoAssignDefaultRoleUsers !== false) {
+            const userId = `system.user.${account.user}` as const;
+            const user = await this.getForeignObjectAsync(userId);
+            const metadata = user?.native?.nexowattEosAccount;
+            // Never grant additional rights if an operator mapped the same group to another
+            // EOS role. Only a freshly provisioned, still disabled account can join at creation.
+            if (
+                user?.type === 'user' &&
+                user.common.enabled === false &&
+                user.native.nexowattManaged === true &&
+                user.native.nexowattRole === account.role &&
+                metadata?.provisionedBy === 'NexoWatt EOS' &&
+                metadata.initialRoleGroup === id &&
+                metadata.disabledForCredentialMigration === true &&
+                metadata.forcePasswordChange === true &&
+                !this.getEosRoleGroupIds('service').includes(id) &&
+                !(role === 'enduser' && this.getEosRoleGroupIds('installer').includes(id))
+            ) {
+                members.push(userId);
             }
         }
         // Atomic create preserves a group created concurrently by Admin or another adapter.
@@ -1332,6 +1373,7 @@ class Admin extends Adapter {
     private async refreshEosRoleCache(): Promise<void> {
         this.eosRoleCacheHealthy = false;
         const sessionEpoch = this.eosSessionSecurity?.epoch;
+        const roleRevision = this.eosRoleRevision;
         const nextDisabled = new Set<string>();
         const nextPending = new Set<string>();
         const next = new Map<string, 'admin' | 'installer' | 'enduser'>();
@@ -1357,20 +1399,16 @@ class Admin extends Adapter {
         }
         for (const userId of next.keys()) {
             const user = (await this.getForeignObjectAsync(userId)) as ioBroker.UserObject | null;
-            if (!user || user.type !== 'user' || user.common?.enabled === false) {
+            if (!user || user.type !== 'user' || user.common?.enabled !== true) {
                 nextDisabled.add(userId);
             }
-            const native = user?.native || {};
-            if (
-                native.nexowattEosAccount?.forcePasswordChange === true ||
-                native.nexowattPasswordChangeRequired === true ||
-                native.eosPasswordChangeRequired === true
-            ) {
+            if (eosPasswordSetupRequired(user?.native, next.get(userId) ?? 'enduser')) {
                 nextPending.add(userId);
             }
         }
-        // A concurrent security event invalidates the entire in-flight authorization snapshot.
-        if (sessionEpoch !== this.eosSessionSecurity?.epoch) {
+        // A single-user revocation need not change the global epoch. Neither a concurrent
+        // account change nor a full session revocation may publish stale permissions.
+        if (sessionEpoch !== this.eosSessionSecurity?.epoch || roleRevision !== this.eosRoleRevision) {
             return;
         }
         // Commit only after every async read succeeded; no partial authorization snapshot.
@@ -1397,6 +1435,21 @@ class Admin extends Adapter {
             return 'enduser';
         }
         return this.eosRoleCache.get(userId) || 'enduser';
+    }
+
+    private isEosCachedAccountReady(userId: string): boolean {
+        if (this.eosDisabledUsers.has(userId) || this.eosPasswordSetupRequired.has(userId)) {
+            return false;
+        }
+        if (this.eosRoleCache.has(userId)) {
+            return true;
+        }
+        // A user outside all role groups still needs a verified enabled account and the
+        // same first-login check as HTTP. A fallback role alone cannot authorize a socket.
+        const user = objects[userId];
+        return (
+            user?.type === 'user' && user.common.enabled === true && !eosPasswordSetupRequired(user.native, 'enduser')
+        );
     }
 
     private installEosSocketCommandGuard(socketAdmin: SocketAdmin): void {
@@ -1440,8 +1493,7 @@ class Admin extends Adapter {
                 !this.eosSessionSecurity?.isSocketAllowed(socketClient) ||
                 !this.eosRoleCacheHealthy ||
                 !userId ||
-                this.eosDisabledUsers.has(userId) ||
-                this.eosPasswordSetupRequired.has(userId)
+                !this.isEosCachedAccountReady(userId)
             ) {
                 return deny(socketClient, command, callback, 'account disabled or password change required');
             }

@@ -5,9 +5,9 @@
     "version": "8.3.5",
     "commit": "6f77eedf525813a7a61d79188d1ff05dffd05086"
   },
-  "entry": "assets/mf-entry-bootstrap-0-4ca71e66.js",
+  "entry": "assets/mf-entry-bootstrap-0-a46bc833.js",
   "roleBootstrap": "js/eos-role-bootstrap.js",
-  "sourceHash": "fe2f996d3b7bb16d794ba689bf2b7281eab817e71a21e0420d781dd649cf331e",
+  "sourceHash": "addd775d2e47d9278de5c53238565333f10134e1c6411c7fd849258075c3ab99",
   "sources": {
     "src/App.tsx": "7a9463813ea5d88e1c76005f47de46bb87663a032f19d862ca194e34998d7500",
     "src/assets/administrator.svg": "b63ed70664b07efbe04231cc17f7c7719b4d570e983e01fbe21c6e6c8ded99d2",
@@ -181,13 +181,14 @@
     "src/components/SystemSettings/SSLDialog.tsx": "e0f4bf6bec2f7a0d3b25d8d73a104265639cdcda8858f02237bf663a5834213e",
     "src/components/SystemSettings/StatisticsDialog.tsx": "f181610c89f9968b48604011f2f7ee03695d50ced660b74a1e198fb68925a936",
     "src/components/UsedResources.tsx": "32106e51d600235c674a0b3ac309c68ef42a5354c40e35664cf73ae3ed71aa26",
-    "src/components/Users/GroupBlock.tsx": "42b5acc19e5b47ce7fb75d8e47d3563d9f9b35631c387d45008fd12109b05390",
+    "src/components/Users/eosRoles.ts": "40fbda8de91b8f4a905fd7b068034d6d50d90afe54d54b85e148c873cc9a6c4b",
+    "src/components/Users/GroupBlock.tsx": "656d24c935bc527c2cef4ab7ca6dbbb301994f55a90c5f815018c5480975a430",
     "src/components/Users/GroupDeleteDialog.tsx": "eb48bb99abdec55454e524e84de1c169dd196b956e39ad8518ef43d68bc49a8f",
     "src/components/Users/GroupEditDialog.tsx": "e476e3c00ce1e7a3d17dbfb68789cf991abf01911d039220979c734f4e81bd0f",
-    "src/components/Users/UserBlock.tsx": "d8d4c8cdc69171c3f9631fa21c77af4e3e1b1344831c4f6c010d056dc25f5871",
+    "src/components/Users/UserBlock.tsx": "29566124b474c16804a1fa66ba689ee2e4c745321fd5faf6fe10173a7cfebcc8",
     "src/components/Users/UserDeleteDialog.tsx": "a48e7fa84629050e8210448721f94ec51789127e082224a4e2bba11c62359006",
-    "src/components/Users/UserEditDialog.tsx": "e567788195307d2b4f066683dac9975b79390142146ed1d9ebeda5474cfeb864",
-    "src/components/Users/UsersList.tsx": "d161cdf4863cbf602ad59b0fad2f7ae5e81da12c72a866126eddd673f75f27ea",
+    "src/components/Users/UserEditDialog.tsx": "2ee71a565ee59dcea50191e3bad2e65b745467a8028d6ff468de46fbcd2b1337",
+    "src/components/Users/UsersList.tsx": "5be15249ca6a49c79a84dba45f9bafbe566552e5d3a9272fa804d1836802e330",
     "src/components/Wizard/WizardAdaptersTab.tsx": "88515d34cb7992df3a4c9764644defec9d9958a57191cfaf57868c2720c5d4c8",
     "src/components/Wizard/WizardAuthSSLTab.tsx": "e9648c3c883a6089861f7e81a2c8804afb7bd0f4a771e6148b9f04447cb0486e",
     "src/components/Wizard/WizardLicenseTab.tsx": "d4ca8ae39c3ba797f6f1a9acc7c7baade7cf73cc4a71bcfe02c273883cee5c11",
@@ -268,7 +269,7 @@
     "src/icons/IconUpdateAll.tsx": "b80da6ae111e8fe0147ce2abc51079a6d4a830e7e73f180a38539607a473c279",
     "src/index.css": "b86bbd20572d9c6f79e27a7bcf1ac1196ec0ab2ed5b414626a73a33b8113d4e7",
     "src/index.tsx": "444792f526f1a590f2c91aa0815790787c6162baf2c14c5ab6ef414dfe561170",
-    "src/login/Login.tsx": "805b4bf2906922c5820a6a044fcf2fac91106cd79f7b447df8f41179d545c2be",
+    "src/login/Login.tsx": "851e016e476f64d368964d55c08a4f242feab966e5e36300856652a14864e56a",
     "src/tabs/Adapters.tsx": "5229043733f50cf67e7877783450cbf96a71307b787488b1012bf48ad02bbfba",
     "src/tabs/Config.tsx": "89fd7f83c2eba285d1383aacbd001028edb3f996ee46ab57016746fb5566a9fd",
     "src/tabs/ConfigManager.tsx": "bc57af6aa394decd24d9016fba4206782991695167fc264475353f1cfb79d1c3",
@@ -278,7 +279,7 @@
     "src/tabs/Files.tsx": "fc8988e5678882924bfceb9a380bc38287cf8bc21737e504437c44caacce8740",
     "src/tabs/Hosts.tsx": "e245f3f52edb73b3866c6b52b61c60c8fdb615047c4ea1e184a8cc9dca25db26",
     "src/tabs/Instances.tsx": "3c6177a78ac70d10e21299c05a06f6289560d45f6a86bf6aed5a182a9e60a70f",
-    "src/tabs/Intro.tsx": "4d8a833faf96b1523577a9e0d1c5df0fc24c3b999e90a672e506cd1e1c64fc3c",
+    "src/tabs/Intro.tsx": "840ce439f44efde44397079cc6fcfee660b1d458056ca397f6d1cbf978c03dee",
     "src/tabs/Logs.tsx": "fa69039373e41f9d19937ac2a2f93e4d93fba817454e3837649025ad05272654",
     "src/tabs/Objects.tsx": "10cfe84b436e874ce542a89c093a113aa4dca53c9cfb95f7ba90e9d2bb41aefd",
     "src/tabs/Overview.tsx": "1556032919362c4113af394169fbf9947402a6b3dfaa4a85eb6b054c1e63123b",
@@ -323,7 +324,7 @@
     "public/css/images/marker-icon.png": "574c3a5cca85f4114085b6841596d62f00d7c892c7b03f28cbfa301deb1dc437",
     "public/css/images/marker-shadow.png": "264f5c640339f042dd729062cfc04c17f8ea0f29882b538e3848ed8f10edb4da",
     "public/css/leaflet.css": "7a30116fa3852c0ff7e556bb2e80b0dc89c5bca8e725bbe3948af1746ca55103",
-    "public/css/nexowatt-native-shell.css": "0cacaf7c286a2785a448a466f03f0a20b87896e66a6e57c7915bd56729dabdc2",
+    "public/css/nexowatt-native-shell.css": "b8a84efed787ef882e48ddd39a62372aa3bc1a5cd53b97d0cdbf9721a6181919",
     "public/favicon.ico": "3a357e949ab04b9f7bb1539764419ade50d1b4fc7caa51b8f33202a3f57a1f74",
     "public/img/admin.png": "f4c004482fa2623bea6f7e83df40fdda2e07334f61d5ae27eb0aba186c10ca97",
     "public/img/admin.svg": "1167118074ff84d8cef82ad80c38609719dacfde9417126e46966c1ec986534b",
@@ -347,7 +348,7 @@
     "public/img/logo.svg": "1167118074ff84d8cef82ad80c38609719dacfde9417126e46966c1ec986534b",
     "public/img/no-image.svg": "25fc382f4ad3a36f8a637cd966b9107368e1f11906d706102ad5f37db6f57f34",
     "public/js/adapter-settings.js": "ec118670b3a9923a96d6bc57b53de99704ac7a3aea71f91e42c763865944a91d",
-    "public/js/eos-account-management.js": "0403da49ba6c470259d7166e58ab53f2a9fdd428eaf8728a9a012cfff9cf12be",
+    "public/js/eos-account-management.js": "70f1c169cc27239f09aaa79e5600936291cf423ba6094a3ec771066dfa230c44",
     "public/js/eos-assistant.js": "be43f49fd5310d2962365035556c37109d4868856e874e1f964c4b2f05bb6beb",
     "public/js/eos-auto-update.js": "e5b5f18dc40ca08f5ca11e6013b68d12fa910c72dcd73364cb8dd81048c86388",
     "public/js/eos-basic-settings.js": "40fdfc48ea59e8481c4666de7ded5f52a1f1b5e26fb166c2ba84cae38ac559cd",
@@ -357,11 +358,11 @@
     "public/js/eos-manual-write-policy.js": "3c93487146b4fd5f681aa45a6bb137d9a91c3fa145ebfa94ec5ccb6b15498e8b",
     "public/js/eos-native-security.js": "33098b98164623fc133314658bca2f622d19971795dd8bd3c90aca68598aab90",
     "public/js/eos-policy-client.js": "671efeb4746221035787ccc6b630033b615f7c7df5237a92544f035a2c80165b",
-    "public/js/eos-role-bootstrap.js": "17c7f5b872d867082513b2bb1ef7b2173e33d796379920669404a364216cd2ce",
-    "public/js/eos-role-ui.js": "8805bd5fd416f2e96bc91453d4b3c19279a17bf771606ffc6b302674f4009b90",
+    "public/js/eos-role-bootstrap.js": "b187077603649732bd34b6c47be0c3d152dfa8debdd05c0f77c03d1874a1f62b",
+    "public/js/eos-role-ui.js": "f5a5f45323e767d5e9ee785be954adff3777efa34c9161ffd02e8ead9f12b57a",
     "public/js/license.js": "13798e577c82d7a5549b07a244b8b8453ef43e53fc7789f565c35b56e6654007",
     "public/js/listHeader.js": "ed336a68a64e16a062d1af2269428fd20a08a4b695f17635f55a18bc1ef693a4",
-    "public/js/nexowatt-native-shell.js": "a2e2f1b086f2fc67b2c5515337b0cdf75ebd1b83f1827fd6e6c338dbb65e36e1",
+    "public/js/nexowatt-native-shell.js": "3f09158922705671e0457f7049509aa93bc26ebd4b43bd7e40ea4e8d9d13e4f4",
     "public/js/tableEditor.js": "5508044619fec70071895d0ae3ab6ff75dd03bd936e7b133f98d098d4245ec20",
     "public/js/translate.js": "264442c0f42a10148057125532bf55b7672c4cc051c28e7cbb922984a558f8d3",
     "public/js/treeTable.js": "7e544791336ebd9a442a9e5b6466a3946ec72d06ebd5962bf87f52a992b662be",
@@ -484,7 +485,7 @@
     "public/manifest.webmanifest": "0110aec338d44d8a32dcb5c071e8dc31d736f8907d37728ef35df49f14b4b6dd",
     "public/robots.txt": "90d24bc3bf698ac1e173739502298ccca72adf1f564fab05f484b8c48d1cadd2",
     "public/static/js/nexowatt-stable-login.js": "ff0c6d4dc2086f3ab4be8ef455e5891a2ccb5f534bddfacbef2f5cd6ce65489e",
-    "public/static/js/nexowatt-stable-v7109.js": "624cd530ad1915bda9eafa4b2e310d943271cedbab38abe656c4f08ecfbd8750",
+    "public/static/js/nexowatt-stable-v7109.js": "1a8eb40e49d86c745bb3d96011a4dc651cb19457acb1ff6ca91f0687df64b39c",
     "build-tools/eos-frontend-manifest.mjs": "e5a271eb5de95010da76bb1d56bd8ac2655e0233dcbb6aef4402f6d8253f6949",
     "build-tools/eos-object-browser-patches.json": "76b14fd11483bb82192ed764e1306ecaa423003cad6e0adfd0bb3137f75c78b8",
     "build-tools/eos-object-browser-transform.mjs": "f77cbcc30cb16be98eb67a5aaee580df120e34cd354133ddc9a74f265fd06eb4",
@@ -493,7 +494,7 @@
     "package-lock.json": "ee708479975140727c6a44feb06d1fe5f6cd5305b7bfdb9cb5b1f56325cc8aae",
     "vite.config.ts": "fa73b15bb0ded8a8223af18cf3183863aa8fe6203e321e42926f3ef9687fd1b4",
     "tsconfig.json": "feb429c06900f61a731c6f677b974b077a672c9a9653784225bea69493b8203d",
-    "index.html": "8d3280df94f4f7ab68efadb61f94778e983162ba935b534c4cdc6ef2a6d4561b"
+    "index.html": "2aa1583fd996431623ee20e49ff2abc6c79dfb533400befab23e7f0a312d66f4"
   },
   "chunks": {
     "assets/hostInit-Bl2a2Qx4.js": {
@@ -509,12 +510,12 @@
         "\u0000virtual:mf:__mfe_internal__iobroker_admin__mf_owner__1__H_A_I__hostAutoInit__H_A_I__.js"
       ]
     },
-    "assets/index-xVTlUV6X.js": {
+    "assets/index-DcPFAzwJ.js": {
       "imports": [
         "assets/vite-preload-helper-D97eqSzU.js"
       ],
       "dynamicImports": [
-        "assets/bootstrap-CIDporMw.js"
+        "assets/bootstrap-B4ld7KE6.js"
       ],
       "modules": [
         "\u0000vite/modulepreload-polyfill.js",
@@ -574,13 +575,13 @@
         "src/components/AceEditor.tsx"
       ]
     },
-    "assets/AdapterUpdateDialog-xbYq1Krj.js": {
+    "assets/AdapterUpdateDialog-Bak_SK7O.js": {
       "imports": [
         "assets/loadShare-eager-fns9TVOB.js",
         "assets/zh-cn-B6dBxOyw.js",
         "assets/Book-Bhz8nUiW.js",
-        "assets/bootstrap-CIDporMw.js",
-        "assets/State-BU66DTy4.js"
+        "assets/bootstrap-B4ld7KE6.js",
+        "assets/State-DzFpb6Qt.js"
       ],
       "dynamicImports": [],
       "modules": [
@@ -645,15 +646,15 @@
         "src/components/Adapters/AdapterUpdateDialog.tsx"
       ]
     },
-    "assets/Adapters-CRKvA8C8.js": {
+    "assets/Adapters-B1FeGjOD.js": {
       "imports": [
         "assets/loadShare-eager-fns9TVOB.js",
         "assets/WifiTethering-Bbtxr3Yy.js",
         "assets/ViewList-t19y0Y-J.js",
-        "assets/bootstrap-CIDporMw.js",
+        "assets/bootstrap-B4ld7KE6.js",
         "assets/Star-Dg6Nn-e2.js",
         "assets/sentry-k3xdRUlx.js",
-        "assets/AdapterUpdateDialog-xbYq1Krj.js",
+        "assets/AdapterUpdateDialog-Bak_SK7O.js",
         "assets/AdminUtils-D-dWgnAV.js",
         "assets/Remove-s6fUyKiE.js",
         "assets/DeleteForever-BLWIeFa_.js",
@@ -739,11 +740,11 @@
         "src/tabs/Config.tsx"
       ]
     },
-    "assets/ConfigManager-DJTe_sHf.js": {
+    "assets/ConfigManager-daDuk54x.js": {
       "imports": [
         "assets/loadShare-eager-fns9TVOB.js",
         "assets/PushPinOutlined-DmwXPyEY.js",
-        "assets/bootstrap-CIDporMw.js"
+        "assets/bootstrap-B4ld7KE6.js"
       ],
       "dynamicImports": [],
       "modules": [
@@ -792,12 +793,12 @@
         "src/tabs/EasyMode.tsx"
       ]
     },
-    "assets/Enums-B7sNIV8p.js": {
+    "assets/Enums-BOPGFQP7.js": {
       "imports": [
         "assets/rolldown-runtime-sJBDdmOt.js",
         "assets/loadShare-eager-fns9TVOB.js",
-        "assets/bootstrap-CIDporMw.js",
-        "assets/Fields-CbxbKRJS.js",
+        "assets/bootstrap-B4ld7KE6.js",
+        "assets/Fields-B7NGcF5q.js",
         "assets/ViewSidebar-Dg60tJ5o.js",
         "assets/UnfoldMore-DSBGif-_.js",
         "assets/AdminUtils-D-dWgnAV.js",
@@ -834,10 +835,10 @@
         "node_modules/@mui/icons-material/Extension.mjs"
       ]
     },
-    "assets/Fields-CbxbKRJS.js": {
+    "assets/Fields-B7NGcF5q.js": {
       "imports": [
         "assets/loadShare-eager-fns9TVOB.js",
-        "assets/bootstrap-CIDporMw.js"
+        "assets/bootstrap-B4ld7KE6.js"
       ],
       "dynamicImports": [],
       "modules": [
@@ -845,11 +846,11 @@
         "src/components/IOFields/Fields.tsx"
       ]
     },
-    "assets/Files-DBFHau_X.js": {
+    "assets/Files-uCq2ujSj.js": {
       "imports": [
         "assets/rolldown-runtime-sJBDdmOt.js",
         "assets/loadShare-eager-fns9TVOB.js",
-        "assets/bootstrap-CIDporMw.js",
+        "assets/bootstrap-B4ld7KE6.js",
         "assets/AdminUtils-D-dWgnAV.js",
         "assets/CustomModal-_tPfixK1.js"
       ],
@@ -864,19 +865,19 @@
         "src/tabs/Files.tsx"
       ]
     },
-    "assets/Hosts-CarIG6Ut.js": {
+    "assets/Hosts-BhgrBkBE.js": {
       "imports": [
         "assets/rolldown-runtime-sJBDdmOt.js",
         "assets/loadShare-eager-fns9TVOB.js",
         "assets/ViewList-t19y0Y-J.js",
-        "assets/bootstrap-CIDporMw.js",
+        "assets/bootstrap-B4ld7KE6.js",
         "assets/Cached-I0DlgCap.js",
         "assets/Usb-BMa4lbFa.js",
-        "assets/AdapterUpdateDialog-xbYq1Krj.js",
+        "assets/AdapterUpdateDialog-Bak_SK7O.js",
         "assets/AdminUtils-D-dWgnAV.js",
         "assets/Computer-DUNAg3yG.js",
         "assets/CustomModal-_tPfixK1.js",
-        "assets/UsedResources-CG2D0UJT.js"
+        "assets/UsedResources-CG80iQhB.js"
       ],
       "dynamicImports": [],
       "modules": [
@@ -907,12 +908,12 @@
         "node_modules/@mui/icons-material/InfoOutlined.mjs"
       ]
     },
-    "assets/Instances-Bf6b1CGo.js": {
+    "assets/Instances-DwbpIjTP.js": {
       "imports": [
         "assets/rolldown-runtime-sJBDdmOt.js",
         "assets/loadShare-eager-fns9TVOB.js",
         "assets/Usb-BMa4lbFa.js",
-        "assets/bootstrap-CIDporMw.js",
+        "assets/bootstrap-B4ld7KE6.js",
         "assets/ViewList-t19y0Y-J.js",
         "assets/ViewCompact-RtsXO9nh.js",
         "assets/WifiTethering-Bbtxr3Yy.js",
@@ -921,8 +922,8 @@
         "assets/classPrivateFieldGet2-DZ8s9-Td.js",
         "assets/Config-CeP7Q_oH.js",
         "assets/Schedule-B8X5ZpCJ.js",
-        "assets/State-BU66DTy4.js",
-        "assets/UsedResources-CG2D0UJT.js",
+        "assets/State-DzFpb6Qt.js",
+        "assets/UsedResources-CG80iQhB.js",
         "assets/sentry-k3xdRUlx.js",
         "assets/CustomModal-_tPfixK1.js"
       ],
@@ -961,11 +962,11 @@
         "src/tabs/Instances.tsx"
       ]
     },
-    "assets/Intro-DvJXjRGj.js": {
+    "assets/Intro-bQdYjt2J.js": {
       "imports": [
         "assets/loadShare-eager-fns9TVOB.js",
         "assets/Apps-C4IGoDME.js",
-        "assets/bootstrap-CIDporMw.js",
+        "assets/bootstrap-B4ld7KE6.js",
         "assets/Computer-DUNAg3yG.js",
         "assets/Timer-DCeYmzfo.js",
         "assets/Extension-fC00VfQU.js",
@@ -996,12 +997,12 @@
         "node_modules/@mui/icons-material/KeyboardArrowRight.mjs"
       ]
     },
-    "assets/Logs-C2Rn-lnP.js": {
+    "assets/Logs-m0Nzlqvx.js": {
       "imports": [
         "assets/loadShare-eager-fns9TVOB.js",
         "assets/DeleteForever-BLWIeFa_.js",
         "assets/TextSnippet-hfmNndOq.js",
-        "assets/bootstrap-CIDporMw.js",
+        "assets/bootstrap-B4ld7KE6.js",
         "assets/AdminUtils-D-dWgnAV.js"
       ],
       "dynamicImports": [],
@@ -1024,20 +1025,20 @@
         "node_modules/@mui/icons-material/MoreHoriz.mjs"
       ]
     },
-    "assets/Objects-BqQX4pOc.js": {
+    "assets/Objects-Bww9h5Xt.js": {
       "imports": [
         "assets/rolldown-runtime-sJBDdmOt.js",
         "assets/loadShare-eager-fns9TVOB.js",
         "assets/ctrlEnter-CruFIPb_.js",
         "assets/AdminUtils-D-dWgnAV.js",
         "assets/AceEditor--4KxV5GW.js",
-        "assets/bootstrap-CIDporMw.js",
+        "assets/bootstrap-B4ld7KE6.js",
         "assets/locale-DN6Bdkdt.js",
         "assets/en-US-BjjaEI6N.js",
         "assets/Remove-s6fUyKiE.js",
         "assets/KeyboardArrowRight-BB47IFEr.js",
         "assets/MoreHoriz-k-H5c1-T.js",
-        "assets/installSVGRenderer-DiwU90W3.js",
+        "assets/installSVGRenderer-RWvqIQQP.js",
         "assets/zh-cn-B6dBxOyw.js",
         "assets/CustomModal-_tPfixK1.js"
       ],
@@ -1102,16 +1103,16 @@
         "src/tabs/Objects.tsx"
       ]
     },
-    "assets/Overview-B3ZiDkod.js": {
+    "assets/Overview-Cn2qV4X3.js": {
       "imports": [
         "assets/loadShare-eager-fns9TVOB.js",
         "assets/Extension-fC00VfQU.js",
-        "assets/bootstrap-CIDporMw.js",
+        "assets/bootstrap-B4ld7KE6.js",
         "assets/Storage-CWA0zb8n.js",
         "assets/Timeline-QWZrxQxy.js",
         "assets/UnfoldMore-DSBGif-_.js",
         "assets/AdminUtils-D-dWgnAV.js",
-        "assets/installSVGRenderer-DiwU90W3.js"
+        "assets/installSVGRenderer-RWvqIQQP.js"
       ],
       "dynamicImports": [],
       "modules": [
@@ -1141,13 +1142,12 @@
         "node_modules/@mui/icons-material/Pageview.mjs"
       ]
     },
-    "assets/PersonOff-CRvr2XVG.js": {
+    "assets/PersonOff-Qy5-VycT.js": {
       "imports": [
         "assets/loadShare-eager-fns9TVOB.js"
       ],
       "dynamicImports": [],
       "modules": [
-        "node_modules/@mui/icons-material/GroupAdd.mjs",
         "node_modules/@mui/icons-material/PersonAdd.mjs",
         "node_modules/@mui/icons-material/PersonOff.mjs"
       ]
@@ -1201,10 +1201,10 @@
         "node_modules/@mui/icons-material/Star.mjs"
       ]
     },
-    "assets/State-BU66DTy4.js": {
+    "assets/State-DzFpb6Qt.js": {
       "imports": [
         "assets/loadShare-eager-fns9TVOB.js",
-        "assets/bootstrap-CIDporMw.js"
+        "assets/bootstrap-B4ld7KE6.js"
       ],
       "dynamicImports": [],
       "modules": [
@@ -1274,11 +1274,11 @@
         "node_modules/@mui/icons-material/Usb.mjs"
       ]
     },
-    "assets/UsedResources-CG2D0UJT.js": {
+    "assets/UsedResources-CG80iQhB.js": {
       "imports": [
         "assets/loadShare-eager-fns9TVOB.js",
         "assets/Usb-BMa4lbFa.js",
-        "assets/bootstrap-CIDporMw.js",
+        "assets/bootstrap-B4ld7KE6.js",
         "assets/AdminUtils-D-dWgnAV.js"
       ],
       "dynamicImports": [],
@@ -1287,18 +1287,19 @@
         "src/components/UsedResources.tsx"
       ]
     },
-    "assets/Users-Bd0CTVy8.js": {
+    "assets/Users-Clmkqm12.js": {
       "imports": [
         "assets/loadShare-eager-fns9TVOB.js",
-        "assets/bootstrap-CIDporMw.js",
-        "assets/Fields-CbxbKRJS.js",
-        "assets/PersonOff-CRvr2XVG.js",
+        "assets/bootstrap-B4ld7KE6.js",
+        "assets/Fields-B7NGcF5q.js",
+        "assets/PersonOff-Qy5-VycT.js",
         "assets/AdminUtils-D-dWgnAV.js",
         "assets/Pageview-ptGOGLg1.js",
         "assets/VpnKey-BG5Gj830.js"
       ],
       "dynamicImports": [],
       "modules": [
+        "src/components/Users/eosRoles.ts",
         "src/components/Users/UserBlock.tsx",
         "src/components/Users/GroupBlock.tsx",
         "src/assets/users/user1.svg",
@@ -1314,19 +1315,7 @@
         "src/assets/users/user11.svg",
         "src/assets/users/user12.svg",
         "src/components/Users/UserEditDialog.tsx",
-        "src/assets/groups/group1.svg",
-        "src/assets/groups/group2.svg",
-        "src/assets/groups/group3.svg",
-        "src/assets/groups/group4.svg",
-        "src/assets/groups/group5.svg",
-        "src/assets/groups/group6.svg",
-        "src/assets/groups/group7.svg",
-        "src/assets/groups/group8.svg",
-        "src/assets/groups/group9.svg",
-        "src/assets/groups/group10.svg",
-        "src/components/Users/GroupEditDialog.tsx",
         "src/components/Users/UserDeleteDialog.tsx",
-        "src/components/Users/GroupDeleteDialog.tsx",
         "src/components/Users/UsersList.tsx",
         "src/tabs/Users.tsx"
       ]
@@ -1417,7 +1406,7 @@
         "\u0000virtual:mf-localSharedImportMap:__mfe_internal__iobroker_admin__mf_owner__1"
       ]
     },
-    "assets/bootstrap-CIDporMw.js": {
+    "assets/bootstrap-B4ld7KE6.js": {
       "imports": [
         "assets/rolldown-runtime-sJBDdmOt.js",
         "assets/loadShare-eager-fns9TVOB.js",
@@ -1431,21 +1420,21 @@
         "assets/AccessTime-CT-mmaOQ.js"
       ],
       "dynamicImports": [
-        "assets/icons-material-DGuyw5UP.js",
+        "assets/icons-material-CD0y-daJ.js",
         "assets/date-fns-BaaebTDP.js",
         "assets/locale-DN6Bdkdt.js",
-        "assets/Overview-B3ZiDkod.js",
-        "assets/Adapters-CRKvA8C8.js",
-        "assets/Instances-Bf6b1CGo.js",
-        "assets/Intro-DvJXjRGj.js",
-        "assets/Logs-C2Rn-lnP.js",
-        "assets/Files-DBFHau_X.js",
-        "assets/Objects-BqQX4pOc.js",
-        "assets/Users-Bd0CTVy8.js",
-        "assets/Enums-B7sNIV8p.js",
+        "assets/Overview-Cn2qV4X3.js",
+        "assets/Adapters-B1FeGjOD.js",
+        "assets/Instances-DwbpIjTP.js",
+        "assets/Intro-bQdYjt2J.js",
+        "assets/Logs-m0Nzlqvx.js",
+        "assets/Files-uCq2ujSj.js",
+        "assets/Objects-Bww9h5Xt.js",
+        "assets/Users-Clmkqm12.js",
+        "assets/Enums-BOPGFQP7.js",
         "assets/CustomTab-ITWq-vMr.js",
-        "assets/ConfigManager-DJTe_sHf.js",
-        "assets/Hosts-CarIG6Ut.js",
+        "assets/ConfigManager-daDuk54x.js",
+        "assets/Hosts-BhgrBkBE.js",
         "assets/EasyMode-DXiNMjXm.js"
       ],
       "modules": [
@@ -2087,7 +2076,7 @@
         "node_modules/@iobroker/gui-components/build/Components/IconLibrary/iconLibraryData.js"
       ]
     },
-    "assets/icons-material-DGuyw5UP.js": {
+    "assets/icons-material-CD0y-daJ.js": {
       "imports": [
         "assets/loadShare-eager-fns9TVOB.js",
         "assets/AccessTime-CT-mmaOQ.js",
@@ -2095,7 +2084,7 @@
         "assets/Star-Dg6Nn-e2.js",
         "assets/WifiTethering-Bbtxr3Yy.js",
         "assets/Apps-C4IGoDME.js",
-        "assets/bootstrap-CIDporMw.js",
+        "assets/bootstrap-B4ld7KE6.js",
         "assets/ViewSidebar-Dg60tJ5o.js",
         "assets/Book-Bhz8nUiW.js",
         "assets/Usb-BMa4lbFa.js",
@@ -2106,9 +2095,9 @@
         "assets/DeleteForever-BLWIeFa_.js",
         "assets/Extension-fC00VfQU.js",
         "assets/KeyboardArrowRight-BB47IFEr.js",
-        "assets/PersonOff-CRvr2XVG.js",
         "assets/InfoOutlined-CBaJ1s31.js",
         "assets/ViewCompact-RtsXO9nh.js",
+        "assets/PersonOff-Qy5-VycT.js",
         "assets/PushPinOutlined-DmwXPyEY.js",
         "assets/Remove-s6fUyKiE.js",
         "assets/Schedule-B8X5ZpCJ.js",
@@ -6249,6 +6238,7 @@
         "node_modules/@mui/icons-material/GridViewRounded.mjs",
         "node_modules/@mui/icons-material/GridViewSharp.mjs",
         "node_modules/@mui/icons-material/GridViewTwoTone.mjs",
+        "node_modules/@mui/icons-material/GroupAdd.mjs",
         "node_modules/@mui/icons-material/GroupAddOutlined.mjs",
         "node_modules/@mui/icons-material/GroupAddRounded.mjs",
         "node_modules/@mui/icons-material/GroupAddSharp.mjs",
@@ -12610,11 +12600,11 @@
         "node_modules/@mui/icons-material/index.mjs"
       ]
     },
-    "assets/installSVGRenderer-DiwU90W3.js": {
+    "assets/installSVGRenderer-RWvqIQQP.js": {
       "imports": [
         "assets/rolldown-runtime-sJBDdmOt.js",
         "assets/loadShare-eager-fns9TVOB.js",
-        "assets/bootstrap-CIDporMw.js"
+        "assets/bootstrap-B4ld7KE6.js"
       ],
       "dynamicImports": [],
       "modules": [
@@ -15317,12 +15307,12 @@
         "remoteEntry-eos-9.0.59.js"
       ]
     },
-    "assets/mf-entry-bootstrap-0-4ca71e66.js": {
-      "sha256": "4ca71e6616fcb4a06f1ed42f05ee571640d3c00d1d11296d290d4e03b6e8d339",
+    "assets/mf-entry-bootstrap-0-a46bc833.js": {
+      "sha256": "a46bc83388190795354de9264e0139542e4b33078c95828e76e0396996444755",
       "imports": [
         "assets/hostInit-Bl2a2Qx4.js",
         "assets/pendingShares-D10YLrVh.js",
-        "assets/index-xVTlUV6X.js"
+        "assets/index-DcPFAzwJ.js"
       ]
     }
   }

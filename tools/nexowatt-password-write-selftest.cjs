@@ -5,52 +5,84 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const root = path.resolve(__dirname, '..');
-const built = fs.readFileSync(path.join(root, 'build/lib/web.js'), 'utf8');
-const source = fs.readFileSync(path.join(root, 'src/lib/web.ts'), 'utf8');
-const begin = built.search(/^[ \t]+getEosPasswordUserName\(userId\) \{/m);
+const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+const built = read('build/lib/web.js');
+const source = read('src/lib/web.ts');
+const begin = built.indexOf('async verifyEosPassword(');
 const end = built.indexOf('async destroyEosRequestSessions', begin);
 assert(begin >= 0 && end > begin, 'password methods not found in built backend');
 const methods = built.slice(begin, end);
-const sandbox = { module: { exports: null }, EOS_PASSWORD_SERVICE_USER: 'system.user.admin' };
-vm.runInNewContext(`module.exports = class Harness {\nconstructor(adapter){this.adapter=adapter;}\ninvalidateProxySessions(){this.adapter.invalidateProxySessions();}\n${methods}\n}`, sandbox);
-const Harness = sandbox.module.exports;
+const sandbox = { EOS_PASSWORD_SERVICE_USER: 'system.user.admin' };
+const Harness = vm.runInNewContext(`(class Harness {
+  constructor(adapter) { this.adapter = adapter; }
+  invalidateProxySessions() { this.adapter.invalidateProxySessions(); }
+  ${methods}
+})`, sandbox, { timeout: 5000 });
+
 (async () => {
-  const calls = [];
-  const userObject = { _id: 'system.user.user', common: { password: '$2b$hash' }, native: { keep: true } };
-  const adapter = {
-    eosSessionSecurity: { revoke() { calls.push(['revoke']); } },
-    invalidateProxySessions() { calls.push(['proxy-revoke']); },
-    setPasswordAsync: async (user, password, options) => calls.push(['set', user, password, options]),
-    checkPasswordAsync: async (user, password, options) => { calls.push(['check', user, password, options]); return [true, `system.user.${user}`]; },
-    getForeignObjectAsync: async id => { calls.push(['get', id]); return JSON.parse(JSON.stringify(userObject)); },
-    extendForeignObjectAsync: async (id, patch, options) => calls.push(['extend', id, patch, options]),
-    setForeignObjectAsync: async () => { throw new Error('full user object replacement must not be used'); },
-  };
-  const harness = new Harness(adapter);
-  await harness.setEosUserPassword('system.user.user', 'NexoWatt2025!');
-  assert.deepEqual(calls[0], ['revoke'], 'Existing sessions must be revoked before the password write');
-  assert.deepEqual(calls[1], ['proxy-revoke'], 'Active proxied HTTP/WS sessions must close before the password write');
-  assert.deepEqual(calls[2].slice(0, 3), ['set', 'user', 'NexoWatt2025!']);
-  assert.deepEqual(calls[3].slice(0, 3), ['check', 'user', 'NexoWatt2025!']);
-  const beforeDeniedWrite = calls.length;
-  const uninitialized = new Harness({ ...adapter, eosSessionSecurity: undefined });
-  await assert.rejects(uninitialized.setEosUserPassword('system.user.user', 'NexoWatt2025!'), /sessionSecurityUnavailable/);
-  assert.equal(calls.length, beforeDeniedWrite, 'Missing session boundary must prevent all credential writes');
-  await harness.updateEosAccountMetadata('system.user.user', (native, account) => {
-    account.passwordInitialized = true;
-    native.nexowattPasswordChangeRequired = false;
-  });
-  const extend = calls.find(row => row[0] === 'extend');
-  assert(extend, 'native metadata was not extended');
-  assert.equal(extend[1], 'system.user.user');
-  assert.equal(extend[2].native.keep, true);
-  assert.equal(extend[2].native.nexowattEosAccount.passwordInitialized, true);
-  assert(!Object.prototype.hasOwnProperty.call(extend[2], 'common'), 'password/common must not be overwritten by metadata update');
-  for (const code of [source, built]) {
-    assert.match(code, /setPasswordAsync\(userName, password/);
-    assert.match(code, /checkPasswordAsync\(userName, password/);
-    assert.match(code, /extendForeignObjectAsync/);
-    assert.match(code, /passwordVerificationFailed/);
-  }
-  console.log('[NexoWatt EOS password write] OK: real account name, verified password API and metadata-only update');
-})().catch(error => { console.error(error.stack || error); process.exit(1); });
+    const calls = [];
+    const id = 'system.user.user';
+    const password = require('node:crypto').randomBytes(24).toString('base64url');
+    const userObject = { _id: id, type: 'user', common: { name: 'Other display name', password: 'fixture-hash', enabled: true }, native: { keep: true } };
+    const adapter = {
+        eosSessionSecurity: { revokeAccount(target) { calls.push(['revoke-account', target]); } },
+        invalidateProxySessions() { calls.push(['proxy-revoke']); },
+        async setPasswordAsync(user, value, options) {
+            assert.equal(options.user, 'system.user.admin');
+            assert.equal(value, password);
+            calls.push(['set', user]);
+        },
+        async checkPasswordAsync(user, value, options) {
+            assert.equal(options.user, 'system.user.admin');
+            assert.equal(value, password);
+            calls.push(['check', user]);
+            return [true, user];
+        },
+        async getForeignObjectAsync(target) {
+            assert.equal(target, id);
+            return structuredClone(userObject);
+        },
+        async extendForeignObjectAsync(target, patch, options) { calls.push(['extend', target, patch, options]); },
+        async setForeignObjectAsync() { throw new Error('full user object replacement must not be used'); },
+    };
+    const harness = new Harness(adapter);
+    await harness.setEosUserPassword(id, password);
+    assert.deepEqual(calls, [['revoke-account', id], ['proxy-revoke'], ['set', id], ['check', id]],
+        'Revoke the target and proxy sessions before writing or checking the exact account ID');
+    const fallback = new Harness({ ...adapter, eosSessionSecurity: { revoke() { calls.push(['revoke']); } } });
+    await fallback.setEosUserPassword(id, password);
+    assert.deepEqual(calls.slice(-4), [['revoke'], ['proxy-revoke'], ['set', id], ['check', id]]);
+    for (const overrides of [{ eosSessionSecurity: undefined }, { checkPasswordAsync: undefined }]) {
+        const before = calls.length;
+        await assert.rejects(new Harness({ ...adapter, ...overrides }).setEosUserPassword(id, password),
+            /passwordVerificationUnavailable|sessionSecurityUnavailable/);
+        assert.equal(calls.length, before, 'Missing session or verification boundary must prevent all credential writes');
+    }
+    const before = calls.length;
+    await assert.rejects(harness.setEosUserPassword('user', password));
+    assert.equal(calls.length, before, 'Display names and short IDs are not valid targets');
+    for (const invalid of [false, [false, id], [1, id], 'true', null]) {
+        const denied = new Harness({ ...adapter, checkPasswordAsync: async () => invalid });
+        await assert.rejects(denied.setEosUserPassword(id, password), /passwordVerificationFailed/);
+    }
+
+    await harness.updateEosAccountMetadata(id, (native, account) => {
+        account.passwordInitialized = true;
+        native.nexowattPasswordChangeRequired = false;
+    });
+    const extend = calls.find(row => row[0] === 'extend');
+    assert(extend, 'native metadata was not extended');
+    assert.equal(extend[1], id);
+    assert.equal(extend[2].native.keep, true);
+    assert.equal(extend[2].native.nexowattEosAccount.passwordInitialized, true);
+    assert.deepEqual(Object.keys(extend[2]), ['native'], 'metadata updates must preserve password and common');
+    assert.equal(extend[3].user, 'system.user.admin');
+    assert.equal(JSON.stringify(extend).includes(password), false);
+    for (const code of [source, built]) {
+        assert.match(code, /setPasswordAsync\(userId, password/);
+        assert.match(code, /checkPasswordAsync\(userId, password/);
+        assert.match(code, /extendForeignObjectAsync/);
+        assert.match(code, /passwordVerificationFailed/);
+    }
+    console.log('[NexoWatt EOS password write] OK: verified full account ID, revocation and metadata-only update');
+})().catch(error => { console.error(error.stack || error); process.exitCode = 1; });

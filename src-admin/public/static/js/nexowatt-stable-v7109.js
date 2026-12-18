@@ -14,8 +14,9 @@
     };
     const apply = () => {
         document.documentElement.classList.add('eos-assist-disabled');
-        document.documentElement.classList.remove('eos-first-login-active');
-        document.querySelectorAll('.eos-assist-root,.eos-assist-header-root,[data-eos-assist-root],.eos-passwordless-launcher,.eos-first-login-overlay')
+        // The authenticated password form and the access-recovery screen are
+        // owned by the role bootstrap. Only remove the retired login launcher.
+        document.querySelectorAll('.eos-assist-root,.eos-assist-header-root,[data-eos-assist-root],.eos-passwordless-launcher')
             .forEach(element => element.remove());
         ensureScroll();
     };

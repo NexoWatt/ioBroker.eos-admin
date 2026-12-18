@@ -261,7 +261,7 @@ if (!shellCss.includes('.nexowatt-native-nav-item') || !shellCss.includes('.eos-
 if (!nativeSecurity.includes('shouldBlockInstanceDelete')) fail('minimal native security API missing instance protection');
 if (/addEventListener\(['"]click['"]/.test(nativeSecurity)) fail('native security must not globally intercept clicks');
 if (!accountManagement.includes('NEXOWATT_EOS_ACCOUNT_MANAGEMENT') || !accountManagement.includes('X-NexoWatt-EOS-Account-Reset') || !accountManagement.includes('ensureEntrySurface')) fail('account-management runtime is incomplete');
-for (const marker of ['payload.temporaryPassword', "account.migrationDisabled && state.role === 'admin'", 'accountErrorText(payload.error)']) {
+for (const marker of ['payload.temporaryPassword', 'account.canReset !== true', 'accountErrorText(payload?.error)']) {
   if (!accountManagement.includes(marker)) fail(`secured account-management runtime missing ${marker}`);
 }
 if (accountManagement.includes("launcher.className = 'eos-account-management-launcher'")) fail('account management must not create a separate launcher');
@@ -271,7 +271,7 @@ const roleBootstrap = read('adminWww/js/eos-role-bootstrap.js');
 if (roleBootstrap.includes('installIntegratedFirstLogin(base);')) fail('passwordless first-login claim must remain disabled');
 if (!/if\s*\(resolved\.mustChangePassword === true\)\s*\{\s*showFirstLoginPassword\(resolved, base\);\s*return resolved;/.test(roleBootstrap)) fail('authenticated temporary-password setup must block normal application launch');
 if (/data-eos-account=|selector\.innerHTML/.test(roleBootstrap)) fail('login role buttons must not enlarge the normal login card');
-if (!roleBootstrap.includes('nexowatt/account/passwordless-status') || !roleBootstrap.includes('eligibility.allowed')) fail('server-checked first-login eligibility is incomplete');
+if (!roleBootstrap.includes('nexowatt/account/first-password') || !roleBootstrap.includes('currentPassword.value') || roleBootstrap.includes('nexowatt/account/passwordless-')) fail('first-login flow must require the current credential');
 if (roleBootstrap.includes('installPasswordlessFirstLoginLauncher')) fail('old first-login launcher remains active');
 const assistant = read('adminWww/js/eos-assistant.js');
 if (!assistant.includes('NEXOWATT_EOS_ASSIST_DISABLED')) fail('EOS Assist must be disabled in stable');

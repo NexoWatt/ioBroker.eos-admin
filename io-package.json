@@ -338,7 +338,7 @@
     "eosHideLegacyBackupFromNonAdmins": true,
     "nexowattHideLegacyBackupFromNonAdmins": true,
     "eosAllowPasswordlessFirstLogin": false,
-    "eosRequireFirstLoginPasswordChange": false,
+    "eosRequireFirstLoginPasswordChange": true,
     "eosAutoAssignStandardAccounts": true,
     "eosAssistEnabled": false,
     "eosNexoWattAutoUpdate": false,

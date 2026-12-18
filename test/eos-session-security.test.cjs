@@ -133,6 +133,47 @@ test('all devices access and refresh tokens reject changed password without wait
     x.security.stop();
 });
 
+test('changing any first-login requirement invalidates access and refresh before an object event', async t => {
+    const changes = [
+        ['nexowattFirstLoginPending', { nexowattFirstLoginPending: true }],
+        ['eosFirstLoginRequired', { eosFirstLoginRequired: true }],
+        ['nexowattPasswordChangeRequired', { nexowattPasswordChangeRequired: true }],
+        ['eosPasswordChangeRequired', { eosPasswordChangeRequired: true }],
+        ...['forcePasswordChange', 'initialProvisioningPending', 'disabledForCredentialMigration', 'passwordInitialized']
+            .map(key => [key, { nexowattEosAccount: { [key]: true } }]),
+        ...['passwordSetupVersion', 'passwordInitializationVersion']
+            .map(key => [key, { nexowattEosAccount: { [key]: 1 } }]),
+    ];
+    for (const [label, native] of changes) {
+        const x = await setup();
+        t.after(() => x.security.stop());
+        const token = await x.issue();
+        x.users['system.user.operator'].native = native;
+        assert.ok(!await x.model.getAccessToken(token.accessToken), label);
+        assert.ok(!await x.model.getRefreshToken(token.refreshToken), label);
+    }
+});
+
+test('first-login object events revoke open sessions immediately while unrelated metadata is ignored', async t => {
+    const x = await setup();
+    t.after(() => x.security.stop());
+    const id = 'system.user.operator';
+    const account = x.users[id];
+    account.native.nexowattEosAccount = { passwordInitialized: true, passwordSetupVersion: 1 };
+    const token = await x.issue();
+    const before = clone(account);
+    account.native.nexowattEosAccount.passwordSetAt = '2026-12-18T12:00:00Z';
+    x.security.handleObjectChange(id, account, before);
+    assert.ok(await x.model.getAccessToken(token.accessToken));
+    const previous = clone(account);
+    account.native.nexowattFirstLoginPending = true;
+    x.security.handleObjectChange(id, account, previous);
+    assert.equal(x.security.families.size, 0);
+    x.users[id] = previous;
+    assert.ok(!await x.model.getAccessToken(token.accessToken));
+    assert.ok(!await x.model.getRefreshToken(token.refreshToken));
+});
+
 test('disable, deletion and changed group ACL independently invalidate both token classes', async () => {
     for (const mutate of [x => { x.users['system.user.operator'].common.enabled = false; }, x => { delete x.users['system.user.operator']; }, x => { x.groups[0].value.common.acl.object.read = false; }, x => { x.groups[0].value.common.members = []; }]) {
         const x = await setup(); const token = await x.issue(); mutate(x);
@@ -239,6 +280,133 @@ test('metadata-only account updates do not revoke established capabilities', asy
     x.security.handleObjectChange('system.user.operator', x.users['system.user.operator'], previous);
     assert.ok(await x.model.getAccessToken(token.accessToken));
     x.security.stop();
+});
+
+async function twoAccounts(t) {
+    const x = await setup();
+    t.after(() => x.security.stop());
+    const id = 'system.user.customer';
+    const customer = x.users[id] = {
+        _id: id, type: 'user', common: { enabled: true, password: 'fixture-customer-hash' },
+        native: { nexowattEosAccount: { provisionedBy: 'NexoWatt EOS', passwordInitialized: true } },
+    };
+    const issueCustomer = async () => x.issue(await x.model.getUser('customer', 'fixture-customer-password'));
+    x.adapter.checkPassword = (name, password, cb) =>
+        cb(name === 'customer' ? password === 'fixture-customer-password' : name === 'operator' &&
+            password === 'test-only-passphrase', `system.user.${name}`);
+    const operator = await x.issue();
+    const session = await issueCustomer();
+    return { ...x, id, customer, operator, session, issueCustomer };
+}
+
+test('a reset closes every target family, socket and stream and leaves the issuer connected', async t => {
+    const x = await twoAccounts(t);
+    const second = await x.issueCustomer();
+    const handlers = {};
+    const socketAdmin = {
+        addEventHandler(name, handler) { handlers[name] = handler; },
+        __updateSession() { return true; },
+        __getUserFromSocket(client, cb) { cb(null, client.id, Date.now() + 60000); },
+        unsubscribeSocket() {},
+    };
+    x.security.bindSockets(socketAdmin);
+    const opened = async (id, pair) => {
+        const client = {
+            id, conn: { request: { headers: { cookie: `access_token=${pair.accessToken}` } } },
+            emit() {}, disconnect() { this.closed = true; },
+        };
+        handlers.connect(client);
+        await new Promise((resolve, reject) => socketAdmin.__getUserFromSocket(client, error => error ? reject(Error(error)) : resolve()));
+        const stream = new (require('node:events').EventEmitter)();
+        stream.end = () => { stream.ended = true; stream.emit('finish'); };
+        assert.ok(await x.security.bindStream(pair.accessToken, stream));
+        return { client, stream };
+    };
+    const issuer = await opened('system.user.operator', x.operator);
+    const target = await opened(x.id, x.session);
+    const epoch = x.security.epoch;
+    x.security.revokeAccount(x.id);
+    assert.equal(x.security.epoch, epoch);
+    assert.equal(target.stream.ended, true);
+    assert.equal(target.client.closed, true);
+    assert.equal(socketAdmin.__updateSession(target.client), false);
+    for (const pair of [x.session, second]) {
+        assert.ok(!await x.model.getAccessToken(pair.accessToken));
+        assert.ok(!await x.model.getRefreshToken(pair.refreshToken));
+    }
+    assert.equal(issuer.stream.ended, undefined);
+    assert.equal(socketAdmin.__updateSession(issuer.client), true);
+    assert.ok(await x.model.getAccessToken(x.operator.accessToken));
+    assert.ok(await x.model.getRefreshToken(x.operator.refreshToken));
+});
+
+test('only identified password, setup or managed temporary activation events keep issuer authority', async t => {
+    const x = await twoAccounts(t);
+    const previous = clone(x.customer);
+    x.customer.common.password = 'fixture-rotated-hash';
+    x.security.handleObjectChange(x.id, x.customer, previous);
+    x.users[x.id] = previous;
+    assert.ok(!await x.model.getAccessToken(x.session.accessToken), 'restoring the previous object must not resurrect access');
+    const pending = await x.issueCustomer();
+    const changed = clone(previous);
+    changed.native.nexowattFirstLoginPending = true;
+    x.security.handleObjectChange(x.id, changed, previous);
+    assert.ok(!await x.model.getRefreshToken(pending.refreshToken));
+    const disabled = clone(changed);
+    disabled.common.enabled = false;
+    Object.assign(disabled.native.nexowattEosAccount, { forcePasswordChange: true,
+        disabledForCredentialMigration: true, passwordResetMode: 'unique-temporary-password' });
+    const enabled = clone(disabled);
+    enabled.common.enabled = true;
+    x.security.handleObjectChange(x.id, enabled, disabled);
+    assert.ok(await x.model.getAccessToken(x.operator.accessToken));
+    assert.ok(await x.model.getRefreshToken(x.operator.refreshToken));
+});
+
+test('account-wide fallback preserves global revocation for uncertain identity, disable, ACL, external auth and groups', async t => {
+    for (const change of [
+        row => { row.common.enabled = false; },
+        row => { row.acl = { object: 0x600 }; },
+        row => { row.common.externalAuthentication = { totp: true }; },
+        row => { row._id = 'system.user.somebodyelse'; },
+        row => { delete row._id; },
+    ]) {
+        const x = await twoAccounts(t);
+        const changed = clone(x.customer);
+        changed.common.password = 'fixture-rotated-hash';
+        change(changed);
+        x.security.handleObjectChange(x.id, changed, x.customer);
+        assert.ok(!await x.model.getAccessToken(x.operator.accessToken));
+        assert.ok(!await x.model.getRefreshToken(x.session.refreshToken));
+    }
+    const x = await twoAccounts(t);
+    const original = x.groups[0].value;
+    const changed = clone(original);
+    changed.common.members.push(x.id);
+    x.security.handleObjectChange(original._id, changed, original);
+    assert.ok(!await x.model.getAccessToken(x.operator.accessToken));
+    const disabled = await twoAccounts(t);
+    const account = clone(disabled.customer);
+    Object.assign(account.native.nexowattEosAccount, { forcePasswordChange: true, passwordResetMode: 'unique-temporary-password' });
+    const previous = clone(account);
+    previous.common.enabled = false;
+    disabled.security.handleObjectChange(disabled.id, account, previous);
+    assert.ok(!await disabled.model.getAccessToken(disabled.operator.accessToken), 'ordinary reactivation requires global revocation');
+});
+
+test('a targeted reset aborts in-flight password checks and unissued grants even before the hash changes', async t => {
+    const x = await twoAccounts(t);
+    const grant = await x.model.getUser('customer', 'fixture-customer-password');
+    const blocked = Promise.withResolvers();
+    x.adapter.checkPassword = (_name, _password, cb) => blocked.resolve(cb);
+    const checking = x.model.getUser('customer', 'fixture-customer-password');
+    const resume = await blocked.promise;
+    x.security.revokeAccount(x.id);
+    resume(true, x.id);
+    assert.equal(await checking, null);
+    assert.equal(x.security.loginAttempts.size, 0);
+    await assert.rejects(x.issue(grant), /REAUTHENTICATION/);
+    assert.ok(await x.model.getAccessToken(x.operator.accessToken));
 });
 
 test('expired access and refresh capabilities fail closed in the common session reader', async () => {
