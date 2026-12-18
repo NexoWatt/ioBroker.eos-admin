@@ -34,11 +34,12 @@ Parameter sind die Namen aus der Signatur, keine geratenen Datenverträge. Die A
 | [`timestamp`](../../../../../src-ts/runtime-executables/lib/ocpp-limit-feedback.ts#L34) | state | Object.hasOwn, finite |
 | [`state`](../../../../../src-ts/runtime-executables/lib/ocpp-limit-feedback.ts#L38) | value, now, maxAgeMs | record, timestamp |
 | [`ocppConnectionConfirmed`](../../../../../src-ts/runtime-executables/lib/ocpp-limit-feedback.ts#L44) | value, now | state |
-| [`legacyOcppUnitIsWatt`](../../../../../src-ts/runtime-executables/lib/ocpp-limit-feedback.ts#L49) | value, now | state |
-| [`ocppAliveSince`](../../../../../src-ts/runtime-executables/lib/ocpp-limit-feedback.ts#L53) | value, now | finite, state, timestamp |
-| [`resolveOcppRuntimeAlive`](../../../../../src-ts/runtime-executables/lib/ocpp-limit-feedback.ts#L58) | input | state |
-| [`time`](../../../../../src-ts/runtime-executables/lib/ocpp-limit-feedback.ts#L70) | value | Date.parse, Number.isFinite, finite |
-| [`resolveOcppLimitFeedback`](../../../../../src-ts/runtime-executables/lib/ocpp-limit-feedback.ts#L76) | input | JSON.parse, Object.hasOwn, appliedLimitFitsRequest, code, finite, invalid, legacyOcppUnitIsWatt, power, record, state, time, timestamp |
-| [`invalid`](../../../../../src-ts/runtime-executables/lib/ocpp-limit-feedback.ts#L81) | error | – |
-| [`ocppLeaseCapability`](../../../../../src-ts/runtime-executables/lib/ocpp-limit-feedback.ts#L132) | support, atomic, session, now | state |
-| [`OcppControlLeases.renew`](../../../../../src-ts/runtime-executables/lib/ocpp-limit-feedback.ts#L142) | input | finite, input.write, this.renewed.delete, this.renewed.get, this.renewed.set |
+| [`ocppAwaitingReconnect`](../../../../../src-ts/runtime-executables/lib/ocpp-limit-feedback.ts#L50) | connection, reason, now | state, timestamp |
+| [`legacyOcppUnitIsWatt`](../../../../../src-ts/runtime-executables/lib/ocpp-limit-feedback.ts#L58) | value, now | state |
+| [`ocppAliveSince`](../../../../../src-ts/runtime-executables/lib/ocpp-limit-feedback.ts#L62) | value, now | finite, state, timestamp |
+| [`resolveOcppRuntimeAlive`](../../../../../src-ts/runtime-executables/lib/ocpp-limit-feedback.ts#L67) | input | state |
+| [`time`](../../../../../src-ts/runtime-executables/lib/ocpp-limit-feedback.ts#L79) | value | Date.parse, Number.isFinite, finite |
+| [`resolveOcppLimitFeedback`](../../../../../src-ts/runtime-executables/lib/ocpp-limit-feedback.ts#L85) | input | JSON.parse, Object.hasOwn, appliedLimitFitsRequest, code, finite, invalid, legacyOcppUnitIsWatt, power, record, state, time, timestamp |
+| [`invalid`](../../../../../src-ts/runtime-executables/lib/ocpp-limit-feedback.ts#L90) | error | – |
+| [`ocppLeaseCapability`](../../../../../src-ts/runtime-executables/lib/ocpp-limit-feedback.ts#L141) | support, atomic, session, now | state |
+| [`OcppControlLeases.renew`](../../../../../src-ts/runtime-executables/lib/ocpp-limit-feedback.ts#L151) | input | finite, input.write, this.renewed.delete, this.renewed.get, this.renewed.set |

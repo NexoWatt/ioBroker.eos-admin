@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "nexowatt-ui",
-    "version": "9.0.56",
+    "version": "9.0.57",
     "news": {
+      "9.0.57": {
+        "de": "EOS berücksichtigt neuere OCPP-Leistungsmessungen und prüft beim Wiederverbinden den Verbindungsstatus. Für Debian und Raspberry Pi OS lassen sich Systemupdates prüfen und nach Bestätigung starten.",
+        "en": "EOS uses newer OCPP power readings and checks connection status on reconnect. On Debian and Raspberry Pi OS, administrators can review system updates and manually confirm installation."
+      },
       "9.0.56": {
         "de": "Beim Ladestart schützt EOS aktuelle Leistungswerte vor verspäteten Meldungen. Bei aktiver OCPP-Abfrage fordert EOS fehlende Messwerte früher an. Systemstatus und Ladepunkt zeigen Warnungen gemeinsam an.",
         "en": "EOS protects fresh power readings against delayed events at charge start, requests missing OCPP measurements earlier when active refresh is enabled and synchronizes dashboard warnings."

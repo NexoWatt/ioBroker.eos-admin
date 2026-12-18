@@ -1,6 +1,6 @@
 # OCPP-Messung und Wiederanlauf
 
-Änderungs- und Prüfvermerk vom 17.12.2026 zum lokalen Arbeitsstand auf Basis von EOS Admin 9.0.56 (`bc894d9c0`). Keine Veröffentlichung und keine Freigabe für Kundenanlagen.
+Änderungs- und Prüfvermerk vom 17.12.2026 zum lokalen Arbeitsstand auf Basis von EOS Admin 9.0.56 (`bc894d9c0`). Die Änderungen gehören zum [Teststand 9.0.57](../start/START_HIER_9.0.57.md). Die Freigabe für Kundenanlagen steht aus.
 
 ## Beobachtung und Befund
 

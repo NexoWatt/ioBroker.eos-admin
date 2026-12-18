@@ -14,15 +14,15 @@
       "_loadShare-eager-fns9TVOB.js"
     ]
   },
-  "_AdapterUpdateDialog-qMQOVZ1L.js": {
-    "file": "assets/AdapterUpdateDialog-qMQOVZ1L.js",
+  "_AdapterUpdateDialog-BJxVZ5KH.js": {
+    "file": "assets/AdapterUpdateDialog-BJxVZ5KH.js",
     "name": "AdapterUpdateDialog",
     "imports": [
       "_loadShare-eager-fns9TVOB.js",
       "_zh-cn-B6dBxOyw.js",
       "_Book-Bhz8nUiW.js",
       "src/bootstrap.tsx",
-      "_State-Bv9IS3GM.js"
+      "_State-Dqpox_CV.js"
     ]
   },
   "_AdminUtils-D-dWgnAV.js": {
@@ -91,8 +91,8 @@
       "_loadShare-eager-fns9TVOB.js"
     ]
   },
-  "_Fields-CpQbFYFg.js": {
-    "file": "assets/Fields-CpQbFYFg.js",
+  "_Fields-Bp6BjP45.js": {
+    "file": "assets/Fields-Bp6BjP45.js",
     "name": "Fields",
     "imports": [
       "_loadShare-eager-fns9TVOB.js",
@@ -162,8 +162,8 @@
       "_loadShare-eager-fns9TVOB.js"
     ]
   },
-  "_State-Bv9IS3GM.js": {
-    "file": "assets/State-Bv9IS3GM.js",
+  "_State-Dqpox_CV.js": {
+    "file": "assets/State-Dqpox_CV.js",
     "name": "State",
     "imports": [
       "_loadShare-eager-fns9TVOB.js",
@@ -212,8 +212,8 @@
       "_loadShare-eager-fns9TVOB.js"
     ]
   },
-  "_UsedResources-yrIBw60i.js": {
-    "file": "assets/UsedResources-yrIBw60i.js",
+  "_UsedResources-xu-nmdSs.js": {
+    "file": "assets/UsedResources-xu-nmdSs.js",
     "name": "UsedResources",
     "imports": [
       "_loadShare-eager-fns9TVOB.js",
@@ -279,8 +279,8 @@
       "_loadShare-eager-fns9TVOB.js"
     ]
   },
-  "_installSVGRenderer-BHPUs9Mw.js": {
-    "file": "assets/installSVGRenderer-BHPUs9Mw.js",
+  "_installSVGRenderer-CS-d-w3n.js": {
+    "file": "assets/installSVGRenderer-CS-d-w3n.js",
     "name": "installSVGRenderer",
     "imports": [
       "_rolldown-runtime-sJBDdmOt.js",
@@ -353,7 +353,7 @@
     ]
   },
   "index.html": {
-    "file": "assets/index-axUUFEyR.js",
+    "file": "assets/index-Fc07974f.js",
     "name": "index",
     "src": "index.html",
     "isEntry": true,
@@ -371,7 +371,7 @@
     "isDynamicEntry": true
   },
   "node_modules/@mui/icons-material/index.mjs": {
-    "file": "assets/icons-material-CIayoqeU.js",
+    "file": "assets/icons-material-b6YYLEub.js",
     "name": "icons-material",
     "src": "node_modules/@mui/icons-material/index.mjs",
     "isDynamicEntry": true,
@@ -539,7 +539,7 @@
     "src": "src/assets/wizard-welcome.jpg"
   },
   "src/bootstrap.tsx": {
-    "file": "assets/bootstrap-DCe2bEXJ.js",
+    "file": "assets/bootstrap-ICcYzL5V.js",
     "name": "bootstrap",
     "src": "src/bootstrap.tsx",
     "isDynamicEntry": true,
@@ -593,7 +593,7 @@
     "src": "src/fonts/material.woff2"
   },
   "src/tabs/Adapters.tsx": {
-    "file": "assets/Adapters-BzsJm2vM.js",
+    "file": "assets/Adapters-ump-xbhw.js",
     "name": "Adapters",
     "src": "src/tabs/Adapters.tsx",
     "isDynamicEntry": true,
@@ -604,7 +604,7 @@
       "src/bootstrap.tsx",
       "_Star-Dg6Nn-e2.js",
       "_sentry-k3xdRUlx.js",
-      "_AdapterUpdateDialog-qMQOVZ1L.js",
+      "_AdapterUpdateDialog-BJxVZ5KH.js",
       "_AdminUtils-D-dWgnAV.js",
       "_Remove-s6fUyKiE.js",
       "_DeleteForever-BLWIeFa_.js",
@@ -612,7 +612,7 @@
     ]
   },
   "src/tabs/ConfigManager.tsx": {
-    "file": "assets/ConfigManager-mWp8DfWH.js",
+    "file": "assets/ConfigManager-Cq9y9JF3.js",
     "name": "ConfigManager",
     "src": "src/tabs/ConfigManager.tsx",
     "isDynamicEntry": true,
@@ -645,7 +645,7 @@
     ]
   },
   "src/tabs/Enums.tsx": {
-    "file": "assets/Enums-D_n7Kkxc.js",
+    "file": "assets/Enums-DKyHwt_x.js",
     "name": "Enums",
     "src": "src/tabs/Enums.tsx",
     "isDynamicEntry": true,
@@ -653,7 +653,7 @@
       "_rolldown-runtime-sJBDdmOt.js",
       "_loadShare-eager-fns9TVOB.js",
       "src/bootstrap.tsx",
-      "_Fields-CpQbFYFg.js",
+      "_Fields-Bp6BjP45.js",
       "_ViewSidebar-Dg60tJ5o.js",
       "_UnfoldMore-DSBGif-_.js",
       "_AdminUtils-D-dWgnAV.js",
@@ -663,7 +663,7 @@
     ]
   },
   "src/tabs/Files.tsx": {
-    "file": "assets/Files-DTzhF4fU.js",
+    "file": "assets/Files-CmeSFjB9.js",
     "name": "Files",
     "src": "src/tabs/Files.tsx",
     "isDynamicEntry": true,
@@ -676,7 +676,7 @@
     ]
   },
   "src/tabs/Hosts.tsx": {
-    "file": "assets/Hosts-Y8FFG5TI.js",
+    "file": "assets/Hosts-DJ8MUmOP.js",
     "name": "Hosts",
     "src": "src/tabs/Hosts.tsx",
     "isDynamicEntry": true,
@@ -687,15 +687,15 @@
       "src/bootstrap.tsx",
       "_Cached-I0DlgCap.js",
       "_Usb-BMa4lbFa.js",
-      "_AdapterUpdateDialog-qMQOVZ1L.js",
+      "_AdapterUpdateDialog-BJxVZ5KH.js",
       "_AdminUtils-D-dWgnAV.js",
       "_Computer-DUNAg3yG.js",
       "_CustomModal-_tPfixK1.js",
-      "_UsedResources-yrIBw60i.js"
+      "_UsedResources-xu-nmdSs.js"
     ]
   },
   "src/tabs/Instances.tsx": {
-    "file": "assets/Instances-CmsNKuHD.js",
+    "file": "assets/Instances-Bq8pFHu3.js",
     "name": "Instances",
     "src": "src/tabs/Instances.tsx",
     "isDynamicEntry": true,
@@ -712,14 +712,14 @@
       "_classPrivateFieldGet2-DZ8s9-Td.js",
       "_Config-CeP7Q_oH.js",
       "_Schedule-B8X5ZpCJ.js",
-      "_State-Bv9IS3GM.js",
-      "_UsedResources-yrIBw60i.js",
+      "_State-Dqpox_CV.js",
+      "_UsedResources-xu-nmdSs.js",
       "_sentry-k3xdRUlx.js",
       "_CustomModal-_tPfixK1.js"
     ]
   },
   "src/tabs/Intro.tsx": {
-    "file": "assets/Intro-DkEVsuUv.js",
+    "file": "assets/Intro-D-9XhaPC.js",
     "name": "Intro",
     "src": "src/tabs/Intro.tsx",
     "isDynamicEntry": true,
@@ -738,7 +738,7 @@
     ]
   },
   "src/tabs/Logs.tsx": {
-    "file": "assets/Logs-B5yqXfCC.js",
+    "file": "assets/Logs-BHWb9Xha.js",
     "name": "Logs",
     "src": "src/tabs/Logs.tsx",
     "isDynamicEntry": true,
@@ -751,7 +751,7 @@
     ]
   },
   "src/tabs/Objects.tsx": {
-    "file": "assets/Objects-D4JJe-uC.js",
+    "file": "assets/Objects-B9I2Xyk5.js",
     "name": "Objects",
     "src": "src/tabs/Objects.tsx",
     "isDynamicEntry": true,
@@ -767,7 +767,7 @@
       "_Remove-s6fUyKiE.js",
       "_KeyboardArrowRight-BB47IFEr.js",
       "_MoreHoriz-k-H5c1-T.js",
-      "_installSVGRenderer-BHPUs9Mw.js",
+      "_installSVGRenderer-CS-d-w3n.js",
       "_zh-cn-B6dBxOyw.js",
       "_CustomModal-_tPfixK1.js"
     ],
@@ -776,7 +776,7 @@
     ]
   },
   "src/tabs/Overview.tsx": {
-    "file": "assets/Overview-B8yeCYl8.js",
+    "file": "assets/Overview-DZe7rCto.js",
     "name": "Overview",
     "src": "src/tabs/Overview.tsx",
     "isDynamicEntry": true,
@@ -788,18 +788,18 @@
       "_Timeline-QWZrxQxy.js",
       "_UnfoldMore-DSBGif-_.js",
       "_AdminUtils-D-dWgnAV.js",
-      "_installSVGRenderer-BHPUs9Mw.js"
+      "_installSVGRenderer-CS-d-w3n.js"
     ]
   },
   "src/tabs/Users.tsx": {
-    "file": "assets/Users-yABc0tQK.js",
+    "file": "assets/Users-DECRo1dx.js",
     "name": "Users",
     "src": "src/tabs/Users.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_loadShare-eager-fns9TVOB.js",
       "src/bootstrap.tsx",
-      "_Fields-CpQbFYFg.js",
+      "_Fields-Bp6BjP45.js",
       "_PersonOff-CRvr2XVG.js",
       "_AdminUtils-D-dWgnAV.js",
       "_Pageview-ptGOGLg1.js",
@@ -829,10 +829,10 @@
       "assets/group10-Dp9tRs6I.svg"
     ]
   },
-  "virtual:mf-REMOTE_ENTRY_ID:__mfe_internal__iobroker_admin__remoteEntry-eos-9_0_56_js": {
-    "file": "remoteEntry-eos-9.0.56.js",
+  "virtual:mf-REMOTE_ENTRY_ID:__mfe_internal__iobroker_admin__remoteEntry-eos-9_0_57_js": {
+    "file": "remoteEntry-eos-9.0.57.js",
     "name": "remoteEntry",
-    "src": "virtual:mf-REMOTE_ENTRY_ID:__mfe_internal__iobroker_admin__remoteEntry-eos-9_0_56_js",
+    "src": "virtual:mf-REMOTE_ENTRY_ID:__mfe_internal__iobroker_admin__remoteEntry-eos-9_0_57_js",
     "imports": [
       "_loadShare-eager-fns9TVOB.js",
       "_helpers-dLV7SMTn.js",
@@ -853,7 +853,7 @@
     ]
   },
   "virtual:mf:__mfe_internal__iobroker_admin__mf_owner__1__H_A_I__hostAutoInit__H_A_I__.js": {
-    "file": "assets/hostInit-D8dw79K_.js",
+    "file": "assets/hostInit-DUYo5bMX.js",
     "name": "hostInit",
     "src": "virtual:mf:__mfe_internal__iobroker_admin__mf_owner__1__H_A_I__hostAutoInit__H_A_I__.js",
     "imports": [
@@ -861,7 +861,7 @@
       "_vite-preload-helper-D97eqSzU.js"
     ],
     "dynamicImports": [
-      "virtual:mf-REMOTE_ENTRY_ID:__mfe_internal__iobroker_admin__remoteEntry-eos-9_0_56_js",
+      "virtual:mf-REMOTE_ENTRY_ID:__mfe_internal__iobroker_admin__remoteEntry-eos-9_0_57_js",
       "virtual:mf-localSharedImportMap:__mfe_internal__iobroker_admin__mf_owner__1"
     ]
   },

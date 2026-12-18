@@ -796,230 +796,230 @@ Parameter sind die Namen aus der Signatur, keine geratenen Datenverträge. Die A
 | [`NexoWattVis._nwScaleMappedValue`](../../../../src-ts/runtime-executables/main.ts#L27499) | key, objectId, val, ack | Array.isArray, Math.max, Math.round, Number, Number.isFinite, Object.prototype.hasOwnProperty.call, String, normalizeEvcsEnergyTotalKwh, this._nwForeignPowerScaleCache.get, this._nwIsMappedPowerKey, this.evcsList.find |
 | [`NexoWattVis._nwPrimeForeignPowerScale`](../../../../src-ts/runtime-executables/main.ts#L27550) | objectId | this._nwForeignPowerScaleCache.delete, this._nwForeignPowerScaleCache.keys, this._nwForeignPowerScaleCache.set, this._nwForeignUnitCache.delete, this._nwForeignUnitCache.has, this._nwForeignUnitCache.keys, this._nwForeignUnitCache.set, this._nwNormalizeUnit, this._nwPowerScaleToWFromUnit, this.getForeignObjectAsync |
 | [`NexoWattVis._nwIsOwnStateId`](../../../../src-ts/runtime-executables/main.ts#L27580) | id | id.trim, sid.startsWith |
-| [`NexoWattVis._nwBuildLiveCoreRefreshPlan`](../../../../src-ts/runtime-executables/main.ts#L27591) | – | Array.from, Array.isArray, add, addEvcsBinding, byId.values, configured.values, this._nwEvcsInputSpecsForWallbox, this.prepareFlowSlots |
+| [`NexoWattVis._nwBuildLiveCoreRefreshPlan`](../../../../src-ts/runtime-executables/main.ts#L27591) | – | Array.from, Array.isArray, add, addEvcsBinding, byId.get, byId.has, byId.set, byId.values, configured.values, ocppRecoveryInputs, this._nwEvcsInputSpecsForWallbox, this.prepareFlowSlots |
 | [`add`](../../../../src-ts/runtime-executables/main.ts#L27600) | id, key | byId.get, byId.set, entry.keys.add, id.trim, isSharedDeviceInput, key.trim, this._nwIsOwnStateId |
 | [`addEvcsBinding`](../../../../src-ts/runtime-executables/main.ts#L27620) | binding | String, byId.get, byId.set, entry.evcsBindings.set, isSharedDeviceInput, ocppStationRoot, root.startsWith, stationInputs.get, this._nwIsOwnStateId |
-| [`NexoWattVis._nwRefreshLiveCoreDatapoints`](../../../../src-ts/runtime-executables/main.ts#L27704) | reason | Array.isArray, Date.now, Promise.all, plan.slice, slice.map, this._nwBuildLiveCoreRefreshPlan, this.scheduleDerivedFlowUpdate |
-| [`applyState`](../../../../src-ts/runtime-executables/main.ts#L27726) | entry | Array.isArray, Number.isFinite, Object.is, emsDp.cacheByObjectId.get, emsDp.handleStateChange, emsDp?.cacheByObjectId?.get, evcsBindings.entries, evcsBindings.map, handledEvcsKeys.add, handledEvcsKeys.has, keys.entries, keys.map, this._nwPublishEvcsInputBinding, this._nwScaleMappedValue (weitere in der Quelle) |
-| [`NexoWattVis._nwStopLiveCoreRefresh`](../../../../src-ts/runtime-executables/main.ts#L27794) | – | this._nwClearInterval |
-| [`NexoWattVis._nwStartLiveCoreRefresh`](../../../../src-ts/runtime-executables/main.ts#L27807) | – | Array.isArray, Math.max, Number, this._nwBuildLiveCoreRefreshPlan, this._nwSetInterval, this._nwStopLiveCoreRefresh |
-| [`NexoWattVis.subscribeForecastUiStates`](../../../../src-ts/runtime-executables/main.ts#L27826) | – | Date.now, Number, Object.entries, Object.is, effectiveKeys.map, id.slice, id.startsWith, primedKeys.add, primedKeys.has, providerKeys.map, this.getForeignStatesAsync, this.getStateAsync, this.log.debug, this.subscribeForeignStatesAsync (weitere in der Quelle) |
-| [`NexoWattVis.subscribeConfiguredStates`](../../../../src-ts/runtime-executables/main.ts#L27913) | – | Object.keys, Object.values, additional.map, beforeRead.get, flowInputs.get, flowInputs.has, flowInputs.set, id.trim, key.slice, key.startsWith, localUiKeys.includes, settingsLocalKeys.map, storageFarmLocalKeys.map, subscribed.has (weitere in der Quelle) |
-| [`NexoWattVis._nwRequestImmediateEmsTick`](../../../../src-ts/runtime-executables/main.ts#L28126) | reason, delayMs | Math.max, Number, Number.isFinite, String, engine.requestImmediateTick, this._nwIsEmsReady |
-| [`NexoWattVis.onMessage`](../../../../src-ts/runtime-executables/main.ts#L28147) | obj | this._para14aEebusApi.handleMessage, this.log.warn, this.sendTo |
-| [`NexoWattVis._nwGetPara14aEebusIngress`](../../../../src-ts/runtime-executables/main.ts#L28162) | – | this._para14aEebusApi.getIngress |
-| [`NexoWattVis._nwFlushPara14aEebusImplementationFeedback`](../../../../src-ts/runtime-executables/main.ts#L28170) | context | this._para14aEebusApi.flushImplementationFeedback |
-| [`NexoWattVis.onStateChange`](../../../../src-ts/runtime-executables/main.ts#L28184) | id, state | Date.now, Number, Object.hasOwn, String, beginChargingControlWrite, binding.key.startsWith, centralLicenseSnapshot, emsControlField, evcsHandledKeys.has, id.slice, id.startsWith, key.match, key.startsWith, numericMeasurement (weitere in der Quelle) |
-| [`NexoWattVis.keyFromId`](../../../../src-ts/runtime-executables/main.ts#L28362) | id | Object.entries, id.slice, id.startsWith, rest.includes, this._nwRootUiKeys.has |
-| [`NexoWattVis.normalizeRfidCandidate`](../../../../src-ts/runtime-executables/main.ts#L28416) | val | String, hexMatches.sort, s.match, s.replace |
-| [`NexoWattVis.maybeCaptureRfidLearning`](../../../../src-ts/runtime-executables/main.ts#L28442) | sourceId, rawVal, ts | Date.now, Number, this.evcsRfidReadIds.has, this.log.info, this.normalizeRfidCandidate, this.setStateAsync, this.updateValue |
-| [`NexoWattVis.parseRfidWhitelist`](../../../../src-ts/runtime-executables/main.ts#L28475) | jsonStr | Array.isArray, JSON.parse, JSON.stringify, String, this.normalizeRfidCandidate |
-| [`NexoWattVis.refreshRfidWhitelistFromCache`](../../../../src-ts/runtime-executables/main.ts#L28501) | – | JSON.stringify, this.parseRfidWhitelist |
-| [`NexoWattVis.isRfidEnabled`](../../../../src-ts/runtime-executables/main.ts#L28514) | – | – |
-| [`NexoWattVis.setLocalStateWithCache`](../../../../src-ts/runtime-executables/main.ts#L28523) | id, val, ts | Date.now, Number, this.setStateAsync, this.updateValue |
-| [`NexoWattVis.startNotificationMonitor`](../../../../src-ts/runtime-executables/main.ts#L28536) | – | this._nwClearInterval, this._nwSetInterval, this._nwSetTimeout |
-| [`tick`](../../../../src-ts/runtime-executables/main.ts#L28551) | – | this.notificationTick |
-| [`NexoWattVis.stopNotificationMonitor`](../../../../src-ts/runtime-executables/main.ts#L28568) | – | this._notificationMail?.close, this._nwClearInterval |
-| [`NexoWattVis._notifyParseBool`](../../../../src-ts/runtime-executables/main.ts#L28584) | val, def | String |
-| [`NexoWattVis._notifyGetCached`](../../../../src-ts/runtime-executables/main.ts#L28600) | key, def | – |
-| [`NexoWattVis._notifyGetSettingBool`](../../../../src-ts/runtime-executables/main.ts#L28613) | key, def | this._notifyGetCached, this._notifyParseBool |
-| [`NexoWattVis._notifyGetSettingString`](../../../../src-ts/runtime-executables/main.ts#L28623) | key, def | String, this._notifyGetCached |
-| [`NexoWattVis._notifyGetSettingNumber`](../../../../src-ts/runtime-executables/main.ts#L28634) | key, def | Number, Number.isFinite, this._notifyGetCached |
-| [`NexoWattVis._notifySetDebugState`](../../../../src-ts/runtime-executables/main.ts#L28645) | key, val | Date.now, this.setStateAsync, this.updateValue |
-| [`NexoWattVis._getNotificationMail`](../../../../src-ts/runtime-executables/main.ts#L28661) | – | – |
-| [`NexoWattVis._notifySendEmail`](../../../../src-ts/runtime-executables/main.ts#L28668) | to, subject, text | String, this._getNotificationMail |
-| [`NexoWattVis._notifyCollectObjectIdsFromConfig`](../../../../src-ts/runtime-executables/main.ts#L28682) | – | Array.from, walk |
-| [`walk`](../../../../src-ts/runtime-executables/main.ts#L28691) | v | Array.isArray, Object.values, ids.add, re.test, v.trim, walk |
-| [`NexoWattVis._notifyRefreshWatchedInstances`](../../../../src-ts/runtime-executables/main.ts#L28723) | force | Array.from, Date.now, String, ids.includes, ids.push, inst.add, this._notifyCollectObjectIdsFromConfig, this.getForeignObjectAsync, valid.push |
-| [`NexoWattVis._notifyRefreshNwDevicesCache`](../../../../src-ts/runtime-executables/main.ts#L28780) | force | Date.now, Object.entries, String, cid.split, configuredIds.some, getAlias, hasState, pv.push, this._notifyCollectObjectIdsFromConfig, this._notifyRefreshWatchedInstances, this.getForeignObjectsAsync |
-| [`hasState`](../../../../src-ts/runtime-executables/main.ts#L28795) | baseId, suffix | – |
-| [`getAlias`](../../../../src-ts/runtime-executables/main.ts#L28805) | obj, key | – |
-| [`NexoWattVis._notifyFormatDuration`](../../../../src-ts/runtime-executables/main.ts#L28844) | ms | Math.floor, Math.max, Number |
-| [`NexoWattVis.notificationTick`](../../../../src-ts/runtime-executables/main.ts#L28860) | – | this._getNotificationMail |
-| [`NexoWattVis.startHistorieExportTimer`](../../../../src-ts/runtime-executables/main.ts#L28871) | – | Date.now, Math.ceil, Math.max, Math.min, Math.round, Number, Number.isFinite, this._nwClearInterval, this._nwClearTimeout, this._nwSetTimeout |
-| [`tick`](../../../../src-ts/runtime-executables/main.ts#L28897) | – | this.updateHistorieExportStates |
-| [`NexoWattVis.ensureHistorieExportStates`](../../../../src-ts/runtime-executables/main.ts#L28921) | – | Number, Number.isFinite, String, ensureChannel, ensureState, this._nwDetectInfluxInstance, this._nwEnsureInfluxCustom, this._nwGetFlowSlotInfo, this._nwGetHistoryInstance, this.log.debug |
-| [`ensureChannel`](../../../../src-ts/runtime-executables/main.ts#L28931) | id, name | this.extendObjectAsync, this.setObjectNotExistsAsync |
-| [`ensureState`](../../../../src-ts/runtime-executables/main.ts#L28942) | id, name, role, unit, type, influxOpts | this._nwEnsureInfluxCustom, this.extendObjectAsync, this.setObjectNotExistsAsync |
-| [`NexoWattVis._nwEnsureInfluxCustom`](../../../../src-ts/runtime-executables/main.ts#L29120) | localId, inst, opts | Object.assign, Object.entries, String, this._nwConfigureHistory, this._nwDirectHistory.legacyRecording, this._nwDirectHistory.register, this.extendObjectAsync, this.getObjectAsync |
-| [`NexoWattVis._nwGetNumberFromCache`](../../../../src-ts/runtime-executables/main.ts#L29159) | key | numericMeasurement |
-| [`NexoWattVis._nwGetCacheAgeMs`](../../../../src-ts/runtime-executables/main.ts#L29175) | key, now | Date.now, Math.max, Number, Number.isFinite |
-| [`NexoWattVis._nwGetNumberFromCacheFresh`](../../../../src-ts/runtime-executables/main.ts#L29193) | key, maxAgeMs, fallback, now | Date.now, Number, Number.isFinite, numericMeasurement, this._nwGetCacheAgeMs |
-| [`NexoWattVis._nwGetRawNumberFromCache`](../../../../src-ts/runtime-executables/main.ts#L29216) | key, maxAgeMs, fallback, now | Date.now, Math.max, Number, Number.isFinite, numericMeasurement |
-| [`NexoWattVis._nwLiveInputMaxAgeMs`](../../../../src-ts/runtime-executables/main.ts#L29238) | – | Math.max, Math.round, Number, Number.isFinite |
-| [`NexoWattVis._nwIsBatterySignInverted`](../../../../src-ts/runtime-executables/main.ts#L29254) | – | this._notifyGetSettingBool |
-| [`NexoWattVis._nwStorageFarmIsActiveFromCache`](../../../../src-ts/runtime-executables/main.ts#L29272) | – | Number, this._nwGetStorageFarmRuntimeInfo |
-| [`NexoWattVis._nwResolveStorageFarmMetricsFromCache`](../../../../src-ts/runtime-executables/main.ts#L29290) | opts | Array.isArray, Date.now, JSON.parse, Math.abs, Math.max, Math.round, Number, Number.isFinite, Object.prototype.hasOwnProperty.call, parsed.filter, read, this._nwGetCacheAgeMs, this._nwStorageFarmIsActiveFromCache |
-| [`read`](../../../../src-ts/runtime-executables/main.ts#L29293) | key | this._nwGetNumberFromCache |
-| [`NexoWattVis._nwConfiguredPvCapacityW`](../../../../src-ts/runtime-executables/main.ts#L29357) | – | Array.from, collect, unique.values |
-| [`collect`](../../../../src-ts/runtime-executables/main.ts#L29363) | rows | Array.isArray, Math.max, Number, Number.isFinite, String, nwPhysicalPvSourceKey, row.kwp.replace, unique.get, unique.set |
-| [`NexoWattVis._nwMergeStorageFarmPvWithBase`](../../../../src-ts/runtime-executables/main.ts#L29387) | baseAcW, opts | Array.isArray, Math.abs, Math.max, Math.min, Math.round, Number, Number.isFinite, String, addBaseSource, baseSourceIds.has, nwApplyPvCapacityPlausibility, nwCombineStorageFarmPv, nwPhysicalPvSourceKey, this._nwConfiguredPvCapacityW (weitere in der Quelle) |
-| [`addBaseSource`](../../../../src-ts/runtime-executables/main.ts#L29406) | sourceId | String, baseSourceIds.add, normalizedId.toLowerCase, nwPhysicalPvSourceKey |
-| [`NexoWattVis._nwResolveBatteryFlowFromCache`](../../../../src-ts/runtime-executables/main.ts#L29471) | opts | Date.now, Math.abs, Math.max, Math.min, Math.round, Number, Number.isFinite, String, ageInfo, fromBalance, fromSigned, idOf, numericMeasurement, observeMapped (weitere in der Quelle) |
-| [`idOf`](../../../../src-ts/runtime-executables/main.ts#L29485) | key | String |
-| [`readMapped`](../../../../src-ts/runtime-executables/main.ts#L29508) | key | this._nwGetRawNumberFromCache |
-| [`observeMapped`](../../../../src-ts/runtime-executables/main.ts#L29509) | key | readFlowMeasurement |
-| [`ageInfo`](../../../../src-ts/runtime-executables/main.ts#L29519) | – | this._nwGetCacheAgeMs |
-| [`fromSigned`](../../../../src-ts/runtime-executables/main.ts#L29531) | signedRaw, src, opts2 | Math.abs, Math.round, Number, Number.isFinite, ageInfo |
-| [`fromBalance`](../../../../src-ts/runtime-executables/main.ts#L29557) | – | Math.abs, Math.max, Math.round, Number, Number.isFinite, Object.assign, ageInfo, this._nwGetNumberFromCache, this._nwHasMappedDatapoint, this._nwResolveGridImportExportFromCache |
-| [`NexoWattVis._nwNormalizeEnergyFlowTsMode`](../../../../src-ts/runtime-executables/main.ts#L29765) | value | String |
-| [`NexoWattVis._nwGetEnergyFlowTsMode`](../../../../src-ts/runtime-executables/main.ts#L29788) | – | this._nwNormalizeEnergyFlowTsMode |
-| [`NexoWattVis._nwBuildEnergyFlowTsEffectivePlan`](../../../../src-ts/runtime-executables/main.ts#L29813) | mode, runtimeValues, tsValues, shadowResult | Array.isArray, blockedReasons.push, this._nwEvaluateEnergyFlowPlantGate, this._nwGetEnergyFlowTsFixedSourceState, this._nwGetEnergyFlowTsSwitchConfig, this._nwIsEnergyFlowPlantGateWarmupOnly, this._nwNormalizeEnergyFlowTsMode, this._nwValidateEnergyFlowTsCandidate |
-| [`NexoWattVis._nwValidateEnergyFlowTsCandidate`](../../../../src-ts/runtime-executables/main.ts#L29880) | tsShadow | Array.isArray, Math.abs, Math.max, Math.round, Number, Number.isFinite, String, blockers.push, farmRows.reduce, nwFeatureFlagsService.storagePerformanceProfile, this._nwCurrentLicenseEdition, warnings.push |
-| [`NexoWattVis._nwGetEnergyFlowTsMirrorResolver`](../../../../src-ts/runtime-executables/main.ts#L29966) | – | path.join, require, this.log.debug |
-| [`NexoWattVis._nwBuildEnergyFlowTsShadowInput`](../../../../src-ts/runtime-executables/main.ts#L30000) | ctx | Date.now, Number, Number.isFinite, String, idOf, storageSrc.indexOf, this._nwGetNumberFromCache, this._nwIsBatterySignInverted |
-| [`idOf`](../../../../src-ts/runtime-executables/main.ts#L30002) | key | String |
-| [`NexoWattVis._nwRunEnergyFlowTsShadowComparison`](../../../../src-ts/runtime-executables/main.ts#L30063) | ctx | Date.now, Math.max, Math.round, Number, Number.isFinite, String, compare, mismatches.join, resolver.buildEnergyFlowSnapshot, roundedFlowW, this._nwBuildEnergyFlowTsEffectivePlan, this._nwBuildEnergyFlowTsShadowInput, this._nwGetEnergyFlowTsMirrorResolver, this._nwGetEnergyFlowTsMode (weitere in der Quelle) |
-| [`compare`](../../../../src-ts/runtime-executables/main.ts#L30105) | key, label, tol | Math.abs, Number, Number.isFinite, mismatches.push |
-| [`NexoWattVis._nwGetEnergyFlowTsSwitchConfig`](../../../../src-ts/runtime-executables/main.ts#L30167) | – | Math.max, Math.min, Math.round, Number, Number.isFinite, String |
-| [`NexoWattVis._nwBuildEnergyFlowTsRuntimePlantSample`](../../../../src-ts/runtime-executables/main.ts#L30205) | tsShadow | Array.isArray, Date.now, String, blockers.push, mismatches.slice |
-| [`NexoWattVis._nwSummarizeEnergyFlowTsRuntimePlantSamples`](../../../../src-ts/runtime-executables/main.ts#L30239) | samples | Array.isArray, Date.now, Math.round, list.filter, list.reduce, list.slice, samples.filter |
-| [`NexoWattVis._nwUpdateEnergyFlowTsRuntimePlantEvaluation`](../../../../src-ts/runtime-executables/main.ts#L30281) | tsShadow | Array.isArray, Date.now, current.concat, this._nwBuildEnergyFlowTsRuntimePlantSample, this._nwSummarizeEnergyFlowTsRuntimePlantSamples |
-| [`NexoWattVis._nwEvaluateEnergyFlowPlantGate`](../../../../src-ts/runtime-executables/main.ts#L30323) | cfg | Array.isArray, Math.max, Math.min, Math.round, Number, blockers.push, this._nwSummarizeTsShadowPlantSamples |
-| [`NexoWattVis._nwIsEnergyFlowPlantGateWarmupOnly`](../../../../src-ts/runtime-executables/main.ts#L30374) | plantGate | Array.isArray, Number, blockers.every, plantGate.blockers.map |
-| [`NexoWattVis._nwIsEnergyFlowHardFallbackReason`](../../../../src-ts/runtime-executables/main.ts#L30403) | reason | String, text.includes |
-| [`NexoWattVis._nwBuildEnergyFlowFixedSourceInput`](../../../../src-ts/runtime-executables/main.ts#L30419) | switchState | Date.now, Number, String |
-| [`NexoWattVis._nwUpdateEnergyFlowTsFixedSourceState`](../../../../src-ts/runtime-executables/main.ts#L30446) | switchState | Date.now, Math.max, Math.min, Math.round, Number, this._nwBuildEnergyFlowFixedSourceInput, this._nwGetEnergyFlowTsSwitchConfig, this._nwIsEnergyFlowHardFallbackReason |
-| [`NexoWattVis._nwGetEnergyFlowTsFixedSourceState`](../../../../src-ts/runtime-executables/main.ts#L30503) | – | – |
-| [`NexoWattVis._nwEvaluateEnergyFlowTsSwitch`](../../../../src-ts/runtime-executables/main.ts#L30536) | tsShadow | Array.isArray, Date.now, Math.max, Math.min, Math.round, Number, this._nwEvaluateEnergyFlowPlantGate, this._nwGetEnergyFlowTsFixedSourceState, this._nwGetEnergyFlowTsSwitchConfig, this._nwIsEnergyFlowPlantGateWarmupOnly, this._nwUpdateEnergyFlowTsRuntimePlantEvaluation, this._nwValidateEnergyFlowTsCandidate |
-| [`NexoWattVis._nwBuildEffectiveEnergyFlowValues`](../../../../src-ts/runtime-executables/main.ts#L30655) | runtimeValues, tsShadow | this._nwBuildEnergyFlowTsCandidateAudit, this._nwEvaluateEnergyFlowTsSwitch, this._nwRecordEnergyFlowTsActiveTestSample, this._nwUpdateEnergyFlowTsFixedSourceState, valueOf |
-| [`valueOf`](../../../../src-ts/runtime-executables/main.ts#L30662) | key, fallbackKey | roundedFlowW |
-| [`NexoWattVis._nwRecordEnergyFlowTsActiveTestSample`](../../../../src-ts/runtime-executables/main.ts#L30701) | effective, runtimeValues, tsValues | Array.from, Array.isArray, Date.now, JSON.stringify, Math.round, Number, Number.isFinite, String, blockers.filter, blockers.push, candidate.blockers.map, roundedFlowW, sample.blockers.join, samples.push (weitere in der Quelle) |
-| [`NexoWattVis._nwSummarizeEnergyFlowTsActiveTestSamples`](../../../../src-ts/runtime-executables/main.ts#L30767) | – | Array.isArray, Date.now, Math.round, samples.filter, samples.reduce, samples.slice, this._energyFlowTsActiveTestSamples.slice |
-| [`NexoWattVis._nwBuildEnergyFlowTsCandidateAudit`](../../../../src-ts/runtime-executables/main.ts#L30834) | runtimeValues, tsValues, switchState, tsShadow | Array.isArray, Number, String, keys.map |
-| [`NexoWattVis._nwEnergyFlowTsLiveTestStateFromSwitch`](../../../../src-ts/runtime-executables/main.ts#L30892) | switchState | String, reason.includes, source.includes |
-| [`NexoWattVis._nwParseTsShadowJson`](../../../../src-ts/runtime-executables/main.ts#L30927) | raw, fallback | JSON.parse, String, text.slice |
-| [`NexoWattVis._nwCollectTsShadowMismatches`](../../../../src-ts/runtime-executables/main.ts#L30952) | shadow | Array.isArray, Object.keys, String, add, shadow.diffs.forEach, shadow.mismatches.forEach |
-| [`add`](../../../../src-ts/runtime-executables/main.ts#L30955) | entry, idx, prefix | String, out.push |
-| [`NexoWattVis._nwEvaluateTsShadowBlock`](../../../../src-ts/runtime-executables/main.ts#L30996) | id, label, shadow, options | Math.max, Number, Number.isFinite, String, blockers.push, mismatches.slice, this._nwCollectTsShadowMismatches, warnings.push |
-| [`NexoWattVis._nwBuildTsShadowPlantSample`](../../../../src-ts/runtime-executables/main.ts#L31040) | readiness | Array.isArray, Date.now, String, blockers.slice, readiness.blockers.map, readiness.warnings.map, safeBlock, warnings.slice |
-| [`safeBlock`](../../../../src-ts/runtime-executables/main.ts#L31041) | block | Math.max, Math.round, Number, String |
-| [`NexoWattVis._nwSummarizeTsShadowPlantSamples`](../../../../src-ts/runtime-executables/main.ts#L31084) | samples | Array.isArray, Date.now, Math.round, list.filter, list.reduce, list.slice, samples.filter |
-| [`NexoWattVis._nwUpdateTsShadowPlantEvaluation`](../../../../src-ts/runtime-executables/main.ts#L31139) | _control, readiness | Array.isArray, Date.now, current.concat, this._nwBuildTsShadowPlantSample, this._nwSummarizeTsShadowPlantSamples |
-| [`NexoWattVis._nwEvaluateEnergyFlowSwitchReadinessFromControl`](../../../../src-ts/runtime-executables/main.ts#L31183) | control | Date.now, blocks.every, blocks.flatMap, this._nwEvaluateTsShadowBlock, this._nwGetEnergyFlowTsMode, this._nwNormalizeEnergyFlowTsMode, this._nwParseTsShadowJson |
-| [`NexoWattVis._nwRecordAndSummarizeTsShadowEvaluation`](../../../../src-ts/runtime-executables/main.ts#L31241) | control, readiness | Array.isArray, Date.now, JSON.stringify, Math.max, Math.round, Number, String, blockSummary, lastBlockers.slice, lastSample.coreLimits.blockers.map, lastSample.energyFlow.blockers.map, lastSample.heatingRod.blockers.map, list.filter, list.reduce (weitere in der Quelle) |
-| [`blockSummary`](../../../../src-ts/runtime-executables/main.ts#L31243) | block, id | Array.isArray, Number, Number.isFinite, String, b.blockers.map, b.warnings.map |
-| [`NexoWattVis._nwBuildTsShadowRealPlantEvaluation`](../../../../src-ts/runtime-executables/main.ts#L31367) | control | Array.isArray, Date.now, readiness.blockers.slice, readiness.warnings.slice, section, sections.every, sections.filter, this._nwEvaluateEnergyFlowSwitchReadinessFromControl, waiting.join, warnings.push |
-| [`section`](../../../../src-ts/runtime-executables/main.ts#L31372) | id, label, ready, detail | Array.isArray, Number, Number.isFinite, String |
-| [`NexoWattVis._nwResolveGridImportExportFromCache`](../../../../src-ts/runtime-executables/main.ts#L31448) | opts | Date.now, Math.max, Math.min, Number.isFinite, observeMapped, readFresh, resolveNvpDisplay, this._nwGetCacheAgeMs, this._nwGetNumberFromCacheFresh, this._nwHasMappedDatapoint, this._nwLiveInputMaxAgeMs |
-| [`readFresh`](../../../../src-ts/runtime-executables/main.ts#L31458) | key, mapped | this._nwGetNumberFromCacheFresh |
-| [`observeMapped`](../../../../src-ts/runtime-executables/main.ts#L31459) | key, mapped | readFlowMeasurement |
-| [`NexoWattVis._nwSetHistorieValue`](../../../../src-ts/runtime-executables/main.ts#L31509) | localId, val, ts, tolAbs | Math.abs, Math.max, Number, Number.isFinite, numericMeasurement, this.setLocalStateWithCache |
-| [`NexoWattVis.ensureDerivedFlowStates`](../../../../src-ts/runtime-executables/main.ts#L31527) | – | this.setObjectNotExistsAsync |
-| [`NexoWattVis.updateHistorieExportStates`](../../../../src-ts/runtime-executables/main.ts#L31786) | reason | Date.now, JSON.stringify, Math.abs, Math.max, Math.min, Math.round, Number, Number.isFinite, Object.getOwnPropertyDescriptor, String, _boolOr, _computeNetFeeModeNow, _numOr, _rawCacheValue (weitere in der Quelle) |
-| [`readHistory`](../../../../src-ts/runtime-executables/main.ts#L31798) | key, maxAgeMs | Object.getOwnPropertyDescriptor, key.split, numericMeasurement |
-| [`_rawCacheValue`](../../../../src-ts/runtime-executables/main.ts#L31937) | key | – |
-| [`_numOr`](../../../../src-ts/runtime-executables/main.ts#L31951) | key, fallback | _rawCacheValue, numericMeasurement |
-| [`_boolOr`](../../../../src-ts/runtime-executables/main.ts#L31965) | key, fallback | String, _rawCacheValue |
-| [`_strOr`](../../../../src-ts/runtime-executables/main.ts#L31980) | key, fallback | String, _rawCacheValue |
-| [`_parseTimeMinutes`](../../../../src-ts/runtime-executables/main.ts#L31991) | raw, defMinutes | Math.max, Math.min, Number, Number.isFinite, String, s.match |
-| [`_isInWindow`](../../../../src-ts/runtime-executables/main.ts#L32006) | nowMin, startMin, endMin | Number.isFinite |
-| [`_quarterOf`](../../../../src-ts/runtime-executables/main.ts#L32018) | tsMs | Date.now, Math.floor, Math.max, Math.min, Number, d.getMonth |
-| [`_nowMinutesLocal`](../../../../src-ts/runtime-executables/main.ts#L32032) | tsMs | Date.now, Number, d.getHours, d.getMinutes |
-| [`_computeNetFeeModeNow`](../../../../src-ts/runtime-executables/main.ts#L32046) | – | Math.round, Number, _boolOr, _isInWindow, _nowMinutesLocal, _numOr, _parseTimeMinutes, _quarterOf, _strOr, cachedMode.toLowerCase |
-| [`parseJsonSafe`](../../../../src-ts/runtime-executables/main.ts#L32165) | raw | JSON.parse, String |
-| [`NexoWattVis.scheduleRfidPolicyApply`](../../../../src-ts/runtime-executables/main.ts#L32265) | reason, onlyIndex | Number, this._nwSetTimeout |
-| [`NexoWattVis.applyRfidPolicyAll`](../../../../src-ts/runtime-executables/main.ts#L32292) | reason | Array.isArray, this.applyRfidPolicyForIndex, this.isRfidEnabled, this.refreshRfidWhitelistFromCache |
-| [`NexoWattVis.applyRfidPolicyForIndex`](../../../../src-ts/runtime-executables/main.ts#L32308) | index, reason, enabledOverride | Array.isArray, Date.now, Number, String, isActuatorAuthorityBlockedResult, this.evcsList.find, this.getStateAsync, this.isRfidEnabled, this.log.debug, this.normalizeRfidCandidate, this.refreshRfidWhitelistFromCache, this.setLocalStateWithCache, withActuatorShadowContext |
-| [`NexoWattVis._nwTrimId`](../../../../src-ts/runtime-executables/main.ts#L32481) | v | v.trim |
-| [`NexoWattVis._nwHistorySecretCodec`](../../../../src-ts/runtime-executables/main.ts#L32492) | – | – |
-| [`encrypt`](../../../../src-ts/runtime-executables/main.ts#L32493) | value | this._owner.encrypt |
-| [`decrypt`](../../../../src-ts/runtime-executables/main.ts#L32493) | value | this._owner.decrypt |
-| [`NexoWattVis._nwPostgresProfileAvailable`](../../../../src-ts/runtime-executables/main.ts#L32496) | – | loadPostgresProfile |
-| [`NexoWattVis._nwHistoryNewInstallationAllowed`](../../../../src-ts/runtime-executables/main.ts#L32502) | – | Object.keys, isUntouchedHistoryDefault, require, this._nwPostgresProfileAvailable, this.getForeignObjectsAsync |
-| [`NexoWattVis._nwActivateProvisionedHistory`](../../../../src-ts/runtime-executables/main.ts#L32520) | – | loadPostgresProfile, prepareHistoryChange, this._bridge.canWrite, this._nwConfigureHistory, this._nwDeepClone, this._nwHistoryNewInstallationAllowed, this.log.warn, this.nwApplyInstallerPatchToRuntimeConfig, this.persistInstallerConfigToState |
-| [`NexoWattVis.getHistoryBackupRequirement`](../../../../src-ts/runtime-executables/main.ts#L32538) | – | this._nwGetHistoryInstance |
-| [`NexoWattVis._nwConfigureHistory`](../../../../src-ts/runtime-executables/main.ts#L32551) | – | JSON.stringify, this._nwDirectHistory.configure, this._nwHistoryApiCache?.clear |
-| [`NexoWattVis._nwDispatchHistory`](../../../../src-ts/runtime-executables/main.ts#L32562) | instance, payload, callback | this._nwConfigureHistory, this._nwDirectHistory.query, this.sendTo |
-| [`NexoWattVis._nwDetectInfluxInstance`](../../../../src-ts/runtime-executables/main.ts#L32571) | – | this._nwTrimId, this.getForeignObjectAsync |
-| [`NexoWattVis._nwGetHistoryInstance`](../../../../src-ts/runtime-executables/main.ts#L32594) | – | this._nwTrimId |
-| [`NexoWattVis._nwGetPara14aInfluxTargetDays`](../../../../src-ts/runtime-executables/main.ts#L32606) | – | – |
-| [`NexoWattVis._nwGetPara14aInfluxTargetRetentionSeconds`](../../../../src-ts/runtime-executables/main.ts#L32615) | – | this._nwGetPara14aInfluxTargetDays |
-| [`NexoWattVis._nwGetPara14aInfluxDbName`](../../../../src-ts/runtime-executables/main.ts#L32624) | – | Math.max, Math.round, Number, Number.isFinite |
-| [`NexoWattVis._nwGetOwnHostName`](../../../../src-ts/runtime-executables/main.ts#L32634) | – | os.hostname, this._nwTrimId, this.getForeignObjectAsync |
-| [`NexoWattVis._nwListAdapterInstances`](../../../../src-ts/runtime-executables/main.ts#L32659) | adapterName | Number, Number.isInteger, Object.entries, String, inst.slice, inst.startsWith, out.push, out.sort, this._nwTrimId, this.getForeignObjectsAsync |
-| [`NexoWattVis._nwPickFreeAdapterInstanceNumber`](../../../../src-ts/runtime-executables/main.ts#L32685) | existingNums, preferred | Array.isArray, Math.round, Number, Number.isInteger, used.has |
-| [`NexoWattVis._nwBuildPara14aInfluxNative`](../../../../src-ts/runtime-executables/main.ts#L32704) | baseNative, meta | Date.now, JSON.parse, JSON.stringify, Object.assign, this._nwGetPara14aInfluxDbName, this._nwGetPara14aInfluxTargetDays, this._nwGetPara14aInfluxTargetRetentionSeconds, this._nwTrimId |
-| [`NexoWattVis._nwBuildPara14aInfluxCommon`](../../../../src-ts/runtime-executables/main.ts#L32727) | baseCommon, host | JSON.parse, JSON.stringify, Object.assign, this._nwTrimId |
-| [`NexoWattVis._nwEnsurePara14aInfluxInstance`](../../../../src-ts/runtime-executables/main.ts#L32748) | force | Date.now, Number, String, configured.startsWith, disableManagedDedicatedInstances, finish, pickSharedInfluxInstance, this._nwConfigureHistory, this._nwDirectHistory.status, this._nwListAdapterInstances, this._nwTrimId, this.getForeignObjectAsync |
-| [`finish`](../../../../src-ts/runtime-executables/main.ts#L32768) | partial | Date.now, Object.assign, this._nwTrimId |
-| [`isManagedPara14aInstance`](../../../../src-ts/runtime-executables/main.ts#L32788) | it | String |
-| [`pickSharedInfluxInstance`](../../../../src-ts/runtime-executables/main.ts#L32800) | instances | Array.isArray, arr.filter, arr.find, enabled.find, instances.filter |
-| [`disableManagedDedicatedInstances`](../../../../src-ts/runtime-executables/main.ts#L32819) | instances, keepInstanceId | Array.isArray, String, isManagedPara14aInstance, this._nwTrimId, this.log.debug, this.log.info, this.nwSimSetInstanceEnabled |
-| [`NexoWattVis._nwGetCanonicalHistorieId`](../../../../src-ts/runtime-executables/main.ts#L32894) | legacyKey | String, k.match |
-| [`NexoWattVis._nwGetHistoryDpCandidates`](../../../../src-ts/runtime-executables/main.ts#L32925) | name | Object.assign, String, add, raw.slice, raw.startsWith, this._nwGetCanonicalHistorieId, this._nwTrimId |
-| [`add`](../../../../src-ts/runtime-executables/main.ts#L32967) | id | out.includes, out.push, this._nwTrimId |
-| [`NexoWattVis._nwGetHistoryDpId`](../../../../src-ts/runtime-executables/main.ts#L33038) | name | this._nwGetHistoryDpCandidates |
-| [`NexoWattVis._nwGetHistoryApiCached`](../../../../src-ts/runtime-executables/main.ts#L33048) | key, maxAgeMs | Date.now, Math.max, Number, Number.isFinite, cache.delete, cache.entries, cache.get |
-| [`NexoWattVis._nwSetHistoryApiCached`](../../../../src-ts/runtime-executables/main.ts#L33072) | key, payload | Date.now, Number.isFinite, this._nwHistoryApiCache.delete, this._nwHistoryApiCache.keys, this._nwHistoryApiCache.set |
-| [`NexoWattVis._derivedRefreshPvInvertersCache`](../../../../src-ts/runtime-executables/main.ts#L33093) | force | Date.now, Object.entries, String, addCfg, cache.cache.delete, cache.cache.set, collect, ids.join, ids.sort, list.map, list.push, newIds.add, newIds.has, oldIds.has (weitere in der Quelle) |
-| [`collect`](../../../../src-ts/runtime-executables/main.ts#L33108) | arr | Array.isArray, ids.push, this._nwTrimId |
-| [`addCfg`](../../../../src-ts/runtime-executables/main.ts#L33168) | arr, tag | Array.isArray, String, list.push, nwPhysicalPvSourceKey, pid.toLowerCase, seenPower.add, seenPower.has, this._nwTrimId |
-| [`NexoWattVis.scheduleDerivedFlowUpdate`](../../../../src-ts/runtime-executables/main.ts#L33226) | reason | Date.now, Math.max, this._nwSetTimeout |
-| [`NexoWattVis._nwMissingTemplatePvSource`](../../../../src-ts/runtime-executables/main.ts#L33274) | key, id, now | this.getForeignObjectAsync |
-| [`NexoWattVis.updateDerivedFlowStates`](../../../../src-ts/runtime-executables/main.ts#L33288) | reason | Array.isArray, Date.now, JSON.stringify, Math.abs, Math.max, Math.min, Math.round, Number, Number.isFinite, String, consumerFlowSources, dcId.toLowerCase, farmMetrics.pvSources?.some, gridTimes.push (weitere in der Quelle) |
-| [`readLive`](../../../../src-ts/runtime-executables/main.ts#L33305) | key, times | readFlowMeasurement, times.push |
-| [`oldestTime`](../../../../src-ts/runtime-executables/main.ts#L33310) | times | Math.min |
-| [`updateLocal`](../../../../src-ts/runtime-executables/main.ts#L33934) | k, v | Number, Number.isFinite, oldestTime, this.updateValue |
-| [`NexoWattVis._nwHasMappedDatapoint`](../../../../src-ts/runtime-executables/main.ts#L33972) | key | this._nwTrimId |
-| [`NexoWattVis._nwNormTsMs`](../../../../src-ts/runtime-executables/main.ts#L33982) | tRaw | Date.parse, Number, Number.isFinite, Number.isNaN, tRaw.getTime |
-| [`NexoWattVis._nwChooseStepMs`](../../../../src-ts/runtime-executables/main.ts#L33999) | spanMs, targetPoints, minStepMs | Math.ceil, Math.max, Number |
-| [`NexoWattVis._nwChooseEnergyIntegrationStepMs`](../../../../src-ts/runtime-executables/main.ts#L34022) | spanMs, minStepMs, maxStepMs | Math.max, Math.min, Number, this._nwChooseStepMs |
-| [`NexoWattVis._nwNormalizeHistoryResult`](../../../../src-ts/runtime-executables/main.ts#L34034) | resu, maxRows | Array.isArray, Number, Number.isFinite, Object.assign, Object.prototype.hasOwnProperty.call, asRecord, decimal.test, norm.push, norm.sort, tRaw.trim, this._nwNormTsMs, vRaw.trim |
-| [`asRecord`](../../../../src-ts/runtime-executables/main.ts#L34036) | value | Array.isArray |
-| [`NexoWattVis._nwGetHistoryAvgSeries`](../../../../src-ts/runtime-executables/main.ts#L34094) | id, startMs, endMs, stepMs, deadlineMs | performance.now |
-| [`failure`](../../../../src-ts/runtime-executables/main.ts#L34097) | code | Object.assign |
-| [`finish`](../../../../src-ts/runtime-executables/main.ts#L34111) | error, series | clearTimeout, reject, resolve, this._nwPendingHistoryRequests?.delete |
-| [`cancel`](../../../../src-ts/runtime-executables/main.ts#L34119) | – | failure, finish |
-| [`NexoWattVis._nwCancelHistoryRequests`](../../../../src-ts/runtime-executables/main.ts#L34140) | – | cancel, this._nwPendingHistoryRequests.clear |
-| [`NexoWattVis._nwGetHistoryAvgSeriesAny`](../../../../src-ts/runtime-executables/main.ts#L34158) | candidates, startMs, endMs, stepMs | Array.isArray, performance.now, this._nwGetHistoryAvgSeries, this._nwTrimId |
-| [`NexoWattVis._nwAtypicalReviewParseTs`](../../../../src-ts/runtime-executables/main.ts#L34179) | raw, fallback, endOfDay | Date.parse, Math.round, Number, Number.isFinite, Number.isNaN, String, dt.getTime, dt.setHours, s.split |
-| [`NexoWattVis._nwAtypicalReviewDateTime`](../../../../src-ts/runtime-executables/main.ts#L34203) | ts | Date.now, Number, d.getDate, d.getFullYear, d.getHours, d.getMinutes, d.getMonth, pad |
-| [`pad`](../../../../src-ts/runtime-executables/main.ts#L34212) | n | String |
-| [`NexoWattVis._nwAtypicalReviewCsvCell`](../../../../src-ts/runtime-executables/main.ts#L34224) | v | String |
-| [`NexoWattVis._nwAtypicalReviewNumber`](../../../../src-ts/runtime-executables/main.ts#L34235) | v, digits | Math.round, Number, Number.isFinite, String, n.toFixed |
-| [`NexoWattVis._nwAtypicalReviewReadState`](../../../../src-ts/runtime-executables/main.ts#L34246) | localId, fallback | Object.prototype.hasOwnProperty.call, String, this.getStateAsync, this.namespace.replace |
-| [`NexoWattVis._nwAtypicalReviewReadNumber`](../../../../src-ts/runtime-executables/main.ts#L34266) | localId, fallback | Number, Number.isFinite, this._nwAtypicalReviewReadState |
-| [`NexoWattVis._nwAtypicalReviewReadBool`](../../../../src-ts/runtime-executables/main.ts#L34277) | localId, fallback | String, this._nwAtypicalReviewReadState |
-| [`NexoWattVis._nwAtypicalReviewReadString`](../../../../src-ts/runtime-executables/main.ts#L34292) | localId, fallback | String, this._nwAtypicalReviewReadState |
-| [`NexoWattVis._nwBuildAtypicalReviewExportPayload`](../../../../src-ts/runtime-executables/main.ts#L34297) | query | Array.from, Array.isArray, Date.now, JSON.parse, Math.max, Math.min, Math.round, Number, Number.isFinite, Object.assign, Object.entries, Object.values, Promise.all, String (weitere in der Quelle) |
-| [`NexoWattVis._nwAtypicalReviewPayloadToCsv`](../../../../src-ts/runtime-executables/main.ts#L34459) | payload | Array.isArray, Date.now, add, rows.join, this._nwAtypicalReviewDateTime, this._nwAtypicalReviewNumber |
-| [`add`](../../../../src-ts/runtime-executables/main.ts#L34470) | cols | rows.push |
-| [`NexoWattVis._nwAtypicalReviewAscii`](../../../../src-ts/runtime-executables/main.ts#L34527) | text | String |
-| [`NexoWattVis._nwAtypicalReviewPdfEscape`](../../../../src-ts/runtime-executables/main.ts#L34545) | text | this._nwAtypicalReviewAscii |
-| [`NexoWattVis._nwAtypicalReviewWrap`](../../../../src-ts/runtime-executables/main.ts#L34554) | text, maxLen | out.push, s.split, this._nwAtypicalReviewAscii |
-| [`NexoWattVis._nwAtypicalReviewPayloadToPdf`](../../../../src-ts/runtime-executables/main.ts#L34573) | payload | Array.isArray, Buffer.concat, Buffer.from, Date.now, String, addObj, chunks.push, lines.push, p.seriesRows.slice, page.push, pageRefs.join, pages.forEach, pages.push, this._nwAtypicalReviewDateTime (weitere in der Quelle) |
-| [`yesNo`](../../../../src-ts/runtime-executables/main.ts#L34584) | v | – |
-| [`addObj`](../../../../src-ts/runtime-executables/main.ts#L34646) | body | Buffer.from, Buffer.isBuffer, String, objects.push |
-| [`NexoWattVis._nwIntegrateKwh`](../../../../src-ts/runtime-executables/main.ts#L34696) | series, endMs, defaultStepMs, positiveOnly | Array.isArray, Date.now, Math.abs, Math.max, Math.min, Number, Number.isFinite |
-| [`NexoWattVis.updateEnergyTotalsFromInflux`](../../../../src-ts/runtime-executables/main.ts#L34726) | reason | Date.now, Math.max, Number, Number.isFinite, Promise.allSettled, performance.now, persistLocal, results.some, tasks.push, this._nwGetHistoryDpCandidates, this._nwHasMappedDatapoint, this.log.warn, this.updateValue |
-| [`currentSeries`](../../../../src-ts/runtime-executables/main.ts#L34733) | ids, from, stepMs | Array.isArray, series.some, this._nwGetHistoryAvgSeriesAny |
-| [`persistLocal`](../../../../src-ts/runtime-executables/main.ts#L34748) | key, val | this.setStateAsync |
-| [`NexoWattVis._nwIsFarmDisplayKey`](../../../../src-ts/runtime-executables/main.ts#L34903) | key | – |
-| [`NexoWattVis._nwObserveFarmDisplay`](../../../../src-ts/runtime-executables/main.ts#L34908) | key, state | Number.isSafeInteger, Object.create, this._nwScheduleSseFlush |
-| [`NexoWattVis._nwObserveDashboardHealth`](../../../../src-ts/runtime-executables/main.ts#L34923) | key, state | Math.abs, Number.isSafeInteger, Object.create, this._nwScheduleSseFlush |
-| [`NexoWattVis._nwUpdateEvcsDisplay`](../../../../src-ts/runtime-executables/main.ts#L34947) | – | Date.now, Object.create, displayedEvcsPower, this._nwLiveInputMaxAgeMs, this._nwScheduleSseFlush |
-| [`NexoWattVis.updateValue`](../../../../src-ts/runtime-executables/main.ts#L34962) | key, value, ts, opts | Array.from, Date.now, Math.abs, Math.max, Math.min, Math.round, Number, Number.isFinite, Number.isSafeInteger, Object.create, Object.hasOwn, String, d.getDate, d.getFullYear (weitere in der Quelle) |
-| [`NexoWattVis._nwScheduleSseFlush`](../../../../src-ts/runtime-executables/main.ts#L35079) | – | Math.max, Number, this._nwSetTimeout |
-| [`NexoWattVis._nwClearTimer`](../../../../src-ts/runtime-executables/main.ts#L35115) | refName | this._nwClearInterval, this._nwClearTimeout |
-| [`NexoWattVis._nwCloseSseClients`](../../../../src-ts/runtime-executables/main.ts#L35129) | – | Array.from, client.res.end, this._nwClearTimer, this._nwSseGuard.closeAll, this.sseClients.clear |
-| [`NexoWattVis._nwCloseServer`](../../../../src-ts/runtime-executables/main.ts#L35149) | callback | done, finish, server.close, setTimeout, this._nwCloseSseClients |
-| [`clearTimers`](../../../../src-ts/runtime-executables/main.ts#L35186) | – | clearTimeout |
-| [`finish`](../../../../src-ts/runtime-executables/main.ts#L35198) | – | clearTimers, done, this._serverSockets.clear |
-| [`NexoWattVis.onUnload`](../../../../src-ts/runtime-executables/main.ts#L35236) | callback | Date.now, cleanup.capture, clearTimeout, createHostedCleanup, done, this._nwCloseServer, this._nwSetInfoConnection, this._nwSmartHomePulseTimers.clear, this._nwSmartHomePulseTimers.entries, this.setForeignStateAsync |
-| [`createHostedRuntime`](../../../../src-ts/runtime-executables/main.ts#L35325) | owner, bridge | Object.create, runtime._para14aEebusApi.attachHostedBridge |
-| [`canOperate`](../../../../src-ts/runtime-executables/main.ts#L35338) | – | centralLicenseSnapshot, guardedBridge.canWrite |
-| [`sendFeedback`](../../../../src-ts/runtime-executables/main.ts#L35339) | message | bridge.hostedModuleFeedback |
-| [`startOperational`](../../../../src-ts/runtime-executables/main.ts#L35346) | – | Promise.resolve, centralLicenseSnapshot, guardedBridge.canWrite |
-| [`start`](../../../../src-ts/runtime-executables/main.ts#L35374) | – | Promise.resolve |
-| [`getHistoryBackupRequirement`](../../../../src-ts/runtime-executables/main.ts#L35399) | – | runtime.getHistoryBackupRequirement |
-| [`reserveDeviceProfileChange`](../../../../src-ts/runtime-executables/main.ts#L35400) | input | Object.assign, Promise.reject, runtime.reserveDeviceProfileChange |
-| [`reconcileDeviceEms`](../../../../src-ts/runtime-executables/main.ts#L35404) | devices | Promise.reject, runtime.reconcileDeviceEms |
-| [`startOperational`](../../../../src-ts/runtime-executables/main.ts#L35408) | – | startOperational |
-| [`handle`](../../../../src-ts/runtime-executables/main.ts#L35409) | req, res, next | res.status, runtime._hostedHttpHandler, startOperational |
-| [`onStateChange`](../../../../src-ts/runtime-executables/main.ts#L35416) | id, state | runtime.onStateChange |
-| [`onMessage`](../../../../src-ts/runtime-executables/main.ts#L35417) | message | runtime.onMessage |
-| [`onHostedEebusMessage`](../../../../src-ts/runtime-executables/main.ts#L35418) | message | Promise.resolve, runtime._para14aEebusApi.handleHostedMessage |
-| [`revokeSessions`](../../../../src-ts/runtime-executables/main.ts#L35422) | – | runtime._nwCloseSseClients |
-| [`status`](../../../../src-ts/runtime-executables/main.ts#L35423) | – | guardedBridge.canWrite, runtime._nwIsEmsReady, runtime._ocppAutoDiscovery?.status |
-| [`stop`](../../../../src-ts/runtime-executables/main.ts#L35427) | – | runtime.stopStateWrites, stopHostedRuntime |
+| [`NexoWattVis._nwRefreshLiveCoreDatapoints`](../../../../src-ts/runtime-executables/main.ts#L27714) | reason | Array.isArray, Date.now, Promise.all, plan.slice, slice.map, this._nwBuildLiveCoreRefreshPlan, this.scheduleDerivedFlowUpdate |
+| [`applyState`](../../../../src-ts/runtime-executables/main.ts#L27736) | entry | Array.isArray, Number.isFinite, Object.is, emsDp._cacheStateGenerations.get, emsDp.cacheByObjectId.get, emsDp.handleStateChange, emsDp?._cacheStateGenerations?.get, emsDp?.cacheByObjectId?.get, evcsBindings.entries, evcsBindings.map, handledEvcsKeys.add, handledEvcsKeys.has, keys.entries, keys.map (weitere in der Quelle) |
+| [`NexoWattVis._nwStopLiveCoreRefresh`](../../../../src-ts/runtime-executables/main.ts#L27813) | – | this._nwClearInterval |
+| [`NexoWattVis._nwStartLiveCoreRefresh`](../../../../src-ts/runtime-executables/main.ts#L27826) | – | Array.isArray, Math.max, Number, this._nwBuildLiveCoreRefreshPlan, this._nwSetInterval, this._nwStopLiveCoreRefresh |
+| [`NexoWattVis.subscribeForecastUiStates`](../../../../src-ts/runtime-executables/main.ts#L27845) | – | Date.now, Number, Object.entries, Object.is, effectiveKeys.map, id.slice, id.startsWith, primedKeys.add, primedKeys.has, providerKeys.map, this.getForeignStatesAsync, this.getStateAsync, this.log.debug, this.subscribeForeignStatesAsync (weitere in der Quelle) |
+| [`NexoWattVis.subscribeConfiguredStates`](../../../../src-ts/runtime-executables/main.ts#L27932) | – | Object.keys, Object.values, additional.map, beforeRead.get, flowInputs.get, flowInputs.has, flowInputs.set, id.trim, key.slice, key.startsWith, localUiKeys.includes, settingsLocalKeys.map, storageFarmLocalKeys.map, subscribed.has (weitere in der Quelle) |
+| [`NexoWattVis._nwRequestImmediateEmsTick`](../../../../src-ts/runtime-executables/main.ts#L28145) | reason, delayMs | Math.max, Number, Number.isFinite, String, engine.requestImmediateTick, this._nwIsEmsReady |
+| [`NexoWattVis.onMessage`](../../../../src-ts/runtime-executables/main.ts#L28166) | obj | this._para14aEebusApi.handleMessage, this.log.warn, this.sendTo |
+| [`NexoWattVis._nwGetPara14aEebusIngress`](../../../../src-ts/runtime-executables/main.ts#L28181) | – | this._para14aEebusApi.getIngress |
+| [`NexoWattVis._nwFlushPara14aEebusImplementationFeedback`](../../../../src-ts/runtime-executables/main.ts#L28189) | context | this._para14aEebusApi.flushImplementationFeedback |
+| [`NexoWattVis.onStateChange`](../../../../src-ts/runtime-executables/main.ts#L28203) | id, state | Date.now, Number, Object.hasOwn, String, beginChargingControlWrite, binding.key.startsWith, centralLicenseSnapshot, emsControlField, evcsHandledKeys.has, id.slice, id.startsWith, key.match, key.startsWith, numericMeasurement (weitere in der Quelle) |
+| [`NexoWattVis.keyFromId`](../../../../src-ts/runtime-executables/main.ts#L28381) | id | Object.entries, id.slice, id.startsWith, rest.includes, this._nwRootUiKeys.has |
+| [`NexoWattVis.normalizeRfidCandidate`](../../../../src-ts/runtime-executables/main.ts#L28435) | val | String, hexMatches.sort, s.match, s.replace |
+| [`NexoWattVis.maybeCaptureRfidLearning`](../../../../src-ts/runtime-executables/main.ts#L28461) | sourceId, rawVal, ts | Date.now, Number, this.evcsRfidReadIds.has, this.log.info, this.normalizeRfidCandidate, this.setStateAsync, this.updateValue |
+| [`NexoWattVis.parseRfidWhitelist`](../../../../src-ts/runtime-executables/main.ts#L28494) | jsonStr | Array.isArray, JSON.parse, JSON.stringify, String, this.normalizeRfidCandidate |
+| [`NexoWattVis.refreshRfidWhitelistFromCache`](../../../../src-ts/runtime-executables/main.ts#L28520) | – | JSON.stringify, this.parseRfidWhitelist |
+| [`NexoWattVis.isRfidEnabled`](../../../../src-ts/runtime-executables/main.ts#L28533) | – | – |
+| [`NexoWattVis.setLocalStateWithCache`](../../../../src-ts/runtime-executables/main.ts#L28542) | id, val, ts | Date.now, Number, this.setStateAsync, this.updateValue |
+| [`NexoWattVis.startNotificationMonitor`](../../../../src-ts/runtime-executables/main.ts#L28555) | – | this._nwClearInterval, this._nwSetInterval, this._nwSetTimeout |
+| [`tick`](../../../../src-ts/runtime-executables/main.ts#L28570) | – | this.notificationTick |
+| [`NexoWattVis.stopNotificationMonitor`](../../../../src-ts/runtime-executables/main.ts#L28587) | – | this._notificationMail?.close, this._nwClearInterval |
+| [`NexoWattVis._notifyParseBool`](../../../../src-ts/runtime-executables/main.ts#L28603) | val, def | String |
+| [`NexoWattVis._notifyGetCached`](../../../../src-ts/runtime-executables/main.ts#L28619) | key, def | – |
+| [`NexoWattVis._notifyGetSettingBool`](../../../../src-ts/runtime-executables/main.ts#L28632) | key, def | this._notifyGetCached, this._notifyParseBool |
+| [`NexoWattVis._notifyGetSettingString`](../../../../src-ts/runtime-executables/main.ts#L28642) | key, def | String, this._notifyGetCached |
+| [`NexoWattVis._notifyGetSettingNumber`](../../../../src-ts/runtime-executables/main.ts#L28653) | key, def | Number, Number.isFinite, this._notifyGetCached |
+| [`NexoWattVis._notifySetDebugState`](../../../../src-ts/runtime-executables/main.ts#L28664) | key, val | Date.now, this.setStateAsync, this.updateValue |
+| [`NexoWattVis._getNotificationMail`](../../../../src-ts/runtime-executables/main.ts#L28680) | – | – |
+| [`NexoWattVis._notifySendEmail`](../../../../src-ts/runtime-executables/main.ts#L28687) | to, subject, text | String, this._getNotificationMail |
+| [`NexoWattVis._notifyCollectObjectIdsFromConfig`](../../../../src-ts/runtime-executables/main.ts#L28701) | – | Array.from, walk |
+| [`walk`](../../../../src-ts/runtime-executables/main.ts#L28710) | v | Array.isArray, Object.values, ids.add, re.test, v.trim, walk |
+| [`NexoWattVis._notifyRefreshWatchedInstances`](../../../../src-ts/runtime-executables/main.ts#L28742) | force | Array.from, Date.now, String, ids.includes, ids.push, inst.add, this._notifyCollectObjectIdsFromConfig, this.getForeignObjectAsync, valid.push |
+| [`NexoWattVis._notifyRefreshNwDevicesCache`](../../../../src-ts/runtime-executables/main.ts#L28799) | force | Date.now, Object.entries, String, cid.split, configuredIds.some, getAlias, hasState, pv.push, this._notifyCollectObjectIdsFromConfig, this._notifyRefreshWatchedInstances, this.getForeignObjectsAsync |
+| [`hasState`](../../../../src-ts/runtime-executables/main.ts#L28814) | baseId, suffix | – |
+| [`getAlias`](../../../../src-ts/runtime-executables/main.ts#L28824) | obj, key | – |
+| [`NexoWattVis._notifyFormatDuration`](../../../../src-ts/runtime-executables/main.ts#L28863) | ms | Math.floor, Math.max, Number |
+| [`NexoWattVis.notificationTick`](../../../../src-ts/runtime-executables/main.ts#L28879) | – | this._getNotificationMail |
+| [`NexoWattVis.startHistorieExportTimer`](../../../../src-ts/runtime-executables/main.ts#L28890) | – | Date.now, Math.ceil, Math.max, Math.min, Math.round, Number, Number.isFinite, this._nwClearInterval, this._nwClearTimeout, this._nwSetTimeout |
+| [`tick`](../../../../src-ts/runtime-executables/main.ts#L28916) | – | this.updateHistorieExportStates |
+| [`NexoWattVis.ensureHistorieExportStates`](../../../../src-ts/runtime-executables/main.ts#L28940) | – | Number, Number.isFinite, String, ensureChannel, ensureState, this._nwDetectInfluxInstance, this._nwEnsureInfluxCustom, this._nwGetFlowSlotInfo, this._nwGetHistoryInstance, this.log.debug |
+| [`ensureChannel`](../../../../src-ts/runtime-executables/main.ts#L28950) | id, name | this.extendObjectAsync, this.setObjectNotExistsAsync |
+| [`ensureState`](../../../../src-ts/runtime-executables/main.ts#L28961) | id, name, role, unit, type, influxOpts | this._nwEnsureInfluxCustom, this.extendObjectAsync, this.setObjectNotExistsAsync |
+| [`NexoWattVis._nwEnsureInfluxCustom`](../../../../src-ts/runtime-executables/main.ts#L29139) | localId, inst, opts | Object.assign, Object.entries, String, this._nwConfigureHistory, this._nwDirectHistory.legacyRecording, this._nwDirectHistory.register, this.extendObjectAsync, this.getObjectAsync |
+| [`NexoWattVis._nwGetNumberFromCache`](../../../../src-ts/runtime-executables/main.ts#L29178) | key | numericMeasurement |
+| [`NexoWattVis._nwGetCacheAgeMs`](../../../../src-ts/runtime-executables/main.ts#L29194) | key, now | Date.now, Math.max, Number, Number.isFinite |
+| [`NexoWattVis._nwGetNumberFromCacheFresh`](../../../../src-ts/runtime-executables/main.ts#L29212) | key, maxAgeMs, fallback, now | Date.now, Number, Number.isFinite, numericMeasurement, this._nwGetCacheAgeMs |
+| [`NexoWattVis._nwGetRawNumberFromCache`](../../../../src-ts/runtime-executables/main.ts#L29235) | key, maxAgeMs, fallback, now | Date.now, Math.max, Number, Number.isFinite, numericMeasurement |
+| [`NexoWattVis._nwLiveInputMaxAgeMs`](../../../../src-ts/runtime-executables/main.ts#L29257) | – | Math.max, Math.round, Number, Number.isFinite |
+| [`NexoWattVis._nwIsBatterySignInverted`](../../../../src-ts/runtime-executables/main.ts#L29273) | – | this._notifyGetSettingBool |
+| [`NexoWattVis._nwStorageFarmIsActiveFromCache`](../../../../src-ts/runtime-executables/main.ts#L29291) | – | Number, this._nwGetStorageFarmRuntimeInfo |
+| [`NexoWattVis._nwResolveStorageFarmMetricsFromCache`](../../../../src-ts/runtime-executables/main.ts#L29309) | opts | Array.isArray, Date.now, JSON.parse, Math.abs, Math.max, Math.round, Number, Number.isFinite, Object.prototype.hasOwnProperty.call, parsed.filter, read, this._nwGetCacheAgeMs, this._nwStorageFarmIsActiveFromCache |
+| [`read`](../../../../src-ts/runtime-executables/main.ts#L29312) | key | this._nwGetNumberFromCache |
+| [`NexoWattVis._nwConfiguredPvCapacityW`](../../../../src-ts/runtime-executables/main.ts#L29376) | – | Array.from, collect, unique.values |
+| [`collect`](../../../../src-ts/runtime-executables/main.ts#L29382) | rows | Array.isArray, Math.max, Number, Number.isFinite, String, nwPhysicalPvSourceKey, row.kwp.replace, unique.get, unique.set |
+| [`NexoWattVis._nwMergeStorageFarmPvWithBase`](../../../../src-ts/runtime-executables/main.ts#L29406) | baseAcW, opts | Array.isArray, Math.abs, Math.max, Math.min, Math.round, Number, Number.isFinite, String, addBaseSource, baseSourceIds.has, nwApplyPvCapacityPlausibility, nwCombineStorageFarmPv, nwPhysicalPvSourceKey, this._nwConfiguredPvCapacityW (weitere in der Quelle) |
+| [`addBaseSource`](../../../../src-ts/runtime-executables/main.ts#L29425) | sourceId | String, baseSourceIds.add, normalizedId.toLowerCase, nwPhysicalPvSourceKey |
+| [`NexoWattVis._nwResolveBatteryFlowFromCache`](../../../../src-ts/runtime-executables/main.ts#L29490) | opts | Date.now, Math.abs, Math.max, Math.min, Math.round, Number, Number.isFinite, String, ageInfo, fromBalance, fromSigned, idOf, numericMeasurement, observeMapped (weitere in der Quelle) |
+| [`idOf`](../../../../src-ts/runtime-executables/main.ts#L29504) | key | String |
+| [`readMapped`](../../../../src-ts/runtime-executables/main.ts#L29527) | key | this._nwGetRawNumberFromCache |
+| [`observeMapped`](../../../../src-ts/runtime-executables/main.ts#L29528) | key | readFlowMeasurement |
+| [`ageInfo`](../../../../src-ts/runtime-executables/main.ts#L29538) | – | this._nwGetCacheAgeMs |
+| [`fromSigned`](../../../../src-ts/runtime-executables/main.ts#L29550) | signedRaw, src, opts2 | Math.abs, Math.round, Number, Number.isFinite, ageInfo |
+| [`fromBalance`](../../../../src-ts/runtime-executables/main.ts#L29576) | – | Math.abs, Math.max, Math.round, Number, Number.isFinite, Object.assign, ageInfo, this._nwGetNumberFromCache, this._nwHasMappedDatapoint, this._nwResolveGridImportExportFromCache |
+| [`NexoWattVis._nwNormalizeEnergyFlowTsMode`](../../../../src-ts/runtime-executables/main.ts#L29784) | value | String |
+| [`NexoWattVis._nwGetEnergyFlowTsMode`](../../../../src-ts/runtime-executables/main.ts#L29807) | – | this._nwNormalizeEnergyFlowTsMode |
+| [`NexoWattVis._nwBuildEnergyFlowTsEffectivePlan`](../../../../src-ts/runtime-executables/main.ts#L29832) | mode, runtimeValues, tsValues, shadowResult | Array.isArray, blockedReasons.push, this._nwEvaluateEnergyFlowPlantGate, this._nwGetEnergyFlowTsFixedSourceState, this._nwGetEnergyFlowTsSwitchConfig, this._nwIsEnergyFlowPlantGateWarmupOnly, this._nwNormalizeEnergyFlowTsMode, this._nwValidateEnergyFlowTsCandidate |
+| [`NexoWattVis._nwValidateEnergyFlowTsCandidate`](../../../../src-ts/runtime-executables/main.ts#L29899) | tsShadow | Array.isArray, Math.abs, Math.max, Math.round, Number, Number.isFinite, String, blockers.push, farmRows.reduce, nwFeatureFlagsService.storagePerformanceProfile, this._nwCurrentLicenseEdition, warnings.push |
+| [`NexoWattVis._nwGetEnergyFlowTsMirrorResolver`](../../../../src-ts/runtime-executables/main.ts#L29985) | – | path.join, require, this.log.debug |
+| [`NexoWattVis._nwBuildEnergyFlowTsShadowInput`](../../../../src-ts/runtime-executables/main.ts#L30019) | ctx | Date.now, Number, Number.isFinite, String, idOf, storageSrc.indexOf, this._nwGetNumberFromCache, this._nwIsBatterySignInverted |
+| [`idOf`](../../../../src-ts/runtime-executables/main.ts#L30021) | key | String |
+| [`NexoWattVis._nwRunEnergyFlowTsShadowComparison`](../../../../src-ts/runtime-executables/main.ts#L30082) | ctx | Date.now, Math.max, Math.round, Number, Number.isFinite, String, compare, mismatches.join, resolver.buildEnergyFlowSnapshot, roundedFlowW, this._nwBuildEnergyFlowTsEffectivePlan, this._nwBuildEnergyFlowTsShadowInput, this._nwGetEnergyFlowTsMirrorResolver, this._nwGetEnergyFlowTsMode (weitere in der Quelle) |
+| [`compare`](../../../../src-ts/runtime-executables/main.ts#L30124) | key, label, tol | Math.abs, Number, Number.isFinite, mismatches.push |
+| [`NexoWattVis._nwGetEnergyFlowTsSwitchConfig`](../../../../src-ts/runtime-executables/main.ts#L30186) | – | Math.max, Math.min, Math.round, Number, Number.isFinite, String |
+| [`NexoWattVis._nwBuildEnergyFlowTsRuntimePlantSample`](../../../../src-ts/runtime-executables/main.ts#L30224) | tsShadow | Array.isArray, Date.now, String, blockers.push, mismatches.slice |
+| [`NexoWattVis._nwSummarizeEnergyFlowTsRuntimePlantSamples`](../../../../src-ts/runtime-executables/main.ts#L30258) | samples | Array.isArray, Date.now, Math.round, list.filter, list.reduce, list.slice, samples.filter |
+| [`NexoWattVis._nwUpdateEnergyFlowTsRuntimePlantEvaluation`](../../../../src-ts/runtime-executables/main.ts#L30300) | tsShadow | Array.isArray, Date.now, current.concat, this._nwBuildEnergyFlowTsRuntimePlantSample, this._nwSummarizeEnergyFlowTsRuntimePlantSamples |
+| [`NexoWattVis._nwEvaluateEnergyFlowPlantGate`](../../../../src-ts/runtime-executables/main.ts#L30342) | cfg | Array.isArray, Math.max, Math.min, Math.round, Number, blockers.push, this._nwSummarizeTsShadowPlantSamples |
+| [`NexoWattVis._nwIsEnergyFlowPlantGateWarmupOnly`](../../../../src-ts/runtime-executables/main.ts#L30393) | plantGate | Array.isArray, Number, blockers.every, plantGate.blockers.map |
+| [`NexoWattVis._nwIsEnergyFlowHardFallbackReason`](../../../../src-ts/runtime-executables/main.ts#L30422) | reason | String, text.includes |
+| [`NexoWattVis._nwBuildEnergyFlowFixedSourceInput`](../../../../src-ts/runtime-executables/main.ts#L30438) | switchState | Date.now, Number, String |
+| [`NexoWattVis._nwUpdateEnergyFlowTsFixedSourceState`](../../../../src-ts/runtime-executables/main.ts#L30465) | switchState | Date.now, Math.max, Math.min, Math.round, Number, this._nwBuildEnergyFlowFixedSourceInput, this._nwGetEnergyFlowTsSwitchConfig, this._nwIsEnergyFlowHardFallbackReason |
+| [`NexoWattVis._nwGetEnergyFlowTsFixedSourceState`](../../../../src-ts/runtime-executables/main.ts#L30522) | – | – |
+| [`NexoWattVis._nwEvaluateEnergyFlowTsSwitch`](../../../../src-ts/runtime-executables/main.ts#L30555) | tsShadow | Array.isArray, Date.now, Math.max, Math.min, Math.round, Number, this._nwEvaluateEnergyFlowPlantGate, this._nwGetEnergyFlowTsFixedSourceState, this._nwGetEnergyFlowTsSwitchConfig, this._nwIsEnergyFlowPlantGateWarmupOnly, this._nwUpdateEnergyFlowTsRuntimePlantEvaluation, this._nwValidateEnergyFlowTsCandidate |
+| [`NexoWattVis._nwBuildEffectiveEnergyFlowValues`](../../../../src-ts/runtime-executables/main.ts#L30674) | runtimeValues, tsShadow | this._nwBuildEnergyFlowTsCandidateAudit, this._nwEvaluateEnergyFlowTsSwitch, this._nwRecordEnergyFlowTsActiveTestSample, this._nwUpdateEnergyFlowTsFixedSourceState, valueOf |
+| [`valueOf`](../../../../src-ts/runtime-executables/main.ts#L30681) | key, fallbackKey | roundedFlowW |
+| [`NexoWattVis._nwRecordEnergyFlowTsActiveTestSample`](../../../../src-ts/runtime-executables/main.ts#L30720) | effective, runtimeValues, tsValues | Array.from, Array.isArray, Date.now, JSON.stringify, Math.round, Number, Number.isFinite, String, blockers.filter, blockers.push, candidate.blockers.map, roundedFlowW, sample.blockers.join, samples.push (weitere in der Quelle) |
+| [`NexoWattVis._nwSummarizeEnergyFlowTsActiveTestSamples`](../../../../src-ts/runtime-executables/main.ts#L30786) | – | Array.isArray, Date.now, Math.round, samples.filter, samples.reduce, samples.slice, this._energyFlowTsActiveTestSamples.slice |
+| [`NexoWattVis._nwBuildEnergyFlowTsCandidateAudit`](../../../../src-ts/runtime-executables/main.ts#L30853) | runtimeValues, tsValues, switchState, tsShadow | Array.isArray, Number, String, keys.map |
+| [`NexoWattVis._nwEnergyFlowTsLiveTestStateFromSwitch`](../../../../src-ts/runtime-executables/main.ts#L30911) | switchState | String, reason.includes, source.includes |
+| [`NexoWattVis._nwParseTsShadowJson`](../../../../src-ts/runtime-executables/main.ts#L30946) | raw, fallback | JSON.parse, String, text.slice |
+| [`NexoWattVis._nwCollectTsShadowMismatches`](../../../../src-ts/runtime-executables/main.ts#L30971) | shadow | Array.isArray, Object.keys, String, add, shadow.diffs.forEach, shadow.mismatches.forEach |
+| [`add`](../../../../src-ts/runtime-executables/main.ts#L30974) | entry, idx, prefix | String, out.push |
+| [`NexoWattVis._nwEvaluateTsShadowBlock`](../../../../src-ts/runtime-executables/main.ts#L31015) | id, label, shadow, options | Math.max, Number, Number.isFinite, String, blockers.push, mismatches.slice, this._nwCollectTsShadowMismatches, warnings.push |
+| [`NexoWattVis._nwBuildTsShadowPlantSample`](../../../../src-ts/runtime-executables/main.ts#L31059) | readiness | Array.isArray, Date.now, String, blockers.slice, readiness.blockers.map, readiness.warnings.map, safeBlock, warnings.slice |
+| [`safeBlock`](../../../../src-ts/runtime-executables/main.ts#L31060) | block | Math.max, Math.round, Number, String |
+| [`NexoWattVis._nwSummarizeTsShadowPlantSamples`](../../../../src-ts/runtime-executables/main.ts#L31103) | samples | Array.isArray, Date.now, Math.round, list.filter, list.reduce, list.slice, samples.filter |
+| [`NexoWattVis._nwUpdateTsShadowPlantEvaluation`](../../../../src-ts/runtime-executables/main.ts#L31158) | _control, readiness | Array.isArray, Date.now, current.concat, this._nwBuildTsShadowPlantSample, this._nwSummarizeTsShadowPlantSamples |
+| [`NexoWattVis._nwEvaluateEnergyFlowSwitchReadinessFromControl`](../../../../src-ts/runtime-executables/main.ts#L31202) | control | Date.now, blocks.every, blocks.flatMap, this._nwEvaluateTsShadowBlock, this._nwGetEnergyFlowTsMode, this._nwNormalizeEnergyFlowTsMode, this._nwParseTsShadowJson |
+| [`NexoWattVis._nwRecordAndSummarizeTsShadowEvaluation`](../../../../src-ts/runtime-executables/main.ts#L31260) | control, readiness | Array.isArray, Date.now, JSON.stringify, Math.max, Math.round, Number, String, blockSummary, lastBlockers.slice, lastSample.coreLimits.blockers.map, lastSample.energyFlow.blockers.map, lastSample.heatingRod.blockers.map, list.filter, list.reduce (weitere in der Quelle) |
+| [`blockSummary`](../../../../src-ts/runtime-executables/main.ts#L31262) | block, id | Array.isArray, Number, Number.isFinite, String, b.blockers.map, b.warnings.map |
+| [`NexoWattVis._nwBuildTsShadowRealPlantEvaluation`](../../../../src-ts/runtime-executables/main.ts#L31386) | control | Array.isArray, Date.now, readiness.blockers.slice, readiness.warnings.slice, section, sections.every, sections.filter, this._nwEvaluateEnergyFlowSwitchReadinessFromControl, waiting.join, warnings.push |
+| [`section`](../../../../src-ts/runtime-executables/main.ts#L31391) | id, label, ready, detail | Array.isArray, Number, Number.isFinite, String |
+| [`NexoWattVis._nwResolveGridImportExportFromCache`](../../../../src-ts/runtime-executables/main.ts#L31467) | opts | Date.now, Math.max, Math.min, Number.isFinite, observeMapped, readFresh, resolveNvpDisplay, this._nwGetCacheAgeMs, this._nwGetNumberFromCacheFresh, this._nwHasMappedDatapoint, this._nwLiveInputMaxAgeMs |
+| [`readFresh`](../../../../src-ts/runtime-executables/main.ts#L31477) | key, mapped | this._nwGetNumberFromCacheFresh |
+| [`observeMapped`](../../../../src-ts/runtime-executables/main.ts#L31478) | key, mapped | readFlowMeasurement |
+| [`NexoWattVis._nwSetHistorieValue`](../../../../src-ts/runtime-executables/main.ts#L31528) | localId, val, ts, tolAbs | Math.abs, Math.max, Number, Number.isFinite, numericMeasurement, this.setLocalStateWithCache |
+| [`NexoWattVis.ensureDerivedFlowStates`](../../../../src-ts/runtime-executables/main.ts#L31546) | – | this.setObjectNotExistsAsync |
+| [`NexoWattVis.updateHistorieExportStates`](../../../../src-ts/runtime-executables/main.ts#L31805) | reason | Date.now, JSON.stringify, Math.abs, Math.max, Math.min, Math.round, Number, Number.isFinite, Object.getOwnPropertyDescriptor, String, _boolOr, _computeNetFeeModeNow, _numOr, _rawCacheValue (weitere in der Quelle) |
+| [`readHistory`](../../../../src-ts/runtime-executables/main.ts#L31817) | key, maxAgeMs | Object.getOwnPropertyDescriptor, key.split, numericMeasurement |
+| [`_rawCacheValue`](../../../../src-ts/runtime-executables/main.ts#L31956) | key | – |
+| [`_numOr`](../../../../src-ts/runtime-executables/main.ts#L31970) | key, fallback | _rawCacheValue, numericMeasurement |
+| [`_boolOr`](../../../../src-ts/runtime-executables/main.ts#L31984) | key, fallback | String, _rawCacheValue |
+| [`_strOr`](../../../../src-ts/runtime-executables/main.ts#L31999) | key, fallback | String, _rawCacheValue |
+| [`_parseTimeMinutes`](../../../../src-ts/runtime-executables/main.ts#L32010) | raw, defMinutes | Math.max, Math.min, Number, Number.isFinite, String, s.match |
+| [`_isInWindow`](../../../../src-ts/runtime-executables/main.ts#L32025) | nowMin, startMin, endMin | Number.isFinite |
+| [`_quarterOf`](../../../../src-ts/runtime-executables/main.ts#L32037) | tsMs | Date.now, Math.floor, Math.max, Math.min, Number, d.getMonth |
+| [`_nowMinutesLocal`](../../../../src-ts/runtime-executables/main.ts#L32051) | tsMs | Date.now, Number, d.getHours, d.getMinutes |
+| [`_computeNetFeeModeNow`](../../../../src-ts/runtime-executables/main.ts#L32065) | – | Math.round, Number, _boolOr, _isInWindow, _nowMinutesLocal, _numOr, _parseTimeMinutes, _quarterOf, _strOr, cachedMode.toLowerCase |
+| [`parseJsonSafe`](../../../../src-ts/runtime-executables/main.ts#L32184) | raw | JSON.parse, String |
+| [`NexoWattVis.scheduleRfidPolicyApply`](../../../../src-ts/runtime-executables/main.ts#L32284) | reason, onlyIndex | Number, this._nwSetTimeout |
+| [`NexoWattVis.applyRfidPolicyAll`](../../../../src-ts/runtime-executables/main.ts#L32311) | reason | Array.isArray, this.applyRfidPolicyForIndex, this.isRfidEnabled, this.refreshRfidWhitelistFromCache |
+| [`NexoWattVis.applyRfidPolicyForIndex`](../../../../src-ts/runtime-executables/main.ts#L32327) | index, reason, enabledOverride | Array.isArray, Date.now, Number, String, isActuatorAuthorityBlockedResult, this.evcsList.find, this.getStateAsync, this.isRfidEnabled, this.log.debug, this.normalizeRfidCandidate, this.refreshRfidWhitelistFromCache, this.setLocalStateWithCache, withActuatorShadowContext |
+| [`NexoWattVis._nwTrimId`](../../../../src-ts/runtime-executables/main.ts#L32500) | v | v.trim |
+| [`NexoWattVis._nwHistorySecretCodec`](../../../../src-ts/runtime-executables/main.ts#L32511) | – | – |
+| [`encrypt`](../../../../src-ts/runtime-executables/main.ts#L32512) | value | this._owner.encrypt |
+| [`decrypt`](../../../../src-ts/runtime-executables/main.ts#L32512) | value | this._owner.decrypt |
+| [`NexoWattVis._nwPostgresProfileAvailable`](../../../../src-ts/runtime-executables/main.ts#L32515) | – | loadPostgresProfile |
+| [`NexoWattVis._nwHistoryNewInstallationAllowed`](../../../../src-ts/runtime-executables/main.ts#L32521) | – | Object.keys, isUntouchedHistoryDefault, require, this._nwPostgresProfileAvailable, this.getForeignObjectsAsync |
+| [`NexoWattVis._nwActivateProvisionedHistory`](../../../../src-ts/runtime-executables/main.ts#L32539) | – | loadPostgresProfile, prepareHistoryChange, this._bridge.canWrite, this._nwConfigureHistory, this._nwDeepClone, this._nwHistoryNewInstallationAllowed, this.log.warn, this.nwApplyInstallerPatchToRuntimeConfig, this.persistInstallerConfigToState |
+| [`NexoWattVis.getHistoryBackupRequirement`](../../../../src-ts/runtime-executables/main.ts#L32557) | – | this._nwGetHistoryInstance |
+| [`NexoWattVis._nwConfigureHistory`](../../../../src-ts/runtime-executables/main.ts#L32570) | – | JSON.stringify, this._nwDirectHistory.configure, this._nwHistoryApiCache?.clear |
+| [`NexoWattVis._nwDispatchHistory`](../../../../src-ts/runtime-executables/main.ts#L32581) | instance, payload, callback | this._nwConfigureHistory, this._nwDirectHistory.query, this.sendTo |
+| [`NexoWattVis._nwDetectInfluxInstance`](../../../../src-ts/runtime-executables/main.ts#L32590) | – | this._nwTrimId, this.getForeignObjectAsync |
+| [`NexoWattVis._nwGetHistoryInstance`](../../../../src-ts/runtime-executables/main.ts#L32613) | – | this._nwTrimId |
+| [`NexoWattVis._nwGetPara14aInfluxTargetDays`](../../../../src-ts/runtime-executables/main.ts#L32625) | – | – |
+| [`NexoWattVis._nwGetPara14aInfluxTargetRetentionSeconds`](../../../../src-ts/runtime-executables/main.ts#L32634) | – | this._nwGetPara14aInfluxTargetDays |
+| [`NexoWattVis._nwGetPara14aInfluxDbName`](../../../../src-ts/runtime-executables/main.ts#L32643) | – | Math.max, Math.round, Number, Number.isFinite |
+| [`NexoWattVis._nwGetOwnHostName`](../../../../src-ts/runtime-executables/main.ts#L32653) | – | os.hostname, this._nwTrimId, this.getForeignObjectAsync |
+| [`NexoWattVis._nwListAdapterInstances`](../../../../src-ts/runtime-executables/main.ts#L32678) | adapterName | Number, Number.isInteger, Object.entries, String, inst.slice, inst.startsWith, out.push, out.sort, this._nwTrimId, this.getForeignObjectsAsync |
+| [`NexoWattVis._nwPickFreeAdapterInstanceNumber`](../../../../src-ts/runtime-executables/main.ts#L32704) | existingNums, preferred | Array.isArray, Math.round, Number, Number.isInteger, used.has |
+| [`NexoWattVis._nwBuildPara14aInfluxNative`](../../../../src-ts/runtime-executables/main.ts#L32723) | baseNative, meta | Date.now, JSON.parse, JSON.stringify, Object.assign, this._nwGetPara14aInfluxDbName, this._nwGetPara14aInfluxTargetDays, this._nwGetPara14aInfluxTargetRetentionSeconds, this._nwTrimId |
+| [`NexoWattVis._nwBuildPara14aInfluxCommon`](../../../../src-ts/runtime-executables/main.ts#L32746) | baseCommon, host | JSON.parse, JSON.stringify, Object.assign, this._nwTrimId |
+| [`NexoWattVis._nwEnsurePara14aInfluxInstance`](../../../../src-ts/runtime-executables/main.ts#L32767) | force | Date.now, Number, String, configured.startsWith, disableManagedDedicatedInstances, finish, pickSharedInfluxInstance, this._nwConfigureHistory, this._nwDirectHistory.status, this._nwListAdapterInstances, this._nwTrimId, this.getForeignObjectAsync |
+| [`finish`](../../../../src-ts/runtime-executables/main.ts#L32787) | partial | Date.now, Object.assign, this._nwTrimId |
+| [`isManagedPara14aInstance`](../../../../src-ts/runtime-executables/main.ts#L32807) | it | String |
+| [`pickSharedInfluxInstance`](../../../../src-ts/runtime-executables/main.ts#L32819) | instances | Array.isArray, arr.filter, arr.find, enabled.find, instances.filter |
+| [`disableManagedDedicatedInstances`](../../../../src-ts/runtime-executables/main.ts#L32838) | instances, keepInstanceId | Array.isArray, String, isManagedPara14aInstance, this._nwTrimId, this.log.debug, this.log.info, this.nwSimSetInstanceEnabled |
+| [`NexoWattVis._nwGetCanonicalHistorieId`](../../../../src-ts/runtime-executables/main.ts#L32913) | legacyKey | String, k.match |
+| [`NexoWattVis._nwGetHistoryDpCandidates`](../../../../src-ts/runtime-executables/main.ts#L32944) | name | Object.assign, String, add, raw.slice, raw.startsWith, this._nwGetCanonicalHistorieId, this._nwTrimId |
+| [`add`](../../../../src-ts/runtime-executables/main.ts#L32986) | id | out.includes, out.push, this._nwTrimId |
+| [`NexoWattVis._nwGetHistoryDpId`](../../../../src-ts/runtime-executables/main.ts#L33057) | name | this._nwGetHistoryDpCandidates |
+| [`NexoWattVis._nwGetHistoryApiCached`](../../../../src-ts/runtime-executables/main.ts#L33067) | key, maxAgeMs | Date.now, Math.max, Number, Number.isFinite, cache.delete, cache.entries, cache.get |
+| [`NexoWattVis._nwSetHistoryApiCached`](../../../../src-ts/runtime-executables/main.ts#L33091) | key, payload | Date.now, Number.isFinite, this._nwHistoryApiCache.delete, this._nwHistoryApiCache.keys, this._nwHistoryApiCache.set |
+| [`NexoWattVis._derivedRefreshPvInvertersCache`](../../../../src-ts/runtime-executables/main.ts#L33112) | force | Date.now, Object.entries, String, addCfg, cache.cache.delete, cache.cache.set, collect, ids.join, ids.sort, list.map, list.push, newIds.add, newIds.has, oldIds.has (weitere in der Quelle) |
+| [`collect`](../../../../src-ts/runtime-executables/main.ts#L33127) | arr | Array.isArray, ids.push, this._nwTrimId |
+| [`addCfg`](../../../../src-ts/runtime-executables/main.ts#L33187) | arr, tag | Array.isArray, String, list.push, nwPhysicalPvSourceKey, pid.toLowerCase, seenPower.add, seenPower.has, this._nwTrimId |
+| [`NexoWattVis.scheduleDerivedFlowUpdate`](../../../../src-ts/runtime-executables/main.ts#L33245) | reason | Date.now, Math.max, this._nwSetTimeout |
+| [`NexoWattVis._nwMissingTemplatePvSource`](../../../../src-ts/runtime-executables/main.ts#L33293) | key, id, now | this.getForeignObjectAsync |
+| [`NexoWattVis.updateDerivedFlowStates`](../../../../src-ts/runtime-executables/main.ts#L33307) | reason | Array.isArray, Date.now, JSON.stringify, Math.abs, Math.max, Math.min, Math.round, Number, Number.isFinite, String, consumerFlowSources, dcId.toLowerCase, farmMetrics.pvSources?.some, gridTimes.push (weitere in der Quelle) |
+| [`readLive`](../../../../src-ts/runtime-executables/main.ts#L33324) | key, times | readFlowMeasurement, times.push |
+| [`oldestTime`](../../../../src-ts/runtime-executables/main.ts#L33329) | times | Math.min |
+| [`updateLocal`](../../../../src-ts/runtime-executables/main.ts#L33953) | k, v | Number, Number.isFinite, oldestTime, this.updateValue |
+| [`NexoWattVis._nwHasMappedDatapoint`](../../../../src-ts/runtime-executables/main.ts#L33991) | key | this._nwTrimId |
+| [`NexoWattVis._nwNormTsMs`](../../../../src-ts/runtime-executables/main.ts#L34001) | tRaw | Date.parse, Number, Number.isFinite, Number.isNaN, tRaw.getTime |
+| [`NexoWattVis._nwChooseStepMs`](../../../../src-ts/runtime-executables/main.ts#L34018) | spanMs, targetPoints, minStepMs | Math.ceil, Math.max, Number |
+| [`NexoWattVis._nwChooseEnergyIntegrationStepMs`](../../../../src-ts/runtime-executables/main.ts#L34041) | spanMs, minStepMs, maxStepMs | Math.max, Math.min, Number, this._nwChooseStepMs |
+| [`NexoWattVis._nwNormalizeHistoryResult`](../../../../src-ts/runtime-executables/main.ts#L34053) | resu, maxRows | Array.isArray, Number, Number.isFinite, Object.assign, Object.prototype.hasOwnProperty.call, asRecord, decimal.test, norm.push, norm.sort, tRaw.trim, this._nwNormTsMs, vRaw.trim |
+| [`asRecord`](../../../../src-ts/runtime-executables/main.ts#L34055) | value | Array.isArray |
+| [`NexoWattVis._nwGetHistoryAvgSeries`](../../../../src-ts/runtime-executables/main.ts#L34113) | id, startMs, endMs, stepMs, deadlineMs | performance.now |
+| [`failure`](../../../../src-ts/runtime-executables/main.ts#L34116) | code | Object.assign |
+| [`finish`](../../../../src-ts/runtime-executables/main.ts#L34130) | error, series | clearTimeout, reject, resolve, this._nwPendingHistoryRequests?.delete |
+| [`cancel`](../../../../src-ts/runtime-executables/main.ts#L34138) | – | failure, finish |
+| [`NexoWattVis._nwCancelHistoryRequests`](../../../../src-ts/runtime-executables/main.ts#L34159) | – | cancel, this._nwPendingHistoryRequests.clear |
+| [`NexoWattVis._nwGetHistoryAvgSeriesAny`](../../../../src-ts/runtime-executables/main.ts#L34177) | candidates, startMs, endMs, stepMs | Array.isArray, performance.now, this._nwGetHistoryAvgSeries, this._nwTrimId |
+| [`NexoWattVis._nwAtypicalReviewParseTs`](../../../../src-ts/runtime-executables/main.ts#L34198) | raw, fallback, endOfDay | Date.parse, Math.round, Number, Number.isFinite, Number.isNaN, String, dt.getTime, dt.setHours, s.split |
+| [`NexoWattVis._nwAtypicalReviewDateTime`](../../../../src-ts/runtime-executables/main.ts#L34222) | ts | Date.now, Number, d.getDate, d.getFullYear, d.getHours, d.getMinutes, d.getMonth, pad |
+| [`pad`](../../../../src-ts/runtime-executables/main.ts#L34231) | n | String |
+| [`NexoWattVis._nwAtypicalReviewCsvCell`](../../../../src-ts/runtime-executables/main.ts#L34243) | v | String |
+| [`NexoWattVis._nwAtypicalReviewNumber`](../../../../src-ts/runtime-executables/main.ts#L34254) | v, digits | Math.round, Number, Number.isFinite, String, n.toFixed |
+| [`NexoWattVis._nwAtypicalReviewReadState`](../../../../src-ts/runtime-executables/main.ts#L34265) | localId, fallback | Object.prototype.hasOwnProperty.call, String, this.getStateAsync, this.namespace.replace |
+| [`NexoWattVis._nwAtypicalReviewReadNumber`](../../../../src-ts/runtime-executables/main.ts#L34285) | localId, fallback | Number, Number.isFinite, this._nwAtypicalReviewReadState |
+| [`NexoWattVis._nwAtypicalReviewReadBool`](../../../../src-ts/runtime-executables/main.ts#L34296) | localId, fallback | String, this._nwAtypicalReviewReadState |
+| [`NexoWattVis._nwAtypicalReviewReadString`](../../../../src-ts/runtime-executables/main.ts#L34311) | localId, fallback | String, this._nwAtypicalReviewReadState |
+| [`NexoWattVis._nwBuildAtypicalReviewExportPayload`](../../../../src-ts/runtime-executables/main.ts#L34316) | query | Array.from, Array.isArray, Date.now, JSON.parse, Math.max, Math.min, Math.round, Number, Number.isFinite, Object.assign, Object.entries, Object.values, Promise.all, String (weitere in der Quelle) |
+| [`NexoWattVis._nwAtypicalReviewPayloadToCsv`](../../../../src-ts/runtime-executables/main.ts#L34478) | payload | Array.isArray, Date.now, add, rows.join, this._nwAtypicalReviewDateTime, this._nwAtypicalReviewNumber |
+| [`add`](../../../../src-ts/runtime-executables/main.ts#L34489) | cols | rows.push |
+| [`NexoWattVis._nwAtypicalReviewAscii`](../../../../src-ts/runtime-executables/main.ts#L34546) | text | String |
+| [`NexoWattVis._nwAtypicalReviewPdfEscape`](../../../../src-ts/runtime-executables/main.ts#L34564) | text | this._nwAtypicalReviewAscii |
+| [`NexoWattVis._nwAtypicalReviewWrap`](../../../../src-ts/runtime-executables/main.ts#L34573) | text, maxLen | out.push, s.split, this._nwAtypicalReviewAscii |
+| [`NexoWattVis._nwAtypicalReviewPayloadToPdf`](../../../../src-ts/runtime-executables/main.ts#L34592) | payload | Array.isArray, Buffer.concat, Buffer.from, Date.now, String, addObj, chunks.push, lines.push, p.seriesRows.slice, page.push, pageRefs.join, pages.forEach, pages.push, this._nwAtypicalReviewDateTime (weitere in der Quelle) |
+| [`yesNo`](../../../../src-ts/runtime-executables/main.ts#L34603) | v | – |
+| [`addObj`](../../../../src-ts/runtime-executables/main.ts#L34665) | body | Buffer.from, Buffer.isBuffer, String, objects.push |
+| [`NexoWattVis._nwIntegrateKwh`](../../../../src-ts/runtime-executables/main.ts#L34715) | series, endMs, defaultStepMs, positiveOnly | Array.isArray, Date.now, Math.abs, Math.max, Math.min, Number, Number.isFinite |
+| [`NexoWattVis.updateEnergyTotalsFromInflux`](../../../../src-ts/runtime-executables/main.ts#L34745) | reason | Date.now, Math.max, Number, Number.isFinite, Promise.allSettled, performance.now, persistLocal, results.some, tasks.push, this._nwGetHistoryDpCandidates, this._nwHasMappedDatapoint, this.log.warn, this.updateValue |
+| [`currentSeries`](../../../../src-ts/runtime-executables/main.ts#L34752) | ids, from, stepMs | Array.isArray, series.some, this._nwGetHistoryAvgSeriesAny |
+| [`persistLocal`](../../../../src-ts/runtime-executables/main.ts#L34767) | key, val | this.setStateAsync |
+| [`NexoWattVis._nwIsFarmDisplayKey`](../../../../src-ts/runtime-executables/main.ts#L34922) | key | – |
+| [`NexoWattVis._nwObserveFarmDisplay`](../../../../src-ts/runtime-executables/main.ts#L34927) | key, state | Number.isSafeInteger, Object.create, this._nwScheduleSseFlush |
+| [`NexoWattVis._nwObserveDashboardHealth`](../../../../src-ts/runtime-executables/main.ts#L34942) | key, state | Math.abs, Number.isSafeInteger, Object.create, this._nwScheduleSseFlush |
+| [`NexoWattVis._nwUpdateEvcsDisplay`](../../../../src-ts/runtime-executables/main.ts#L34966) | – | Date.now, Object.create, displayedEvcsPower, this._nwLiveInputMaxAgeMs, this._nwScheduleSseFlush |
+| [`NexoWattVis.updateValue`](../../../../src-ts/runtime-executables/main.ts#L34981) | key, value, ts, opts | Array.from, Date.now, Math.abs, Math.max, Math.min, Math.round, Number, Number.isFinite, Number.isSafeInteger, Object.create, Object.hasOwn, String, d.getDate, d.getFullYear (weitere in der Quelle) |
+| [`NexoWattVis._nwScheduleSseFlush`](../../../../src-ts/runtime-executables/main.ts#L35098) | – | Math.max, Number, this._nwSetTimeout |
+| [`NexoWattVis._nwClearTimer`](../../../../src-ts/runtime-executables/main.ts#L35134) | refName | this._nwClearInterval, this._nwClearTimeout |
+| [`NexoWattVis._nwCloseSseClients`](../../../../src-ts/runtime-executables/main.ts#L35148) | – | Array.from, client.res.end, this._nwClearTimer, this._nwSseGuard.closeAll, this.sseClients.clear |
+| [`NexoWattVis._nwCloseServer`](../../../../src-ts/runtime-executables/main.ts#L35168) | callback | done, finish, server.close, setTimeout, this._nwCloseSseClients |
+| [`clearTimers`](../../../../src-ts/runtime-executables/main.ts#L35205) | – | clearTimeout |
+| [`finish`](../../../../src-ts/runtime-executables/main.ts#L35217) | – | clearTimers, done, this._serverSockets.clear |
+| [`NexoWattVis.onUnload`](../../../../src-ts/runtime-executables/main.ts#L35255) | callback | Date.now, cleanup.capture, clearTimeout, createHostedCleanup, done, this._nwCloseServer, this._nwSetInfoConnection, this._nwSmartHomePulseTimers.clear, this._nwSmartHomePulseTimers.entries, this.setForeignStateAsync |
+| [`createHostedRuntime`](../../../../src-ts/runtime-executables/main.ts#L35344) | owner, bridge | Object.create, runtime._para14aEebusApi.attachHostedBridge |
+| [`canOperate`](../../../../src-ts/runtime-executables/main.ts#L35357) | – | centralLicenseSnapshot, guardedBridge.canWrite |
+| [`sendFeedback`](../../../../src-ts/runtime-executables/main.ts#L35358) | message | bridge.hostedModuleFeedback |
+| [`startOperational`](../../../../src-ts/runtime-executables/main.ts#L35365) | – | Promise.resolve, centralLicenseSnapshot, guardedBridge.canWrite |
+| [`start`](../../../../src-ts/runtime-executables/main.ts#L35393) | – | Promise.resolve |
+| [`getHistoryBackupRequirement`](../../../../src-ts/runtime-executables/main.ts#L35418) | – | runtime.getHistoryBackupRequirement |
+| [`reserveDeviceProfileChange`](../../../../src-ts/runtime-executables/main.ts#L35419) | input | Object.assign, Promise.reject, runtime.reserveDeviceProfileChange |
+| [`reconcileDeviceEms`](../../../../src-ts/runtime-executables/main.ts#L35423) | devices | Promise.reject, runtime.reconcileDeviceEms |
+| [`startOperational`](../../../../src-ts/runtime-executables/main.ts#L35427) | – | startOperational |
+| [`handle`](../../../../src-ts/runtime-executables/main.ts#L35428) | req, res, next | res.status, runtime._hostedHttpHandler, startOperational |
+| [`onStateChange`](../../../../src-ts/runtime-executables/main.ts#L35435) | id, state | runtime.onStateChange |
+| [`onMessage`](../../../../src-ts/runtime-executables/main.ts#L35436) | message | runtime.onMessage |
+| [`onHostedEebusMessage`](../../../../src-ts/runtime-executables/main.ts#L35437) | message | Promise.resolve, runtime._para14aEebusApi.handleHostedMessage |
+| [`revokeSessions`](../../../../src-ts/runtime-executables/main.ts#L35441) | – | runtime._nwCloseSseClients |
+| [`status`](../../../../src-ts/runtime-executables/main.ts#L35442) | – | guardedBridge.canWrite, runtime._nwIsEmsReady, runtime._ocppAutoDiscovery?.status |
+| [`stop`](../../../../src-ts/runtime-executables/main.ts#L35446) | – | runtime.stopStateWrites, stopHostedRuntime |

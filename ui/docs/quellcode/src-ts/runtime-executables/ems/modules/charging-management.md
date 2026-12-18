@@ -184,12 +184,12 @@ Parameter sind die Namen aus der Signatur, keine geratenen Datenverträge. Die A
 | [`publishEvStoragePolicyCaps`](../../../../../../src-ts/runtime-executables/ems/modules/charging-management.ts#L6319) | patch | Number.isFinite |
 | [`normalizePhaseModeRuntime`](../../../../../../src-ts/runtime-executables/ems/modules/charging-management.ts#L6620) | value, fallbackPhases | Number, String |
 | [`noteOcppMigration`](../../../../../../src-ts/runtime-executables/ems/modules/charging-management.ts#L6814) | semantic, before, after | String, ocppDatapointMigrations.push |
-| [`feedbackState`](../../../../../../src-ts/runtime-executables/ems/modules/charging-management.ts#L6909) | key | this.dp?.cacheByObjectId?.get, this.dp?.getEntry |
-| [`semanticAge`](../../../../../../src-ts/runtime-executables/ems/modules/charging-management.ts#L7100) | key | Math.round, Number.isFinite, this.dp.getAgeMs |
-| [`getFirstDpNumber`](../../../../../../src-ts/runtime-executables/ems/modules/charging-management.ts#L8300) | keys | Number.isFinite, this.dp.getNumber, this.dp.getNumberFresh |
-| [`isStateStale`](../../../../../../src-ts/runtime-executables/ems/modules/charging-management.ts#L8317) | id, maxAgeMs | Date.now, this._getStateCached |
-| [`readCurve`](../../../../../../src-ts/runtime-executables/ems/modules/charging-management.ts#L8513) | key | Number.isFinite, this.dp.getRaw, verifiedTariffAgeMs |
-| [`computeAllowedAndCoverageMs`](../../../../../../src-ts/runtime-executables/ems/modules/charging-management.ts#L8589) | segments, startMs, endMs | Array.isArray, Math.max, Math.min |
-| [`decideGoalTariffOverride`](../../../../../../src-ts/runtime-executables/ems/modules/charging-management.ts#L8613) | w | Array.isArray, Math.round, Number, Number.isFinite, String, computeAllowedAndCoverageMs, deadlineChargingCapacityW, runtimeChargingMaximumW |
-| [`wallboxHasEvPriorityDemand`](../../../../../../src-ts/runtime-executables/ems/modules/charging-management.ts#L8885) | w | String |
-| [`pickBudgetReason`](../../../../../../src-ts/runtime-executables/ems/modules/charging-management.ts#L11276) | – | – |
+| [`feedbackState`](../../../../../../src-ts/runtime-executables/ems/modules/charging-management.ts#L6913) | key | this.dp?.cacheByObjectId?.get, this.dp?.getEntry |
+| [`semanticAge`](../../../../../../src-ts/runtime-executables/ems/modules/charging-management.ts#L7104) | key | Math.round, Number.isFinite, this.dp.getAgeMs |
+| [`getFirstDpNumber`](../../../../../../src-ts/runtime-executables/ems/modules/charging-management.ts#L8306) | keys | Number.isFinite, this.dp.getNumber, this.dp.getNumberFresh |
+| [`isStateStale`](../../../../../../src-ts/runtime-executables/ems/modules/charging-management.ts#L8323) | id, maxAgeMs | Date.now, this._getStateCached |
+| [`readCurve`](../../../../../../src-ts/runtime-executables/ems/modules/charging-management.ts#L8519) | key | Number.isFinite, this.dp.getRaw, verifiedTariffAgeMs |
+| [`computeAllowedAndCoverageMs`](../../../../../../src-ts/runtime-executables/ems/modules/charging-management.ts#L8595) | segments, startMs, endMs | Array.isArray, Math.max, Math.min |
+| [`decideGoalTariffOverride`](../../../../../../src-ts/runtime-executables/ems/modules/charging-management.ts#L8619) | w | Array.isArray, Math.round, Number, Number.isFinite, String, computeAllowedAndCoverageMs, deadlineChargingCapacityW, runtimeChargingMaximumW |
+| [`wallboxHasEvPriorityDemand`](../../../../../../src-ts/runtime-executables/ems/modules/charging-management.ts#L8891) | w | String |
+| [`pickBudgetReason`](../../../../../../src-ts/runtime-executables/ems/modules/charging-management.ts#L11282) | – | – |

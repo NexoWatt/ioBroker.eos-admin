@@ -1,6 +1,6 @@
 # Manuelle Systemupdates für Debian und Raspberry Pi OS
 
-Entwicklungsstand vom 17.12.2026 auf Basis von EOS Admin 9.0.56. Die Änderung gehört noch zu keinem veröffentlichten Paket.
+Die Funktion gehört zum [Teststand 9.0.57](../start/START_HIER_9.0.57.md). Die unten beschriebenen Entwicklungsprüfungen vom 17.12.2026 erfolgten auf Basis von 9.0.56.
 
 ## Bedienung
 
