@@ -13,6 +13,7 @@ import { performance } from 'node:perf_hooks';
 import semver from 'semver';
 import { readRuntimeIntent } from './eosRuntimeControl';
 import {
+    checkRegistryRelease,
     fetchUpdateResource,
     inspectUpdateArchive,
     isRecord,
@@ -43,6 +44,7 @@ export type EosUpdateState =
 export interface EosUpdateStatus {
     installedVersion: string;
     availableVersion: string | null;
+    registryVersion?: string;
     checkedAt: number | null;
     source: 'npm-latest';
     state: EosUpdateState;
@@ -246,6 +248,7 @@ export class EosCustomerUpdates {
     private operation: Promise<EosUpdateStatus> | null = null;
     private externalAbort: AbortController | null = null;
     private candidate: UpdateCandidate | null = null;
+    private registryVersion: string | null = null;
     private checkedAt: number | null = null;
     private lastAttemptMonotonic = -Infinity;
     private state: EosUpdateState = 'checking';
@@ -356,7 +359,13 @@ export class EosCustomerUpdates {
         const plan = this.plan;
         return {
             installedVersion: this.options.currentVersion,
-            availableVersion: this.candidate?.version || this.activeVersion,
+            availableVersion:
+                this.state === 'current' || this.state === 'incompatible'
+                    ? null
+                    : this.candidate?.version || this.activeVersion,
+            ...(this.registryVersion && (this.state === 'current' || this.state === 'incompatible')
+                ? { registryVersion: this.registryVersion }
+                : {}),
             checkedAt: this.checkedAt,
             source: 'npm-latest',
             state: this.state,
@@ -421,26 +430,22 @@ export class EosCustomerUpdates {
             this.state = 'checking';
             this.reason = null;
             try {
-                const candidate = await this.external(async signal =>
-                    parseCandidate(
+                const check = await this.external(async signal =>
+                    checkRegistryRelease(
                         await this.fetchResource(UPDATE_METADATA_URL, 128 * 1024, signal),
                         this.options.currentVersion,
                         this.options.nodeVersion,
                     ),
                 );
                 this.assertRunning();
-                this.candidate = candidate;
+                this.candidate = check.candidate;
+                this.registryVersion = check.version;
                 this.checkedAt = Date.now();
-                this.state = semver.gt(candidate.version, this.options.currentVersion) ? 'available' : 'current';
+                this.state = check.state;
+                this.reason = check.reason;
             } catch (error) {
                 this.reason = safeReason(error);
-                if (this.reason === 'EOS_UPDATE_INCOMPATIBLE' || this.reason === 'EOS_UPDATE_NODE_UNSUPPORTED') {
-                    this.candidate = null;
-                    this.checkedAt = Date.now();
-                    this.state = 'incompatible';
-                } else {
-                    this.state = 'offline';
-                }
+                this.state = 'offline';
             }
             return this.view();
         });

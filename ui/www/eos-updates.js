@@ -7,7 +7,7 @@
  * AUTO-GENERATED RUNTIME FILE - NICHT MANUELL BEARBEITEN.
  *
  * Quelle: src-ts/runtime-executables/www/eos-updates.ts
- * Quell-Hash: sha256:8d81133e4e1a982f688b7cba8aef1141712f8f399e6a67a41990389267c9cdf7
+ * Quell-Hash: sha256:e1651de30d4ac5a997e9b1c564c605bc594869fc60d1564b5dc30bae45264ca3
  * Erzeugung: npm run sync:ts-runtime-executables
  *
  * Zweck:
@@ -91,6 +91,7 @@
         const view = {
             installedVersion: value.installedVersion,
             availableVersion: safeVersion(value.availableVersion) ? value.availableVersion : null,
+            registryVersion: safeVersion(value.registryVersion) ? value.registryVersion : null,
             checkedAt: epoch(value.checkedAt), state: value.state, canStart: value.canStart,
             reason: typeof value.reason === 'string' && /^[A-Z0-9_]{1,100}$/.test(value.reason) ? value.reason : null,
             planId: typeof value.planId === 'string' && /^[a-zA-Z0-9_-]{16,128}$/.test(value.planId) ? value.planId : null,
@@ -131,16 +132,17 @@
             throw new Error('UPDATE_UNAVAILABLE');
         return response.json();
     }
+    const aptSetup = 'Die Systemverwaltung kann am Host einmalig die signierte APT-Wartung ohne PackageKit einrichten. Den öffentlichen Schlüssel findest du unter „Wartungsgerät einrichten“. EOS wechselt den Wartungsweg nicht automatisch.';
     const systemReasons = {
         UNSUPPORTED: 'Die Systemprüfung benötigt einen unterstützten Linux-Host mit APT.',
         INDEX_STALE: 'Die Paketliste ist veraltet oder ihr Stand ist unklar. Bitte „Paketlisten aktualisieren“ wählen und danach erneut prüfen.',
-        NO_INSTALLER: 'PackageKit ist auf diesem Host nicht verfügbar oder für das EOS-Dienstkonto nicht freigegeben. Bitte die Pakete am Host installieren.',
-        NO_PACKAGEKIT: 'PackageKit oder benötigte Python-Module fehlen. Bitte die Systemverwaltung um Einrichtung der Paketverwaltung bitten.',
-        PACKAGEKIT_SECURITY: 'Systemwartung gesperrt. EOS benötigt eine geprüfte PackageKit-Version ab 1.4.1. Die Systemverwaltung muss den installierten und laufenden Dienst prüfen. Die lokale APT-Prüfung bleibt möglich.',
-        NO_BACKEND: 'EOS erreicht den Linux-Systembus oder das APT-Backend von PackageKit nicht. Bitte die Systemverwaltung kontaktieren.',
+        NO_INSTALLER: 'Auf diesem Host ist kein Wartungsweg für EOS freigegeben. ' + aptSetup,
+        NO_PACKAGEKIT: 'PackageKit oder benötigte Python-Module fehlen. ' + aptSetup,
+        PACKAGEKIT_SECURITY: 'Systemwartung gesperrt. Für diesen Wartungsweg muss eine geprüfte PackageKit-Version ab 1.4.1 installiert sein und laufen. Die lokale APT-Prüfung bleibt möglich. ' + aptSetup,
+        NO_BACKEND: 'EOS erreicht den Linux-Systembus oder das APT-Backend von PackageKit nicht. ' + aptSetup,
         NOT_AUTHORIZED: 'Linux erlaubt dem EOS-Dienstkonto diesen Auftrag nicht. Die Systemverwaltung muss die Berechtigung am Host prüfen.',
         AUTHORIZATION_FAILED: 'Der Host konnte die Freigabe nicht bestätigen. Bitte den öffentlichen Schlüssel dieses Browsers am Host prüfen lassen und erneut prüfen.',
-        SERVICE_UNAVAILABLE: 'Der Wartungsdienst ist auf dem Linux-Host nicht erreichbar. Bitte die Einrichtung am Host prüfen lassen.',
+        SERVICE_UNAVAILABLE: 'Der Wartungsdienst ist auf dem Linux-Host nicht erreichbar. Die Systemverwaltung muss den Dienst am Host prüfen oder einmalig einrichten. Den öffentlichen Schlüssel für die Freigabe am Host findest du unter „Wartungsgerät einrichten“.',
         NODE_INCOMPATIBLE: 'Die angebotene Node.js-Version passt nicht zur freigegebenen EOS-Laufzeit. Bitte am Host prüfen.',
         NODE_RESTART: 'Node.js wurde auf dem Host ersetzt. EOS verwendet noch die bisherige Programmdatei. Bitte ioBroker im Wartungsfenster neu starten und danach erneut prüfen.',
         EXTERNAL_RUNTIME: 'Die Laufzeit lässt sich nicht sicher über APT aktualisieren. Bitte die Installationsquelle prüfen.',
@@ -753,8 +755,11 @@
             if (checked)
                 checked.textContent = view.checkedAt ? new Date(view.checkedAt).toLocaleString('de-DE') : 'Noch nicht geprüft';
             const explanation = view.reason ? reasons[view.reason] || 'Bitte die Update-Diagnose durch den Installateur prüfen lassen.' : '';
-            const description = view.state === 'incompatible' && explanation ? explanation
-                : (labels[view.state] || 'Updatestatus wird geladen.') + (explanation ? ` ${explanation}` : '');
+            const channel = view.registryVersion ? ` (${view.registryVersion})` : '';
+            const description = view.state === 'current' && view.reason === 'EOS_UPDATE_AHEAD_OF_STABLE'
+                ? `Die installierte EOS-Version ist neuer als die stabile Version auf npm${channel}. Es wird kein Downgrade angeboten.`
+                : view.state === 'incompatible' && explanation ? (view.registryVersion ? `EOS ${view.registryVersion} · ` : '') + explanation
+                    : (labels[view.state] || 'Updatestatus wird geladen.') + (explanation ? ` ${explanation}` : '');
             if (missedReplies && targetVersion && !authRequired) {
                 const last = confirmedAt ? `Installation von EOS ${targetVersion} zuletzt um ${new Date(confirmedAt).toLocaleTimeString('de-DE')} bestätigt.`
                     : `Die Rückmeldung zum Updateauftrag für EOS ${targetVersion} steht noch aus.`;

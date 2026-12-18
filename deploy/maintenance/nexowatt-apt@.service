@@ -1,0 +1,25 @@
+[Unit]
+Description=NexoWatt EOS single signed APT job
+CollectMode=inactive-or-failed
+RefuseManualStart=yes
+RefuseManualStop=yes
+
+[Service]
+Type=exec
+ExitType=cgroup
+User=root
+Group=root
+WorkingDirectory=/
+ExecStart=/usr/bin/python3 -I -B /usr/local/lib/nexowatt-updates/apt_job.py
+StandardInput=socket
+StandardOutput=journal
+StandardError=journal
+Restart=no
+# Do not interrupt dpkg at the end of the broker's observation period.
+RuntimeMaxSec=infinity
+TimeoutStopSec=infinity
+KillMode=mixed
+SendSIGKILL=no
+UMask=0022
+NoNewPrivileges=yes
+PrivateTmp=yes

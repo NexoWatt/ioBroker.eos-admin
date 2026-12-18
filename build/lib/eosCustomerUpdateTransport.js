@@ -38,6 +38,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.stableVersion = exports.isRecord = exports.updateError = exports.UPDATE_MAX_ARCHIVE_BYTES = exports.UPDATE_KEYS_URL = exports.UPDATE_METADATA_URL = exports.UPDATE_REGISTRY = exports.UPDATE_PACKAGE = void 0;
 exports.fetchUpdateResource = fetchUpdateResource;
+exports.checkRegistryRelease = checkRegistryRelease;
 exports.parseCandidate = parseCandidate;
 exports.verifyRegistrySignature = verifyRegistrySignature;
 exports.verifyArchiveIntegrity = verifyArchiveIntegrity;
@@ -131,7 +132,8 @@ function fetchUpdateResource(url, maximum, signal) {
         request.on('error', () => finish((0, exports.updateError)(signal.aborted ? 'ABORTED' : 'NETWORK')));
     });
 }
-function parseCandidate(data, currentVersion, nodeVersion) {
+/** npm latest can legitimately trail an installation from a separate test channel. */
+function checkRegistryRelease(data, currentVersion, nodeVersion) {
     let value;
     try {
         value = JSON.parse(data.toString('utf8'));
@@ -153,11 +155,22 @@ function parseCandidate(data, currentVersion, nodeVersion) {
     if (!(0, exports.stableVersion)(currentVersion) || !semver_1.default.valid(nodeVersion)) {
         throw (0, exports.updateError)('RUNTIME');
     }
-    if (semver_1.default.major(value.version) !== semver_1.default.major(currentVersion)) {
-        throw (0, exports.updateError)('INCOMPATIBLE');
+    const version = value.version;
+    const direction = semver_1.default.compare(version, currentVersion);
+    if (direction <= 0) {
+        // The engines of an older release do not apply to the installed software.
+        return {
+            version,
+            state: 'current',
+            reason: direction < 0 ? 'EOS_UPDATE_AHEAD_OF_STABLE' : null,
+            candidate: null,
+        };
+    }
+    if (semver_1.default.major(version) !== semver_1.default.major(currentVersion)) {
+        return { version, state: 'incompatible', reason: 'EOS_UPDATE_INCOMPATIBLE', candidate: null };
     }
     if (!semver_1.default.satisfies(nodeVersion, value.engines.node)) {
-        throw (0, exports.updateError)('NODE_UNSUPPORTED');
+        return { version, state: 'incompatible', reason: 'EOS_UPDATE_NODE_UNSUPPORTED', candidate: null };
     }
     const integrity = value.dist.integrity;
     if (typeof integrity !== 'string' ||
@@ -178,7 +191,23 @@ function parseCandidate(data, currentVersion, nodeVersion) {
         }
         return { keyid: item.keyid, sig: item.sig };
     });
-    return { version: value.version, integrity, tarball: value.dist.tarball, engines: value.engines.node, signatures };
+    return {
+        version,
+        state: 'available',
+        reason: null,
+        candidate: { version, integrity, tarball: value.dist.tarball, engines: value.engines.node, signatures },
+    };
+}
+/** A second check during preparation must also forbid a rollback or a change of major version. */
+function parseCandidate(data, currentVersion, nodeVersion) {
+    const check = checkRegistryRelease(data, currentVersion, nodeVersion);
+    if (check.state === 'incompatible') {
+        throw new Error(check.reason);
+    }
+    if (check.state !== 'available') {
+        throw (0, exports.updateError)('VERSION_CHANGED');
+    }
+    return check.candidate;
 }
 /** Registry keys are obtained only from npm's TLS-authenticated key endpoint. This is not a manufacturer signature. */
 function verifyRegistrySignature(candidate, data, now) {

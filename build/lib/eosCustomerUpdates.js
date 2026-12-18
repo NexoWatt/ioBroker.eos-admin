@@ -166,6 +166,7 @@ class EosCustomerUpdates {
     operation = null;
     externalAbort = null;
     candidate = null;
+    registryVersion = null;
     checkedAt = null;
     lastAttemptMonotonic = -Infinity;
     state = 'checking';
@@ -269,7 +270,12 @@ class EosCustomerUpdates {
         const plan = this.plan;
         return {
             installedVersion: this.options.currentVersion,
-            availableVersion: this.candidate?.version || this.activeVersion,
+            availableVersion: this.state === 'current' || this.state === 'incompatible'
+                ? null
+                : this.candidate?.version || this.activeVersion,
+            ...(this.registryVersion && (this.state === 'current' || this.state === 'incompatible')
+                ? { registryVersion: this.registryVersion }
+                : {}),
             checkedAt: this.checkedAt,
             source: 'npm-latest',
             state: this.state,
@@ -331,22 +337,17 @@ class EosCustomerUpdates {
             this.state = 'checking';
             this.reason = null;
             try {
-                const candidate = await this.external(async (signal) => (0, eosCustomerUpdateTransport_1.parseCandidate)(await this.fetchResource(eosCustomerUpdateTransport_1.UPDATE_METADATA_URL, 128 * 1024, signal), this.options.currentVersion, this.options.nodeVersion));
+                const check = await this.external(async (signal) => (0, eosCustomerUpdateTransport_1.checkRegistryRelease)(await this.fetchResource(eosCustomerUpdateTransport_1.UPDATE_METADATA_URL, 128 * 1024, signal), this.options.currentVersion, this.options.nodeVersion));
                 this.assertRunning();
-                this.candidate = candidate;
+                this.candidate = check.candidate;
+                this.registryVersion = check.version;
                 this.checkedAt = Date.now();
-                this.state = semver_1.default.gt(candidate.version, this.options.currentVersion) ? 'available' : 'current';
+                this.state = check.state;
+                this.reason = check.reason;
             }
             catch (error) {
                 this.reason = safeReason(error);
-                if (this.reason === 'EOS_UPDATE_INCOMPATIBLE' || this.reason === 'EOS_UPDATE_NODE_UNSUPPORTED') {
-                    this.candidate = null;
-                    this.checkedAt = Date.now();
-                    this.state = 'incompatible';
-                }
-                else {
-                    this.state = 'offline';
-                }
+                this.state = 'offline';
             }
             return this.view();
         });

@@ -1,4 +1,4 @@
-"""NexoWatt EOS – isolierte Vermittlung fest bestätigter PackageKit-Aufträge.
+"""NexoWatt EOS – isolierte Vermittlung fest bestätigter Systemaufträge.
 
 Nur über die zugehörige systemd-Socket-Unit starten. Das gemeinsame ioBroker-Konto
 darf die Vorschau lesen. Für jede Wirkung muss das registrierte Wartungsgerät den
@@ -31,6 +31,7 @@ from cryptography.hazmat.primitives.asymmetric import ec, utils
 ROOT = Path("/usr/local/lib/nexowatt-updates")
 CONFIG = Path("/etc/nexowatt-updates")
 SOCKET = "/run/nexowatt-updates/control.sock"
+APT_SOCKET = "/run/nexowatt-updates/apt.sock"
 FIELDS = {"challenge": {"action"}, "preview": {"action", "packages"},
           "refresh": {"action", "proof"}, "install": {"action", "packages", "proof"}}
 
@@ -82,6 +83,23 @@ def enabled():
     check(setting("enabled", 2) == b"1\n")
 
 
+def maintenance_stamp():
+    """Only trust a successful full refresh attested by the local system manager."""
+    try:
+        parent = protected(CONFIG, directory=True)
+        stamp = protected(CONFIG / "apt-success")
+        if parent.st_gid != 0 or stat.S_IMODE(parent.st_mode) != 0o755:
+            return None
+        if setting("apt-success", 2) != b"1\n":
+            return None
+        if not os.path.samestat(stamp, protected(CONFIG / "apt-success")):
+            return None
+        return stamp.st_mtime
+    except (OSError, Refused):
+        # Older deployments only have APT's own stamp or the signed indexes.
+        return None
+
+
 def index_date():
     """Die 48-Stunden-Sperre gilt auch bei direktem Zugriff auf den Socket."""
     directory = Path("/var/lib/apt/lists")
@@ -96,6 +114,9 @@ def index_date():
         stamp = protected(Path("/var/lib/apt/periodic/update-success-stamp")).st_mtime
     except FileNotFoundError:
         stamp = None
+    maintenance = maintenance_stamp()
+    if maintenance is not None:
+        stamp = max(stamp or 0, maintenance)
     security = [path for path in files if re.search(r"(?:^|[-_/])security[_-]", path.name)]
     current = time.time()
     if stamp is not None and (not security or current - stamp <= 172800):
@@ -191,6 +212,28 @@ def reply(peer, text):
     peer.sendall(text.encode("ascii") + b"\n")
 
 
+def apt_channel():
+    """A challenge is tied to one local system job and cannot survive its exit."""
+    location = Path(APT_SOCKET)
+    protected(location.parent, directory=True)
+    info = location.lstat()
+    check(stat.S_ISSOCK(info.st_mode) and info.st_uid == 0 and info.st_gid == os.getegid()
+          and stat.S_IMODE(info.st_mode) == 0o660)
+    peer = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    try:
+        deadline = now() + 3
+        peer.settimeout(3)
+        peer.connect(APT_SOCKET)
+        credentials = peer.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, struct.calcsize("3i"))
+        check(struct.unpack("3i", credentials)[1] == 0)
+        nonce = receive(peer, 65, deadline)
+        check(re.fullmatch(rb"[0-9a-f]{64}\n", nonce))
+        return peer, nonce[:-1].decode("ascii")
+    except BaseException:
+        peer.close()
+        raise
+
+
 class Transaction:
     """PackageKit liest zuerst die validierte Liste, dann eine eigene Bestätigung."""
 
@@ -252,6 +295,44 @@ class Transaction:
             reply(self.peer, "FAILED" if self.ready and result != "SUCCESS" else result)
 
 
+class AptTransaction(Transaction):
+    """Read-only resolver here. Only a signed, confirmed request may leave the broker."""
+
+    def __init__(self, peer, action, payload, approval, resolver, channel, body):
+        super().__init__(peer, action, payload, approval)
+        self.resolver = resolver
+        self.channel = channel
+        self.body = body
+
+    def run(self, helper):
+        index = None
+        if self.action != "refresh":
+            index = index_date()
+            try:
+                self.resolver.preview(helper.read_plan(self))
+            except self.resolver.PlanMismatch as error:
+                raise Refused("MANUAL_REVIEW") from error
+            check(index_date() == index, "MANUAL_REVIEW")
+        self.emit("READY")
+        if self.action == "preview":
+            return
+        self.readline(9)
+        enabled()
+        deadline, key = self.approval
+        check(public_key().public_numbers() == key and now() < deadline, "AUTHORIZATION_FAILED")
+        check(index is None or index_date() == index, "MANUAL_REVIEW")
+        self.channel.settimeout(2)
+        self.channel.sendall(self.body)
+        self.channel.shutdown(socket.SHUT_WR)
+        limit = 115 if self.action == "refresh" else 1790
+        signal.alarm(limit)
+        end = now() + limit
+        result = receive(self.channel, 8, end)
+        require_eof(self.channel, end)
+        check(result in (b"SUCCESS\n", b"FAILED\n"))
+        reply(self.peer, result[:-1].decode("ascii"))
+
+
 def dispatch(helper, transaction, listener):
     # GI/D-Bus bleiben im kurzlebigen Kind. Auch bei einer blockierten Bibliothek
     # erzwingt der Kernel die Deadline. Der Elternprozess erlaubt nur einen Auftrag.
@@ -276,11 +357,19 @@ def dispatch(helper, transaction, listener):
 
 
 class Broker:
-    def __init__(self, helper, uid):
+    def __init__(self, helper, uid, resolver=None):
         self.helper = helper
         self.uid = uid
+        self.resolver = resolver
+        self.channel = None
         self.approvals = Approvals()
         self.attempts = deque()
+
+    def close_channel(self):
+        if self.channel is not None:
+            self.channel.close()
+            self.channel = None
+            self.approvals.pending.clear()
 
     def handle(self, peer, listener):
         credentials = peer.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, struct.calcsize("3i"))
@@ -301,9 +390,27 @@ class Broker:
         if action in {"challenge", "preview"}:
             require_eof(peer, deadline)
         if action == "challenge":
-            reply(peer, self.approvals.issue())
+            if self.resolver is None:
+                reply(peer, self.approvals.issue())
+            else:
+                self.close_channel()
+                self.channel, nonce = apt_channel()
+                self.approvals.pending[nonce] = current + 60
+                reply(peer, nonce)
             return
         payload = validate_plan(self.helper, obj["packages"]) if "packages" in obj else None
+        if self.resolver is not None:
+            if action == "preview":
+                dispatch(self.helper, AptTransaction(peer, action, payload, None, self.resolver, None, None), listener)
+                return
+            try:
+                check(self.channel is not None, "AUTHORIZATION_FAILED")
+                approval = self.approvals.verify(action, obj.get("packages", []), obj["proof"])
+                dispatch(self.helper, AptTransaction(peer, action, payload, approval, self.resolver,
+                                                     self.channel, body), listener)
+            finally:
+                self.close_channel()
+            return
         approval = None
         if action != "preview":
             approval = self.approvals.verify(action, obj.get("packages", []), obj["proof"])
@@ -315,6 +422,7 @@ class Broker:
             try:
                 peer, _ = listener.accept()
             except TimeoutError:
+                self.close_channel()
                 return
             with peer:
                 try:
@@ -336,7 +444,19 @@ class Broker:
                     time.sleep(0.1)
 
 
+def load_program(name):
+    path = ROOT / name
+    protected(path)
+    spec = importlib.util.spec_from_file_location(path.stem, path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 def main(args):
+    direct = args[:1] == ["--apt"]
+    if direct:
+        args = args[1:]
     check(sys.flags.isolated and sys.flags.dont_write_bytecode and args in ([], ["--check-permissions"]))
     uid = pwd.getpwnam("eos-maintenance").pw_uid
     caller = pwd.getpwnam("iobroker").pw_uid
@@ -345,13 +465,13 @@ def main(args):
     for directory in (ROOT, *ROOT.parents, *CONFIG.parents):
         protected(directory, directory=True)
     protected(Path(__file__))
-    path = ROOT / "eos-packagekit.py"
-    protected(path)
-    spec = importlib.util.spec_from_file_location("eos_packagekit", path)
-    helper = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(helper)
+    helper = load_program("eos-packagekit.py")
+    resolver = load_program("apt_plan.py") if direct else None
     public_key()
     if args:
+        if direct:
+            resolver.preflight()
+            return
         for refresh in (True, False):
             _, _, authorize, _ = helper.existing_host(refresh_index=refresh)
             authorize()
@@ -365,7 +485,7 @@ def main(args):
         with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as notify:
             notify.settimeout(2)
             notify.sendto(b"READY=1", "\0" + address[1:] if address.startswith("@") else address)
-        Broker(helper, caller).serve(listener)
+        Broker(helper, caller, resolver).serve(listener)
 
 
 if __name__ == "__main__":

@@ -98,6 +98,23 @@ test('EOS incompatibility gives one concrete reason and never repeats the instal
         assert.equal(x.get('eosUpdatePrepare').hidden, true);
     }
 });
+test('9.0.59 ahead of npm latest 8.0.2 shows the channel version without a downgrade, warning or update badge', async t => {
+    const x = fixture(t); await ready(x);
+    const current = { installedVersion: '9.0.59', registryVersion: '8.0.2', availableVersion: null, reason: 'EOS_UPDATE_AHEAD_OF_STABLE' };
+    x.setStatus(responseView('current', current)); await x.refresh();
+    assert.equal(x.get('eosUpdateInstalled').textContent, '9.0.59');
+    assert.equal(x.get('eosUpdateAvailable').textContent, '—');
+    assert.match(x.get('eosUpdateStatus').textContent, /neuer als die stabile Version auf npm \(8\.0\.2\)/);
+    assert.doesNotMatch(x.get('eosUpdateStatus').textContent, /Hauptversion|Installateur|auf dem Stand/);
+    assert.equal(x.get('eosUpdateStatus').dataset.error, 'false');
+    assert.equal(x.get('eosUpdatePrepare').hidden, true);
+    assert.equal(x.gear.children.length, 0);
+    x.setStatus(responseView('incompatible', { ...current, reason: 'EOS_UPDATE_INCOMPATIBLE', registryVersion: '10.0.0' }));
+    await x.refresh();
+    assert.match(x.get('eosUpdateStatus').textContent, /10\.0\.0.*Hauptversion/);
+    assert.equal(x.get('eosUpdatePrepare').hidden, true);
+    assert.ok(x.calls.every(call => call.method === 'GET'));
+});
 test('failed check keeps its error and restores explicit retry controls', async t => {
     const x = fixture(t); await ready(x);
     x.handle(call => { if (call.path === '/api/eos-update/check') throw new Error('offline'); });
@@ -438,6 +455,10 @@ test('server denials show a reason and a disabled installation action, never a f
         x.handle(call => call.path.endsWith('/system/refresh') ? response({ state: 'blocked', reason }) : systemHandler(blocked)(call));
         await x.click('eosUpdateSystemCheck');
         assert.match(x.get('eosUpdateSystemStatus').textContent, text);
+        if (['PACKAGEKIT_SECURITY', 'NO_PACKAGEKIT', 'NO_BACKEND'].includes(reason)) {
+            assert.match(x.get('eosUpdateSystemStatus').textContent,
+                /am Host einmalig die signierte APT-Wartung ohne PackageKit.*Wartungsgerät einrichten.*nicht automatisch/);
+        }
         assert.equal(x.get('eosUpdateSystemReview').disabled, true);
         assert.equal(x.get('eosUpdateSystemReview').hidden, false);
         await x.click('eosUpdateSystemReview', true); await x.click('eosUpdateSystemStart', true);

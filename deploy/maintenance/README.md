@@ -2,6 +2,38 @@
 
 Stand 18.12.2026 · Für die Abnahme auf einem Testsystem. Die Freigabe auf Debian und Raspberry Pi OS mit echter Paketinstallation steht noch aus.
 
+## Direkte APT-Wartung für Debian und Raspberry Pi OS
+
+Für den neuen Entwicklungsstand nach 9.0.59 ist `install-apt` die Variante ohne PackageKit. Sie erfordert eine einmalige Einrichtung durch die Linux-Systemverwaltung pro Anlage. Eine normale npm-Installation ändert keine Systemrechte. EOS läuft als `iobroker`, der Vermittlungsdienst als `eos-maintenance`. Nur der zeitlich auf einen Auftrag begrenzte Linux-Prozess arbeitet mit Systemrechten. Er hat keinen Netzwerklistener. Er kommuniziert über einen privaten lokalen Socket und prüft selbst die Signatur. Der Paketmanager benötigt ausgehenden Zugriff auf die eingerichteten Paketquellen.
+
+1. Zunächst auf einem isolierten Testhost mit wiederherstellbarem Systemabbild arbeiten. Regelung und Kommunikation für das Wartungsfenster absichern. Debian oder Raspberry Pi OS mit systemd ab 250, APT, Python 3, `python3-apt`, `python3-cryptography` und dem normalen Dienstkonto samt Gruppe `iobroker` vorbereiten. Nur administrativ gepflegte signaturgeprüfte Quellen und Schlüssel verwenden. Unsichere Quellenoptionen, fremde APT-Hooks, alte Paketmanagerrechte und direkte sudo-Berechtigungen vorab prüfen. Das Setup braucht weder PackageKit noch dessen Polkit-Regel. Ein bereits vorhandener betroffener PackageKit-Dienst erfordert unabhängig davon eine Sicherheitsprüfung.
+2. Die geprüfte und unabhängig auf Integrität kontrollierte Bereitstellung unter `/root/eos-host/deploy/` außerhalb von `node_modules` ablegen. Dazu gehören `eos-packagekit.py` als gemeinsamer Protokollparser und im Unterordner `maintenance/` die Dateien `setup.py`, `broker.py`, `apt_plan.py`, `apt_execution.py`, `apt_job.py`, `nexowatt-updates.socket`, `nexowatt-updates-apt.service`, `nexowatt-apt.socket` und `nexowatt-apt@.service`. Alle Dateien und Eltern müssen root gehören und vor Schreibzugriff anderer Benutzer geschützt sein. Keine Links oder ausführbaren Dateien aus dem beschreibbaren Adapterbaum verwenden. Diese Kopie für die Entfernung aufbewahren.
+3. Als EOS-Admin über vertrauenswürdiges HTTPS **Einstellungen → EOS-Updates → Wartungsgerät einrichten** öffnen. Den Schlüssel im dauerhaften, geschützten Browserprofil dieser Anlage erzeugen. Den öffentlichen Schlüssel mit 130 Hexadezimalzeichen über einen vertrauenswürdigen Weg vollständig abgleichen und der lokalen Shell-Variablen `EOS_PUBLIC_KEY` zuweisen. Kein persönliches Kennwort eintragen. Schlüssel und freigegebene Images nicht zwischen Anlagen teilen.
+4. Bei einer früheren Wartungseinrichtung zunächst das Ende aller Aufträge abwarten. Die alte Einrichtung mit der zugehörigen, unveränderten Bereitstellung und deren Befehl `remove` beziehungsweise `remove-apt` zurücknehmen. Kein Setup überschreibt einen vorhandenen Bestand.
+5. In der administrativen Sitzung auf dem Testhost die Einrichtung und Kontrolle ausführen.
+
+```sh
+/usr/bin/python3 -I -B /root/eos-host/deploy/maintenance/setup.py install-apt "${EOS_PUBLIC_KEY:?Freigabeschluessel fehlt}"
+systemctl status nexowatt-updates.socket nexowatt-apt.socket
+journalctl -u nexowatt-updates.service -u 'nexowatt-apt@*.service'
+```
+
+6. Im registrierten Browser zuerst den Listenabruf bestätigen. Danach **Node.js → Systemupdates prüfen → Installation prüfen …** wählen und die komplette Liste einschließlich Abhängigkeiten prüfen. Erst **Jetzt installieren** gibt die Änderung frei. Bei NodeSource wird das enthaltene npm gemeinsam aktualisiert. Linux-Sicherheitsupdates separat prüfen. Mit `dpkg-query -W nodejs`, `node --version`, `npm --version` und einer erneuten Prüfung den Stand kontrollieren. Die Version des weiterlaufenden Prozesses kann bis zum geplanten Dienstneustart abweichen. Nach dem Wiederanlauf Anmeldung, EMS, Geräteverbindungen und Schutzgrenzen prüfen.
+
+Die Systemverwaltung kann die direkte APT-Freigabe nach Abschluss aller Aufträge mit der ursprünglichen, geprüften Bereitstellung zurücknehmen. Bei Verlust des Browsers den bisherigen Schlüssel auf diesem Weg widerrufen und anschließend neu zuordnen. Installierte Pakete und die EOS-Konfiguration bleiben erhalten.
+
+```sh
+/usr/bin/python3 -I -B /root/eos-host/deploy/maintenance/setup.py remove-apt
+```
+
+### Was die Bestätigung abdeckt
+
+Nur der Vermittlungsdienst darf den Auftrag über `apt.sock` anfordern. Jede Verbindung liefert eine neue Zufallszahl für genau eine Signatur und verfällt nach höchstens 60 Sekunden. Eine spätere Anfrage ersetzt eine noch offene Freigabe. Der Vermittlungsdienst prüft die von EOS bestätigte Auswahl lokal ohne Schreibrechte. Das System prüft die registrierte Identität, den öffentlichen Schlüssel, die Signatur über Aktion und Paketliste sowie vor der Übergabe an APT die Gültigkeit erneut. Neue Pakete sind nur als aufgelöste, angezeigte und bestätigte Abhängigkeiten zulässig. Die lokale APT-Konfiguration, ihre Schlüssel sowie Paket- und Wartungsskripte gehören zur Vertrauensgrenze. Ein kompromittierter Browser oder fremder Code auf derselben Webherkunft kann den Browserschlüssel verwenden.
+
+Die [Aktualisierung der Paketlisten](https://manpages.debian.org/trixie/apt/apt-get.8.en.html) läuft mit festen Optionen und höchstens 100 Sekunden. Nur ein erfolgreicher vollständiger Abruf schreibt `/etc/nexowatt-updates/apt-success`. Die [Paketinstallation](https://apt-team.pages.debian.net/python-apt/library/apt.cache.html) verwendet die System-Paketsperre. EOS beendet laufendes dpkg bei einem Browserabbruch oder Ablauf der Beobachtungszeit nicht. Bei unklarem Ausgang vor einem neuen Versuch den Dienststatus, `dpkg --audit`, die installierten Versionen und das APT-Protokoll kontrollieren. Falls nötig das geprüfte Abbild wiederherstellen. Ein erneuter Versuch erfordert eine neue Freigabe.
+
+## Bestehende Variante mit PackageKit
+
 **Vor jeder Einrichtung den PackageKit-Stand prüfen.** Wegen der [Sicherheitsmeldung GHSA-rrjq-gjgq-xvgj](https://github.com/PackageKit/PackageKit/security/advisories/GHSA-rrjq-gjgq-xvgj) verlangt EOS einen von der Distribution gepflegten, geprüften Stand ab 1.4.1. Die [Debian-Übersicht](https://security-tracker.debian.org/tracker/source-package/packagekit) führt den gezeigten Stand `1.3.1-1+deb13u1` als betroffen. Auf einem solchen System den Dienst nicht neu installieren oder aktivieren. Vorhandene Installationen durch die Systemverwaltung prüfen und nach den Sicherheitshinweisen der Distribution absichern. Eine Sperre in EOS schützt nicht vor einem bereits angreifbaren Systemdienst.
 
 Die Kontrolle mit `apt-cache policy packagekit` benötigt keinen Start von PackageKit. Solange keine geeignete Version für die eigene Distribution vorliegt, reguläre APT-Wartung über die Systemverwaltung verwenden. Keine fremden Distributionszweige einbinden. Zurückportierte Korrekturen unterhalb der Versionsgrenze benötigen eine gesonderte Prüfung und werden in 9.0.59 nicht automatisch akzeptiert.

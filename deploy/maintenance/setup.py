@@ -1,9 +1,10 @@
 """Von der Systemverwaltung einmalig aus einem geprüften, root-eigenen Verzeichnis ausführen.
 
-Keine Ausführung bei Adapterstart oder npm-Installation. Nur zwei feste Aktionen, keine Pfade,
+Keine Ausführung bei Adapterstart oder npm-Installation. Nur feste Aktionen, keine Pfade,
 Benutzer, Systembefehle oder Paketnamen als Eingaben. Einziges Installationsargument ist
 der öffentliche P-256-Schlüssel des freigegebenen Wartungsgeräts. Keine privaten Schlüssel.
 """
+from contextlib import contextmanager, nullcontext
 import os
 from pathlib import Path
 import re
@@ -20,6 +21,9 @@ RUNTIME = Path('/run/nexowatt-updates')
 UNITS = Path('/etc/systemd/system')
 SOCKET = UNITS / 'nexowatt-updates.socket'
 SERVICE = UNITS / 'nexowatt-updates.service'
+APT_SOCKET = UNITS / 'nexowatt-apt.socket'
+APT_SERVICE = UNITS / 'nexowatt-apt@.service'
+APT_PROBE = 'nexowatt-apt@eos-check.service'
 WANTED = UNITS / 'sockets.target.wants' / SOCKET.name
 RULE = Path('/etc/polkit-1/rules.d/00-nexowatt-updates.rules')
 ENABLED = CONFIG / 'enabled'
@@ -87,7 +91,7 @@ def command(*args, identity=None, permitted=(0,)):
     return result.stdout.decode('utf-8', errors='strict').strip()
 
 
-def unprivileged_caller():
+def unprivileged_caller(direct=False):
     """Ein bereits autorisiertes gemeinsames Dienstkonto könnte die Freigabe umgehen."""
     import grp
     import pwd
@@ -95,6 +99,13 @@ def unprivileged_caller():
     group = grp.getgrnam(CALLER)
     require(account.pw_uid > 0 and group.gr_gid > 0 and account.pw_gid == group.gr_gid,
             'Das ioBroker-Dienstkonto oder seine Primärgruppe ist ungeeignet')
+    if direct:
+        # APT verwendet weder PackageKit noch dessen Autorisierungsdienst.
+        groups = os.getgrouplist(CALLER, account.pw_gid)
+        require(0 not in groups and not any(grp.getgrgid(gid).gr_name in
+                ('sudo', 'admin', 'wheel', 'docker', 'lxd', 'disk') for gid in groups),
+                'Direkte Systemrechte des ioBroker-Dienstkontos prüfen')
+        return group.gr_gid
     main_pid = command(SYSTEMCTL, 'show', '-p', 'MainPID', '--value', 'iobroker.service')
     require(main_pid.isdecimal(), 'ioBroker-Dienst nicht eindeutig erkannt')
     for action in ACTIONS:
@@ -122,16 +133,23 @@ def validate_key(key):
     return (key + '\n').encode('ascii')
 
 
-def source_files():
+def source_files(direct=False):
     require('node_modules' not in STAGE.parts, 'Geprüfte Kopie außerhalb des Adapterbaums verwenden')
     read(STAGE / 'setup.py')
-    return {
+    payload = {
         PROGRAM / 'broker.py': read(STAGE / 'broker.py'),
         PROGRAM / 'eos-packagekit.py': read(STAGE.parent / 'eos-packagekit.py'),
-        SERVICE: read(STAGE / SERVICE.name),
+        SERVICE: read(STAGE / ('nexowatt-updates-apt.service' if direct else SERVICE.name)),
         SOCKET: read(STAGE / SOCKET.name),
-        RULE: read(STAGE / RULE.name),
     }
+    if direct:
+        for name in ('apt_plan.py', 'apt_execution.py', 'apt_job.py'):
+            payload[PROGRAM / name] = read(STAGE / name)
+        for unit in (APT_SOCKET, APT_SERVICE):
+            payload[unit] = read(STAGE / unit.name)
+    else:
+        payload[RULE] = read(STAGE / RULE.name)
+    return payload
 
 
 def dedicated_identity():
@@ -147,10 +165,37 @@ def dedicated_identity():
     return f'{account.pw_uid}:{account.pw_gid}\n'.encode('ascii')
 
 
-def check_units():
-    for unit in (SOCKET, SERVICE):
-        fragment = command(SYSTEMCTL, 'show', '--value', '-p', 'FragmentPath', unit.name)
-        extras = command(SYSTEMCTL, 'show', '--value', '-p', 'DropInPaths', unit.name)
+def unit_names(direct):
+    # systemd benötigt für die Abfrage einer Vorlage eine konkrete Instanz.
+    units = {SOCKET: SOCKET.name, SERVICE: SERVICE.name}
+    if direct:
+        units.update({APT_SOCKET: APT_SOCKET.name, APT_SERVICE: APT_PROBE})
+    return units
+
+
+def check_instance_paths():
+    """Instanzbezogene Fragmente und Drop-ins erscheinen nicht bei einer Probeinstanz."""
+    roots = command(SYSTEMCTL, 'show', '-p', 'UnitPath', '--value').split()
+    require(str(UNITS) in roots, 'Systemd-Suchpfad unklar')
+    for location in roots:
+        root = Path(location)
+        require(root.is_absolute(), 'Ungültiger Systemd-Suchpfad')
+        try:
+            with os.scandir(root) as entries:
+                for entry in entries:
+                    if entry.name.startswith('nexowatt-apt@') and '.service' in entry.name:
+                        require(root / entry.name == APT_SERVICE, 'Fremde APT-Instanz oder Ergänzung')
+        except FileNotFoundError:
+            # Die Suchliste umfasst auch noch nicht angelegte Generatorpfade.
+            continue
+
+
+def check_units(direct=False):
+    if direct:
+        check_instance_paths()
+    for unit, name in unit_names(direct).items():
+        fragment = command(SYSTEMCTL, 'show', '--value', '-p', 'FragmentPath', name)
+        extras = command(SYSTEMCTL, 'show', '--value', '-p', 'DropInPaths', name)
         require(fragment == str(unit) and not extras, f'Abweichende System-Unit {unit.name}')
 
 
@@ -176,48 +221,73 @@ def check_packagekit():
             'PackageKit ab 1.4.1 erforderlich. Sicherheitsmeldung GHSA-rrjq-gjgq-xvgj prüfen.')
 
 
-def install(key):
+def install(key, direct=False):
     import grp
     import pwd
     key_data = validate_key(key)
-    payload = source_files()
+    payload = source_files(direct)
     os_info = Path('/etc/os-release').read_text('utf-8')
     require(re.search(r'^ID=(debian|raspbian|"debian"|"raspbian")$', os_info, re.M),
             'Nur Debian und Raspberry Pi OS mit systemd werden unterstützt')
-    for directory_path in (CONFIG.parent, RUNTIME.parent, PROGRAM.parent, UNITS, RULE.parent):
+    parents = (CONFIG.parent, RUNTIME.parent, PROGRAM.parent, UNITS)
+    for directory_path in parents if direct else (*parents, RULE.parent):
         directory(directory_path)
     if os.path.lexists(WANTED.parent):
         directory(WANTED.parent)
-    for target in (CONFIG, PROGRAM, RUNTIME, SOCKET, SERVICE, WANTED, RULE):
+    units = unit_names(direct)
+    for target in (CONFIG, PROGRAM, RUNTIME, *units, WANTED, RULE):
         require(not os.path.lexists(target), f'Vorhandener Pfad wird nicht überschrieben: {target}')
-    for unit in (SERVICE, SOCKET):
-        state = command(SYSTEMCTL, 'show', '-p', 'LoadState', '--value', unit.name, permitted=(0, 4))
-        require(state == 'not-found', f'Vorhandene System-Unit wird nicht übernommen: {unit.name}')
+    if direct:
+        check_instance_paths()
+    for name in units.values():
+        state = command(SYSTEMCTL, 'show', '-p', 'LoadState', '--value', name, permitted=(0, 4))
+        require(state == 'not-found', f'Vorhandene System-Unit wird nicht übernommen: {name}')
     for lookup in (pwd.getpwnam, grp.getgrnam):
         try:
             lookup(ACCOUNT)
         except KeyError:
             continue
         raise SetupError('Vorhandenes Wartungskonto wird nicht übernommen')
-    check_packagekit()
-    caller_gid = unprivileged_caller()
-    # Kein Paketdownload und kein Start des privilegierten Installationspfades.
     import apt_pkg
-    import gi
-    gi.require_version('PackageKitGlib', '1.0')
-    from gi.repository import PackageKitGlib
-    require(apt_pkg.VERSION and PackageKitGlib.Client, 'Python-Module für PackageKit und APT fehlen')
-    activate(payload, key_data, caller_gid)
+    if direct:
+        import apt
+        require(apt_pkg.VERSION and apt.Cache and hasattr(apt.package.Version, 'sha256'),
+                'Python-Module für APT fehlen')
+        # ExitType=cgroup wird vom laufenden Systemmanager ausgewertet. Das
+        # installierte systemctl kann nach einem Upgrade bereits neuer sein.
+        running = command(SYSTEMCTL, 'show', '-p', 'Version', '--value')
+        version = re.fullmatch(r'([0-9]{3,4})(?:[.+-][0-9A-Za-z.+~-]+)?', running)
+        require(version and int(version.group(1)) >= 250, 'Laufendes systemd ab 250 erforderlich')
+    else:
+        check_packagekit()
+        import gi
+        gi.require_version('PackageKitGlib', '1.0')
+        from gi.repository import PackageKitGlib
+        require(apt_pkg.VERSION and PackageKitGlib.Client, 'Python-Module für PackageKit und APT fehlen')
+    # Kein Paketdownload und kein Start des privilegierten Installationspfades.
+    activate(payload, key_data, unprivileged_caller(direct), direct)
 
 
-def verify_socket(caller_gid):
+def verify_socket(caller_gid, name='control.sock'):
     directory(RUNTIME)
-    status = (RUNTIME / 'control.sock').lstat()
+    status = (RUNTIME / name).lstat()
     require(stat.S_ISSOCK(status.st_mode) and stat.S_IMODE(status.st_mode) == 0o660
             and status.st_uid == 0 and status.st_gid == caller_gid, 'Unerwartete Socket-Rechte')
 
 
-def activate(payload, key_data, caller_gid):
+def require_managed_folder(path):
+    directory(path)
+    info = path.lstat()
+    require(info.st_gid == 0 and stat.S_IMODE(info.st_mode) == 0o755, f'Verzeichnisrechte verändert {path}')
+
+
+def stop_services(direct):
+    # Eine aktive Auftragsinstanz niemals stoppen oder neu starten.
+    sockets = (APT_SOCKET.name,) if direct else ()
+    command(SYSTEMCTL, 'stop', SOCKET.name, SERVICE.name, *sockets)
+
+
+def activate(payload, key_data, caller_gid, direct=False):
     created = []
     folders = []
     identity = None
@@ -242,11 +312,16 @@ def activate(payload, key_data, caller_gid):
         WANTED.symlink_to(SOCKET)
         created.append(WANTED)
         command(SYSTEMCTL, 'daemon-reload')
-        check_units()
+        check_units(direct)
         started = True
         # Type=notify: Freigabe erst nach dem Rechte-Selbsttest der isolierten Unit.
         command(SYSTEMCTL, 'start', SERVICE.name)
         verify_socket(caller_gid)
+        if direct:
+            require_managed_folder(RUNTIME)
+            job_gid = int(identity.split(b':')[1])
+            require(job_gid != caller_gid, 'Wartungsgruppe ist nicht isoliert')
+            verify_socket(job_gid, 'apt.sock')
         create(ENABLED, b'1\n')
     except BaseException:
         # Auch bei blockiertem Dienststopp bleiben weder Freigabe noch Startlink zurück.
@@ -255,7 +330,7 @@ def activate(payload, key_data, caller_gid):
                 path.unlink()
                 created.remove(path)
         if started:
-            command(SYSTEMCTL, 'stop', SOCKET.name, SERVICE.name)
+            stop_services(direct)
         for path in reversed(created):
             path.unlink()
         if SOCKET in created or SERVICE in created:
@@ -267,9 +342,56 @@ def activate(payload, key_data, caller_gid):
         raise
 
 
-def remove():
+@contextmanager
+def removal_lease():
+    """Gegenstück zur gemeinsamen Auftragssperre in apt_job.py."""
+    import fcntl
+    require_managed_folder(CONFIG)
+    fd = os.open(CONFIG, os.O_DIRECTORY | os.O_CLOEXEC | os.O_NOFOLLOW)
+    try:
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as exc:
+            raise SetupError('APT-Auftrag läuft noch. Abschluss abwarten.') from exc
+        require(os.path.samestat(os.fstat(fd), CONFIG.lstat()), 'Konfigurationsverzeichnis verändert')
+        yield
+    finally:
+        os.close(fd)
+
+
+def no_apt_jobs():
+    # Auch ein bereits eingeplanter Start oder ein verbliebener dpkg-Prozess
+    # (ExitType=cgroup) muss vor der Entfernung vollständig beendet sein.
+    jobs = command(SYSTEMCTL, 'list-units', '--plain', '--no-legend', '--full', 'nexowatt-apt@*.service')
+    require(not jobs, 'APT-Auftrag ist aktiv oder noch nicht abgeschlossen. Dienststatus prüfen.')
+
+
+def check_apt_files(payload):
+    allowed = {
+        CONFIG: {KEY, OWNER, ENABLED, CONFIG / 'apt-success'},
+        PROGRAM: {path for path in payload if path.parent == PROGRAM},
+        RUNTIME: {RUNTIME / 'control.sock', RUNTIME / 'apt.sock'},
+    }
+    for folder, files in allowed.items():
+        if folder == RUNTIME and not os.path.lexists(folder):
+            continue
+        require_managed_folder(folder)
+        require(set(folder.iterdir()) <= files, f'Fremde Dateien in {folder}')
+    stamp = CONFIG / 'apt-success'
+    if os.path.lexists(stamp):
+        require(read(stamp, installed=True) == b'1\n', 'Abweichender APT-Zeitstempel')
+        return stamp
+    return None
+
+
+def remove(direct=False):
     # Ein abweichender Bestand muss manuell geprüft werden. Keine rekursive Löschung.
-    payload = source_files()
+    payload = source_files(direct)
+    with removal_lease() if direct else nullcontext():
+        remove_verified(payload, direct)
+
+
+def remove_verified(payload, direct):
     for path, expected in payload.items():
         require(read(path, installed=True) == expected, f'Abweichender Bestand: {path}')
     identity = read(OWNER, installed=True)
@@ -278,8 +400,17 @@ def remove():
     read(KEY, installed=True)
     directory(WANTED.parent)
     require(WANTED.is_symlink() and os.readlink(WANTED) == str(SOCKET), 'Fremder Aktivierungslink')
-    check_units()
-    command(SYSTEMCTL, 'stop', SOCKET.name, SERVICE.name)
+    check_units(direct)
+    if direct:
+        stamp = check_apt_files(payload)
+        no_apt_jobs()
+    stop_services(direct)
+    if direct:
+        no_apt_jobs()
+        require(not os.path.lexists(RUNTIME) or not any(RUNTIME.iterdir()),
+                'Socket-Verzeichnis nach Dienststopp nicht leer')
+        if stamp is not None:
+            stamp.unlink()
     WANTED.unlink()
     for path in reversed(payload):
         path.unlink()
@@ -303,14 +434,14 @@ def main(args):
     os.environ.clear()
     os.environ.update(ENV)
     os.umask(0o022)
-    if len(args) == 2 and args[0] == 'install':
-        install(args[1])
+    if len(args) == 2 and args[0] in ('install', 'install-apt'):
+        install(args[1], direct=args[0] == 'install-apt')
         print('EOS-Systemwartung eingerichtet. Die Bedienung erfolgt jetzt über das freigegebene Wartungsgerät.')
-    elif args == ['remove']:
-        remove()
+    elif args in (['remove'], ['remove-apt']):
+        remove(direct=args[0] == 'remove-apt')
         print('EOS-Systemwartung entfernt.')
     else:
-        raise SetupError('Aufruf: setup.py install <öffentlicher Schlüssel> oder setup.py remove')
+        raise SetupError('Aufruf: setup.py install|install-apt <öffentlicher Schlüssel> oder setup.py remove|remove-apt')
 
 
 if __name__ == '__main__':

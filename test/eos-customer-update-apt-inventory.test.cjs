@@ -19,6 +19,8 @@ const empty = '0 upgraded, 0 newly installed, 0 to remove and 0 not upgraded.';
 const one = '1 upgraded, 0 newly installed, 0 to remove and 0 not upgraded.';
 const node = 'Inst nodejs [24.22.1-1nodesource1] (24.24.0-1nodesource1 Node Source:nodistro [arm64])';
 const npm = 'Inst npm [11.19.1+ds-1] (11.19.2+ds-1 Debian:13/stable [all])';
+const nodeSource = 'Inst nodejs [24.22.3-1nodesource1] (24.24.0-1nodesource1 Node Source:nodistro [arm64])';
+const apt3 = 'Summary:\n  Upgrading: 1, Installing: 0, Removing: 0, Not Upgrading: 0';
 const debian = [
     'Reading package lists...',
     '2 upgraded, 1 newly installed, 0 to remove and 0 not upgraded.',
@@ -55,6 +57,46 @@ test('non-root apt-get simulation can include notes, multiple origins, epochs an
     assert.equal(preview.packages.length, 2);
     assert.equal(preview.packages[0].version, '1:22.1.2-1ubuntu1');
     assert.equal(preview.held, false);
+});
+
+test('APT 3 accepts complete C-locale summaries and classifies Debian 13 multi-origin security packages', () => {
+    const row = 'Inst libpackagekit-glib2-18 [1.3.1-1] (1.3.1-1+deb13u1 Debian:13.8/stable, Debian-Security:13/stable-security [arm64])';
+    const parsed = parseAptPreview(apt3 + '\n' + row);
+    assert.deepEqual(parsed, parseAptPreview(one + '\n' + row));
+    assert.equal(parsed.packages[0].security, true);
+    assert.equal(parseAptPreview(apt3.replace('Not Upgrading: 0', 'Not Upgrading: 64') + '\n' + row).held, true);
+    for (const bad of [apt3.replace('Removing: 0', 'Removing: 1'), apt3.replace('Upgrading: 1', 'Upgrading: 2'),
+        apt3.replace('Removing: 0', 'Downgrading: 1, Removing: 0'), apt3 + '\n' + one, one + '\nSummary:',
+        'Changing held packages:\n' + apt3, 'DOWNGRADING:\n' + apt3, apt3 + '\n  1 not fully installed or removed.',
+        one + '\n1 not fully installed or removed.', one + '\nWarning: cannot authenticate',
+        'Error: invalid source\n' + apt3]) {
+        assert.throws(() => parseAptPreview(bad + '\n' + row), /APT_/);
+    }
+    for (const arch of ['any', 'native', '-arm', 'arm-', 'amd64:arm64']) {
+        assert.throws(() => parseAptPreview(apt3 + '\n' + row.replace('arm64', arch)), /APT_/);
+    }
+});
+
+test('the Debian 13 arm64 provisioning simulation remains a held plan, not an ordinary upgrade', () => {
+    // User-supplied apt-get --simulate install output. No PackageKit is loaded by the fixture.
+    const simple = 'Debian:13.8/stable [arm64]';
+    const security = 'Debian:13.8/stable, Debian-Security:13/stable-security [arm64]';
+    const rows = [
+        ['libgirepository-1.0-1', '1.84.0-1', simple], ['gir1.2-girepository-2.0', '1.84.0-1', simple],
+        ['libpackagekit-glib2-18', '1.3.1-1+deb13u1', security], ['gir1.2-packagekitglib-1.0', '1.3.1-1+deb13u1', security],
+        ['libstemmer0d', '3.0.1-1', simple], ['libxmlb2', '0.3.22-1', simple], ['libappstream5', '1.0.5-1', simple],
+        ['libgstreamer1.0-0', '1.26.2-2', simple], ['packagekit', '1.3.1-1+deb13u1', security], ['python3-gi', '3.50.0-4+b1', simple],
+    ].map(([name, version, origin]) => `${name} (${version} ${origin})`);
+    const report = parseAptPreview([
+        'Reading package lists... Done', '0 upgraded, 10 newly installed, 0 to remove and 64 not upgraded.',
+        ...rows.map(row => 'Inst ' + row), ...rows.map(row => 'Conf ' + row),
+    ].join('\n'));
+    assert.ok(report.held);
+    assert.equal(report.packages.length, 10);
+    assert.ok(report.packages.every(row => row.installed === 'neu' && row.arch === 'arm64'));
+    assert.equal(report.packages.filter(row => row.security).length, 3);
+    const now = Date.now();
+    assert.equal(inventoryBlock({ packages: report.packages, indexAt: now }, true, report.held, now), 'MANUAL_REVIEW');
 });
 
 test('untrusted, incomplete, duplicate, contradictory and oversized APT plans fail closed', () => {
@@ -115,9 +157,32 @@ async function inspect(overrides = {}) {
     const index = { isFile: () => true, size: 1024, mode: 0o644, uid: 0, mtimeMs: overrides.indexAt ?? now };
     const mockProcess = {
         platform: 'linux', getuid: () => overrides.uid ?? 1001, execPath: overrides.nodePath ?? '/usr/bin/node',
-        env: { PATH: '/usr/bin:/bin' }, versions: { node: '24.22.1' },
+        env: { PATH: '/usr/bin:/bin' }, versions: { node: overrides.running ?? '24.22.1' },
     };
+    const markerPath = '/etc/nexowatt-updates/apt-success';
+    const marker = { ...index, dev: 2, ino: 11, gid: 0, nlink: 1, size: 2, ...overrides.marker };
+    let opened = 0, closed = 0;
     const io = {
+        async lstat(name) {
+            if (name === '/etc/nexowatt-updates' && overrides.marker) {
+                return { isDirectory: () => true, uid: 0, gid: 0, mode: 0o755, ...overrides.parent };
+            }
+            if (name === markerPath) return marker;
+            return io.stat(name);
+        },
+        async open(name, flags) {
+            opened++;
+            assert.equal(name, markerPath);
+            assert.equal(flags, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW | fs.constants.O_NONBLOCK);
+            return {
+                async stat() { return { ...marker, ...overrides.fdStat }; },
+                async read(buffer) {
+                    if (overrides.readError) throw new Error('marker read failure');
+                    return { bytesRead: buffer.write(overrides.value ?? '1\n') };
+                },
+                async close() { closed++; },
+            };
+        },
         async readFile(name) {
             if (name === '/etc/os-release') return 'NAME=Linux\nID=' + (overrides.id ?? 'debian') + '\n';
             if (name === path.posix.resolve(cli, '../../package.json')) {
@@ -141,14 +206,24 @@ async function inspect(overrides = {}) {
             throw new Error('not found');
         },
         async readdir() { return overrides.lists ?? ['deb.debian.org_debian_dists_trixie_InRelease']; },
-        async realpath(name) { return name === '/usr/bin/npm' ? cli : name; },
+        async realpath(name) {
+            if (name === '/etc/nexowatt-updates') return overrides.parentRealpath ?? name;
+            if (name === '/bin/node') return '/usr/bin/node';
+            return name === '/usr/bin/npm' ? cli : name;
+        },
     };
     const execFile = () => { throw new Error('unexpected process'); };
     execFile[promisify.custom] = async (file, args, options) => {
         calls.push({ file, args, options });
         if (file === '/usr/bin/dpkg-query') {
+            if (args[0] === '--show') {
+                const nodeRow = 'nodejs\tinstall ok installed\tarm64\t' + (overrides.disk ?? '24.22.1-1nodesource1');
+                const npmRow = 'npm\tinstall ok installed\tall\t11.19.1+ds-1';
+                return { stdout: overrides.records ?? (args.includes('npm') ? nodeRow + '\n' + npmRow : nodeRow) + '\n',
+                    stderr: overrides.recordWarning ?? '' };
+            }
             const stdout = 'nodejs: /usr/bin/node\n' + (overrides.owner ?? 'nodejs') + ': ' + (overrides.reportedCli ?? cli) + '\n';
-            return { stdout, stderr: overrides.dpkgWarning ?? '' };
+            return { stdout: overrides.owners ?? stdout, stderr: overrides.dpkgWarning ?? '' };
         }
         if (file === '/usr/bin/apt-get') {
             if (args.includes('install')) return { stdout: overrides.target ?? '', stderr: overrides.targetWarning ?? '' };
@@ -161,7 +236,7 @@ async function inspect(overrides = {}) {
     loaded.filename = filename;
     loaded.host = mockProcess;
     const modules = new Map([
-        ['node:child_process', { execFile }], ['node:fs/promises', io], ['node:path', path.posix],
+        ['node:child_process', { execFile }], ['node:fs/promises', io], ['node:path', path.posix], ['node:fs', fs],
         ['node:util', require('node:util')], ['semver', require('semver')],
     ]);
     loaded.require = name => {
@@ -171,7 +246,8 @@ async function inspect(overrides = {}) {
     loaded._compile('"use strict"; const process = module.host;\n' + source, filename);
     const signal = (overrides.abortAfterScan ?? new AbortController()).signal;
     const result = await loaded.exports.inspectApt(signal, overrides.selection);
-    return { result, calls, signal };
+    assert.equal(opened, closed, 'all admitted marker handles were closed');
+    return { result, calls, signal, opened };
 }
 
 test('Debian and Raspberry Pi OS only use a local simulation, distinguishing bundled and standalone npm', async () => {
@@ -186,8 +262,10 @@ test('Debian and Raspberry Pi OS only use a local simulation, distinguishing bun
     assert.equal(pi.result.npmSource, 'separate');
     assert.equal(pi.result.packages[0].name, 'npm');
     for (const { calls, signal } of [deb, pi]) {
-        assert.deepEqual(calls.map(call => call.file), ['/usr/bin/dpkg-query', '/usr/bin/apt-get']);
-        assert.deepEqual(calls[1].args, ['--simulate', '--no-remove', '--with-new-pkgs', 'upgrade']);
+        assert.deepEqual(calls.map(call => call.file), ['/usr/bin/dpkg-query', '/usr/bin/dpkg-query', '/usr/bin/apt-get']);
+        assert.equal(calls[1].args[0], '--show');
+        assert.deepEqual(calls[1].args.slice(2), calls === pi.calls ? ['nodejs', 'npm'] : ['nodejs']);
+        assert.deepEqual(calls[2].args, ['--simulate', '--no-remove', '--with-new-pkgs', 'upgrade']);
         for (const { options } of calls) {
             assert.equal(options.shell, false);
             assert.equal(options.env.LC_ALL, 'C');
@@ -209,12 +287,12 @@ test('Node.js and bundled npm use the selected installed package only, regardles
         const { result, calls, signal } = await inspect({ selection, stdout, target });
         assert.equal(result.reason, null);
         assert.deepEqual(result.packages.map(row => row.name), ['nodejs']);
-        assert.equal(calls.length, 3);
-        assert.equal(calls[2].file, '/usr/bin/apt-get');
-        assert.deepEqual(calls[2].args, ['--simulate', '--no-remove', '--only-upgrade', 'install', '--', 'nodejs=24.24.0-1nodesource1']);
-        assert.equal(calls[2].options.signal, signal);
-        assert.equal(calls[2].options.shell, false);
-        assert.ok(calls[2].options.timeout <= calls[1].options.timeout);
+        assert.equal(calls.length, 4);
+        assert.equal(calls[3].file, '/usr/bin/apt-get');
+        assert.deepEqual(calls[3].args, ['--simulate', '--no-remove', '--only-upgrade', 'install', '--', 'nodejs=24.24.0-1nodesource1']);
+        assert.equal(calls[3].options.signal, signal);
+        assert.equal(calls[3].options.shell, false);
+        assert.ok(calls[3].options.timeout <= calls[2].options.timeout);
     }
     assert.equal((await inspect({ stdout: mixed })).result.reason, 'EXTERNAL_RUNTIME');
 });
@@ -224,12 +302,12 @@ test('separate npm and Linux security selection simulate only their own targets 
         owner: 'npm', cli: '/usr/share/nodejs/npm/bin/npm-cli.js' });
     assert.equal(separate.result.reason, null);
     assert.deepEqual(separate.result.packages.map(row => row.name), ['npm']);
-    assert.deepEqual(separate.calls[2].args.slice(5), ['npm=11.19.2+ds-1']);
+    assert.deepEqual(separate.calls[3].args.slice(5), ['npm=11.19.2+ds-1']);
     const linux = await inspect({ selection: 'security',
         stdout: mixed.replace('Node Source:nodistro', 'Debian-Security:13/stable-security').replace('24.24.0', '26.0.0'),
         target: [one.replace('1 upgraded', '2 upgraded').replace('0 not upgraded', '2 not upgraded'), security, dependency].join('\n') });
     assert.equal(linux.result.reason, null);
-    assert.deepEqual(linux.calls[2].args.slice(5), ['openssl=3.0.17-1~deb12u2']);
+    assert.deepEqual(linux.calls[3].args.slice(5), ['openssl=3.0.17-1~deb12u2']);
     assert.deepEqual(linux.result.packages.map(row => row.name), ['libssl3:amd64', 'openssl']);
     assert.deepEqual(linux.result.packages.map(row => row.security), [false, true]);
 });
@@ -270,7 +348,7 @@ test('selected previews are read-only and fail closed on invalid input, stale li
         const { result, calls } = await inspect({ selection: 'node', ...extra });
         assert.equal(result.reason, expected);
         if (!expected) assert.deepEqual(result.packages, []);
-        assert.equal(calls.length, 2);
+        assert.equal(calls.length, extra.owner === 'external' ? 2 : 3);
     }
 });
 
@@ -312,4 +390,62 @@ test('only trusted success markers or bounded release lists count, and a fresh t
     }
     const lists = Array.from({ length: 65 }, (_, i) => i + '_InRelease');
     assert.equal((await inspect({ lists })).result.reason, 'INDEX_STALE');
+});
+
+test('only an exact root-protected EOS success stamp may advance stale or missing periodic APT metadata', async () => {
+    const now = Date.now() - 10_000;
+    const stale = now - 49 * 60 * 60 * 1000;
+    const ok = { indexAt: stale, marker: { mtimeMs: now } };
+    const verified = await inspect(ok);
+    assert.equal(verified.result.reason, null);
+    assert.equal(verified.result.indexAt, now);
+    assert.equal(verified.opened, 2);
+    assert.equal((await inspect({ ...ok, noStamp: true })).result.indexAt, now);
+    assert.equal((await inspect({ ...ok, stamp: { mtimeMs: now + 100 } })).result.indexAt, now + 100);
+    for (const invalid of [
+        { parent: { mode: 0o775 } }, { parent: { uid: 1001 } }, { parent: { gid: 1 } },
+        { parent: { isDirectory: () => false } }, { parentRealpath: '/other/nexowatt-updates' },
+        { marker: { mode: 0o664 } }, { marker: { uid: 1001 } }, { marker: { gid: 1001 } },
+        { marker: { mode: 0o4644 } }, { marker: { size: 3 } }, { marker: { nlink: 2 } },
+        { marker: { isFile: () => false } }, { marker: { mtimeMs: now + 120000 } },
+        { fdStat: { ino: 12 } }, { fdStat: { dev: 42 } }, { fdStat: { isFile: () => false } },
+        { value: '1' }, { value: '1\na' }, { value: '2\n' }, { readError: true },
+    ]) {
+        const fixture = { ...ok, ...invalid };
+        assert.equal((await inspect(fixture)).result.reason, 'INDEX_STALE', JSON.stringify(invalid));
+        assert.equal((await inspect({ ...fixture, stamp: { mtimeMs: now } })).result.indexAt, now);
+    }
+});
+
+test('the Debian 13 arm64 NodeSource upgrade and its bundled npm stay bound to the exact installed package', async () => {
+    const runtime = {
+        running: '24.22.3', disk: '24.22.3-1nodesource1',
+        owners: 'nodejs:arm64: /usr/lib/node_modules/npm/bin/npm-cli.js\nnodejs:arm64: /usr/bin/node\n',
+        stdout: apt3 + '\n' + nodeSource, target: one + '\n' + nodeSource,
+    };
+    for (const selection of ['node', 'npm', 'all']) {
+        const { result } = await inspect({ ...runtime, selection });
+        assert.equal(result.reason, null);
+        assert.equal(result.npmSource, 'bundled');
+        assert.equal(result.packages[0].version, '24.24.0-1nodesource1');
+        assert.equal(result.packages[0].arch, 'arm64');
+    }
+    for (const invalid of [
+        { disk: '24.22.3-2nodesource1' }, { recordWarning: 'W: partial records' },
+        { owners: runtime.owners.replace('arm64', 'amd64') },
+        { stdout: runtime.stdout.replace('[arm64]', '[amd64]') },
+        { records: 'nodejs\thold ok installed\tarm64\t24.22.3-1nodesource1' },
+        { records: 'nodejs\tinstall ok installed\tarm64\t24.22.3-1nodesource1\nunknown' },
+    ]) {
+        assert.equal((await inspect({ ...runtime, ...invalid })).result.reason, 'EXTERNAL_RUNTIME');
+    }
+});
+
+test('an installed newer Node.js requires a restart even when apt reports no candidate or /bin aliases /usr/bin', async () => {
+    for (const selection of ['all', 'node', 'npm', 'security']) {
+        const data = { stdout: empty, running: '24.22.3', disk: '24.24.0-1nodesource1', selection };
+        assert.equal((await inspect(data)).result.reason, 'NODE_RESTART');
+        assert.equal((await inspect({ ...data, running: '24.24.0' })).result.reason, null);
+        assert.equal((await inspect({ ...data, running: '24.24.0', nodePath: '/bin/node', replaced: true })).result.reason, 'NODE_RESTART');
+    }
 });

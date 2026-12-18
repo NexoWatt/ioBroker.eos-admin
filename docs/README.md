@@ -3,6 +3,7 @@
 | Thema | Einstieg |
 | --- | --- |
 | Benutzerverwaltung und Erstanmeldung | [Rollen, Startpasswort und Abnahme im Entwicklungsstand](unified/BENUTZER_UND_ERSTANMELDUNG.md) |
+| Linux, Node.js und npm im Entwicklungsstand | [Systemupdates](unified/SYSTEMUPDATES_APT_DE.md) · [Signierte APT-Wartung einrichten](../deploy/maintenance/README.md) |
 | Systemupdates und Wartungsgerät prüfen | [Anleitung für 9.0.59](start/START_HIER_9.0.59.md) · [Prüfbericht](reports/unified-9.0.59/PRUEFBERICHT.md) |
 | Anbieternachrichten und Dashboard prüfen | [Anleitung für 9.0.58](start/START_HIER_9.0.58.md) · [Prüfbericht](reports/unified-9.0.58/PRUEFBERICHT.md) |
 | OCPP-Wiederanlauf, Leistung und Systemupdates prüfen | [Anleitung für 9.0.57](start/START_HIER_9.0.57.md) · [Prüfbericht](reports/unified-9.0.57/PRUEFBERICHT.md) |

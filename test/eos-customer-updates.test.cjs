@@ -115,12 +115,49 @@ test('a Node requirement and an EOS major change get distinct actionable reasons
         const view = await f.service.check();
         assert.equal(view.state, 'incompatible');
         assert.equal(view.reason, reason);
+        assert.equal(view.registryVersion, item.metadata.version);
         assert.ok(view.checkedAt > 0);
         assert.equal(view.canStart, false);
         assert.equal(view.availableVersion, null);
         assert.equal(await f.service.permitsSystemMaintenance(), true);
         assert.equal(f.spawned.length, 0);
     }
+});
+
+test('npm latest can trail a test deployment or match it without ever creating an installable downgrade', async t => {
+    for (const [version, reason] of [['8.0.2', 'EOS_UPDATE_AHEAD_OF_STABLE'], ['9.0.9', 'EOS_UPDATE_AHEAD_OF_STABLE'], ['9.0.59', null]]) {
+        const item = release(version, [], version === '8.0.2' ? { engines: { node: '<22' } } : {});
+        const f = await fixture(t, { release: item, options: { currentVersion: '9.0.59' } });
+        const view = await f.service.check();
+        assert.equal(view.state, 'current');
+        assert.equal(view.reason, reason);
+        assert.equal(view.installedVersion, '9.0.59');
+        assert.equal(view.registryVersion, version);
+        assert.equal(view.availableVersion, null);
+        assert.ok(view.checkedAt > 0);
+        assert.equal(view.canStart, false);
+        assert.equal(await f.service.permitsSystemMaintenance(), true);
+        await assert.rejects(f.service.prepare(version, async () => true), /EOS_UPDATE_VERSION_CHANGED/);
+        assert.throws(() => transport.parseCandidate(item.encoded, '9.0.59', process.versions.node), /EOS_UPDATE_VERSION_CHANGED/);
+        assert.deepEqual(f.calls.map(call => call.url), [UPDATE_METADATA_URL]);
+        assert.equal(f.spawned.length, 0);
+    }
+});
+
+test('when latest falls behind, the previous update candidate cannot be installed', async t => {
+    let time = 0;
+    let latest = release('9.0.60');
+    const f = await fixture(t, { monotonicNow: () => time, options: {
+        currentVersion: '9.0.59', fetchResource: async url => { assert.equal(url, UPDATE_METADATA_URL); return latest.encoded; },
+    } });
+    assert.equal((await f.service.check()).availableVersion, '9.0.60');
+    latest = release('8.0.2');
+    time += 61000;
+    const view = await f.service.check();
+    assert.equal(view.reason, 'EOS_UPDATE_AHEAD_OF_STABLE');
+    assert.equal(view.availableVersion, null);
+    await assert.rejects(f.service.prepare('9.0.60', async () => true), /EOS_UPDATE_VERSION_CHANGED/);
+    assert.equal(f.spawned.length, 0);
 });
 
 test('expired, wrong-curve, missing and malformed registry keys fail closed', () => {

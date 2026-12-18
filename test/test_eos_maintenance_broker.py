@@ -271,6 +271,24 @@ class Maintenance(unittest.TestCase):
                 read_index()
             dates[Path("/var/lib/apt/periodic/update-success-stamp")] = current - 1
             self.assertEqual(read_index(), current - 1)
+            with patch.object(broker, "maintenance_stamp", return_value=current):
+                self.assertEqual(read_index(), current)
+            with patch.object(broker, "maintenance_stamp", return_value=current + 61):
+                with self.assertRaisesRegex(broker.Refused, "MANUAL_REVIEW"):
+                    read_index()
+
+    def test_only_complete_protected_apt_refresh_counts(self):
+        directory = fake.Fields(st_gid=0, st_mode=stat.S_IFDIR | 0o755)
+        stamp = fake.Fields(st_mtime=45, st_ino=789, st_dev=12)
+        replaced = fake.Fields(st_mtime=46, st_ino=790, st_dev=12)
+        for mode, value, after, expected in (
+            (0o755, b"1\n", stamp, 45), (0o755, b"0\n", stamp, None),
+            (0o755, b"1\n", replaced, None), (0o775, b"1\n", stamp, None),
+        ):
+            directory.st_mode = stat.S_IFDIR | mode
+            with patch.object(broker, "protected", side_effect=[directory, stamp, after]), \
+                    patch.object(broker, "setting", return_value=value):
+                self.assertEqual(broker.maintenance_stamp(), expected)
 
     def test_root_boundary_rejects_writable_or_relinked_settings(self):
         for owner, mode, links in (

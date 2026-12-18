@@ -1403,8 +1403,8 @@
     },
     {
       "path": "src-ts/runtime-executables/www/eos-updates.ts",
-      "sourceHash": "8d81133e4e1a982f688b7cba8aef1141712f8f399e6a67a41990389267c9cdf7",
-      "codeHash": "d08104c36066b4a32ffa8809ac652d618897d21f79df23b40e153f4da165425c"
+      "sourceHash": "e1651de30d4ac5a997e9b1c564c605bc594869fc60d1564b5dc30bae45264ca3",
+      "codeHash": "158dec0b031b86db922193e8a26f84c8cb4ad3acfeb1a141da26e1685c4e79d6"
     },
     {
       "path": "src-ts/runtime-executables/www/evcs-report.ts",
@@ -2785,7 +2785,7 @@
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/www/eos-updates.md",
-      "hash": "a4637cb48773e28deefb7cc870db573af6f66e5695113f82faa113fd30909057"
+      "hash": "f676278800dbcc014533cfb3d65bc1410dbdf36e85ee68a03d6417bb91331bf4"
     },
     {
       "path": "docs/quellcode/src-ts/runtime-executables/www/evcs-report.md",

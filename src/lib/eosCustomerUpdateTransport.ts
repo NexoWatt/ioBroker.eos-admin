@@ -114,7 +114,18 @@ export function fetchUpdateResource(url: string, maximum: number, signal: AbortS
     });
 }
 
-export function parseCandidate(data: Buffer, currentVersion: string, nodeVersion: string): UpdateCandidate {
+type RegistryCheck =
+    | { version: string; state: 'current'; reason: 'EOS_UPDATE_AHEAD_OF_STABLE' | null; candidate: null }
+    | {
+          version: string;
+          state: 'incompatible';
+          reason: 'EOS_UPDATE_INCOMPATIBLE' | 'EOS_UPDATE_NODE_UNSUPPORTED';
+          candidate: null;
+      }
+    | { version: string; state: 'available'; reason: null; candidate: UpdateCandidate };
+
+/** npm latest can legitimately trail an installation from a separate test channel. */
+export function checkRegistryRelease(data: Buffer, currentVersion: string, nodeVersion: string): RegistryCheck {
     let value: unknown;
     try {
         value = JSON.parse(data.toString('utf8'));
@@ -137,11 +148,22 @@ export function parseCandidate(data: Buffer, currentVersion: string, nodeVersion
     if (!stableVersion(currentVersion) || !semver.valid(nodeVersion)) {
         throw updateError('RUNTIME');
     }
-    if (semver.major(value.version) !== semver.major(currentVersion)) {
-        throw updateError('INCOMPATIBLE');
+    const version = value.version;
+    const direction = semver.compare(version, currentVersion);
+    if (direction <= 0) {
+        // The engines of an older release do not apply to the installed software.
+        return {
+            version,
+            state: 'current',
+            reason: direction < 0 ? 'EOS_UPDATE_AHEAD_OF_STABLE' : null,
+            candidate: null,
+        };
+    }
+    if (semver.major(version) !== semver.major(currentVersion)) {
+        return { version, state: 'incompatible', reason: 'EOS_UPDATE_INCOMPATIBLE', candidate: null };
     }
     if (!semver.satisfies(nodeVersion, value.engines.node)) {
-        throw updateError('NODE_UNSUPPORTED');
+        return { version, state: 'incompatible', reason: 'EOS_UPDATE_NODE_UNSUPPORTED', candidate: null };
     }
     const integrity = value.dist.integrity;
     if (
@@ -166,7 +188,24 @@ export function parseCandidate(data: Buffer, currentVersion: string, nodeVersion
         }
         return { keyid: item.keyid, sig: item.sig };
     });
-    return { version: value.version, integrity, tarball: value.dist.tarball, engines: value.engines.node, signatures };
+    return {
+        version,
+        state: 'available',
+        reason: null,
+        candidate: { version, integrity, tarball: value.dist.tarball, engines: value.engines.node, signatures },
+    };
+}
+
+/** A second check during preparation must also forbid a rollback or a change of major version. */
+export function parseCandidate(data: Buffer, currentVersion: string, nodeVersion: string): UpdateCandidate {
+    const check = checkRegistryRelease(data, currentVersion, nodeVersion);
+    if (check.state === 'incompatible') {
+        throw new Error(check.reason);
+    }
+    if (check.state !== 'available') {
+        throw updateError('VERSION_CHANGED');
+    }
+    return check.candidate;
 }
 
 /** Registry keys are obtained only from npm's TLS-authenticated key endpoint. This is not a manufacturer signature. */
